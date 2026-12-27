@@ -1,9 +1,10 @@
 # CLAUDE.md
 
-Quiz application, early stage: the name `modern-quizz` is temporary; features and stack
-are not decided. Canonical repository: GitHub `slecorvec/modern-quizz`, worked on from
-Claude Code cloud sessions started by **several Claude accounts**. This file is
-therefore self-sufficient: it assumes nothing about the session's own configuration.
+Quiz application, early stage: the name `modern-quizz` is temporary. The specification is
+being written in `docs/spec.md`; no implementation before the owner validates it.
+Canonical repository: GitHub `slecorvec/modern-quizz`, worked on from Claude Code
+cloud sessions started by **several Claude accounts**. This file is therefore
+self-sufficient: it assumes nothing about the session's own configuration.
 [claude-conf](https://github.com/slecorvec/claude-conf), when the cloud environment
 installs it, adds generic rules; this file wins on conflict.
 
