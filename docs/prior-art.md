@@ -2,7 +2,7 @@
 
 Survey of 2026-12-27: is there an open-source project to reuse rather than build?
 
-**Conclusion [proposed]: build our own, and borrow ideas from Razzia and ClassQuiz.** Both
+**Conclusion: build our own, and borrow ideas from Razzia and ClassQuiz.** Both
 are good live quizzes, but neither has the parts that make this project different: response
 time measured on the phone, open sessions at each player's pace, teams that attack one
 another, varied TV-style rounds. Those touch the core (session, timing, scoring, storage),

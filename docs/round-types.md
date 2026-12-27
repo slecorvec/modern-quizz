@@ -1,6 +1,7 @@
 # Round types
 
-**Status: draft, work in progress.** Working catalogue drawn from the "Opération Minuit"
+Working catalogue: the order of delivery is in the
+[specification](spec.md#12-delivery-steps). It is drawn from the "Opération Minuit"
 design notes, which described 28 mini-games played by one team at a time with a host. Here
 they are adapted to everybody playing at once on phones, and grouped by the *engine* that
 runs them: a new round type on an existing engine is mostly configuration.
@@ -28,6 +29,8 @@ uses its own names.
   need a human judge or much hand-written content.
 - *Video* was excluded in the notes for fear of a failure during the evening. It comes back
   as an option, on the main screen only, loaded before the round starts.
+- *Small sudoku.* A 4 × 4 grid (6 × 6 when hard), under a minute, tapped on the phone. Each
+  correct cell scores, so an unfinished grid still counts.
 
 ## Rhythm
 
