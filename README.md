@@ -8,7 +8,7 @@
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on
 the main screen and join. Rounds are inspired by TV game shows, with questions, music, film
-clips, pictures and mini-games.
+clips, pictures and mini-games. Self-hosted, in French and English.
 
 - [Specification](docs/spec.md) (draft)
 - [Round types](docs/round-types.md) (draft)
