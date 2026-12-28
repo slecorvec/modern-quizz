@@ -1,10 +1,10 @@
 <script lang="ts">
   import { i18n } from './lib/i18n.svelte.ts'
   import { loadInfo } from './lib/session.svelte.ts'
-  import Admin from './screens/Admin.svelte'
   import Home from './screens/Home.svelte'
   import Host from './screens/Host.svelte'
   import Player from './screens/Player.svelte'
+  import Setup from './screens/Setup.svelte'
 
   const path = location.pathname.replace(/\/+$/, '')
   const host = /^\/host\/([a-z]{4})$/i.exec(path)?.[1]?.toUpperCase()
@@ -16,8 +16,8 @@
   })
 </script>
 
-{#if path === '/admin'}
-  <Admin />
+{#if path === '/new'}
+  <Setup />
 {:else if host}
   <Host code={host} />
 {:else if player}

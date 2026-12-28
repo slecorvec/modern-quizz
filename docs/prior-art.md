@@ -38,12 +38,11 @@ in the [specification](spec.md#5-fair-response-time-on-an-uneven-network).
 
 ## Music and film clips
 
-To check with the rights holders before any company event; this is not legal advice.
+To check with the rights holders before any public event; this is not legal advice.
 
-- The French exception for private performances covers the "family circle" only. A company
-  event most likely falls outside it: music then involves the SACEM, and film clips need the
-  rights holder's authorisation, the SACEM covering only a film's music
-  ([CNC][cnc]).
+- The French exception for private performances covers the "family circle" only. Outside it, music
+  involves the SACEM, and film clips need the rights holder's authorisation, the SACEM covering only
+  a film's music ([CNC][cnc]).
 - No copyrighted media goes into this public repository.
 
 [cnc]: https://www.cnc.fr/a-propos-du-cnc/missions/reglementer/diffusion-non-commerciale/dispositions-communes-aux-seances-non-commerciales

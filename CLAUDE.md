@@ -62,7 +62,7 @@ before the reveal, and the main screen never shows the choices of *choose your r
 | `npm test` | engine with a fake clock, then real sockets on a simulated bad network |
 | `npm run build` | web app, needed before the next two |
 | `npm run test:e2e` | Chromium: full games, every admin button, screens at 320, 768 and 1920 px |
-| `npm start` | server, needs `ADMIN_SECRET` |
+| `npm start` | server, on port 8080 |
 | `npm run import` | adds the new questions of the sources to the packs (`docs/pack-format.md`) |
 
 ## Tests

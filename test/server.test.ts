@@ -36,7 +36,7 @@ async function until(test: () => boolean, what: () => string, ms = 20_000) {
 }
 
 /** Runs the server until it listens, or until it stops by itself. */
-async function start(folder: string, secret?: string) {
+async function start(folder: string, settings: Record<string, string> = {}) {
   const port = await freePort()
   const child = spawn(process.execPath, ['server/main.ts'], {
     cwd: root,
@@ -44,7 +44,7 @@ async function start(folder: string, secret?: string) {
       DATA_DIR: folder,
       HOST: '127.0.0.1',
       PORT: String(port),
-      ...(secret !== undefined && { ADMIN_SECRET: secret }),
+      ...settings,
     },
   })
   const state = { log: '', code: null as number | null }
@@ -63,43 +63,31 @@ async function start(folder: string, secret?: string) {
 const temporary = () => mkdtempSync(join(tmpdir(), 'quiz-'))
 
 describe.concurrent('server', () => {
-  it('[OPS-03] starts only with a secret of 8 characters or more', async ({ expect }) => {
-    for (const secret of [undefined, '1234567']) {
-      const { state } = await start(temporary(), secret)
-      expect(state.code).toBeGreaterThan(0)
-      expect(state.log).toMatch(/ADMIN_SECRET.* 8 characters/)
-      // One line for a person, not a stack trace.
-      expect(state.log.trim().split('\n')).toHaveLength(1)
-      expect(state.log).not.toContain('1234567')
-    }
-    const { state, url } = await start(temporary(), '12345678')
-    expect(state.code).toBeNull()
+  it('[OPS-03] starts without any setting, not with a wrong address', async ({ expect }) => {
+    const { state, url } = await start(temporary())
+    expect(state.code, state.log).toBeNull()
     expect((await fetch(`${url}/healthz`)).status).toBe(200)
-    expect(state.log).not.toContain('12345678')
+
+    const { state: wrong } = await start(temporary(), { PUBLIC_URL: 'quiz.example.org' })
+    expect(wrong.code, wrong.log).toBeGreaterThan(0)
+    expect(wrong.log).toMatch(/PUBLIC_URL.* https:/)
+    // One line for a person, not a stack trace.
+    expect(wrong.log.trim().split('\n')).toHaveLength(1)
   }, 40_000)
 
   it('[PACK-03] plays the valid packs of the host and names the faulty ones', async ({ expect }) => {
     const folder = temporary()
-    const secret = 'test secret'
     const phases = { intro: 0.2, reading: 0.2, reveal: 0.3, ranking: 0.2, themeChoice: 0.1 }
     writeFileSync(
       join(folder, 'rules.json'),
       JSON.stringify({ phases, network: { readyWait: 0.5 }, kinds: { truefalse: { questions: 6 } } }),
     )
     const setup = async (url: string) => {
-      const login = await fetch(`${url}/api/login`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ secret }),
-      })
-      const { token } = (await login.json()) as { token: string }
-      const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' }
-      const reply = await fetch(`${url}/api/setup`, { headers })
-      const { packs } = (await reply.json()) as { packs: { name: string }[] }
-      return { token, headers, names: packs.map(({ name }) => name) }
+      const { packs } = (await (await fetch(`${url}/api/setup`)).json()) as { packs: { name: string }[] }
+      return packs.map(({ name }) => name)
     }
-    const before = await start(folder, secret)
-    expect((await setup(before.url)).names).not.toContain('mine')
+    const before = await start(folder)
+    expect(await setup(before.url)).not.toContain('mine')
     await before.stop()
 
     const about = { title: 'Mine', author: 'Me', licence: '0BSD' }
@@ -124,10 +112,10 @@ describe.concurrent('server', () => {
     pack('uneven', about, question('uneven-1'), question('uneven-2', { answer: 'yes' }))
     writeFileSync(join(folder, 'packs', 'archive.zip'), 'PK')
 
-    const { url, state } = await start(folder, secret)
+    const { url, state } = await start(folder)
     for (const faulty of ['untitled', 'uneven', 'archive.zip']) expect(state.log).toContain(faulty)
     expect(state.log).not.toContain('mine')
-    const { token, headers, names } = await setup(url)
+    const names = await setup(url)
     expect(names).toContain('mine')
     expect(names).not.toContain('untitled')
     expect(names.filter((name) => name.startsWith('archive'))).toEqual([])
@@ -136,11 +124,11 @@ describe.concurrent('server', () => {
     const packs = ['mine', 'untitled', 'uneven', 'archive', 'archive.zip']
     const created = await fetch(`${url}/api/games`, {
       method: 'POST',
-      headers,
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify(settings({ rounds: 1, kinds: ['truefalse'], themes: ['history'], packs })),
     })
     expect(created.status).toBe(200)
-    const { code } = (await created.json()) as { code: string }
+    const { code, key } = (await created.json()) as { code: string; key: string }
     const errors: ErrorCode[] = []
     const connect = (hello: ClientMessage, onChange: (client: QuizClient) => void) => {
       const client: QuizClient = new QuizClient({
@@ -152,7 +140,7 @@ describe.concurrent('server', () => {
       cleanups.push(() => client.stop())
       return client
     }
-    const host = connect({ type: 'hello', role: 'host', code, token }, () => {})
+    const host = connect({ type: 'hello', role: 'host', code, key }, () => {})
     const played = new Set<string>()
     const phone = connect({ type: 'hello', role: 'player', code }, (client) => {
       if (client.welcome) client.send({ type: 'join', nick: 'Ana' })

@@ -99,6 +99,8 @@ interface Current {
 /** Everything that survives a restart: plain JSON. */
 export interface GameState {
   code: string
+  /** Kept by the browser that created the game: whoever has it is the admin. */
+  adminKey: string
   createdAt: number
   settings: Settings
   phase: Phase
@@ -157,7 +159,7 @@ export class Game {
   private readonly heartbeat: NodeJS.Timeout
 
   constructor(state: GameState, library: Library, rules: Rules, events: GameEvents) {
-    this.state = upgrade(state)
+    this.state = state
     this.library = library
     this.rules = rules
     this.events = events
@@ -168,6 +170,7 @@ export class Game {
   static create(code: string, settings: Settings): GameState {
     return {
       code,
+      adminKey: makeKey(24),
       createdAt: Date.now(),
       settings,
       phase: 'lobby',
@@ -646,8 +649,7 @@ export class Game {
     state.history.push(asked)
     for (const side of this.sides()) this.score(side, asked, question)
     const answered = Object.values(outcomes)
-    const right = answered.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
-    this.events.asked(current!.key, answered.length, right.length)
+    this.count(current!.key, answered)
     state.current = null
 
     if (round!.index + 1 < round!.keys.length) {
@@ -674,6 +676,12 @@ export class Game {
       side.rightCount++
       side.rightSeconds += seconds
     }
+  }
+
+  /** The success rate of a question, in the review file. */
+  private count(key: string, outcomes: Outcome[], times: 1 | -1 = 1) {
+    const right = outcomes.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
+    this.events.asked(key, times * outcomes.length, times * right.length)
   }
 
   private cancel(side: Side, asked: Asked) {
@@ -887,6 +895,7 @@ export class Game {
       this.unpause()
       const last = state.history.at(-1)!
       for (const side of this.sides()) this.cancel(side, last)
+      this.count(last.key, Object.values(last.outcomes), -1)
       last.outcomes = {}
       state.claims = state.claims.filter(({ asked }) => asked !== state.history.length - 1)
       this.nextQuestion()
@@ -939,6 +948,7 @@ export class Game {
     if (!question) return
     this.events.accepted(asked.key, claim.text)
     const corrected = new Set<string>()
+    this.count(asked.key, Object.values(asked.outcomes), -1)
     for (const outcome of Object.values(asked.outcomes)) {
       const { answer } = outcome
       if (answer.mode !== 'typed' || outcome.verdict !== 'wrong') continue
@@ -946,6 +956,7 @@ export class Game {
       outcome.verdict = 'right'
       corrected.add(outcome.side)
     }
+    this.count(asked.key, Object.values(asked.outcomes))
     for (const side of this.sides()) {
       if (corrected.has(side.id)) this.score(side, asked, question)
     }
@@ -1084,13 +1095,7 @@ export class Game {
                 verdict: last.outcomes[mate.id]?.verdict ?? 'none',
               }))
           : [],
-        claim: claim
-          ? claim.status === 'accepted'
-            ? 'accepted'
-            : 'sent'
-          : this.claimable(id)
-            ? 'possible'
-            : null,
+        claim: claim?.status ?? (this.claimable(id) ? 'possible' : null),
       },
       podium: over ? standings.slice(0, 3) : null,
     }
@@ -1203,26 +1208,4 @@ function cleanNick(raw: string): string | null {
     .normalize('NFC')
   const length = [...nick].length
   return length >= 1 && length <= 16 && nickKey(nick) ? nick : null
-}
-
-/** A game saved by a version without teams. */
-function upgrade(state: GameState): GameState {
-  state.settings.teams ??= false
-  state.teams ??= []
-  for (const player of state.players) player.team ??= null
-  for (const asked of state.history) {
-    if (asked.gains) continue
-    asked.gains = {}
-    const outcomes = asked.outcomes as Record<string, Outcome & Partial<Gain>>
-    for (const [id, outcome] of Object.entries(outcomes)) {
-      outcome.side = id
-      const right = outcome.verdict === 'right' || outcome.verdict === 'close'
-      asked.gains[id] = {
-        points: outcome.points ?? 0,
-        delta: outcome.delta ?? 0,
-        seconds: right ? outcome.seconds : null,
-      }
-    }
-  }
-  return state
 }

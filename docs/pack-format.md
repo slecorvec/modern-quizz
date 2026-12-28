@@ -110,5 +110,5 @@ All statuses are played. A question found wrong is corrected or removed from the
 
 The first themes are: general knowledge, video games, films and series, geek culture, music,
 history, geography, science and mathematics, food, literature and comics, technology, myths and
-legends, celebrities, sport. They are a data file with a French and an English label; adding a theme needs
-no code.
+legends, celebrities, sport. They are a data file with a French and an English label; adding a theme
+needs no code.

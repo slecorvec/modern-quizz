@@ -46,6 +46,10 @@ export class Store {
     return this.db.prepare('SELECT 1 FROM games WHERE code = ?').get(code) !== undefined
   }
 
+  delete(code: string) {
+    this.db.prepare('DELETE FROM games WHERE code = ?').run(code)
+  }
+
   /** Nicknames and answers do not outlive their use. */
   purge(days: number) {
     this.db.prepare('DELETE FROM games WHERE updated_at < ?').run(Date.now() - days * 86_400_000)
@@ -81,7 +85,9 @@ export class Store {
     return {
       flags: this.db.prepare('SELECT question, reason, at FROM flags ORDER BY at').all(),
       accepted: this.db.prepare('SELECT question, text, at FROM accepted ORDER BY at').all(),
-      stats: this.db.prepare('SELECT question, answered, right FROM stats ORDER BY question').all(),
+      stats: this.db
+        .prepare('SELECT question, answered, right FROM stats WHERE answered > 0 ORDER BY question')
+        .all(),
     }
   }
 

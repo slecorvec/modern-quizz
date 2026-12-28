@@ -187,7 +187,7 @@
     </section>
   {:else if view.paused?.resumeAt}
     <section class="center">
-      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt)) })}</h1>
+      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt, 'resume')) })}</h1>
     </section>
   {:else if view.phase === 'lobby'}
     <section class="center">
@@ -384,6 +384,8 @@
         <button onclick={() => session.claim()}>{t('iWasRight')}</button>
       {:else if claim === 'sent'}
         <p class="soft" role="status">{t('claimSent')}</p>
+      {:else if claim === 'refused'}
+        <p class="soft" role="status">{t('claimRefused')}</p>
       {/if}
     </section>
   {:else if view.phase === 'ranking'}

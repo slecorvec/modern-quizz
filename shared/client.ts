@@ -53,6 +53,7 @@ export class QuizClient {
   private stopped = false
   /** How late the running question appeared here: not the player's fault. */
   private late: { question: number; by: number } | null = null
+  private hidden = false
   private pinger: ReturnType<typeof setInterval> | undefined
   private retry: ReturnType<typeof setTimeout> | undefined
   private gate: ReturnType<typeof setTimeout> | undefined
@@ -76,6 +77,7 @@ export class QuizClient {
       if (this.socket !== socket) return
       this.samples = []
       this.send(this.options.hello())
+      if (this.hidden) this.send({ type: 'visible', visible: false })
       this.ping()
     }
     socket.onmessage = ({ data }) => {
@@ -108,9 +110,17 @@ export class QuizClient {
     this.retry = setTimeout(() => this.connect(), delay)
   }
 
+  /** Locked phone, or another page in front: a question that opens now is not seen. */
+  hide() {
+    this.hidden = true
+    this.send({ type: 'visible', visible: false })
+  }
+
   /** The page is back on screen: its connection and its clock may both be stale. */
   wake() {
+    this.hidden = false
     if (this.stopped) return
+    this.turn()
     if (!this.online || Date.now() - this.lastHeard > pingEvery * 2) return this.connect()
     this.samples = []
     this.ping()
@@ -151,7 +161,7 @@ export class QuizClient {
       case 'error':
         if (message.code === 'bad-key' || message.code === 'removed') this.options.onKey?.(null)
         if (message.code === 'removed') this.connect()
-        if (message.code === 'no-game' || message.code === 'bad-token') this.stop()
+        if (message.code === 'no-game' || message.code === 'not-admin') this.stop()
         return this.options.onError?.(message.code)
       case 'view':
         this.online = true
@@ -196,7 +206,6 @@ export class QuizClient {
       this.pending = null
       clearInterval(this.resender)
     }
-    const wasOpen = this.open
     this.open = false
     if (view?.role !== 'player' || !view.question || view.openAt === null || !view.playing) return
     if (!['reading', 'question', 'holding'].includes(view.phase)) return
@@ -210,8 +219,8 @@ export class QuizClient {
       this.gate = setTimeout(() => this.turn(), opensAt - now)
     } else if (now < closesAt) {
       this.open = true
-      if (this.late?.question !== id) {
-        this.late = { question: id, by: wasOpen ? 0 : Math.max(0, now - view.openAt) }
+      if (!this.hidden && this.late?.question !== id) {
+        this.late = { question: id, by: Math.max(0, now - view.openAt) }
       }
       this.gate = setTimeout(() => this.turn(), closesAt - now)
     } else if (!this.answered) {

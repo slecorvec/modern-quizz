@@ -6,7 +6,7 @@
   import Mark from '../lib/Mark.svelte'
   import Qr from '../lib/Qr.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { i18n, recall, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
   import { sound } from '../lib/sound.svelte.ts'
 
@@ -14,7 +14,7 @@
   // svelte-ignore state_referenced_locally
   let { code }: { code: string } = $props()
   // svelte-ignore state_referenced_locally
-  const session = new Session(code, recall('quiz.admin') ?? '')
+  const session = new Session(code, recall(adminKey(code)) ?? '')
 
   let people = $state<HTMLDialogElement>()
   let asking = $state<{ text: string; then: AdminAction } | null>(null)
@@ -80,20 +80,30 @@
     if (lastSeconds > 0 && lastSeconds <= 5) sound.tick()
   })
 
+  // The home page only offers the way back to a game that exists.
+  $effect(() => {
+    if (session.error === 'no-game' || phase === 'closed') remember(adminKey(code), null)
+  })
+
   function keys(event: KeyboardEvent) {
     if (event.key !== ' ' || !playing || (event.target as HTMLElement).closest('button,input'))
       return
     event.preventDefault()
     act({ do: view?.paused ? 'resume' : 'pause' })
   }
+
+  /** Clicked with the mouse, a button must not take the space bar, now or after its dialog. */
+  function release({ detail, target }: MouseEvent) {
+    if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button')?.blur()
+  }
 </script>
 
-<svelte:window onkeydown={keys} />
+<svelte:window onkeydown={keys} onclickcapture={release} />
 
-{#if session.error === 'bad-token' || session.error === 'no-game'}
+{#if session.error === 'not-admin' || session.error === 'no-game'}
   <section class="alone">
     <h1>{i18n.names.errors[session.error]}</h1>
-    <a class="button main" href="/admin">{t('hostGame')}</a>
+    <a class="button main" href="/">{t('home')}</a>
   </section>
 {:else if !view}
   <section class="alone"><p class="soft">{t('connecting')}</p></section>
@@ -122,7 +132,7 @@
         <div class="big">
           <h1>{t('paused')}</h1>
           {#if view.paused.resumeAt}
-            <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt))}</p>
+            <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, 'resume'))}</p>
           {:else if view.paused.auto}
             <p class="soft">{t('pausedAuto')}</p>
           {/if}
@@ -263,7 +273,7 @@
         </span>
       {:else if (phase === 'reveal' || phase === 'ranking' || phase === 'intro') && !view.paused}
         {const total = $derived(publicInfo()?.rules.phases[phase] ?? 10)}
-        <Lamps left={session.until(view.endsAt)} {total} />
+        <Lamps left={session.until(view.endsAt, phase)} {total} />
       {/if}
     </div>
 
@@ -314,7 +324,7 @@
       {:else if phase !== 'closed'}
         <button onclick={() => confirm(t('closeSure'), { do: 'close' })}>{t('closeGame')}</button>
       {:else}
-        <a class="button main" href="/admin">{t('newGame')}</a>
+        <a class="button main" href="/new">{t('newGame')}</a>
       {/if}
       <LangSwitch />
     </nav>

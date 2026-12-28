@@ -1,7 +1,8 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as path } from 'node:path'
-import { test as base, expect, type Browser, type Page } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 import { createApp } from '../server/app.ts'
 import { readConfig } from '../server/config.ts'
 import { Store } from '../server/store.ts'
@@ -13,11 +14,11 @@ const library = distinctLibrary()
 const questions = library.packs.flatMap((pack) => pack.questions['fr'] ?? [])
 
 /** A server for each test: phases that only end on demand, and a review file with one game. */
-const test = base.extend<{ kinds: Record<string, object>; baseURL: string }>({
+const test = base.extend<{ kinds: Record<string, object>; folder: string; baseURL: string }>({
   kinds: [{}, { option: true }],
-  baseURL: async ({ browser, kinds }, use) => {
-    const folder = mkdtempSync(path(tmpdir(), 'quiz-admin-'))
-    const config = readConfig({ ...process.env, DATA_DIR: folder, ADMIN_SECRET: 'e2e secret' })
+  folder: async ({}, use) => use(mkdtempSync(path(tmpdir(), 'quiz-admin-'))),
+  baseURL: async ({ browser, kinds, folder }, use) => {
+    const config = readConfig({ ...process.env, DATA_DIR: folder })
     config.rules = mergeRules({
       phases: { intro: 60, reading: 0.5, reveal: 60, ranking: 60, themeChoice: 60 },
       kinds,
@@ -98,18 +99,11 @@ async function stop(host: Page) {
   await button(host, 'Oui').click()
   await expect(host.locator('.podium')).toBeVisible()
 }
-async function signIn(browser: Browser) {
-  const page = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
-  await page.goto('/admin')
-  await page.getByLabel('Mot de passe du serveur').fill('e2e secret')
-  await button(page, 'Entrer').click()
-  return page
-}
-async function review(host: Page) {
-  await host.goto('/admin')
-  const download = host.waitForEvent('download')
-  await button(host, 'Télécharger les questions à revoir').click()
-  return readFileSync(await (await download).path(), 'utf8')
+/** The command of docs/install.md. */
+const review = (folder: string) => {
+  const env = { ...process.env, DATA_DIR: folder }
+  const root = path(import.meta.dirname, '..')
+  return execFileSync(process.execPath, ['server/review.ts'], { cwd: root, env, encoding: 'utf8' })
 }
 
 // --- Admin controls ------------------------------------------------------------------------
@@ -205,7 +199,7 @@ test.describe(() => {
     await expect(button(ana, 'Passer')).toBeEnabled()
   })
 
-  test('[CLAIM-01] the previous question is flagged, with a reason', async ({ browser }) => {
+  test('[CLAIM-01] the previous question is flagged, with a reason', async ({ browser, folder }) => {
     const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
     const ana = await join(browser, 'fr', code, 'Ana')
     await start(host)
@@ -223,6 +217,23 @@ test.describe(() => {
     const flag = host.getByRole('button', { name: 'Signaler la question précédente' })
     await expect(flag).toHaveAccessibleName(new RegExp(RegExp.escape(second.text)))
     await flag.click()
+    const reasons = host.locator('.reasons button')
+    await button(host, 'EN').click()
+    await expect(reasons).toHaveText([
+      'Wrong answer',
+      'Ambiguous',
+      'Badly written',
+      'Too hard',
+      'Other',
+    ])
+    await button(host, 'FR').click()
+    await expect(reasons).toHaveText([
+      'Réponse fausse',
+      'Ambiguë',
+      'Mal écrite',
+      'Trop difficile',
+      'Autre',
+    ])
     await button(host, 'Ambiguë').click()
     await expect(flag).toContainText('Signalée')
     await expect(button(host, 'Ambiguë')).toBeHidden()
@@ -230,7 +241,7 @@ test.describe(() => {
     await expect(asked(host)).toHaveText(third.text)
     await tap(ana, true, third)
     await expect(revealed(host)).toBeVisible()
-    const { flags } = JSON.parse(await review(host))
+    const { flags } = JSON.parse(review(folder))
     expect(flags).toMatchObject([{ question: second.key, reason: 'ambiguous' }])
     expect(flags).toHaveLength(1)
   })
@@ -323,71 +334,71 @@ test('[ADMIN-09] stop asks for a confirmation', async ({ browser }) => {
   await expect(ana.getByRole('heading', { name: 'Tu finis 1er' })).toBeVisible()
 })
 
+/** Notes what a screen shows each time it plays a sound. */
+function listen() {
+  const heard: string[] = []
+  Object.assign(window, { heard })
+  const note = () => {
+    const shows = (selector: string) => document.querySelector(selector) !== null
+    const seconds = document.querySelector('[role=timer]')?.getAttribute('aria-label')
+    const now = shows('.podium') ? 'podium' : shows('.solution') ? 'reveal' : (seconds ?? 'other')
+    if (heard.at(-1) !== now) heard.push(now)
+  }
+  const { start } = AudioScheduledSourceNode.prototype
+  AudioScheduledSourceNode.prototype.start = function (...args) {
+    note()
+    return start.apply(this, args)
+  }
+  HTMLMediaElement.prototype.play = async () => note()
+}
+const heard = (page: Page) =>
+  page.evaluate(() => (window as unknown as { heard: string[] }).heard.splice(0))
+
 test.describe(() => {
-  test.use({ kinds: { truefalse: { questions: 3, limit: 60 } } })
+  test.use({ kinds: { truefalse: { questions: 1, limit: 8 } } })
   test('[ADMIN-10] the sound: on the main screen only, once switched on', async ({ browser }) => {
     const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
-    const ana = await join(browser, 'fr', code, 'Ana')
-    for (const page of [host, ana]) {
-      await page.addInitScript(() => {
-        const count = () => (document.documentElement.dataset['sounds'] += '!')
-        const { start } = AudioScheduledSourceNode.prototype
-        AudioScheduledSourceNode.prototype.start = function (...args) {
-          count()
-          return start.apply(this, args)
-        }
-        HTMLMediaElement.prototype.play = async () => void count()
-      })
-      await page.reload()
+    const ana = await join(browser, 'fr', code, 'Ana', (page) => page.addInitScript(listen))
+    await host.context().addInitScript(listen)
+    await host.reload()
+    const muted = await host.context().newPage()
+    await muted.goto(`/host/${code}`)
+
+    const is = async (page: Page, on: boolean) => {
+      const sound = page.getByRole('button', { name: /^Son / })
+      await expect(sound).toHaveText(on ? 'Son activé' : 'Son coupé')
+      await expect(sound).toHaveAttribute('aria-pressed', String(on))
     }
-    const sounds = (page: Page) =>
-      page.evaluate(() => document.documentElement.dataset['sounds']?.match(/!/g)?.length ?? 0)
-    const question = async () => {
-      await button(ana, 'Passer').click()
-      await expect(revealed(host)).toBeVisible()
-      await button(host, 'Suivant').click()
-      await expect(button(ana, 'Passer')).toBeEnabled()
+    for (const page of [host, muted]) {
+      await is(page, false)
+      await button(page, 'Son coupé').click()
+      await is(page, true)
     }
-    const sound = host.getByRole('button', { name: /^Son / })
-    await expect(sound).toHaveText('Son coupé')
-    await expect(sound).toHaveAttribute('aria-pressed', 'false')
+    await button(muted, 'Son activé').click()
+    await is(muted, false)
+    for (const page of [host, muted]) await heard(page)
+
     await start(host)
-    await question()
-    expect(await sounds(host)).toBe(0)
-
-    await sound.click()
-    await expect(sound).toHaveText('Son activé')
-    await expect(sound).toHaveAttribute('aria-pressed', 'true')
-    const first = await sounds(host)
-    await question()
-    await expect.poll(() => sounds(host)).toBeGreaterThan(first)
-
-    await sound.click()
-    await expect(sound).toHaveText('Son coupé')
-    await expect(sound).toHaveAttribute('aria-pressed', 'false')
-    const last = await sounds(host)
-    await button(ana, 'Passer').click()
-    await expect(revealed(host)).toBeVisible()
-    await stop(host)
-    expect(await sounds(host)).toBe(last)
-    expect(await sounds(ana)).toBe(0)
+    await expect(revealed(host)).toBeVisible({ timeout: 12_000 })
+    await button(host, 'Suivant').click()
+    for (const page of [host, muted]) await expect(page.locator('.podium')).toBeVisible()
+    await expect(ana.getByRole('heading', { name: 'Tu finis 1er' })).toBeVisible()
+    const last = ['5 s', '4 s', '3 s', '2 s', '1 s']
+    expect(await heard(host)).toEqual(['8 s', ...last, 'reveal', 'podium'])
+    expect(await heard(muted)).toEqual([])
+    expect(await heard(ana)).toEqual([])
   })
 })
 
-test('[ADMIN-11] a second main screen, with the secret', async ({ browser }) => {
+test('[ADMIN-11] the main screen in a second tab', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 1, risk)
   const ana = await join(browser, 'fr', code, 'Ana')
   await start(host)
   const { text } = await current(host)
   await button(host, 'Son coupé').click()
 
-  const stranger = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
-  await stranger.goto(`/host/${code}`)
-  await expect(stranger.getByText('Reconnecte-toi avec le mot de passe du serveur.')).toBeVisible()
-  await expect(button(stranger, 'Pause')).toBeHidden()
-
-  const second = await signIn(browser)
-  await second.getByRole('listitem').filter({ hasText: code }).getByRole('link').click()
+  const second = await host.context().newPage()
+  await second.goto(`/host/${code}`)
   await expect(asked(second)).toHaveText(text)
   await expect(button(second, 'Son coupé')).toBeVisible()
   await expect(button(host, 'Son activé')).toBeVisible()
@@ -399,6 +410,52 @@ test('[ADMIN-11] a second main screen, with the secret', async ({ browser }) => 
   await expect(button(second, 'Son coupé')).toBeVisible()
   await button(second, 'Son coupé').click()
   await expect(button(second, 'Son activé')).toBeVisible()
+})
+
+for (const focus of ['nothing', 'the button Next, just clicked', 'a dialog, just closed']) {
+  test(`[ADMIN-15] the space bar pauses and resumes, with the focus on ${focus}`, async ({
+    browser,
+  }) => {
+    const { host, code } = await openGame(browser, 'fr', 1, risk)
+    const ana = await join(browser, 'fr', code, 'Ana')
+    await start(host)
+    const { text } = await current(host)
+    await expect(button(ana, 'Passer')).toBeEnabled()
+    if (focus === 'nothing') await asked(host).click()
+    if (focus === 'a dialog, just closed') {
+      await button(host, 'Joueurs').click()
+      await host.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click()
+    }
+
+    await host.keyboard.press('Space')
+    for (const page of [host, ana]) {
+      await expect(paused(page)).toBeVisible()
+      await expect(page.getByText(text)).toBeHidden()
+    }
+    await host.keyboard.press('Space')
+    for (const page of [host, ana]) await expect(asked(page)).toHaveText(text)
+    await expect(button(ana, 'Passer')).toBeEnabled()
+  })
+}
+
+test('[ADMIN-14] another browser cannot take the game over', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, risk)
+  const ana = await join(browser, 'fr', code, 'Ana')
+  await start(host)
+  const { text } = await current(host)
+  // A newcomer, a player, then the admin of another game.
+  const newcomer = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
+  const player = await ana.context().newPage()
+  const { host: other } = await openGame(browser, 'fr', 1)
+  for (const page of [newcomer, player, other]) {
+    await page.goto(`/host/${code}`)
+    await expect(page.getByText(/Cette partie a été créée dans un autre navigateur/)).toBeVisible()
+    await expect(page.getByRole('button')).toHaveCount(0)
+    await expect(page.getByText(text)).toBeHidden()
+    await expect(page.getByText('Ana')).toBeHidden()
+  }
+  await expect(asked(host)).toHaveText(text)
+  await expect(asked(ana)).toHaveText(text)
 })
 
 test('[ADMIN-12] closing the game from the podium', async ({ browser }) => {
@@ -446,9 +503,35 @@ test('[CLAIM-03] a refused answer is accepted in one tap', async ({ browser }) =
   await expect(header(bob)).toHaveText(/Bob\s*50 pts\s*2e/)
 })
 
+test('[CLAIM-11] a refused answer that the admin refuses too', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, hints)
+  const ana = await join(browser, 'fr', code, 'Ana')
+  await join(browser, 'fr', code, 'Bob')
+  await start(host)
+  await adjust(host, 'Bob', 50)
+  await adjust(host, 'Ana', 25)
+  await type(ana, 'xyzzy')
+  await button(host, 'Suivant').click()
+  await button(ana, 'J’avais raison').click()
+
+  const people = host.getByRole('button', { name: /^Joueurs/ })
+  await expect(people).toHaveText(/Joueurs\s*1/)
+  await openPlayers(host)
+  const request = players(host).getByRole('listitem').filter({ hasText: 'xyzzy' })
+  await expect(request).toContainText('Ana')
+  await button(host, 'Refuser').click()
+  await expect(request).toBeHidden()
+  await expect(ana.getByText('Demande refusée')).toBeVisible()
+  await expect(button(ana, 'J’avais raison')).toBeHidden()
+  await closePlayers(host)
+  await expect(people).toHaveText(/^\s*Joueurs\s*$/)
+  await expect(standings(host)).toHaveText(['1 Bob 50', '2 Ana 25'])
+  await expect(header(ana)).toHaveText(/Ana\s*25 pts\s*2e/)
+})
+
 test.describe(() => {
-  test.use({ kinds: { hints: { questions: 2 } } })
-  test('[CLAIM-09] the review file, without any nickname', async ({ browser }) => {
+  test.use({ kinds: { hints: { questions: 3 } } })
+  test('[CLAIM-09] the review file, without any nickname', async ({ browser, folder }) => {
     const from = Date.now()
     const { host, code } = await openGame(browser, 'fr', 1, hints)
     const ana = await join(browser, 'fr', code, 'Zorglub')
@@ -460,7 +543,7 @@ test.describe(() => {
     await host.getByRole('button', { name: 'Signaler la question précédente' }).click()
     await button(host, 'Mal écrite').click()
     await button(host, 'Suivant').click()
-    await expect(host.getByText('Question 2/2')).toBeVisible()
+    await expect(host.getByText('Question 2/3')).toBeVisible()
     const second = await current(host)
     await type(ana, 'plugh')
     await type(bob, String(second.answer))
@@ -469,9 +552,15 @@ test.describe(() => {
     await button(host, 'Accepter').click()
     await closePlayers(host)
     await button(host, 'Suivant').click()
+    await expect(host.getByText('Question 3/3')).toBeVisible()
+    const third = await current(host)
+    await type(ana, String(third.answer))
+    await type(bob, 'xyzzy')
+    await expect(revealed(host)).toBeVisible()
+    await button(host, 'Annuler la question').click()
     await expect(host.locator('.podium')).toBeVisible()
 
-    const file = await review(host)
+    const file = review(folder)
     const { flags, accepted, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
     expect(first.key).toMatch(/^(general-knowledge|openquizzdb|video-games|wikidata)\/./)
@@ -479,9 +568,10 @@ test.describe(() => {
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())
     expect(accepted).toEqual([{ question: second.key, text: 'plugh', ...dated }])
+    // Without the last one, skipped at the reveal.
     expect(stats).toHaveLength(2)
     expect(stats).toContainEqual({ question: first.key, answered: 2, right: 1 })
-    expect(stats).toContainEqual(expect.objectContaining({ question: second.key, answered: 2 }))
+    expect(stats).toContainEqual({ question: second.key, answered: 2, right: 2 })
     expect(file).not.toMatch(/Zorglub|Quetzalcoatl/i)
   })
 })

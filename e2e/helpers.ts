@@ -14,8 +14,7 @@ import type { Question } from '../shared/types.ts'
 export type Lang = 'fr' | 'en'
 export const words = {
   fr: {
-    password: 'Mot de passe du serveur',
-    enter: 'Entrer',
+    newGame: 'Créer une partie',
     create: 'Créer la partie',
     nickname: 'Ton pseudo',
     play: 'Jouer',
@@ -33,8 +32,7 @@ export const words = {
     rounds: '−1',
   },
   en: {
-    password: 'Server password',
-    enter: 'Enter',
+    newGame: 'Create a game',
     create: 'Create the game',
     nickname: 'Your nickname',
     play: 'Play',
@@ -59,6 +57,8 @@ const sizes = [
   { width: 768, height: 1024 },
   { width: 1920, height: 1080 },
 ]
+/** For the main screen only. */
+const television = { width: 3840, height: 2160 }
 
 export async function shoot(page: Page, name: string) {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true })
@@ -88,9 +88,8 @@ export async function openGame(browser: Browser, lang: Lang, rounds: number, wit
   const host = await (
     await browser.newContext({ locale: locale[lang], viewport: { width: 1280, height: 720 } })
   ).newPage()
-  await host.goto('/admin')
-  await host.getByLabel(w.password).fill('e2e secret')
-  await host.getByRole('button', { name: w.enter }).click()
+  await host.goto('/')
+  await host.getByRole('link', { name: w.newGame }).click()
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
   for (const kind of without) await host.getByLabel(kind).uncheck()
@@ -100,7 +99,14 @@ export async function openGame(browser: Browser, lang: Lang, rounds: number, wit
   return { host, code: host.url().slice(-4) }
 }
 
-export async function join(browser: Browser, lang: Lang, code: string, nick: string) {
+export async function join(
+  browser: Browser,
+  lang: Lang,
+  code: string,
+  nick: string,
+  /** What to change in the page before it opens. */
+  prepare?: (page: Page) => Promise<unknown>,
+) {
   const phone = await (
     await browser.newContext({
       locale: locale[lang],
@@ -109,6 +115,7 @@ export async function join(browser: Browser, lang: Lang, code: string, nick: str
       isMobile: true,
     })
   ).newPage()
+  await prepare?.(phone)
   await phone.goto(`/${code}`)
   await phone.getByLabel(words[lang].nickname).fill(nick)
   await phone.getByRole('button', { name: words[lang].play }).click()
@@ -116,11 +123,20 @@ export async function join(browser: Browser, lang: Lang, code: string, nick: str
   return phone
 }
 
+/** What the system does when the phone is locked, then unlocked. */
+export const show = (page: Page, visible: boolean) =>
+  page.evaluate((visible) => {
+    const state = visible ? 'visible' : 'hidden'
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => !visible })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, visible)
+
 /** Nothing sticks out sideways and no text is cut, whatever the width. */
 export async function whole(page: Page, name: string) {
   const before = page.viewportSize()!
   const wrong: Record<string, string[]> = {}
-  for (const size of sizes) {
+  for (const size of name.includes('host') ? [...sizes, television] : sizes) {
     await page.setViewportSize(size)
     const found = await page.evaluate(() => {
       const width = document.documentElement.clientWidth
@@ -184,7 +200,7 @@ export const withServer = ({ rules, library, publicUrl, name = '127.0.0.1' }: Ow
   base.extend({
     baseURL: async ({}, use) => {
       const folder = mkdtempSync(path(tmpdir(), 'quiz-e2e-'))
-      const env = { DATA_DIR: folder, ADMIN_SECRET: 'e2e secret', PUBLIC_URL: publicUrl }
+      const env = { DATA_DIR: folder, PUBLIC_URL: publicUrl }
       const config = { ...readConfig(env), rules: mergeRules(rules ?? {}) }
       const store = new Store(path(folder, 'quiz.sqlite'))
       const app = await createApp(config, library ?? realLibrary(), store)

@@ -2,7 +2,7 @@
 
 This book says what the application must do, case by case. It is written from the
 [specification](spec.md) only, never from the code, so that it can prove the code wrong. The
-automated tests are built from it, and the owner uses it by hand before an evening.
+automated tests are built from it, and the owner uses it by hand before a real game.
 
 **The rule:** a change of behaviour first changes the case here, then the test. The title of a
 test starts with the identifier of its case, for example `[TEAM-03] ...`.
@@ -35,14 +35,17 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| SETUP-01 | Open `/admin`, enter the right secret, create a game, then reload the page | The setup screen opens. After the reload the game is still there and the secret is not asked again | G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty. Teams, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S8 | e2e |
+| SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams on, last round doubled. Teams, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s. Four, two and two of them: 1,954 s, about 33 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
-| SETUP-06 | Switch off one kind and one theme; choose settings that leave another kind without questions; draw whole games | None of the three ever appears, in the rounds or in the themes offered | S8 | unit |
+| SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
 | SETUP-07 | Switch off every kind, or every theme, or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why | S8 | e2e |
 | SETUP-08 | Create two games on the same server and play both | Two different four-letter codes. Players, questions and scores never mix | S11 | network |
+| SETUP-09 | Arrive on the site for the first time | Two choices only: create a game, or join one | S1, G2 | e2e |
+| SETUP-10 | Ask the server for a game of 20 rounds, then of 21 | Created, then refused | S8 | network |
+| SETUP-11 | Create a game with a browser that refuses to keep data | It says why it cannot; no game is created | G2 | e2e |
 
 ## Lobby
 
@@ -50,11 +53,13 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | --- | --- | --- | --- | --- |
 | LOBBY-01 | A phone opens the address of the QR code and enters a nickname | The code is already filled in, no account is asked. The nickname appears on the main screen without reloading | S1, G2 | e2e |
 | LOBBY-02 | Read the QR code of the main screen | It holds `PUBLIC_URL` and the code of the game. Without `PUBLIC_URL`, it holds the address the main screen was opened with | S11, I | e2e |
-| LOBBY-03 | Nicknames of 1, 16 and 17 characters, empty, made of spaces; then "LEA" when "Léa" is in the game | 1 and 16 are accepted. The others are refused, "LEA" as already taken | G2, G6 | unit |
+| LOBBY-03 | Nicknames of 1, 16 and 17 characters, empty, made of spaces or of invisible characters; then "LEA" when "Léa" is in the game | 1 and 16 are accepted. The others are refused, "LEA" as already taken | G2, G6 | unit |
 | LOBBY-04 | On a phone, enter a taken nickname, then a free one | A clear message, the form stays usable, and the second try joins | G6 | e2e |
 | LOBBY-05 | At the same instant, two phones send the same nickname; later, two phones ask for the last place of a team | One succeeds, the other is refused, each time. Never two players with the same name, nor six in a team | S4, G2 | network |
-| LOBBY-06 | Enter a game code that does not exist, the code of a closed game, then a wrong recovery code | A clear message each time; no player is created or taken over | S2, S4, S11 | network |
+| LOBBY-06 | Enter a game code that does not exist, the code of a closed game, then a wrong recovery code | A clear message each time; no player is created or taken over | S2, S4, S11 | e2e |
 | LOBBY-07 | Start with no player, then with one | Impossible with none. With one, the game starts and can be played to the podium | G2 | unit |
+| LOBBY-08 | On the home page, join with the code of a game typed in lower case, then with a code that does not exist | The nickname is asked for that game. A clear message, with the way back to the home page | G2, S11 | e2e |
+| LOBBY-09 | A game has 300 players; one more joins | Refused as full; nobody leaves | S11 | unit |
 
 ## Teams
 
@@ -64,7 +69,7 @@ answer × (1 − 0.25 × wrong answers), one quarter at least, rounded once.
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | TEAM-01 | A player creates a team, a second one joins it from their phone | The main screen and all phones show the team with both names, live | G2 | e2e |
-| TEAM-02 | Team names of 1, 16 and 17 characters, empty, and "Les Bleus" when "les bleus" exists | 1 and 16 are accepted; the others are refused | G2, G6 | unit |
+| TEAM-02 | Team names of 1, 16 and 17 characters, empty, and "Les Bleus" when "les bleus" exists, "Zèbres" when "ZEBRES" does | 1 and 16 are accepted; the others are refused | G2, G6 | unit |
 | TEAM-03 | A team of four gets a fifth member. A sixth one tries, then the admin moves somebody there | The fifth is in. Both others are refused and nobody changes place | G2 | unit |
 | TEAM-04 | A member of a team joins another one before the start. After the start, try to create, join or change a team | They are in the new team only. After the start everything is refused, for the admin too: teams are frozen | S7, G2 | unit |
 | TEAM-05 | In the lobby, the admin moves a player to another team | The change shows on the main screen and on the player's phone | G2 | e2e |
@@ -79,6 +84,8 @@ answer × (1 − 0.25 × wrong answers), one quarter at least, rounded once.
 | TEAM-14 | Last round doubled: four members tap the four choices, the right one at 2 s. Then one wrong, nobody right | 75 (37.5 × 2, rounded once), then −50 | S6, S7 | unit |
 | TEAM-15 | Every member of a team is disconnected during a question | The team scores 0 for it, without a loss, and stays in the ranking with its score | G6 | unit |
 | TEAM-16 | Two browsers in one team answer, one right and one wrong | At the reveal, each phone shows its own answer, the points of the team, its score and its rank | G1, S7 | e2e |
+| TEAM-17 | In the lobby, the admin renames a team, then gives it a name already taken | The new name shows on the main screen and on the phones. The taken one is refused | G2, G6 | e2e |
+| TEAM-18 | In the lobby, the only member of a team leaves it, or is removed by the admin. Create another team; then a phone that still shows the old one joins it | The empty team is gone, its name can be used again, and no two teams look the same. Nothing happens for the late tap | G2 | unit |
 
 ## Fair response time
 
@@ -89,8 +96,8 @@ answer × (1 − 0.25 × wrong answers), one quarter at least, rounded once.
 | TIME-03 | All phones are ready before a question. Then one connected phone never says it is ready | The question starts without waiting, then after 3 s at most | S5 | unit |
 | TIME-04 | Four choices, right. Claimed 2 s when the server has counted 8 s; then claimed 10 s when it has counted 6 s | Counted as 5 s, 143 points (at most 3 s below the server's time); then as 6 s, 141 points (never above it) | S5 | unit |
 | TIME-05 | Four choices, right, limit of 25 s. Claimed 24 s and received at 27.9 s; claimed 24 s and received at 28.1 s; claimed 25.4 s and received at 26 s | Accepted as 24.9 s, 100 points; refused (more than 3 s late); refused (given after the limit). A refusal has no penalty | S5 | unit |
-| TIME-06 | An answer is sent before the unlock, during the reading phase | Refused; the player can still answer after the unlock | G1 | unit |
-| TIME-07 | The answer or its acknowledgement is lost; or the phone is cut off for 2 s just after the tap | The phone sends again until acknowledged. The answer is counted, once | S5 | network |
+| TIME-06 | During the reading phase, an answer arrives 1.1 s before the unlock, another one 0.9 s before | The first is refused, and the player can still answer after the unlock. The second counts as given at the unlock | S5, G1 | unit |
+| TIME-07 | The answer or its acknowledgement is lost; or the phone is cut off for 2 s just after the tap | The phone sends again until acknowledged. The answer is counted, once, and never for the next question | S5 | network |
 
 ## Scoring
 
@@ -101,8 +108,8 @@ answer × (1 − 0.25 × wrong answers), one quarter at least, rounded once.
 | SCORE-03 | *True or false*, right at 2, 6 and 10 s | 75, 63 (62.5 rounded), 50 | R | unit |
 | SCORE-04 | A wrong answer with two choices, four choices, typed, and in *true or false*, with 100 points. Then with 10 points, then with 0 | 75 each time, whatever the answer time. Then 0 and 0: a score is never negative | S6, R | unit |
 | SCORE-05 | A player does nothing, another taps *Pass*, a third one picks a risk but never answers | 0 points for all three, no penalty | S6, G1 | unit |
-| SCORE-06 | Last round doubled, on then off: two choices right at 13.5 s, then a wrong answer | On: +125 (62.5 × 2, rounded once), then −50, in the last round only. Off: +63, then −25 | S6 | unit |
-| SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count. In a team, the time is that of the answer that scored, the quickest one if several are worth the same | G6 | unit |
+| SCORE-06 | Last round doubled, on then off: two choices right at 13.5 s, then a wrong answer. Then a game of one round, with it on | On: +125 (62.5 × 2, rounded once), then −50, in the last round only. Off: +63, then −25. One round: nothing is doubled | S6 | unit |
+| SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count. Somebody without any right answer is behind both, and the time of a skipped question does not count. In a team, the time is that of the answer that scored, the quickest one if several are worth the same | G6 | unit |
 
 ## Choose your risk
 
@@ -136,11 +143,12 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| TYPED-01 | Expected "L'Étoile": type "etoile", "ÉTOILE !", "l etoile". Expected "Cœur de pirate": type "coeur-de-pirate". Expected "Danube" with the variant "Duna": type "duna" | All exact, all the points | R, K | unit |
+| TYPED-01 | Expected "L'Étoile": type "etoile", "ÉTOILE !", "l etoile". Expected "Cœur de pirate": type "coeur-de-pirate". Expected "Danube" with the variant "Duna": type "duna". Expected "Tom et Jerry": type "Tom Jerry". Expected "Curriculum vitæ": type "curriculum vitae". Expected "Pomme": type it after each of le, la, les, l', un, une, des, du, the, a, an | All exact, all the points, in *four hints* too | R, K | unit |
 | TYPED-02 | Expected "24 ans": type "24", then "25". Expected "Rocky 2": type "Rocky 3", then "Roky 2" | Exact, wrong; wrong (digits must be exact), close | R | unit |
 | TYPED-03 | Expected "Nil" (3 letters): "Nl". Expected "Danube" (6): "Danub", "Dannube", "Danybe", "Danueb", "Danb". Expected "Budapest" (8): "Budpst", "Bdpst" | Wrong. Four close ones (letter missing, added, replaced, swapped), then wrong (two errors). Close (two errors), wrong (three) | R | unit |
 | TYPED-04 | Expected "Iran", wrong choice "Irak": type "Irak", "Iraq", "Irn" | Wrong (it is the wrong choice), wrong (as near to both), close (nearer to the right one) | R | unit |
 | TYPED-05 | Send an empty answer, or spaces only | Not taken as an answer: no penalty, and the player can still answer | R, S6 | unit |
+| TYPED-06 | Type an answer of 80 characters | Taken like any other | R | unit |
 
 ## Course of the game
 
@@ -152,22 +160,25 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | FLOW-04 | Everybody connected has answered or passed at 4 s. Then one connected player never answers | The reveal comes at once; then between the limit and 3 s after it | G1 | unit |
 | FLOW-05 | A phone is lost at 10 s, with an answer given at 9 s not yet delivered; the others have all answered at 12 s. Play once without its return, once with its return at 17 s | Alone: no longer waited for after 5 s (at 15 s), then 3 s more, reveal at 18 s. With its return: the answer is accepted, counted as 14 s | G1, S5 | unit |
 | FLOW-06 | A player joins during a question, in a game with teams | They play from the next question, alone, from zero; no team is offered | S4, G6 | network |
-| FLOW-07 | Draw many games of 8 rounds with the three kinds and several themes, then with one kind | Each kind at least once, never the same twice in a row, *choose your risk* 3 or 4 times. The same theme never comes twice in a row. A single kind is repeated | S6, S8, R | unit |
+| FLOW-07 | Draw many games of 8 rounds with the three kinds and several themes, then with one kind, then with one theme | Each kind at least once, never the same twice in a row, *choose your risk* 3 or 4 times. The same theme never comes twice in a row. A single kind is repeated, and so is a single theme | S6, S8, R | unit |
 | FLOW-08 | Play a game that uses most of a small pack, then a second one | No question comes twice in the same game, and a round that lacks questions is shorter. The second game can use them again | S8, G6 | unit |
+| FLOW-15 | A kind has no question left when its round comes; later, no kind has any | Another kind switched on takes its place. Then the podium comes, before the number of rounds planned | G6 | unit |
 | FLOW-09 | Play one whole round of each kind | *Choose your risk*: 8 questions of 25 s, difficulty never going down. *True or false*: 10 of 10 s. *Four hints*: 4 of 40 s. Levels are not sorted in the last two | R | unit |
-| FLOW-10 | End of a round. Without teams, a late arrival has the lowest score. With teams, a lone player is below the last team | The last of the players present at the start chooses the theme; then the last team | S7 | unit |
-| FLOW-11 | The side that chooses taps a theme on its phone | Up to three themes, only there. The main screen shows the choice, and the next round has this theme | S7, G1 | e2e |
-| FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
-| FLOW-13 | Look at the themes offered | Each one is switched on, differs from the last theme, and has enough questions for the next kind | S7 | unit |
+| FLOW-10 | End of a round. Without teams, a late arrival has the lowest score. With teams, a lone player is below the last team. Then the phones of the last player, or of the whole last team, are disconnected | The last of the players present at the start chooses the theme; then the last team, even with a single phone left. Then the one just above | S7 | unit |
+| FLOW-11 | A player alone taps a theme on their phone; in another game, a member of the last team | Up to three themes, only there. The main screen shows the choice, and the next round has this theme | S7, G1 | e2e |
+| FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s; or the admin taps *Next* before that | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
+| FLOW-13 | Look at the themes offered; then when a single one is possible, or when nobody is connected | Each one is switched on, differs from the last theme, and has enough questions for the next kind. Then the theme is settled at once, and nobody is waited for | S7 | unit |
+| FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
 
 ## Main screen and reveal
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| SCREEN-01 | Go through every phase, from the lobby to the podium | The QR code is always visible. During a question the screen also has the round and question numbers, players and teams, question, choices (*true or false*), timer, ranking and admin buttons | S1, G3 | e2e |
+| SCREEN-01 | Go through every phase, from the lobby to the podium, a pause included | The QR code is always visible. During a question the screen also has the round and question numbers, players and teams, question, choices (*true or false*), timer, ranking and admin buttons | S1, G3 | e2e |
 | SCREEN-02 | One player out of three has answered | The main screen shows 1/3. Nothing tells who answered, nor what, on any screen | G3 | e2e |
 | SCREEN-03 | Seven different typed answers, with "Danube" and "danube" among them | The reveal lists five at most, the most frequent first, spellings grouped with their count | G3 | unit |
 | SCREEN-04 | Close the main screen during a question, reopen it during the reveal | The game went on. The reopened screen shows the current phase | G6 | network |
+| SCREEN-05 | Watch the main screen during a reveal, then during the countdown of *Resume*. The same when its idea of the server's time is 0.4 s late | The time left is shown, and goes down second by second. It never starts above the length of the phase | G3, G4 | e2e |
 
 ## Admin controls
 
@@ -175,23 +186,26 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | --- | --- | --- | --- | --- |
 | ADMIN-01 | *Pause* during a question, then *Resume* | The question disappears from all screens and answers are locked. Resuming counts down 3 s, then the timer goes on from where it was | G4 | e2e |
 | ADMIN-02 | Four choices: pause at 10 s for one minute, resume, then a right answer 2 s after the unlock. A player who had answered before the pause tries again | Counted as 12 s, 128 points. The first answer of the other one is kept, the second refused | G4 | unit |
-| ADMIN-03 | *Pause* during the reveal, wait 30 s, *Resume* | The reveal stays on screen, and the next question comes only after resuming | G4 | unit |
+| ADMIN-03 | *Pause* during the reveal, wait 30 s, *Resume*. The same while the next theme is being chosen | The reveal stays on screen, and the next question comes only after resuming. The theme is not settled meanwhile, and the time left to choose is kept | G4 | unit |
 | ADMIN-04 | *Next* during the intro, the question, the reveal and the ranking | Each phase ends at once and the following one starts | G4 | e2e |
 | ADMIN-05 | *Skip* a question after right and wrong answers | All scores are what they were before the question; the next question comes | G4 | e2e |
 | ADMIN-06 | *Players*: add 50 points to a player, then take 1,000 away | The new score and rank show on the main screen and on the phone: +50, then 0, never below | S3, S6 | e2e |
-| ADMIN-07 | *Players*: rename a player, then give them a nickname already taken | The new name shows everywhere, the score is kept. The taken one is refused | S3, G6 | e2e |
-| ADMIN-08 | *Players*: remove a player, who then joins again with the QR code | Their phone leaves the game and they leave the ranking. They come back as a new player, from zero | G4 | e2e |
+| ADMIN-07 | *Players*: rename a player, then give them a nickname already taken, then their own with an accent more | The new name shows everywhere, the score is kept. The taken one is refused, their own is not | S3, G6 | e2e |
+| ADMIN-08 | *Players*: remove a player who had answered the running question and had sent an *I was right* request, who then joins again with the QR code | Their phone leaves the game and they leave the ranking. Their request is gone and the question goes on for the others. They come back as a new player, from zero | G4 | e2e |
 | ADMIN-09 | *Stop*, then cancel; *Stop*, then confirm | Nothing changes, then the podium is shown | G4 | e2e |
-| ADMIN-10 | *Sound*: switch it on, then off | The button shows the state. Phones never play a sound | G3, G4 | e2e |
-| ADMIN-11 | Open the main screen on a second device, with the secret; pause there | Both screens are paused. The sound is off on the second one until switched on there | G4 | e2e |
+| ADMIN-10 | *Sound*: switch it on, play a question to the reveal and go to the podium; then switch it off | The button shows the state. A sound at the start, in the last five seconds, at the reveal and at the podium, none once off. Phones never play a sound | G3, G4 | e2e |
+| ADMIN-11 | Open the main screen in a second tab of the browser that created the game; pause there | Both are paused. The sound is off in the second one until switched on there | G4 | e2e |
 | ADMIN-12 | Close the game from the podium | Phones say the game is over, and nobody can join any more | S2, G1 | e2e |
-| ADMIN-13 | *Skip* during the reveal, after right and wrong answers | The points of the question are taken back, for teams too; the next question comes | G4 | unit |
+| ADMIN-13 | *Skip* during the reveal, after right and wrong answers | The points of the question are taken back, for teams too, and the requests about it are gone; the next question comes | G4 | unit |
+| ADMIN-14 | Open the address of the main screen in a browser that did not create the game | It says that the game was created elsewhere, and shows neither the game nor any admin button. The game goes on | S3, G4 | e2e |
+| ADMIN-15 | Press the space bar on the main screen during a question, twice. The same after a click on *Next*, and after closing *Players* with the mouse | The game is paused, then resumed | G4 | e2e |
+| ADMIN-16 | *Pause*, then *Next*; *Pause*, then *Stop* | The next phase runs, not paused; the podium is shown, not paused | G4 | unit |
 
 ## Flags and "I was right"
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| CLAIM-01 | *Flag previous* during question 3, choose a reason | Question 2 is flagged. The screen confirms it and the game goes on | G4, G5 | e2e |
+| CLAIM-01 | *Flag previous* during question 3, choose a reason | Five reasons are offered: wrong answer, ambiguous, badly written, too hard, other. Question 2 is flagged. The screen confirms it and the game goes on | G4, G5 | e2e |
 | CLAIM-02 | *Flag previous* before the first reveal, then during the reveal of question 3, without a reason | Nothing is flagged and nothing breaks; then question 3 is, as the last one revealed | G4, G5 | unit |
 | CLAIM-03 | A typed answer is refused; the player taps *I was right*; the admin accepts in one tap | The request appears in *Players*. The score is corrected on the phone and on the main screen | G5 | e2e |
 | CLAIM-04 | Look at the reveal after a right, a close, a wrong tapped and a refused typed answer | Only the refused typed answer has the *I was right* button | G5 | unit |
@@ -200,27 +214,35 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | CLAIM-07 | In a team, one typed answer refused at the limit, one of four choices right at the limit; the admin accepts | The team had 75; it now has 150 for this question | G5, S7 | unit |
 | CLAIM-10 | As CLAIM-07, but the admin accepts after the next question, where the team lost 25 points | 125, as if accepted at once: 150 − 25 | G5, S7 | unit |
 | CLAIM-08 | Of two requests made at the last question, one is accepted during the podium, the other left alone | The podium shows the corrected score and order. The other score does not change, and nothing is held up | G5 | unit |
-| CLAIM-09 | Download the review file after a game | It holds the flags (identifier, pack, date, reason), the accepted answers and the success rate of each question. No nickname | G5 | e2e |
+| CLAIM-09 | After a game with a flag, an accepted answer, played questions and one skipped at the reveal, run the command that gives the review file | It holds the flags (identifier, pack, date, reason), the accepted answers and the success rate of each question: the accepted answer is a success, the skipped question does not count. Several games add up, a close answer is a success, and an older flag of the same question keeps its reason. No nickname | S10, G5, I | e2e |
+| CLAIM-11 | The player taps *I was right*; the admin refuses | The request leaves *Players*, no score changes, and the phone says that it was refused | G5 | e2e |
 
 ## Leaving and coming back
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | BACK-01 | Reload the page during a question, before answering, then after | Same player, same score, nothing to type. The question can be answered with the time left; once given, the answer is still shown and cannot be changed | S4, G6 | e2e |
-| BACK-02 | A member of a team goes offline for 30 s, then comes back | The phone reconnects alone, with the same player, team and score. The questions missed scored 0 for this player | S4, S12 | network |
-| BACK-03 | Open the player's menu, read the recovery code, enter it on another phone | The other phone has the same player, score and team | S4 | e2e |
-| BACK-04 | A phone asleep at the start wakes up at 10 s and answers right 3 s later, four choices | Counted as 13 s: 126 points | G6 | unit |
+| BACK-02 | A member of a team goes offline for 30 s, then comes back | The phone reconnects alone, as quickly after the fifth cut as after the first, with the same player, team and score. The questions missed scored 0 for this player | S4, S12 | network |
+| BACK-03 | Open the player's menu, read the recovery code, enter it on another phone, with a space in the middle | The other phone has the same player, score and team | S4 | e2e |
+| BACK-04 | A phone asleep at the start wakes up at 10 s and answers right 3 s later, four choices | The phone counts 3 s, since the question appeared. The server has counted 13 s and accepts 3 s less at most: 10 s, 133 points | S5, G6 | network |
 | BACK-05 | All phones are disconnected for 29 s, then for 31 s | The game goes on, then is paused by itself | G6 | unit |
 | BACK-06 | Restart the server in the lobby | Players and teams are still there, and the game can start | G6 | network |
 | BACK-07 | Restart the server during a question already answered by some | Phones reconnect alone. The scores are those before the question, which is cancelled. The game waits, paused, until the admin resumes | S12, G6 | network |
 | BACK-08 | Adjust a score and flag a question, then restart the server during a reveal | The points of the revealed question, the adjusted score and the flag are kept | S4, G6, I | network |
+| BACK-09 | The network of a phone vanishes without closing the connection (tunnel, airplane mode), then comes back; the same for the server's side | The phone notices alone within 10 s and reconnects. The server stops waiting for a phone it no longer hears | S4, G6 | network |
+| BACK-10 | Cut the network of a phone and of the main screen, then bring it back; then restart the server | Both say that the connection is lost, then find the game again without a tap | S4, G6 | e2e |
+| BACK-11 | A phone is locked, its page hidden, before a question; its connection is even cut and made again meanwhile. Everybody else is ready, then has answered | The question starts without waiting for it. When the page is visible again, it shows the question with the time left | S5, G6 | e2e |
+| BACK-12 | Restart the server just after a player has joined, during a reveal, a round ranking, the podium, then after the game is closed | The player, the points of the question, the phase or the podium are found again. The closed game does not come back | S4, G6 | unit |
+| BACK-13 | A game is open in two tabs of the same phone; one is closed. Then the hidden one loses its connection and finds it again while the other is on screen | The player is still there, and waited for | G6 | network |
+| BACK-14 | A phone comes back with a player who no longer exists | It gets the nickname form, not a dead screen | S4, G4 | network |
 
 ## Difficult networks
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | NET-01 | 20 simulated players play a full game, some with 300 ms of delay and 5 % of loss | The podium is reached. All 20 are ranked, and every acknowledged answer is counted once | S12 | network |
-| NET-02 | An answer is on its way when the admin pauses | It is kept | G4 | network |
+| NET-02 | An answer is on its way when the admin pauses, and arrives during the countdown of *Resume* | It is kept, with the time of the tap | G4 | network |
+| NET-03 | A phone and a main screen on a good network stay a minute without any action | Neither is ever cut off | S12 | network |
 
 ## Question packs
 
@@ -240,7 +262,7 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| UI-01 | Every phase, main screen and phone, at 320, 768 and 1920 px, in French and in English | Nothing overflows sideways, no text is cut | S12 | e2e |
+| UI-01 | Every phase, main screen and phone, at 320, 768, 1920 and 3840 px, in French and in English | Nothing overflows sideways, no text is cut | S12, G3 | e2e |
 | UI-02 | A phone of 320 px, portrait then landscape, on each kind of question | All answers are visible without scrolling, and each touch target is at least 48 px high and wide | G3 | e2e |
 | UI-03 | On real phones over HTTPS, type an answer, then leave the phone untouched for a whole round | The field and the send button stay above the keyboard. The screen stays on | G3, G6 | manual |
 | UI-04 | The main screen opened on a phone | The side column is below the question; the QR code is still visible, smaller | G3 | e2e |
@@ -248,38 +270,48 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | UI-06 | System in light, then in dark mode, on the main phases | The page follows; an automatic check finds no contrast below AA | G3 | e2e |
 | UI-07 | Look at the choices without colours; then the system asks for reduced motion | Each choice has a letter and its own shape. No animation plays | G3 | e2e |
 | UI-08 | Play a full game in the last two versions of Chrome, Firefox, Edge, Safari and Samsung Internet, and on iOS 16.4 | Every phase works | S11 | manual |
+| UI-09 | In a browser that allows it, join a game | The page asks to keep the screen on, and asks again when it comes back to the front | G6 | e2e |
 
 ## Safety and privacy
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with the three kinds | Before the reveal, no phone is told which choice is right (it does hold the choices of *choose your risk*), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
-| SEC-02 | With a wrong secret, an empty one, then a player's connection: create a game, send each admin command, download the review file | All refused; no game is created and none changes | S10, G5 | network |
+| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with the three kinds | Before the reveal, no phone is told which choice is right (it does hold the choices of *choose your risk*, and the place or order of the right one says nothing), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
+| SEC-02 | Without the key of the game, with a wrong one, with the key of another game, then from a player's connection: send each admin command | All refused, and the game does not change | S3, S10 | network |
 | SEC-03 | Read the database after a game | Nicknames, teams, answers and times; no IP address | S10 | network |
 | SEC-04 | Record the requests of the pages in a full game | All go to the game's own server | S10 | e2e |
 | SEC-05 | Join as `<b>Léa</b>` | The name is shown as typed, as plain text, on every screen | S10 | e2e |
 | SEC-06 | Send broken, unknown and oversized messages to the server | Refused; the server and the game go on for the others | S10 | network |
+| SEC-07 | Open 201 connections from one address, then more than 1000 from several. Open one that says nothing, one that names no existing game, and one that stops answering | The 201st is refused, and other addresses still connect. Beyond 1000, all are refused; a place freed can be taken again. The last three are closed, the first two after 10 s. A phone that waits on the nickname form is not | S10 | network |
+| SEC-10 | Many refused connections leave at once, without reading the answer; others never close their side | The server and its games go on, it keeps nothing open for them, and it still stops cleanly | S10 | network |
+| SEC-11 | Create games and connect with a different address given by the visitor each time: behind one proxy, behind two, and with none. Then from several IPv6 addresses of the same home | The limits follow the address added by the first of the trusted proxies, or the real one when there is none. The IPv6 ones count as one | S10, I | network |
+| SEC-12 | Another site shows the application inside its own page | The browser refuses | S10 | network |
+| SEC-13 | One connection tries wrong codes one after the other: of a game, of a recovery, of an admin | It is closed after ten | S10 | network |
+| SEC-08 | From one address, create 11 games in an hour, then an 11th open one an hour later, while somebody is connected to each. Then ask for a 51st game when somebody is connected to each of the 50, when one has no player and nobody connected, when that one was created less than a minute ago, when two with players were left more than a day after their creation, and when it was left sooner | The 11th is refused both times, not from another address. Then refused; the empty game is replaced, unless it is a minute old or less; the oldest is replaced, and does not come back after a restart; refused. A refusal does not count among the 10 of the hour | S10 | network |
+| SEC-09 | Ask the server for the review file through the network | There is none | S10, G5 | network |
 
 ## Installation and rules file
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| OPS-01 | Build the image and start it with the Compose file | It answers on port 8080 and becomes healthy; `/admin` opens and a WebSocket connects on `/ws` | I | ci |
+| OPS-01 | Build the image and start it with the Compose file | It answers on port 8080 and becomes healthy; the home page opens and a WebSocket connects on `/ws` | I | ci |
 | OPS-02 | Create a game with a player, then recreate the container with the same volume | The game and the player are still there | I | ci |
-| OPS-03 | Start without `ADMIN_SECRET`, then with one of 7 characters, then of 8 | It stops with a clear message twice, then starts | I | network |
+| OPS-03 | Start with no setting, then with a `PUBLIC_URL` that does not start with `http` | It starts. Then it stops with a clear message | I | network |
 | OPS-04 | `rules.json` in the data folder holds `{ "phases": { "reveal": 15 } }`. Then it is not valid JSON, or holds a negative time, or a text instead of a number | The reveal lasts 15 s and the other values are the default ones. Then the server refuses to start and names the fault | S6, I | unit |
-| OPS-05 | A closed game is 29, then 31 days old. Then the same with `KEEP_DAYS=1` and 2 days | Kept, then deleted with its players and answers. Deleted | S10, I | unit |
+| OPS-05 | A closed game is 29, then 31 days old, and another one is still in use. Then the same with `KEEP_DAYS=1` and 2 days | Kept, then deleted with its players and answers, without a restart too; the one in use stays. Deleted | S10, I | unit |
 | OPS-06 | Pull the published image on an amd64 and an arm64 machine. Behind the HTTPS proxy, leave a phone ten minutes in the lobby, then start | Both start. The phone is still connected and gets the first question | S11, I | manual |
 | OPS-07 | Start it with `compose.traefik.yaml` added. From the container, connect to the Internet and to the server | It becomes healthy. It has no port on the server, and every connection out fails | I | ci |
+| OPS-08 | One of the saved games is damaged when the server starts, another one dates from a version without a key for the admin | It starts, says which games it left out, and the others are there | G6, I | network |
+| OPS-09 | Update the server, then open the page again on a phone that knew the older version | The new version is shown: the page itself is always asked again | I | network |
 
 ## By hand
 
-To do before the evening, on the real server, with one iPhone, one Android phone and a computer
+To do before a real game, on the real server, with one iPhone, one Android phone and a computer
 connected to the big screen. One phone on the wifi, the other on 4G.
 
-1. Open `/admin` on the computer and enter the secret. Create a game of three rounds, one of each
+1. Open the site on the computer and create a game: nothing else is asked. Three rounds, one of each
    kind, with teams on. Check that the estimated duration is believable.
-2. Scan the QR code with the camera of each phone, from where the guests will sit. Join with
+2. Scan the QR code with the camera of each phone, from where the players will sit. Join with
    a nickname; try the nickname of the other one first, which must be refused.
 3. Create a team on one phone, join it from the other. Move a player from the main screen.
 4. Start. Read the question from the back of the room. Check that both phones unlock together, and
@@ -295,4 +327,4 @@ connected to the big screen. One phone on the wifi, the other on 4G.
 9. Restart the container during a question. The phones must reconnect, the scores must be kept, and
    the game must wait for *Resume*.
 10. Choose the next theme from a phone of the last team, finish the game, and check the podium
-    against the phones. Download the review file and find your flag and the accepted answer in it.
+    against the phones. Get the review file and find your flag and the accepted answer in it.

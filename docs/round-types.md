@@ -1,7 +1,7 @@
 # Round types
 
 Working catalogue: the order of delivery is in the
-[specification](spec.md#12-delivery-steps). It is drawn from the "Opération Minuit"
+[specification](spec.md#12-delivery-steps). It is drawn from the owner's
 design notes, which described 28 mini-games played by one team at a time with a host. Here
 they are adapted to everybody playing at once on phones, and grouped by the *engine* that
 runs them: a new round type on an existing engine is mostly configuration.
@@ -34,7 +34,7 @@ the neutral names below, and so does the app where no show fits, or none in that
 - *Time-based prizes* follow the fair timing rules of the [specification](spec.md).
 - *Impossible list* (name five things) and *Mission under constraints* are set aside: they
   need a human judge or much hand-written content.
-- *Video* was excluded in the notes for fear of a failure during the evening. It comes back
+- *Video* was excluded in the notes for fear of a failure during the game. It comes back
   as an option, on the main screen only, loaded before the round starts.
 - *Small sudoku.* A 4 × 4 grid (6 × 6 when hard), under a minute, tapped on the phone. Each
   correct cell scores, so an unfinished grid still counts.
@@ -66,7 +66,7 @@ see [Tuning](spec.md#tuning).
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
 - A question that makes no sense without its choices ("which of these…") offers no typed answer: the
-  pack says so (`typed`). About 140 of the 2,409 OpenQuizzDB questions are concerned.
+  pack says so (`typed`). About 150 of the 2,404 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
   lowers the value 3 seconds after it appears, so that someone who is typing is not caught out.
 - *Estimate*: **[D]** the gap to the right value counts, not the other players. A question can set
@@ -95,7 +95,8 @@ map from their phone. **[P]** To settle with its first version:
 **[D]** One or two missing or misplaced letters still score, a little less.
 
 1. *Normalise* the answer and the expected ones: case, accents, punctuation, spaces, œ and æ,
-   leading article (le, la, les, l', un, une, des, du, the, a, an).
+   leading article (le, la, les, l', un, une, des, du, the, a, an). **[P]** "et" and "and" between
+   two words do not count: "Tom Jerry" for "Tom et Jerry".
 2. *Exact*: equal to the answer or an accepted variant: all the points. **[P]** A number is enough
    when the answer is a number and its unit: "24" for "24 ans".
 3. *Close*: **[P]** 75 % of the points. An error is a letter missing, added, replaced or swapped

@@ -33,7 +33,7 @@ afterEach(() => vi.useRealTimers())
 
 describe('forming teams', () => {
   it('[TEAM-02] a team name has 1 to 16 characters and is not already taken', () => {
-    const table = lobby({ nicks: letters(6), settings: { teams: true } })
+    const table = lobby({ nicks: letters(8), settings: { teams: true } })
     const create = (i: number, name: string) => table.game.createTeam(table.ids[i]!, name)
     expect(create(0, 'x')).toBeNull()
     expect(create(1, 'y'.repeat(16))).toBeNull()
@@ -41,12 +41,17 @@ describe('forming teams', () => {
     expect(create(3, 'z'.repeat(17))).toBe('team-invalid')
     expect(create(4, '')).toBe('team-invalid')
     expect(create(5, 'Les Bleus')).toBe('team-taken')
-    expect(table.state.teams.map(({ name }) => name)).toEqual(['x', 'y'.repeat(16), 'les bleus'])
+    expect(create(6, 'ZEBRES')).toBeNull()
+    expect(create(7, 'Zèbres')).toBe('team-taken')
+    const names = ['x', 'y'.repeat(16), 'les bleus', 'ZEBRES']
+    expect(table.state.teams.map(({ name }) => name)).toEqual(names)
     expect(everyone(table, (t, i) => view(t, i).me.team?.name)).toEqual([
       'x',
       'y'.repeat(16),
       'les bleus',
       ...range(3).map(() => undefined),
+      'ZEBRES',
+      undefined,
     ])
   })
 

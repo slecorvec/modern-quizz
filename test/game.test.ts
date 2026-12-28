@@ -53,6 +53,16 @@ describe('joining', () => {
     expect(state.players).toHaveLength(3)
   })
 
+  it('[LOBBY-09] a game holds 300 players', () => {
+    const nicks = Array.from({ length: 299 }, (_, i) => `P${i}`)
+    const { game, state } = lobby({ nicks })
+    expect(game.join('P299')).toHaveProperty('key')
+    const before = structuredClone(state.players)
+    expect(before).toHaveLength(300)
+    expect(game.join('Ana')).toBe('full')
+    expect(state.players).toEqual(before)
+  })
+
   it('[LOBBY-07] a game starts with one player, not with none', () => {
     const table = lobby({ nicks: [] })
     table.game.admin({ do: 'start' })
@@ -149,14 +159,29 @@ describe('response time', () => {
     expect(score(table, 0)).toBe(40 + row.points)
   })
 
-  it.each([3, 1.5, 0.5])('[TIME-06] an answer %d s before the unlock is refused', (early) => {
+  it('[TIME-06] an answer 1.1 s before the unlock is refused, and another one can be given', () => {
     const table = started({ nicks: duo })
     until(table, 'reading')
-    pass(table, 3 - early)
-    expect(phase(table)).toBe('reading')
-    give(table, 0, bad, -early)
+    pass(table, 1.9)
+    give(table, 0, bad, 0)
     expect(view(table, 0).answer).toBeNull()
-    ask(table, [0, good, 2])
+    ask(table, [0, good, 13.5])
+    expect(lastAnswer(table, 0)!.seconds).toBe(13.5)
+    expect(score(table, 0)).toBe(125)
+  })
+
+  // A clock that runs ahead: the phone counts from its own unlock.
+  it.each([0, 0.4])('[TIME-06] %d s claimed 0.9 s before the unlock count as 0 s', (claimed) => {
+    const table = started({ nicks: duo })
+    until(table, 'reading')
+    pass(table, 2.1)
+    give(table, 0, good, claimed)
+    expect(phase(table)).toBe('reading')
+    expect(view(table, 0).answer).toMatchObject({ mode: 'four' })
+    until(table, 'question')
+    give(table, 0, bad, 0)
+    until(table, 'reveal')
+    expect(lastAnswer(table, 0)).toMatchObject({ verdict: 'right', seconds: 0 })
     expect(score(table, 0)).toBe(150)
   })
 })
@@ -395,6 +420,16 @@ describe('rounds', () => {
     }
   })
 
+  it('[FLOW-07] a single theme is repeated', () => {
+    const kinds: Kind[] = ['risk', 'truefalse', 'hints']
+    for (let i = 0; i < 10; i++) {
+      const list = rounds({ library: large, settings: { rounds: 8, kinds, themes: ['one'] } })
+      expect(list.map(({ theme }) => theme)).toEqual(Array(8).fill('one'))
+      expect(sameAsBefore(list.map(({ kind }) => kind))).toEqual([])
+      for (const { kind, keys } of list) expect(keys).toHaveLength(rules.kinds[kind].questions)
+    }
+  })
+
   it('[FLOW-08] a small pack gives shorter rounds, never the same question twice', () => {
     const library = testLibrary(12, ['one', 'two'])
     const options = { library, settings: { rounds: 4, themes: ['one', 'two'] } }
@@ -404,6 +439,36 @@ describe('rounds', () => {
     expect(new Set(asked).size).toBe(24)
     const again = rounds(options).flatMap(({ keys }) => keys)
     expect(again.toSorted()).toEqual(asked.toSorted())
+  })
+
+  it('[FLOW-15] another kind takes the place of an empty one, then the podium comes early', () => {
+    // One round of true or false, three of "choose your risk", and hints that are switched off.
+    const library = withQuestions(testLibrary(24, ['one']), (all) => {
+      const statements = all.filter(({ type }) => type === 'truefalse').slice(0, 4)
+      return all.filter((entry) => entry.type !== 'truefalse' || statements.includes(entry))
+    })
+    for (let i = 0; i < 10; i++) {
+      const table = lobby({
+        library,
+        settings: { rounds: 6, kinds: ['risk', 'truefalse'], themes: ['one'] },
+      })
+      const played: Kind[] = []
+      const announced: Kind[] = []
+      browse(table, ({ state, game }) => {
+        if (state.phase === 'intro') played.push(state.round!.kind)
+        if (state.phase === 'ranking') announced.push(game.hostView().nextKind!)
+      })
+      const { plan, history } = table.state
+      table.game.dispose()
+      const second = plan.indexOf('truefalse', plan.indexOf('truefalse') + 1)
+      expect(plan).toHaveLength(6)
+      expect(played).toHaveLength(4)
+      expect(played.slice(0, second)).toEqual(plan.slice(0, second))
+      expect(played.slice(second)).toEqual(Array(4 - second).fill('risk'))
+      expect(announced).toEqual(played.slice(1))
+      expect(history).toHaveLength(4 + 24)
+      expect(new Set(history.map(({ key }) => key)).size).toBe(4 + 24)
+    }
   })
 
   it('ends the game when there is no question left', () => {
@@ -498,7 +563,7 @@ describe('the theme of the next round', () => {
       nicks: ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve'],
       teams: { Reds: [0, 1], Blues: [2, 3] },
       library: large,
-      settings: { rounds: 3 },
+      settings: { rounds: 4 },
     })
     setScore(table, 0, 50)
     setScore(table, 2, 100)
@@ -512,6 +577,35 @@ describe('the theme of the next round', () => {
     expect(chooserOf(table)).toBe(teamId(table, 'Reds'))
     table.game.chooseTheme(table.ids[4]!, table.state.themeChoice!.options[0]!)
     expect(table.state.themeChoice!.chosen).toBeNull()
+  })
+
+  /** The ranking of the next round, once these phones have been gone for a while. */
+  const without = (table: Table, ...gone: number[]) => {
+    for (const i of gone) table.away.add(i)
+    table.game.admin({ do: 'next' })
+    pass(table, 6)
+    toRanking(table)
+  }
+
+  it('[FLOW-10] is chosen by the player just above a last one who is disconnected', () => {
+    const table = started({ nicks: trio, library: large, settings: { rounds: 4 } })
+    ;[20, 50, 10].forEach((points, i) => setScore(table, i, points))
+    toRanking(table)
+    expect(chooserOf(table)).toBe(table.ids[2])
+    without(table, 2)
+    expect(view(table, 2).me.rank).toBe(3)
+    expect(chooserOf(table)).toBe(table.ids[0])
+    without(table, 0)
+    expect(chooserOf(table)).toBe(table.ids[1])
+  })
+
+  it('[FLOW-10] is chosen by the team just above a last one that is wholly disconnected', () => {
+    const table = teams()
+    without(table, 0)
+    expect(chooserOf(table)).toBe(teamId(table, 'Reds'))
+    without(table, 1)
+    expect(view(table, 4).me.rank).toBe(3)
+    expect(chooserOf(table)).toBe(teamId(table, 'Blues'))
   })
 
   it('[FLOW-12] is the first tap of the team, or is drawn after ten seconds', () => {

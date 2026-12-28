@@ -90,8 +90,17 @@ describe('typed answers', () => {
     ['l etoile', "L'Étoile", {}],
     ['coeur-de-pirate', 'Cœur de pirate', {}],
     ['duna', 'Danube', { accept: ['Duna'] }],
+    ['Tom Jerry', 'Tom et Jerry', {}],
+    ['Tom and Jerry', 'Tom et Jerry', {}],
+    ['Tom Jerry', 'Tom and Jerry', {}],
+    ['curriculum vitae', 'Curriculum vitæ', {}],
   ])('[TYPED-01] %s is exact for %s, all the points', (text, answer, over) =>
     expect(worth(text, answer, over)).toEqual(exact),
+  )
+
+  it.each(['le ', 'la ', 'les ', "l'", 'un ', 'une ', 'des ', 'du ', 'the ', 'a ', 'an '])(
+    '[TYPED-01] the article "%s" does not count',
+    (article) => expect(worth(`${article}pomme`, 'Pomme')).toEqual(exact),
   )
 
   it.each([
@@ -222,6 +231,14 @@ describe('points', () => {
     expect(play()).toEqual([right, wrong])
   })
 
+  it('[SCORE-06] a game of one round doubles nothing', () => {
+    const table = started({ nicks: players(2), settings: { rounds: 1, lastDouble: true } })
+    setScore(table, 1, 100)
+    ask(table, [0, two('Danube'), 13.5], [1, two('Rhin'), 5])
+    expect(everyone(table, gain)).toEqual([63, -25])
+    expect(table.game.hostView().round).toMatchObject({ total: 1, double: false })
+  })
+
   it('[HINT-02] four hints: the value falls 3 seconds after each new hint', () => {
     const times = [1, 9.9, 12.9, 13.1, 22.9, 23.1, 32.9, 33.1, 40]
     const table = started({ nicks: players(9), settings: { kinds: ['hints'] } })
@@ -257,7 +274,11 @@ describe('choose your risk', () => {
     while (phase(table) !== 'podium') {
       if (phase(table) === 'question') {
         const { choices, two: kept } = view(table, 0).question!
-        expect(kept!.map((i) => choices![i]).toSorted()).toEqual(['Danube', 'Rhin'])
+        const [first, second] = kept as [number, number]
+        expect(kept).toHaveLength(2)
+        expect([choices![first], choices![second]].toSorted()).toEqual(['Danube', 'Rhin'])
+        // The order of the letters, which says nothing.
+        expect(first).toBeLessThan(second)
         for (const other of ['Elbe', 'Oder']) {
           give(table, 0, two(other), 0)
           expect(view(table, 0).answer).toBeNull()
@@ -404,6 +425,29 @@ describe('old games', () => {
     expect(await keptAfter([0, 29, 31])).toEqual([true, true, false])
   })
 
+  it('[OPS-05] are deleted by a server that keeps running', async () => {
+    const config = configWith('{}')
+    const path = join(config.dataFolder, 'quiz.sqlite')
+    const table = started({ nicks: ['Nadia'] })
+    ask(table, [0, typed('Istros'), 1])
+    table.game.admin({ do: 'close' })
+    table.game.dispose()
+    const store = new Store(path)
+    store.save(table.state)
+    const closed = Date.now()
+    const app = await createApp(config, testLibrary(), store)
+    // The server only looks once a day: the days between are skipped.
+    const at = (days: number) => {
+      vi.setSystemTime(closed + (days - 1) * day)
+      vi.advanceTimersByTime(day)
+      const text = everythingIn(path)
+      return ['Nadia', 'Istros'].map((word) => text.includes(word))
+    }
+    expect(at(29)).toEqual([true, true])
+    expect(at(31)).toEqual([false, false])
+    await app.close()
+  })
+
   it('[OPS-05] are deleted after KEEP_DAYS', async () => {
     expect(await keptAfter([0, 2], { KEEP_DAYS: '1' })).toEqual([true, false])
   })
@@ -439,7 +483,7 @@ it('[PACK-05] a folder of packs next to the application', () => {
 function configWith(rulesFile: string, env: Record<string, string> = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'quiz-'))
   writeFileSync(join(folder, 'rules.json'), rulesFile)
-  return readConfig({ ADMIN_SECRET: 'long enough', DATA_DIR: folder, ...env })
+  return readConfig({ DATA_DIR: folder, ...env })
 }
 
 /** Every row of every table, as text. */
