@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8')
 /** Where the cases of each level are looked for. The manual ones have no test. */
 const places: Record<string, string[]> = {
   unit: readdirSync(join(root, 'test')).map((name) => `test/${name}`),
-  network: ['test/network.test.ts'],
+  network: ['test/network.test.ts', 'test/server.test.ts'],
   e2e: readdirSync(join(root, 'e2e')).map((name) => `e2e/${name}`),
   ci: ['.github/workflows/ci.yml'],
 }

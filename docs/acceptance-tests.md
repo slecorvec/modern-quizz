@@ -29,7 +29,7 @@ without media, with *choose your risk*, *true or false* and *four hints*, and si
 
 Unless a case says otherwise, the values are those of the default rules, the last round is not
 doubled, and a time is counted from the moment the answers unlock. "At the limit" means an answer
-sent exactly at the limit, which is still in time.
+sent exactly at the limit, which is still in time. A network delay is a round trip.
 
 ## Setup
 
