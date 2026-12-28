@@ -1,4 +1,4 @@
-import { difficulties, kinds, langs } from '../shared/types.ts'
+import { attacks, difficulties, kinds, langs } from '../shared/types.ts'
 
 /** JSON Schemas of everything that comes from outside: a message that does not fit is refused. */
 
@@ -54,6 +54,8 @@ export const clientMessage = {
     object({ type: word('team'), do: word('join'), team: text(40) }),
     object({ type: word('team'), do: word('leave') }),
     object({ type: word('claim') }),
+    object({ type: word('action'), do: word('double'), price: integer }),
+    object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
     object({ type: word('admin'), action }),
   ],
 }
@@ -75,4 +77,5 @@ export const gameSettings = object({
   packs: list(text(100), 100),
   lastDouble: { type: 'boolean' },
   teams: { type: 'boolean' },
+  actions: { type: 'boolean' },
 })

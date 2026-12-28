@@ -1,7 +1,9 @@
 <script lang="ts">
-  import type { Answer } from '../../../shared/types.ts'
+  import type { Offer } from '../../../shared/messages.ts'
+  import type { Action, Answer } from '../../../shared/types.ts'
   import { hintValue } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
+  import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
@@ -23,6 +25,8 @@
   let menu = $state<HTMLDialogElement>()
   let text = $state('')
   let mode = $state<'two' | 'four' | 'typed' | null>(null)
+  /** The attack whose target is being chosen. */
+  let attack = $state<'steal' | 'block' | null>(null)
 
   const view = $derived(session.player)
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
@@ -53,6 +57,38 @@
       text = ''
     }
   })
+
+  /** What has just appeared under the finger cannot be tapped yet: an action is final. */
+  let settled = $state(false)
+  function settle() {
+    settled = false
+    const timer = setTimeout(() => (settled = true), 500)
+    return () => clearTimeout(timer)
+  }
+  $effect(() => {
+    void attack
+    if (phase === 'reveal') return settle()
+  })
+
+  const phase = $derived(view?.phase)
+  $effect(() => {
+    if (phase !== 'reveal') return
+    attack = null
+    // What was refused at the last reveal does not matter any more.
+    session.error = null
+  })
+  const names = { double: 'double_', steal: 'steal', block: 'block' } as const
+  const mine = $derived(
+    (view?.actions ?? []).filter(({ team, target }) =>
+      [team.id, target?.id].includes(view?.me.side),
+    ),
+  )
+
+  function buy(kind: Action, target = '') {
+    const price = view?.offer?.price ?? 0
+    session.buy(kind === 'double' ? { do: kind, price } : { do: kind, target, price })
+    attack = null
+  }
 
   function risk(chosen: 'two' | 'four' | 'typed') {
     mode = chosen
@@ -102,6 +138,60 @@
       {t('send')} <small class="number">{t('pointsShort', { n: value })}</small>
     </button>
   </form>
+{/snippet}
+
+{#snippet price(points: number, free: boolean)}
+  <b class="number">{free ? t('free') : t('stake', { n: points })}</b>
+{/snippet}
+
+<!-- What the team has bought: on its own phones only. -->
+{#snippet bought()}
+  {#if view?.bought}
+    {const { do: kind, target, price: paid, free, by } = $derived(view.bought)}
+    <div class="card action" role="status">
+      <p class="soft">{t('forNext')}</p>
+      <p>
+        <b>{t(names[kind])}</b>
+        {#if target}<Badge badge={target.badge} /> {target.name}{/if}
+      </p>
+      <p>{@render price(paid, free)} <span class="soft">{t('boughtBy', { nick: by })}</span></p>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet offer(it: Offer)}
+  {const ready = $derived(settled && it.possible)}
+  <div class="card action">
+    <p class="soft">{t('forNext')}</p>
+    {#if attack}
+      <p><b>{t(names[attack])}</b> : {t('whom')}</p>
+      <p>{@render price(it.price, it.free)}</p>
+      {#each it.targets as target (target.id)}
+        <button disabled={!settled} onclick={() => attack && buy(attack, target.id)}>
+          <Badge badge={target.badge} />
+          {target.name}
+        </button>
+      {/each}
+      <button class="quiet" onclick={() => (attack = null)}>{t('back')}</button>
+    {:else}
+      <p>{@render price(it.price, it.free)}</p>
+      <button disabled={!ready} onclick={() => buy('double')}>
+        <b>{t('double_')}</b> <small>{t('doubleHelp')}</small>
+      </button>
+      {#if it.targets.length > 0}
+        <button disabled={!ready} onclick={() => (attack = 'steal')}>
+          <b>{t('steal')}</b> <small>{t('stealHelp')}</small>
+        </button>
+        <button disabled={!ready} onclick={() => (attack = 'block')}>
+          <b>{t('block')}</b> <small>{t('blockHelp')}</small>
+        </button>
+      {/if}
+      {#if !it.possible}<p class="soft">{t('tooDear')}</p>{/if}
+    {/if}
+    {#if session.error}
+      <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
+    {/if}
+  </div>
 {/snippet}
 
 <main>
@@ -253,6 +343,7 @@
       <p class="theme">{themeName(view.round.theme)}</p>
       <p>{i18n.names.kinds[view.round.kind].rule}</p>
       {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
+      {@render bought()}
     </section>
   {:else if view.phase === 'loading'}
     <section class="center"><h1>{t('getReady')}</h1></section>
@@ -364,9 +455,12 @@
                 </li>
               {/each}
             </ul>
+            <Actions list={mine} />
           </div>
         {/if}
       {/if}
+      {@render bought()}
+      {#if view.offer}{@render offer(view.offer)}{/if}
       <p class="soft">{question.text}</p>
       <div class="card stack solution">
         <p class="soft">{t('goodAnswer')}</p>
@@ -392,6 +486,8 @@
     <section class="center">
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
+      {#if view.freeAction}<p><b>{t('freeAction')}</b></p>{/if}
+      {@render bought()}
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
         <h1>{themeName(view.themeChoice.chosen)}</h1>
@@ -552,6 +648,24 @@
   }
   .mates b {
     font-size: 1.3rem;
+  }
+  .action {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+  }
+  .action button {
+    justify-content: flex-start;
+    text-align: left;
+    line-height: 1.2;
+  }
+  .action small {
+    font-weight: 500;
+    min-width: 0;
+  }
+  .action button b {
+    flex: none;
   }
   .question {
     display: flex;

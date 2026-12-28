@@ -414,6 +414,11 @@ export async function createApp(config: Config, library: Library, store: Store):
       }
       case 'claim':
         return game.claim(player)
+      case 'action': {
+        const problem = game.buy(player, message)
+        if (problem) fail(client, problem)
+        return
+      }
       case 'answer': {
         game.seen(player)
         game.answer(player, message.question, message.answer, message.seconds)

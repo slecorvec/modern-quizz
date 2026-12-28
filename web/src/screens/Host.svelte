@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AdminAction, FlagReason } from '../../../shared/messages.ts'
+  import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
@@ -213,6 +214,7 @@
           {#if view.spread.silent > 0}
             <p class="soft">{t('silent', { n: view.spread.silent })}</p>
           {/if}
+          <Actions list={view.actions ?? []} />
         {:else if question.kind === 'truefalse'}
           <p class="where">{t('true')} · {t('false')}</p>
         {:else if question.kind === 'risk'}

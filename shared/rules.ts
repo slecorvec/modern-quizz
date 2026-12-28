@@ -15,6 +15,10 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   if (!Number.isInteger(rules.teams.size) || rules.teams.size < 2) {
     throw new Error('rules.teams.size: a whole number, two or more, is expected')
   }
+  if (!Number.isInteger(rules.actions.step) || rules.actions.step < 1) {
+    throw new Error('rules.actions.step: a whole number, one or more, is expected')
+  }
+  if (rules.actions.stolen > 1) throw new Error('rules.actions.stolen: one at most is expected')
   return rules
 }
 
