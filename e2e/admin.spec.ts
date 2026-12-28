@@ -30,9 +30,9 @@ const test = base.extend<{ kinds: Record<string, object>; folder: string; baseUR
     await app.close()
   },
 })
-const trueFalse = ['Choix du risque', 'Quatre indices']
-const risk = ['Vrai ou faux', 'Quatre indices']
-const hints = ['Choix du risque', 'Vrai ou faux']
+const trueFalse = ['Tout le monde veut prendre sa place', 'Questions pour un champion']
+const risk = ['Vrai ou faux', 'Questions pour un champion']
+const hints = ['Tout le monde veut prendre sa place', 'Vrai ou faux']
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const asked = (page: Page) => page.locator('h1.question, section.question > h1')
@@ -563,7 +563,7 @@ test.describe(() => {
     const file = review(folder)
     const { flags, accepted, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
-    expect(first.key).toMatch(/^(general-knowledge|openquizzdb|video-games)\/./)
+    expect(first.key).toMatch(/^(general-knowledge|openquizzdb|video-games|wikidata)\/./)
     expect(flags).toEqual([{ question: first.key, reason: 'wording', ...dated }])
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())

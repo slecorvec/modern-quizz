@@ -12,6 +12,7 @@
     "dev": "vite build web --watch & node --watch server/main.ts",
     "build": "vite build web",
     "start": "node server/main.ts",
+    "import": "node tools/import.ts",
     "check": "tsc -p . && svelte-check --tsconfig web/tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "test:e2e": "playwright test"

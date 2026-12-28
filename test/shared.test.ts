@@ -1,10 +1,11 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../server/app.ts'
 import { readConfig } from '../server/config.ts'
+import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { estimateSeconds, planKinds } from '../shared/plan.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
@@ -450,6 +451,33 @@ describe('old games', () => {
   it('[OPS-05] are deleted after KEEP_DAYS', async () => {
     expect(await keptAfter([0, 2], { KEEP_DAYS: '1' })).toEqual([true, false])
   })
+})
+
+it('[PACK-05] a folder of packs next to the application', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'own-'))
+  const write = (path: string, content: unknown) =>
+    writeFileSync(join(folder, path), JSON.stringify(content))
+  for (const name of ['mine', 'video-games']) {
+    mkdirSync(join(folder, name))
+    write(`${name}/pack.json`, { title: 'Mine', author: 'A', licence: '0BSD' })
+    const base = { type: 'truefalse', theme: 'cheese', difficulty: 1, text: 'T', answer: true }
+    write(`${name}/questions.fr.json`, { questions: [{ ...base, id: 'a', status: 'validated' }] })
+  }
+  mkdirSync(join(folder, '.git'))
+  write('themes.json', [{ id: 'cheese', fr: 'Fromage', en: 'Cheese' }])
+
+  const { library, problems } = loadLibrary(configWith('{}', { PACKS_DIR: folder }).packFolders)
+  expect(problems).toEqual([`video-games: replaced by the one in ${folder}`])
+  expect(library.get('fr', 'mine/a')?.theme).toBe('cheese')
+  expect(library.packs.find(({ name }) => name === 'video-games')?.title).toBe('Mine')
+  expect(library.packs.map(({ name }) => name)).toContain('general-knowledge')
+  expect(library.themes).toContainEqual({ id: 'cheese', fr: 'Fromage', en: 'Cheese' })
+
+  // Unreadable: a file in place of the folder, since the tests may run as root.
+  expect(loadLibrary([join(folder, 'themes.json')]).problems).toEqual([expect.stringMatching(/themes/)])
+
+  const missing = join(folder, 'nowhere')
+  expect(() => configWith('{}', { PACKS_DIR: missing })).toThrow(missing)
 })
 
 function configWith(rulesFile: string, env: Record<string, string> = {}) {

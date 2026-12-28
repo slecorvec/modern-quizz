@@ -13,20 +13,24 @@ describe('packs of the repository', () => {
   const { library, problems } = loadLibrary([own])
   const questions = library.packs.flatMap((pack) => Object.values(pack.questions).flat())
 
-  it('[PACK-01] are all valid, OpenQuizzDB apart with its licence', () => {
+  it('[PACK-01] are all valid, those of other sites apart with their licence', () => {
     // The loader compares each file with the schemas, and says what it leaves out.
     expect(problems).toEqual([])
-    expect(questions.length).toBeGreaterThan(1400)
+    expect(questions.length).toBeGreaterThan(4000)
 
     const read = (path: string) => JSON.parse(readFileSync(join(own, path), 'utf8'))
     const themes = new Set(read('themes.json').map(({ id }: { id: string }) => id))
     const names = library.packs.map(({ name }) => name)
-    expect(names).toContain('openquizzdb')
+    expect(names).toEqual(expect.arrayContaining(['openquizzdb', 'trivia-api', 'wikidata']))
     for (const name of names) {
       const about = read(`${name}/pack.json`)
       if (name === 'openquizzdb') {
         expect(about.licence).toMatch(/^CC-BY-SA/)
         expect(about.attribution).toContain('OpenQuizzDB')
+      }
+      if (name === 'trivia-api') {
+        expect(about.licence).toMatch(/^CC-BY-NC/)
+        expect(about.attribution).toContain('The Trivia API')
       }
       for (const file of readdirSync(join(own, name)).filter((entry) => entry !== 'pack.json')) {
         const questions: { id: string; theme: string }[] = read(`${name}/${file}`).questions
@@ -34,6 +38,8 @@ describe('packs of the repository', () => {
         expect(questions.filter(({ theme }) => !themes.has(theme))).toEqual([])
         const foreign = questions.filter((entry) => /openquizz|OQDB/i.test(JSON.stringify(entry)))
         expect(foreign).toHaveLength(name === 'openquizzdb' ? questions.length : 0)
+        const trivia = questions.filter(({ id }) => id.startsWith('tta-'))
+        expect(trivia).toHaveLength(name === 'trivia-api' ? questions.length : 0)
       }
     }
   })

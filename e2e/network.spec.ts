@@ -8,7 +8,7 @@ import { test as base, expect, type Page } from '@playwright/test'
 import { join, openGame, show, smallLibrary, stillPhases, withServer, words } from './helpers.ts'
 
 const w = words.fr
-const others = ['Choix du risque', 'Quatre indices']
+const others = ['Tout le monde veut prendre sa place', 'Questions pour un champion']
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const asked = (page: Page) => page.locator('h1.question, section.question > h1')
 const revealed = (page: Page) => page.getByText(w.answer)

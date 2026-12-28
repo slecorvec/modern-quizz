@@ -18,7 +18,9 @@ The details are in separate files: [game-flow.md](game-flow.md) (screens, phases
 
 A quiz web app in the spirit of Kahoot, whose rounds borrow the mechanics of well-known TV
 game shows, and where a player who knows nothing about a theme can still score. It is made
-for fun: no commercial use, no prize, a high score at most.
+for fun: no commercial use, no prize, a high score at most. **[D]** It is a fan-made quiz: its
+rounds bear the real names of the shows that inspired them, and the README says that it has no link
+with them.
 
 - **[D]** No account to create, no app to install: a phone browser is enough.
 - **[D]** Anyone joins by scanning a QR code that stays visible on the main screen at all
@@ -208,8 +210,8 @@ games.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5).
 - **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
-  themes. At stage 1, about every other round is *choose your risk*, because four hints and true or
-  false only have two themes. The last team or player chooses the theme.
+  themes. At stage 1, *choose your risk* and *true or false* come more often than *four hints*,
+  which only has two themes. The last team or player chooses the theme.
   The first theme is drawn, and a sudoku has none.
 - **[D]** A question already seen in an earlier game can come back: the more content, the rarer.
   **[P]** Never twice in the same game.
@@ -234,6 +236,13 @@ The fields are described in [pack-format.md](pack-format.md).
   text, answer, accepted variants, explanation, source, origin, licence, review status.
 - **[P]** Third-party questions live in their own pack, under their own licence: the
   repository's 0BSD licence does not cover them.
+- **[D]** A clone of the repository is ready to play: the packs are in it, each with the licence of
+  its source, which the setup screen shows.
+- **[D]** Questions come from modules, one per source: a command downloads them and writes a pack,
+  which the host can keep outside the repository. **[P]** An import never changes nor brings back a
+  question corrected or removed in the pack, and never happens during a game: a game needs no
+  external service.
+- **[D]** The app also reads the packs of a folder put next to it.
 - **[D]** Music and film clips are **never** in the repository: the host adds them on the
   server. **[P]** The same goes for any copyrighted picture; freely licensed pictures can be
   in the repository, with their credit.
@@ -316,34 +325,38 @@ where noted, by hand.
    content is prepared in a separate session.
 3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
-4. **Later**: other mini-games and round types, English packs.
+4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it), then other mini-games and round
+   types.
 
 ## 13. To prepare
 
 - **[D]** Music, pictures and film clips: chosen and prepared in a separate session.
-- **Existing questions**, from the owner's sources, all in French, to convert into packs:
+- **Questions of the repository**, one pack per source:
 
-  | Type | Validated | Checked |
-  | --- | --- | --- |
-  | Choice | 80 | 180 video games, 700 from OpenQuizzDB in 13 themes |
-  | Four hints | 80 | 180 video games |
-  | True or false | 80 | 180 video games |
+  | Pack | Language | Licence | Content |
+  | --- | --- | --- | --- |
+  | `general-knowledge` | fr | 0BSD | 240 questions, validated: choice, true or false, four hints |
+  | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
+  | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
+  | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
+  | `wikidata` | fr, en | CC0 | 709 in each language: choice, true or false |
 
-  The validated ones are all in the general knowledge theme.
+  English has no *four hints* question yet, and only `wikidata` gives it *true or false*.
+
 - **[D]** Nobody proofreads them one by one: mistakes are corrected after the games, from the flags.
   **[P]** Before that, an automatic check answers each question without seeing the expected answer,
   then compares; disagreements are checked against the source, and left out when still in doubt. It
-  also proposes the missing accepted variants. It went through both packs on 2026-12-28: 9 questions
-  were removed and the wording, answer or choices of 316 corrected.
-- **[D]** More themes and questions, from free sources or given by the owner and converted.
-  Estimate and timeline have no question yet.
-- Licences: the author of these sources agrees to any publication. This does not cover the
-  questions from OpenQuizzDB, taken from a GDG Nantes archive on GitHub: the
-  [OpenQuizzDB site](https://www.openquizzdb.org/projet.html) offers its content under CC BY-SA
-  (4.0 per its download page, read on 2026-12-28). They go in their own pack, with attribution and
-  the same licence.
-- **[P]** For new questions: [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) (CC0) gives
-  dates, heights or populations, from which a script builds estimate and timeline questions.
+  also proposes the missing accepted variants. `checked` questions went through it.
+- **[D]** Sources: [OpenQuizzDB](https://www.openquizzdb.org) in French,
+  [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) in both languages and
+  [The Trivia API](https://the-trivia-api.com) in English. Licences, read on 2026-12-28:
+  - OpenQuizzDB is under CC BY-SA 4.0: same licence and attribution.
+  - The Trivia API is under CC BY-NC 4.0: attribution, and **no commercial use**. Its French
+    questions need a paid key. The repository holds a selection, not a copy of the database. For a
+    commercial event, switch this pack off or delete its folder.
+  - Wikidata is under CC0. Its facts will also give the estimate and timeline questions, which have
+    none yet, and the places of *Where is it?*.
+  - The author of the first two packs agrees to any publication.
 
 ## 14. Out of scope
 

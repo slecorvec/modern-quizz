@@ -6,15 +6,22 @@ design notes, which described 28 mini-games played by one team at a time with a 
 they are adapted to everybody playing at once on phones, and grouped by the *engine* that
 runs them: a new round type on an existing engine is mostly configuration.
 
-Names of real TV shows are trademarks. They are mentioned here as inspiration only; the app
-uses its own names.
+**[D]** In the app, a round bears the real name of the show that inspired it. These names are
+trademarks of their owners: this fan-made quiz has no link with them. The documents and the code keep
+the neutral names below, and so does the app where no show fits, or none in that language.
+
+| Round | In French | In English |
+| --- | --- | --- |
+| Choose your risk | Tout le monde veut prendre sa place | Choose your risk |
+| True or false | Vrai ou faux | True or false |
+| Four hints | Questions pour un champion | Going for Gold |
 
 | Engine | Round types | Inspiration |
 | --- | --- | --- |
 | **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, Rising ladder, One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
 | **Typed answer** ([tolerates spelling](#typed-answers)) | Rapid fire in 60 s, Music blind test, Missing lyrics, Whose voice, What is this sound, Film line, Riddle | Les 12 coups de midi, N'oubliez pas les paroles |
 | **Progressive reveal** (the prize falls with time or hints) | Hidden picture, Zoom out, Silhouette, Four hints | L'étoile mystérieuse, Questions pour un champion |
-| **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower | Le Juste Prix |
+| **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
 | **Letters** | Guess the word in six tries, Word games | Motus, Tout le monde a son mot à dire |
 | **Mini-game** (generated, no knowledge) | Small sudoku, Number or symbol sequence, Colour sequence to repeat, Memory cards, Look then answer, Spot the difference | |
@@ -59,7 +66,7 @@ see [Tuning](spec.md#tuning).
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
 - A question that makes no sense without its choices ("which of these…") offers no typed answer: the
-  pack says so (`typed`). About 70 of the 700 OpenQuizzDB questions are concerned.
+  pack says so (`typed`). About 150 of the 2,404 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
   lowers the value 3 seconds after it appears, so that someone who is typing is not caught out.
 - *Estimate*: **[D]** the gap to the right value counts, not the other players. A question can set
@@ -71,6 +78,17 @@ see [Tuning](spec.md#tuning).
   excerpt lasts 15 seconds at most, and answering is possible from its first second. The time
   starts with the **sound of the main screen**, not with the display on the phone.
 - The difficulty rises within a round of *choose your risk*, and is mixed in the others.
+
+### Where is it?
+
+**[D]** Accepted for a later stage: a place is named or shown, and each player puts a pin on a blank
+map from their phone. **[P]** To settle with its first version:
+
+- The nearer the pin, the more points, on the steps of *Estimate*. No penalty.
+- The map is a file of the application, without a third-party request. The places come from Wikidata
+  (CC0), pictures of places from Wikimedia Commons with their credit.
+- For video games, a screenshot replaces the picture and the map of the game replaces the world.
+  Both are copyrighted: the host adds them on the server, they are never in the repository.
 
 ## Typed answers
 
@@ -85,7 +103,7 @@ see [Tuning](spec.md#tuning).
    with its neighbour: none allowed up to 3 letters, one from 4 to 6, two from 7. Digits must be
    exact: "Rocky 2" is not "Rocky 3".
 4. *Wrong choices win*: a typed answer nearer to one of the question's wrong choices than to the
-   right one, or as near, is wrong. Needed: in 28 of the 970 existing choice questions, a wrong
+   right one, or as near, is wrong. Needed: in about 60 of the 4,145 choice questions, a wrong
    choice is within that tolerance of the right one.
 5. *Refused by mistake*: the player taps ["I was right"](game-flow.md#5-questions-to-review).
 
