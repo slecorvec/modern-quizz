@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fits, join, openGame, shoot, words } from './helpers.ts'
+import { fits, join, openGame, words } from './helpers.ts'
 
 for (const lang of ['fr', 'en'] as const) {
   test(`a full game, in ${lang}`, async ({ browser }) => {
