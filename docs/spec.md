@@ -1,8 +1,8 @@
 # Specification
 
 **Status: 1.1, 2026-12-28.** It completes version 1.0, validated by the owner on 2026-12-27, with
-their decisions of the next day. Stages 1.1 and 1.2 of section 12 are implemented. **V1** is the Live use, without music, pictures or clips. Two marks keep the origin of each
-rule:
+their decisions of the next day. Stages 1.1 and 1.2 of section 12 are implemented. **V1** is the
+Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
 - **[P]** proposed, then accepted with the whole: an adjustment found necessary while
