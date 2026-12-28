@@ -17,6 +17,9 @@ const validQuestion = ajv.compile<Omit<Question, 'key'> & { id: string }>(
 )
 const explain = (errors: typeof ajv.errors) =>
   (errors ?? []).map((error) => `${error.instancePath || '/'} ${error.message}`).join(', ')
+/** What the schema refuses in a question, if anything. */
+export const questionFault = (question: unknown) =>
+  validQuestion(question) ? undefined : explain(validQuestion.errors)
 
 export interface LoadReport {
   library: Library

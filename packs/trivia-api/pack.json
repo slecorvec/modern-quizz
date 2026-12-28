@@ -1,0 +1,27 @@
+{
+  "title": "The Trivia API",
+  "author": "The Trivia API",
+  "licence": "CC-BY-NC-4.0",
+  "attribution": "Questions from The Trivia API (https://the-trivia-api.com), CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/): no commercial use. Changes: selection, themes, difficulty levels, corrections.",
+  "version": "1",
+  "skip": [
+    "tta-622a1c3c7cc59eab6f9519c9",
+    "tta-645c9fc342ea81e2554c5f72",
+    "tta-639ae36f929b90846f2fc8d1",
+    "tta-64e6fd5e0b79e5bedd55c898",
+    "tta-64e6fd5e0b79e5bedd55c878",
+    "tta-622a1c367cc59eab6f9500c2",
+    "tta-622a1c367cc59eab6f95006f",
+    "tta-647f9db33a4302a719271620",
+    "tta-6477ba9d550bc819ad646ae8",
+    "tta-64e652880b79e5bedd54945e",
+    "tta-65056f247a97013de78b53de",
+    "tta-6262af5d4b176d54800e3dc1",
+    "tta-64fadc3c717513cb79190388",
+    "tta-6262af6e4b176d54800e3dc6",
+    "tta-6398983e5c9a75021f31046a",
+    "tta-6477bb1e550bc819ad646b79",
+    "tta-649d6d6de3aef0a3c23f642d",
+    "tta-624ab0db348a461bfc6706a0"
+  ]
+}

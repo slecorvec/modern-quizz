@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mergeRules, type Rules } from '../shared/rules.ts'
@@ -29,13 +29,19 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   }
   const dataFolder = env['DATA_DIR'] ?? join(root, 'data')
   mkdirSync(join(dataFolder, 'packs'), { recursive: true })
+  const ownPacks = env['PACKS_DIR'] ? [env['PACKS_DIR']] : []
+  for (const folder of ownPacks) {
+    if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Error(`PACKS_DIR: ${folder} is not a folder`)
+    }
+  }
   return {
     adminSecret,
     publicUrl,
     port: number(env, 'PORT', 8080),
     host: env['HOST'] ?? '0.0.0.0',
     dataFolder,
-    packFolders: [join(root, 'packs'), join(dataFolder, 'packs')],
+    packFolders: [join(root, 'packs'), join(dataFolder, 'packs'), ...ownPacks],
     webFolder: join(root, 'web', 'dist'),
     rules: readRules(join(dataFolder, 'rules.json')),
     keepDays: number(env, 'KEEP_DAYS', 30, 1),

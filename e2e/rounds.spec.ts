@@ -10,7 +10,7 @@ import {
 } from './helpers.ts'
 
 const w = words.fr
-const names = { risk: 'Choix du risque', truefalse: 'Vrai ou faux', hints: 'Quatre indices' }
+const names = { risk: 'Tout le monde veut prendre sa place', truefalse: 'Vrai ou faux', hints: 'Questions pour un champion' }
 type Kind = keyof typeof names
 const choices = ['Danube', 'Rhin', 'Elbe', 'Oder']
 

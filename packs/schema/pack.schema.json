@@ -10,6 +10,11 @@
     "author": { "type": "string", "minLength": 1 },
     "licence": { "type": "string", "minLength": 1 },
     "attribution": { "type": "string" },
-    "version": { "type": "string" }
+    "version": { "type": "string" },
+    "skip": {
+      "description": "Identifiers or texts of the questions that an import must not bring back",
+      "type": "array",
+      "items": { "type": "string" }
+    }
   }
 }

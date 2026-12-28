@@ -63,5 +63,10 @@
     "id": "people",
     "fr": "People et célébrités",
     "en": "Celebrities"
+  },
+  {
+    "id": "sport",
+    "fr": "Sport",
+    "en": "Sport"
   }
 ]

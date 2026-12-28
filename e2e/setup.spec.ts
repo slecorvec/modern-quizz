@@ -4,7 +4,7 @@ import { openGame, realLibrary, smallLibrary, whole, withServer, words } from '.
 test.use({ locale: 'fr-FR' })
 
 const w = words.fr
-const kinds = ['Choix du risque', 'Vrai ou faux', 'Quatre indices']
+const kinds = ['Tout le monde veut prendre sa place', 'Vrai ou faux', 'Questions pour un champion']
 
 async function openSetup(page: Page) {
   await page.goto('/admin')

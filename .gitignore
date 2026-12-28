@@ -2,6 +2,7 @@ megalinter-reports/
 node_modules/
 web/dist/
 data/
+my-packs/
 test-results/
 playwright-report/
 .env

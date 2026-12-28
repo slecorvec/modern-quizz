@@ -84,9 +84,15 @@ its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`) and set the
 | --- | --- | --- |
 | `ADMIN_SECRET` | required | Password of the hosts, 8 characters or more. |
 | `PUBLIC_URL` | address of the main screen | Address written in the QR code. |
+| `PACKS_DIR` | none | One more folder of [question packs](pack-format.md). Compose sets it. |
 | `KEEP_DAYS` | `30` | Days before a game nobody touches any more is deleted. |
 
 The port on the server is changed in `compose.yaml`. Without Docker, `PORT` sets it.
+
+## Your own questions
+
+Put your packs, one folder each ([format](pack-format.md)), in the `my-packs` folder next to
+`compose.yaml`, then `docker compose restart`. The log says which questions were left out, and why.
 
 ## Data
 

@@ -226,10 +226,14 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The OpenQuizzDB questions are in their own pack, with attribution and the CC BY-SA licence | S9, S13, K | unit |
+| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The questions of OpenQuizzDB and of The Trivia API are in their own packs, with attribution and the licence of the source, CC BY-SA and CC BY-NC | S9, S13, K | unit |
 | PACK-02 | Check questions with 140 or 141 characters of text, 200 or 201 of explanation, difficulty 0, 1, 5 or 6, an unknown status, no identifier, two wrong choices, three hints, a text as the answer of a `truefalse` | 140, 200, 1 and 5 are accepted; every other one is refused | K | unit |
 | PACK-03 | Put a valid pack folder, an invalid one and a zipped one in `packs` of the data folder, then restart | The valid one can be chosen and played. No invalid question is ever played, and the log names the faulty pack | K, I | network |
 | PACK-04 | A pack has French and English questions with the same identifiers, and the three statuses | The game uses only the language chosen at setup; all statuses can be drawn | S9, G3, K | unit |
+| PACK-05 | `PACKS_DIR` names a folder with a new pack, a pack named like one of the repository, and a new theme. Then it names a folder that does not exist | The new pack is played, the other replaces the one of the repository, the theme exists. Then the server refuses to start and names the folder | S9, K, I | unit |
+| PACK-06 | Import from each source, from a saved answer of its site, into a new folder | Every question follows the format, in the right theme, with the licence and attribution of the source. The right answer is never among the wrong choices, nor in the text of a *who* question | S9, K | unit |
+| PACK-07 | Correct one imported question, remove two others and add the text of one and the identifier of the other to `skip`, then import again | The correction stays, the removed questions do not come back, no question comes twice | S9, K | unit |
+| PACK-08 | Import questions that are too long, without three wrong choices, with the same choice twice, or that the pack holds under another identifier | They are left out and counted, with the reason | S9, K | unit |
 
 ## Interface
 
