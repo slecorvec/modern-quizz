@@ -56,7 +56,8 @@ if (action === 'create') {
   })
   const { code: game } = await created.json()
   const { me } = await enter(game, { type: 'join', nick: 'Zoé' })
-  console.log(game, me.recovery)
+  // Not a log: the CI reads it.
+  process.stdout.write(`${game} ${me.recovery}\n`)
 } else {
   const { me } = await enter(code, { type: 'recover', recovery })
   if (me.nick !== 'Zoé') throw new Error(`found ${me.nick}`)

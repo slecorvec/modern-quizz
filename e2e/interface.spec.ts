@@ -414,7 +414,7 @@ test('[UI-07] each choice has a letter and its own shape', async ({ browser }) =
     page.locator(line).evaluateAll((lines) =>
       lines.map((e) => ({
         letter: e.querySelector('b')!.textContent,
-        shape: e.querySelector('svg')!.innerHTML,
+        shape: [...e.querySelector('svg')!.children].map((part) => part.outerHTML).join(),
       })),
     )
   for (let round = 1; round <= 2; round++) {
@@ -423,7 +423,7 @@ test('[UI-07] each choice has a letter and its own shape', async ({ browser }) =
       await ana.getByRole('button', { name: '4 choix' }).click()
       const seen = await marks(ana, '.choice')
       expect(seen.map(({ letter }) => letter)).toEqual(['A', 'B', 'C', 'D'])
-      expect(new Set(seen.map(({ shape }) => shape.replace(/<!--.*?-->/g, ''))).size).toBe(4)
+      expect(new Set(seen.map(({ shape }) => shape)).size).toBe(4)
       await ana.locator('.choice').first().click()
       await expect(revealed(host)).toBeVisible()
       expect(await marks(host, '.spread .label')).toEqual(seen)
