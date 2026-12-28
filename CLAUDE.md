@@ -56,7 +56,7 @@ before the reveal, and the main screen never shows the choices of *choose your r
 | `npm run check` | types, Svelte included |
 | `npm test` | engine with a fake clock, then real sockets on a simulated bad network |
 | `npm run build` | web app, needed before the next two |
-| `npm run test:e2e` | Chromium: a full game in both languages, no overflow at 320, 768, 1920 px |
+| `npm run test:e2e` | Chromium: full games, every admin button, screens at 320, 768 and 1920 px |
 | `npm start` | server, needs `ADMIN_SECRET` |
 
 ## Tests

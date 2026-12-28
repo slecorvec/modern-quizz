@@ -1,4 +1,15 @@
-import { expect, type Browser, type Page } from '@playwright/test'
+import { mkdtempSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join as path } from 'node:path'
+import { expect, test as base, type Browser, type Page } from '@playwright/test'
+import { createApp } from '../server/app.ts'
+import { readConfig } from '../server/config.ts'
+import { Library, type Pack } from '../server/library.ts'
+import { loadLibrary } from '../server/packs.ts'
+import { Store } from '../server/store.ts'
+import { mergeRules } from '../shared/rules.ts'
+import type { Question } from '../shared/types.ts'
 
 export type Lang = 'fr' | 'en'
 export const words = {
@@ -103,4 +114,116 @@ export async function join(browser: Browser, lang: Lang, code: string, nick: str
   await phone.getByRole('button', { name: words[lang].play }).click()
   await expect(phone.getByRole('heading', { name: nick })).toBeVisible()
   return phone
+}
+
+/** Nothing sticks out sideways and no text is cut, whatever the width. */
+export async function whole(page: Page, name: string) {
+  const before = page.viewportSize()!
+  const wrong: Record<string, string[]> = {}
+  for (const size of sizes) {
+    await page.setViewportSize(size)
+    const found = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth
+      const out: string[] = []
+      if (document.documentElement.scrollWidth > width) out.push('the page scrolls sideways')
+      const texts = document.createTreeWalker(document.querySelector('#app')!, NodeFilter.SHOW_TEXT)
+      while (texts.nextNode()) {
+        const text = texts.currentNode
+        if (!text.textContent!.trim() || !text.parentElement!.checkVisibility()) continue
+        const range = document.createRange()
+        range.selectNodeContents(text)
+        const box = range.getBoundingClientRect()
+        const known = out.length
+        for (let e = text.parentElement; e && e.id !== 'app'; e = e.parentElement) {
+          if (getComputedStyle(e).overflow === 'visible') continue
+          const frame = e.getBoundingClientRect()
+          const beyond = [box.right - frame.right, frame.left - box.left]
+          // A line box may be a little taller than its frame without any letter being cut.
+          beyond.push((box.bottom - frame.bottom) / 4, (frame.top - box.top) / 4)
+          if (Math.max(...beyond) > 1) out.push(`cut: ${text.textContent}`)
+        }
+        const outside = box.right > width + 1 || box.left < -1
+        if (outside && out.length === known) out.push(`outside: ${text.textContent}`)
+      }
+      return out
+    })
+    if (found.length > 0) wrong[size.width] = found
+    await shoot(page, `${name}-${size.width}`)
+  }
+  await page.setViewportSize(before)
+  expect.soft(wrong, `${name}, by width`).toEqual({})
+}
+
+export interface Own {
+  /** Over the default rules: the short phases of server.ts do not apply here. */
+  rules?: unknown
+  /** The real packs by default. */
+  library?: Library
+  publicUrl?: string
+  /** Name under which the browsers open the server. */
+  name?: string
+}
+
+export const realLibrary = () => loadLibrary([path(import.meta.dirname, '..', 'packs')]).library
+
+/** The tests of the returned function each have their own server, for the cases that need one. */
+export const withServer = ({ rules, library, publicUrl, name = '127.0.0.1' }: Own) =>
+  base.extend({
+    baseURL: async ({}, use) => {
+      const folder = mkdtempSync(path(tmpdir(), 'quiz-e2e-'))
+      const env = { DATA_DIR: folder, ADMIN_SECRET: 'e2e secret', PUBLIC_URL: publicUrl }
+      const config = { ...readConfig(env), rules: mergeRules(rules ?? {}) }
+      const store = new Store(path(folder, 'quiz.sqlite'))
+      const app = await createApp(config, library ?? realLibrary(), store)
+      await app.http.listen({ port: 0, host: '127.0.0.1' })
+      await use(`http://${name}:${(app.http.server.address() as AddressInfo).port}`)
+      // The browsers are still open: their connections would hold the server back.
+      const cut = setInterval(() => app.http.server.closeAllConnections(), 50)
+      await app.close()
+      clearInterval(cut)
+    },
+  })
+
+/** Phases that only the admin ends, so that a test has the time to look. */
+export const stillPhases = { intro: 60, reading: 60, reveal: 60, ranking: 60, themeChoice: 60 }
+
+export const smallThemes = ['Fleuves', 'Lacs', 'Mers', 'Monts', 'Villes']
+
+/** Questions with known answers: two per kind and per theme, one of them with an explanation. */
+export function smallLibrary(langs = ['fr']): Library {
+  const questions = smallThemes.flatMap((theme) =>
+    [1, 2].flatMap((n): Question[] => {
+      const common = (type: string) => ({
+        key: `small/${theme}-${type}-${n}`,
+        theme,
+        difficulty: 1,
+        text: `${theme}, ${type} ${n}`,
+        ...(n === 1 && { explanation: `Parce que ${theme}` }),
+      })
+      return [
+        {
+          ...common('choix'),
+          type: 'choice',
+          answer: 'Danube',
+          accept: ['Duna'],
+          wrong: ['Rhin', 'Elbe', 'Oder'],
+        },
+        { ...common('affirmation'), type: 'truefalse', answer: true },
+        {
+          ...common('indices'),
+          type: 'hints',
+          answer: 'Napoléon',
+          hints: ['le plus dur', 'encore dur', 'plus facile', 'évident'],
+        },
+      ]
+    }),
+  )
+  const packs = langs.map((lang): Pack => {
+    const about = { name: `small-${lang}`, title: `Pack ${lang}`, author: 'A', licence: '0BSD' }
+    return { ...about, questions: { [lang]: questions } }
+  })
+  return new Library(
+    smallThemes.map((id) => ({ id, fr: id, en: id })),
+    packs,
+  )
 }

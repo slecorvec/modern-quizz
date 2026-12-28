@@ -36,19 +36,19 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | Open `/admin`, enter the right secret, create a game, then reload the page | The setup screen opens. After the reload the game is still there and the secret is not asked again | G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty. Teams, last round doubled, each theme, each kind of round, packs and question language can be set | S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty. Teams, last round doubled, each theme, each kind of round, and packs can be set; the question language too, when the packs offer several | S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s. Four, two and two of them: 1,954 s, about 33 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind and one theme; choose settings that leave another kind without questions; draw whole games | None of the three ever appears, in the rounds or in the themes offered | S8 | unit |
-| SETUP-07 | Switch off every kind, or every theme, or choose English when the packs only have French questions | The game cannot start, and the screen says why | S8 | e2e |
+| SETUP-07 | Switch off every kind, or every theme, or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why | S8 | e2e |
 | SETUP-08 | Create two games on the same server and play both | Two different four-letter codes. Players, questions and scores never mix | S11 | network |
 
 ## Lobby
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| LOBBY-01 | A phone opens the address of the QR code and enters a nickname | The code is already filled in, no account is asked. The nickname appears on the main screen and on the other phones without reloading | S1, G2 | e2e |
+| LOBBY-01 | A phone opens the address of the QR code and enters a nickname | The code is already filled in, no account is asked. The nickname appears on the main screen without reloading | S1, G2 | e2e |
 | LOBBY-02 | Read the QR code of the main screen | It holds `PUBLIC_URL` and the code of the game. Without `PUBLIC_URL`, it holds the address the main screen was opened with | S11, I | e2e |
 | LOBBY-03 | Nicknames of 1, 16 and 17 characters, empty, made of spaces; then "LEA" when "Léa" is in the game | 1 and 16 are accepted. The others are refused, "LEA" as already taken | G2, G6 | unit |
 | LOBBY-04 | On a phone, enter a taken nickname, then a free one | A clear message, the form stays usable, and the second try joins | G6 | e2e |

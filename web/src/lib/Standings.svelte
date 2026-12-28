@@ -38,9 +38,9 @@
     color: var(--soft);
   }
   span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
   }
   .me {
     outline: 3px solid var(--lamp);

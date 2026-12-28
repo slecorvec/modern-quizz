@@ -79,10 +79,6 @@
     if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
     return question?.choices?.[answer.choice] ?? ''
   }
-  const chosen = (i: number) => {
-    const answer = view?.answer
-    return (answer?.mode === 'two' || answer?.mode === 'four') && answer.choice === i
-  }
 </script>
 
 {#snippet field(value: number)}
@@ -379,12 +375,8 @@
         </h2>
         {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
       </div>
-      {#if question.choices && view.answer && 'choice' in view.answer && verdict === 'wrong'}
-        <p class="soft">
-          {t('yourAnswer')} : {question.choices.find((_, i) => chosen(i))}
-        </p>
-      {:else if view.answer?.mode === 'typed' && verdict !== 'right'}
-        <p class="soft">{t('yourAnswer')} : {view.answer.text}</p>
+      {#if view.answer && given(view.answer)}
+        <p class="soft">{t('yourAnswer')} : {given(view.answer)}</p>
       {/if}
       {#if claim === 'possible'}
         <button onclick={() => session.claim()}>{t('iWasRight')}</button>
@@ -455,9 +447,10 @@
     justify-content: flex-start;
   }
   .who b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+    line-height: 1.15;
   }
   .banner {
     grid-row: 1;
