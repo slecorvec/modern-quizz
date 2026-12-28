@@ -46,6 +46,38 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
 
 4. Open `https://quiz.example.org/admin` on the computer connected to the big screen.
 
+## Behind Traefik, with no way out
+
+On a server that holds other services, [`compose.traefik.yaml`](../compose.traefik.yaml) locks the
+application up: only Traefik reaches it, and it reaches only Traefik, not the Internet, nor the
+server, nor the machines around it. It also limits the requests of each address, and keeps the
+cookies of the domain away from it, such as the session of a single sign-on. It takes Docker 28 or
+later, and Traefik in a container of the same server.
+
+1. Copy both files, with this `.env` next to them:
+
+   ```sh
+   ADMIN_SECRET=a-long-password-for-the-hosts
+   QUIZ_HOST=quiz.example.org
+   TRAEFIK_ENTRYPOINT=websecure
+   COMPOSE_FILE=compose.yaml:compose.traefik.yaml
+   ```
+
+   `TRAEFIK_ENTRYPOINT` is the name of the HTTPS entry point of your Traefik.
+
+2. Start it, then connect Traefik to its network, without a restart:
+
+   ```sh
+   docker compose up -d
+   docker network connect quiz traefik
+   ```
+
+   Declare the `quiz` network, as `external`, in the Compose file of Traefik too: otherwise the
+   connection is lost the next time that container is recreated.
+
+If another proxy stands in front of Traefik, every phone has the address of that proxy, and shares
+its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`) and set the `depth`.
+
 ## Settings
 
 | Variable | Default | Role |
