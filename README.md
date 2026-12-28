@@ -20,7 +20,7 @@ clips, pictures and mini-games. Self-hosted, in French and English.
 
 ## Developing
 
-Node 24 or later:
+Node 26 or later:
 
 ```sh
 npm ci
