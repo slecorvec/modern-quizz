@@ -263,6 +263,16 @@ describe('"I was right"', () => {
     expect(everyone(table, score)).toEqual([150, 150])
   })
 
+  it('[CLAIM-10] a late correction forgives none of the points lost since', () => {
+    const table = started({ nicks: duo, teams: { Reds: [0, 1] } })
+    ask(table, [0, typed('Istros'), 25], [1, good, 25])
+    table.game.claim(table.ids[0]!)
+    ask(table, [0, bad, 5], [1, nothing, 5])
+    expect(score(table, 0)).toBe(50)
+    settle(table, 0, true)
+    expect(score(table, 0)).toBe(125)
+  })
+
   it('[CLAIM-08] a request of the last question can wait for the podium', () => {
     const table = started({ nicks: trio, settings: { rounds: 1 } })
     while (table.state.round!.index < 7) admin(table, 'next')

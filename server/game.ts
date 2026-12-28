@@ -662,11 +662,12 @@ export class Game {
 
   /** Gives a side what its answers are worth, in place of what it had got for this question. */
   private score(side: Side, asked: Asked, question: Question) {
+    // Below zero when points were lost since: only the final score has a floor.
+    const before = side.score - (asked.gains[side.id]?.delta ?? 0)
     this.cancel(side, asked)
     const answers = Object.values(asked.outcomes).filter((outcome) => outcome.side === side.id)
     if (answers.length === 0) return
     const { points, seconds } = pointsOf(this.rules, question, answers, asked.double ? 2 : 1)
-    const before = side.score
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, seconds, delta: side.score - before }
     if (seconds !== null) {

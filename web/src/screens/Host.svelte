@@ -338,8 +338,11 @@
       <select
         aria-label={t('team')}
         value={view.people.find((person) => person.id === id)?.team ?? ''}
-        onchange={({ currentTarget }) =>
-          act({ do: 'move', player: id, team: currentTarget.value || null })}
+        onchange={({ currentTarget }) => {
+          act({ do: 'move', player: id, team: currentTarget.value || null })
+          // As for a name: the move shows once accepted.
+          currentTarget.value = view.people.find((person) => person.id === id)?.team ?? ''
+        }}
       >
         <option value="">{t('alone')}</option>
         {#each view.teams as team (team.id)}<option value={team.id}>{team.name}</option>{/each}

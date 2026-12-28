@@ -218,6 +218,8 @@
                   </li>
                 {/each}
               </ul>
+            {:else}
+              <p>{t('noTeam')}</p>
             {/if}
             <form onsubmit={createTeam}>
               <input

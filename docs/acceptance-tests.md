@@ -102,7 +102,7 @@ answer × (1 − 0.25 × wrong answers), one quarter at least, rounded once.
 | SCORE-04 | A wrong answer with two choices, four choices, typed, and in *true or false*, with 100 points. Then with 10 points, then with 0 | 75 each time, whatever the answer time. Then 0 and 0: a score is never negative | S6, R | unit |
 | SCORE-05 | A player does nothing, another taps *Pass*, a third one picks a risk but never answers | 0 points for all three, no penalty | S6, G1 | unit |
 | SCORE-06 | Last round doubled, on then off: two choices right at 13.5 s, then a wrong answer | On: +125 (62.5 × 2, rounded once), then −50, in the last round only. Off: +63, then −25 | S6 | unit |
-| SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count | G6 | unit |
+| SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count. In a team, the time is that of the answer that scored, the quickest one if several are worth the same | G6 | unit |
 
 ## Choose your risk
 
@@ -198,6 +198,7 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | CLAIM-05 | A typed answer at 2 s is refused, then accepted by the admin, for a player who had 100 points and one who had 10 | 75, then 325. 0, then 235: the points really lost are given back and the 225 points added | G5, S6 | unit |
 | CLAIM-06 | Three players typed "Duna", "duna" and "DUNA"; one of them asks; the admin accepts | All three are corrected, each with their own time | G5 | unit |
 | CLAIM-07 | In a team, one typed answer refused at the limit, one of four choices right at the limit; the admin accepts | The team had 75; it now has 150 for this question | G5, S7 | unit |
+| CLAIM-10 | As CLAIM-07, but the admin accepts after the next question, where the team lost 25 points | 125, as if accepted at once: 150 − 25 | G5, S7 | unit |
 | CLAIM-08 | Of two requests made at the last question, one is accepted during the podium, the other left alone | The podium shows the corrected score and order. The other score does not change, and nothing is held up | G5 | unit |
 | CLAIM-09 | Download the review file after a game | It holds the flags (identifier, pack, date, reason), the accepted answers and the success rate of each question. No nickname | G5 | e2e |
 

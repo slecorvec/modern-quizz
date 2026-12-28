@@ -102,7 +102,10 @@ export function pointsOf(
     if (verdict === 'wrong') {
       wrong++
       loss = Math.min(loss, points)
-    } else if (verdict !== 'none' && (!best || points > best.points)) {
+    } else if (
+      verdict !== 'none' &&
+      (!best || points > best.points || (points === best.points && seconds < best.seconds!))
+    ) {
       best = { points, seconds }
     }
   }

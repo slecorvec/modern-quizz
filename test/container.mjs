@@ -24,7 +24,7 @@ function enter(game, message) {
     }
     socket.onmessage = ({ data }) => {
       const answer = JSON.parse(data)
-      if (answer.type === 'error') reject(new Error(answer.error))
+      if (answer.type === 'error') reject(new Error(answer.code))
       if (answer.type !== 'view') return
       resolve(answer.view)
       socket.close()

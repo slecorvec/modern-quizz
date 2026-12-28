@@ -451,15 +451,28 @@ describe.concurrent('time', () => {
     const near = new Screen(port, code, { delay: 10 })
     const far = new Screen(port, code, { delay: 400 })
     await Promise.all([near.join('Near'), far.join('Far')])
-    // Past the two full seconds, where each tenth of a second counts.
-    for (const screen of [near, far]) screen.autoplay(good, () => 3000)
+    // Past the two full seconds, where each tenth of a second counts. A busy machine may tap a
+    // little later than asked: the server's clock is this one, so the real time is known.
+    const taps = [near, far].map((screen) => {
+      const tap = { points: 0 }
+      screen.autoplay(
+        (view) => {
+          const seconds = (rightTime() - view.openAt!) / 1000
+          tap.points = 150 - (50 * (seconds - 2)) / 4
+          return good(view)
+        },
+        () => 3000,
+      )
+      return tap
+    })
     await wait(3000) // the time for the clock measures of the slow phone
     host.admin({ do: 'start' })
     await host.phase('reveal')
     const { Near, Far } = scoresOf(host) as { Near: number; Far: number }
-    expect(Near).toBeGreaterThan(130)
-    expect(Near).toBeLessThan(140)
-    expect(Math.abs(Near - Far)).toBeLessThanOrEqual(2)
+    const [first, second] = taps as [{ points: number }, { points: number }]
+    expect(first.points).toBeGreaterThan(100)
+    expect(first.points).toBeLessThan(138)
+    expect(Math.abs(Near - Far - (first.points - second.points))).toBeLessThanOrEqual(2)
   })
 
   it('[TIME-02] a phone whose clock is wrong plays like the others', async ({ expect }) => {

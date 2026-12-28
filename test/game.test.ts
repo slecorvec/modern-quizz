@@ -455,6 +455,18 @@ describe('rounds', () => {
     expect(standings.map(({ name, score }) => [name, score])).toEqual([['Bob', 200], ['Ana', 200]])
     expect(everyone(table, view).map(({ me }) => me.rank)).toEqual([2, 1])
   })
+
+  it('[SCORE-07] in a team, the quickest of the best answers counts, whatever the order', () => {
+    const table = started({ nicks: trio, teams: { Reds: [0, 1] } })
+    until(table, 'question')
+    pass(table, 2)
+    give(table, 0, good, 1.9)
+    give(table, 1, good, 0.5)
+    give(table, 2, good, 1)
+    expect(table.state.phase).toBe('reveal')
+    expect(everyone(table, score)).toEqual([150, 150, 150])
+    expect(everyone(table, view).map(({ me }) => me.rank)).toEqual([1, 1, 2])
+  })
 })
 
 describe('the theme of the next round', () => {
