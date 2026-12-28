@@ -176,7 +176,7 @@ in the following round if need be. Nothing can be bought after the last question
 - **[P]** Rank, price and "ahead" are those of the ranking at the moment of buying, equal scores
   included: what the admin corrects afterwards does not change an action already bought.
 - **[P]** The stake is never given back, even after a correct answer, unless the question is
-  cancelled, or never comes because the game is stopped.
+  cancelled, never comes because the game is stopped, or loses a team that the action concerns.
 - **[P]** The stake leaves the score at the reveal of the question it was bought for, before the
   points of that question: a score going down earlier would tell who has bought. If a correction has
   left less than the stake, the team pays what it has.
@@ -191,7 +191,8 @@ in the following round if need be. Nothing can be bought after the last question
   turn. Example: a team doubles 100 into 200; another one steals 100 from it.
 - **[P]** Hence a thief whose own gain is blocked or stolen still steals. *Double* never doubles a
   loss. Half of a gain is rounded once, and the thief wins exactly what the target loses. A target
-  that did not answer has no gain: the attack is lost.
+  that did not answer has no gain: the attack is lost. A thief that did not answer steals nothing,
+  but a team that is wrong or silent still blocks.
 - **[P]** The reveal shows who did what to whom, and the points it moved. Nobody is told beforehand,
   not even the admin; the team itself sees on its phones what was bought, by whom and at what price.
 
@@ -209,7 +210,8 @@ games.
   which has no theme, it only gets the free action.
 - **[P]** The free action is the next one that the team buys, until the end of the next round: it
   costs nothing and does not count as a repetition. The other rules apply to it. Unused, it is lost
-  when the next ranking comes; given back with a cancelled question, it can be used again.
+  when the next ranking comes; given back with a cancelled question, it can be used again, but a
+  team never holds more than one.
 - **[P]** Without teams, the last player chooses the theme; with teams, the last team, even when a
   player who plays alone is behind it. Players who arrived after the start are not counted as last,
   nor is a player or team with nobody connected at that moment: the next one above chooses.

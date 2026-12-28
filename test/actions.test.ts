@@ -116,6 +116,7 @@ describe('what an action does', () => {
     ['the thief wrong', [wrong(bob), right(ana)], 135, 400, 0],
     ['the target wrong', [right(bob), wrong(ana)], 260, 275, 0],
     ['the target silent', [right(bob)], 260, 300, 0],
+    ['the thief silent', [right(ana)], 160, 400, 0],
   ])('[ACTION-02] steal, %s', (_, given, blues, reds, points) => {
     const table = revealed()
     bought(table, bob, 40, 'steal', 'Reds')
@@ -128,6 +129,7 @@ describe('what an action does', () => {
   it.each([
     ['both right', [right(bob), right(ana)], 260, 300, 100],
     ['the buyer silent', [right(ana)], 160, 300, 100],
+    ['the buyer wrong', [wrong(bob), right(ana)], 135, 300, 100],
     ['the target wrong', [right(bob), wrong(ana)], 260, 275, 0],
   ])('[ACTION-03] block, %s', (_, given, blues, reds, points) => {
     const table = revealed()
@@ -562,6 +564,16 @@ describe('what the admin does meanwhile', () => {
     expect(gain(table, bob)).toBe(170)
   })
 
+  it('[ACTION-27] a stake lowered to 0 is not told as a free action', () => {
+    const table = revealed()
+    bought(table, bob, 40, 'double')
+    setScore(table, bob, 0)
+    ask(table, right(bob))
+    expect(scores(table)).toEqual({ Reds: 300, Blues: 200, Greens: 100 })
+    expect(told(table)).toEqual([['Blues', 'double', null, 0, 100]])
+    expect(table.game.hostView().actions).toMatchObject([{ free: false }])
+  })
+
   it('[ACTION-27] an attack applies to a target put behind since', () => {
     const table = revealed()
     bought(table, bob, 40, 'steal', 'Reds')
@@ -575,7 +587,7 @@ describe('what the admin does meanwhile', () => {
     const table = revealed()
     bought(table, bob, 40, 'steal', 'Reds')
     remove(table, bob)
-    expect(view(table, bea).bought).toMatchObject({ do: 'steal', price: 40 })
+    expect(view(table, bea).bought).toMatchObject({ do: 'steal', price: 40, by: 'Bob' })
     remove(table, bea)
     ask(table, right(ana))
     expect(table.game.hostView().actions).toEqual([])
@@ -807,6 +819,32 @@ describe('the free action', () => {
     expect(freeActions(table)).toEqual([...none, ...one, ...none])
     ask(table)
     bought(table, bob, 0, 'double')
+  })
+
+  it('[ACTION-26] a team never holds more than one', () => {
+    const table = second([300, 200, 100])
+    while (table.state.round!.index < 7) ask(table)
+    bought(table, gus, 0, 'double')
+    until(table, 'ranking')
+    expect(view(table, gil).bought).toMatchObject({ do: 'double', free: true })
+    expect(freeActions(table)).toEqual([...none, ...none, ...one])
+    until(table, 'question')
+    table.game.admin({ do: 'skip' })
+    expect(freeActions(table)).toEqual([...none, ...none, ...one])
+    ask(table)
+    bought(table, gus, 0, 'double')
+    expect(freeActions(table)).toEqual([...none, ...none, ...none])
+  })
+
+  it('[ACTION-16] nothing is left of it once there is a single team', () => {
+    const table = second([300, 200, 100])
+    expect(freeActions(table)).toEqual([...none, ...none, ...one])
+    for (const i of [ana, abe, bob, bea]) {
+      table.away.add(i)
+      table.game.admin({ do: 'remove', player: table.ids[i]! })
+    }
+    expect(view(table, gus)).toMatchObject({ offer: null, freeAction: false })
+    expect(buy(table, gus, 100, 'double')).toBe('action-refused')
   })
 })
 

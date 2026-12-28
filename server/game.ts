@@ -58,6 +58,8 @@ interface Bought {
   price: number
   free: boolean
   by: string
+  /** Of the buyer, who may leave. */
+  nick: string
 }
 
 /** The same, once its question is revealed. */
@@ -193,6 +195,7 @@ export class Game {
     this.events = events
     // Absent from the games saved before the actions.
     state.bought ??= []
+    state.settings.actions ??= false
     this.heartbeat = setInterval(() => this.beat(), 500)
     this.heartbeat.unref()
   }
@@ -768,7 +771,7 @@ export class Game {
       endsAt: Date.now() + rules.phases.themeChoice * 1000,
     }
     // Nobody is there just after a restart: the free action already given is kept.
-    if (last && this.withActions()) {
+    if (last) {
       for (const team of state.teams) team.free = team.id === last.id
     }
     this.enter('ranking', rules.phases.ranking)
@@ -1007,7 +1010,7 @@ export class Game {
       if (state.bought.some((action) => action.target === target)) return 'target-taken'
     }
     const { price, free } = offer
-    state.bought.push({ team: team!.id, do: purchase.do, target, price, free, by: id })
+    state.bought.push({ team: team!.id, do: purchase.do, target, price, free, by: id, nick: player!.nick })
     team!.free = false
     this.events.save()
     this.events.changed()
@@ -1080,21 +1083,21 @@ export class Game {
   }
 
   private actionViews({ actions = [] }: Asked): ActionView[] {
-    return actions.flatMap(({ do: kind, team, target, paid, points }) => {
+    return actions.flatMap(({ do: kind, team, target, free, paid, points }) => {
       const by = this.teamView(team)
       const against = this.teamView(target)
       // A team removed since has no name any more.
       if (!by || (target !== null && !against)) return []
-      return [{ do: kind, team: by, target: against, paid, points }]
+      return [{ do: kind, team: by, target: against, free, paid, points }]
     })
   }
 
   private boughtView(team: string | null): BoughtView | null {
     const action = this.state.bought.find((entry) => entry.team === team)
     if (!action) return null
-    const { do: kind, target, price, free, by } = action
-    const nick = this.byId(by)?.nick ?? ''
-    return { do: kind, target: this.teamView(target), price, free, by: nick }
+    const { do: kind, target, price, free, by, nick } = action
+    const name = this.byId(by)?.nick ?? nick
+    return { do: kind, target: this.teamView(target), price, free, by: name }
   }
 
   // --- "I was right" ---------------------------------------------------------------------
@@ -1300,7 +1303,8 @@ export class Game {
       },
       offer: offers.get(side.id) ?? null,
       bought: this.boughtView(player.team),
-      freeAction: state.teams.find(({ id: team }) => team === player.team)?.free ?? false,
+      freeAction:
+        this.withActions() && state.teams.some(({ id, free }) => id === player.team && !!free),
       podium: over ? standings.slice(0, 3) : null,
     }
   }

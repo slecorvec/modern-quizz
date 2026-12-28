@@ -315,24 +315,29 @@ test('[ACTION-32] the free action of the last team', async ({ browser }) => {
   await give(host, blues, 50)
   await passed(host, phones)
   await passed(host, phones)
+  await choice(ana, 'Doubler').click()
+  await expect(bought(alex)).toContainText('par Ana')
   await next(host)
 
-  const told =
-    /^(Votre équipe est dernière : une action gratuite|Your team is last: one free action)/
+  const told = /^(Votre équipe a une action gratuite|Your team has a free action)/
   for (const phone of phones) await expect(phone.locator('.huge')).toBeVisible()
   for (const phone of [cleo, carl]) await expect(phone.getByText(told)).toBeInViewport({ ratio: 1 })
   for (const phone of [ana, alex, bob, bill]) await expect(phone.getByText(told)).toHaveCount(0)
   await shoot(cleo, 'ranking-free-390')
   await whole(cleo, 'ranking-free-fr')
 
+  for (const phone of [ana, alex]) await expect(bought(phone)).toContainText('Doubler')
+
   await cleo.locator('.risks button').first().click()
   await expect(cleo.locator('.risks')).toHaveCount(0)
   await next(host)
   await expect(host.locator('.big h1')).toBeVisible()
+  for (const phone of [ana, alex]) await expect(bought(phone)).toContainText('Mise : 50')
   await passed(host, phones)
+  // The second action of Reds in this round.
   for (const [phone, price] of [
-    [ana, 'Mise : 50'],
-    [alex, 'Mise : 50'],
+    [ana, 'Mise : 75'],
+    [alex, 'Mise : 75'],
     [bob, 'Mise : 40'],
     [bill, 'Mise : 40'],
     [cleo, 'Gratuit'],
@@ -356,5 +361,5 @@ test('[ACTION-32] the free action of the last team', async ({ browser }) => {
   await expect(done(host)).toHaveText(
     new RegExp(`^\\s*${greens} bloque ${reds} : −1[0-5]\\d Gratuit$`),
   )
-  expect(await scoreOf(host, reds)).toBe(100)
+  expect(await scoreOf(host, reds)).toBe(50)
 })

@@ -57,6 +57,8 @@ export interface ActionView {
   do: Action
   team: TeamView
   target: TeamView | null
+  free: boolean
+  /** Less than the price when the score has been corrected since. */
   paid: number
   /** What it moved: zero when it is lost. */
   points: number

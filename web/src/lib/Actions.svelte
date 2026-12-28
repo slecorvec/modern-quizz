@@ -8,7 +8,7 @@
 
 {#if list.length > 0}
   <ul aria-label={t('actions')}>
-    {#each list as { do: kind, team, target, paid, points } (team.id)}
+    {#each list as { do: kind, team, target, free, paid, points } (team.id)}
       <li>
         <Badge badge={team.badge} />
         <span>
@@ -17,7 +17,7 @@
             target: target?.name ?? '',
             n: points,
           })}
-          <small>{paid > 0 ? t('stake', { n: paid }) : t('free')}</small>
+          <small>{free ? t('free') : t('stake', { n: paid })}</small>
         </span>
       </li>
     {/each}
