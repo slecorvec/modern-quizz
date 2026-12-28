@@ -15,7 +15,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
 | Reveal | 10 s | [Reveal screen](#reveal) | Own result, points, rank, team actions |
-| Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice for the last |
+| Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice and free action for the last |
 | Podium | Admin closes | First three, then full ranking | Own rank and score |
 
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
@@ -82,6 +82,12 @@ question, its possible answers in a small size, the running timer and the admin 
 - **[P]** Estimate: the right value and the closest five. Timeline: the right order, with how
   many players placed each item. Sudoku: the solved grid and how many finished it.
 - **[P]** Choose your risk: the four choices with their counts, then the typed answers.
+- **[P]** The actions of the question: who did what to whom, and the points moved, or that the action
+  is lost. The phones of a team show those it bought or suffered, and what its score has
+  changed by, stake included.
+- **[P]** The phones of a team offer the actions for the next question, with their price and what
+  they do; attacks ask for the target. Buttons that have just appeared cannot be tapped for half a
+  second, so that a double tap buys nothing. Once one is bought, they show it, up to that question.
 
 ### Any screen size
 
@@ -141,6 +147,7 @@ question, its possible answers in a small size, the running timer and the admin 
 | Known phone comes back | Same player, same score, without typing anything |
 | Equal scores | **[P]** The shortest average time on right answers is ahead |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
+| Team that disappears, its last member removed, after an action was bought by it or against it | **[P]** The action is cancelled, its stake or free action given back |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
 | Phone asleep at the start of a question | **[P]** Not waited for; joins with the time left. Its time starts when it shows the question, within [the limits](spec.md#5-fair-response-time-on-an-uneven-network) of the server |
 | Same player in several tabs | **[P]** Here as long as one of them is on screen |
@@ -154,6 +161,6 @@ question, its possible answers in a small size, the running timer and the admin 
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
-changes or the admin corrects a score, lobby included. When the server comes back, phones
-reconnect alone, the interrupted question is cancelled as by *Skip*, and the game waits, paused,
-for the admin. A saved game that cannot be read is left out, and the others come back.
+changes, an action is bought or the admin corrects a score, lobby included. When the server comes
+back, phones reconnect alone, the interrupted question is cancelled as by *Skip*, and the game
+waits, paused, for the admin. A saved game that cannot be read is left out, and the others come back.

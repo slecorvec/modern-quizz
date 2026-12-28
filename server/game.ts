@@ -1,9 +1,12 @@
 import type {
+  ActionView,
   AdminAction,
+  BoughtView,
   Claim,
   CommonView,
   ErrorCode,
   HostView,
+  Offer,
   Phase,
   PlayerView,
   QuestionView,
@@ -15,7 +18,7 @@ import { planKinds } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
 import { judge, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
 import { normalise } from '../shared/typed.ts'
-import type { Answer, Kind, Question, Settings, Verdict } from '../shared/types.ts'
+import type { Action, Answer, Kind, Purchase, Question, Settings, Verdict } from '../shared/types.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 
@@ -43,6 +46,26 @@ interface Player extends Side {
 interface Team extends Side {
   name: string
   badge: number
+  /** Its next action costs nothing. */
+  free?: boolean
+}
+
+/** An action, for the question to come. */
+interface Bought {
+  team: string
+  do: Action
+  target: string | null
+  price: number
+  free: boolean
+  by: string
+}
+
+/** The same, once its question is revealed. */
+interface Played extends Bought {
+  /** Less than the price when the score has been corrected since. */
+  paid: number
+  /** What it moved: zero when it is lost. */
+  points: number
 }
 
 interface Given {
@@ -70,6 +93,9 @@ interface Asked {
   gains: Record<string, Gain>
   participants: string[]
   flagged: boolean
+  /** Both absent from the games saved before the actions. */
+  round?: number
+  actions?: Played[]
 }
 
 interface Request {
@@ -115,6 +141,8 @@ export interface GameState {
   nextId: number
   used: string[]
   history: Asked[]
+  /** For the question to come. */
+  bought: Bought[]
   claims: Request[]
   themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
 }
@@ -163,6 +191,8 @@ export class Game {
     this.library = library
     this.rules = rules
     this.events = events
+    // Absent from the games saved before the actions.
+    state.bought ??= []
     this.heartbeat = setInterval(() => this.beat(), 500)
     this.heartbeat.unref()
   }
@@ -185,6 +215,7 @@ export class Game {
       nextId: 1,
       used: [],
       history: [],
+      bought: [],
       claims: [],
       themeChoice: null,
     }
@@ -200,6 +231,7 @@ export class Game {
     const { state } = this
     if (!running.includes(state.phase)) return
     state.paused = null
+    if (asking.includes(state.phase)) this.giveBack()
     if (this.forgetMissing() || asking.includes(state.phase)) this.nextQuestion()
     else if (state.phase === 'ranking') this.enterRanking()
     else this.enter(state.phase, this.rules.phases[state.phase as 'intro' | 'reveal'])
@@ -645,9 +677,14 @@ export class Game {
       gains,
       participants: current!.participants,
       flagged: false,
+      round: state.roundIndex,
+      actions: state.bought.map((action) => ({ ...action, paid: 0, points: 0 })),
     }
+    state.bought = []
     state.history.push(asked)
+    this.pay(asked)
     for (const side of this.sides()) this.score(side, asked, question)
+    this.play(asked)
     const answered = Object.values(outcomes)
     this.count(current!.key, answered)
     state.current = null
@@ -730,6 +767,10 @@ export class Game {
       chosen: options.length > 1 && last ? null : options[0]!,
       endsAt: Date.now() + rules.phases.themeChoice * 1000,
     }
+    // Nobody is there just after a restart: the free action already given is kept.
+    if (last && this.withActions()) {
+      for (const team of state.teams) team.free = team.id === last.id
+    }
     this.enter('ranking', rules.phases.ranking)
     this.events.save()
   }
@@ -750,6 +791,7 @@ export class Game {
   }
 
   private finish() {
+    this.state.bought = []
     this.state.current = null
     this.state.themeChoice = null
     this.enter('podium', null)
@@ -829,6 +871,7 @@ export class Game {
         state.claims = state.claims.filter(({ player }) => player !== action.player)
         this.presence.delete(action.player)
         this.dropEmptyTeams()
+        this.forgetTeams()
         this.checkProgress()
         break
       case 'claim':
@@ -889,11 +932,13 @@ export class Game {
     const { state } = this
     if (asking.includes(state.phase)) {
       this.unpause()
+      this.giveBack()
       this.nextQuestion()
     } else if (state.phase === 'reveal') {
       // The admin sees at the reveal that the question was bad: its points are taken back.
       this.unpause()
       const last = state.history.at(-1)!
+      this.takeBack(last)
       for (const side of this.sides()) this.cancel(side, last)
       this.count(last.key, Object.values(last.outcomes), -1)
       last.outcomes = {}
@@ -901,6 +946,155 @@ export class Game {
       this.nextQuestion()
       this.events.save()
     }
+  }
+
+  // --- Actions ---------------------------------------------------------------------------
+
+  private withActions() {
+    const { settings, teams } = this.state
+    return settings.actions && teams.length > 1
+  }
+
+  /** The round of the next question, if there is one. */
+  private nextRound(): number | null {
+    const { round, roundIndex } = this.state
+    if (round!.index + 1 < round!.keys.length) return roundIndex
+    return this.kindOfRound(roundIndex + 1) ? roundIndex + 1 : null
+  }
+
+  /** What each team can buy, now. */
+  private offers(): Map<string, Offer> {
+    const { state, rules } = this
+    const offers = new Map<string, Offer>()
+    if (state.phase !== 'reveal' || !this.withActions()) return offers
+    const next = this.nextRound()
+    if (next === null) return offers
+    const paid = state.history
+      .filter(({ round }) => round === next)
+      .flatMap(({ actions = [] }) => actions.filter(({ free }) => !free))
+    const teams = this.ranked().filter((side) => state.teams.includes(side as Team)) as Team[]
+    const { price: full, last, growth, step } = rules.actions
+    teams.forEach((team, i) => {
+      if (state.bought.some((action) => action.team === team.id)) return
+      const rank = 1 - ((1 - last) * i) / (teams.length - 1)
+      const uses = paid.filter((action) => action.team === team.id).length
+      // Without the noise of the divisions, which would add a step.
+      const exact = Number(((full * rank * (1 + growth * uses)) / step).toFixed(6))
+      const price = team.free ? 0 : Math.ceil(exact) * step
+      offers.set(team.id, {
+        price,
+        free: team.free ?? false,
+        possible: price <= team.score,
+        targets: teams.slice(0, i).map(({ id }) => this.teamView(id)!),
+      })
+    })
+    return offers
+  }
+
+  buy(id: string, purchase: Purchase): ErrorCode | null {
+    const { state } = this
+    const player = this.byId(id)
+    const team = state.teams.find((entry) => entry.id === player?.team)
+    // A team-mate was quicker: the phone shows it.
+    if (state.phase === 'reveal' && state.bought.some((action) => action.team === team?.id)) {
+      return null
+    }
+    const offer = team && this.offers().get(team.id)
+    if (!offer?.possible || offer.price > purchase.price) return 'action-refused'
+    const target = purchase.do === 'double' ? null : purchase.target
+    if (target !== null) {
+      if (!offer.targets.some((entry) => entry.id === target)) return 'action-refused'
+      if (state.bought.some((action) => action.target === target)) return 'target-taken'
+    }
+    const { price, free } = offer
+    state.bought.push({ team: team!.id, do: purchase.do, target, price, free, by: id })
+    team!.free = false
+    this.events.save()
+    this.events.changed()
+    return null
+  }
+
+  /** The question to come is cancelled, and its actions with it. */
+  private giveBack(lost: Bought[] = this.state.bought) {
+    const { state } = this
+    for (const { team, free } of lost) {
+      const side = state.teams.find(({ id }) => id === team)
+      if (side && free) side.free = true
+    }
+    state.bought = state.bought.filter((action) => !lost.includes(action))
+  }
+
+  /** After the last member of a team has been removed. */
+  private forgetTeams() {
+    const exists = (team: string | null) =>
+      team === null || this.state.teams.some(({ id }) => id === team)
+    this.giveBack(this.state.bought.filter(({ team, target }) => !exists(team) || !exists(target)))
+  }
+
+  private pay(asked: Asked) {
+    for (const action of asked.actions!) {
+      const team = this.state.teams.find(({ id }) => id === action.team)!
+      action.paid = Math.min(team.score, action.price)
+      team.score -= action.paid
+    }
+  }
+
+  /** Computed on each team's own gain: the order in which they were bought does not matter. */
+  private play(asked: Asked) {
+    const own = (id: string) => Math.max(0, asked.gains[id]?.points ?? 0)
+    const doubled = (id: string) => asked.actions!.some((a) => a.do === 'double' && a.team === id)
+    for (const action of asked.actions!) {
+      const { team, target } = action
+      if (target === null) action.points = own(team)
+      else {
+        const gain = own(target) * (doubled(target) ? 2 : 1)
+        if (action.do === 'block') action.points = gain
+        else if (own(team) > 0) action.points = Math.round(gain * this.rules.actions.stolen)
+      }
+    }
+    for (const team of this.state.teams) team.score += this.moved(team.id, asked)
+  }
+
+  /** What the actions changed in the score of a side, its stake left out. */
+  private moved(id: string, { actions = [] }: Asked): number {
+    let sum = 0
+    for (const action of actions) {
+      if (action.target === id) sum -= action.points
+      if (action.team === id && action.do !== 'block') sum += action.points
+    }
+    return sum
+  }
+
+  private stake(id: string, { actions = [] }: Asked): number {
+    return actions.find(({ team }) => team === id)?.paid ?? 0
+  }
+
+  /** The question is cancelled after its reveal. The own gains are taken back next. */
+  private takeBack(asked: Asked) {
+    for (const team of this.state.teams) {
+      team.score += this.stake(team.id, asked) - this.moved(team.id, asked)
+    }
+    const actions = asked.actions ?? []
+    asked.actions = []
+    this.giveBack(actions)
+  }
+
+  private actionViews({ actions = [] }: Asked): ActionView[] {
+    return actions.flatMap(({ do: kind, team, target, paid, points }) => {
+      const by = this.teamView(team)
+      const against = this.teamView(target)
+      // A team removed since has no name any more.
+      if (!by || (target !== null && !against)) return []
+      return [{ do: kind, team: by, target: against, paid, points }]
+    })
+  }
+
+  private boughtView(team: string | null): BoughtView | null {
+    const action = this.state.bought.find((entry) => entry.team === team)
+    if (!action) return null
+    const { do: kind, target, price, free, by } = action
+    const nick = this.byId(by)?.nick ?? ''
+    return { do: kind, target: this.teamView(target), price, free, by: nick }
   }
 
   // --- "I was right" ---------------------------------------------------------------------
@@ -1054,12 +1248,18 @@ export class Game {
       progress: round && { index: round.index, total: round.keys.length },
       question,
       solution,
+      actions: revealed && this.actionViews(revealed),
       nextKind: state.phase === 'ranking' ? this.kindOfRound(state.roundIndex + 1) : null,
       themeChoice: state.themeChoice,
     }
   }
 
-  playerView(id: string, common = this.common(), standings = this.standings()): PlayerView | null {
+  playerView(
+    id: string,
+    common = this.common(),
+    standings = this.standings(),
+    offers = this.offers(),
+  ): PlayerView | null {
     const { state } = this
     const player = this.byId(id)
     if (!player) return null
@@ -1086,7 +1286,8 @@ export class Game {
       answer: outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
       result: last && {
         verdict: outcome?.verdict ?? 'none',
-        points: last.gains[side.id]?.delta ?? 0,
+        points:
+          (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last) - this.stake(side.id, last),
         mates: player.team
           ? this.members(player.team)
               .filter((mate) => mate.id !== id)
@@ -1097,6 +1298,9 @@ export class Game {
           : [],
         claim: claim?.status ?? (this.claimable(id) ? 'possible' : null),
       },
+      offer: offers.get(side.id) ?? null,
+      bought: this.boughtView(player.team),
+      freeAction: state.teams.find(({ id: team }) => team === player.team)?.free ?? false,
       podium: over ? standings.slice(0, 3) : null,
     }
   }
@@ -1189,8 +1393,9 @@ export class Game {
   views() {
     const common = this.common()
     const standings = this.standings()
+    const offers = this.offers()
     return {
-      player: (id: string) => this.playerView(id, common, standings),
+      player: (id: string) => this.playerView(id, common, standings, offers),
       host: () => this.hostView(common, standings),
     }
   }

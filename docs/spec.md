@@ -1,9 +1,9 @@
 # Specification
 
-**Status: 1.2, 2026-12-28.** Version 1.0 was validated by the owner on 2026-12-27; 1.1 and 1.2 add
-their decisions of the next day, the last one being that there is no password. Stages 1.1 and 1.2 of
-section 12 are implemented. **V1** is the Live use, without music, pictures or clips. Two marks keep
-the origin of each rule:
+**Status: 1.3, 2026-12-28.** Version 1.0 was validated by the owner on 2026-12-27; 1.1 and 1.2 add
+their decisions of the next day, the last one being that there is no password; 1.3 fills in the
+details of the actions. Stages 1.1, 1.2 and 1.4 of section 12 are implemented. **V1** is the Live
+use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
 - **[P]** proposed, then accepted with the whole: an adjustment found necessary while
@@ -156,7 +156,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 
 Actions are bought between two questions, during the reveal, and apply to the next one,
 in the following round if need be. Nothing can be bought after the last question of the game.
-**[D]** Any member can buy, one action per team and per question: the first tap decides.
+**[D]** Any member can buy, one action per team and per question: the first tap decides, and
+**[P]** cannot be undone.
 
 | Action | Effect | Can be lost when |
 | --- | --- | --- |
@@ -168,16 +169,31 @@ in the following round if need be. Nothing can be bought after the last question
   use to discourage repetition.
 - **[D]** The price depends on the rank: half price for the last team, full price for the
   first. Only a team ahead can be attacked, so the leader can only double.
-- **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last) × repetition (1, then
-  1.5, 2, 2.5…), rounded up to a multiple of 5. The repetition count restarts at each round. The
-  rank is counted among teams only, and a team that cannot pay cannot buy.
-- **[P]** The stake is never given back, even after a correct answer, unless the question is cancelled.
-- **[P]** A team suffers at most one attack per question. The price is shown before buying.
+- **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last, evenly spread in between) ×
+  repetition (1, then 1.5, 2, 2.5…), rounded up to a multiple of 5. The repetition counts the actions
+  that the team has paid for in the round of the question to come, whatever they are. The rank is
+  counted among teams only, and a team that cannot pay cannot buy.
+- **[P]** Rank, price and "ahead" are those of the ranking at the moment of buying, equal scores
+  included: what the admin corrects afterwards does not change an action already bought.
+- **[P]** The stake is never given back, even after a correct answer, unless the question is
+  cancelled, or never comes because the game is stopped.
+- **[P]** The stake leaves the score at the reveal of the question it was bought for, before the
+  points of that question: a score going down earlier would tell who has bought. If a correction has
+  left less than the stake, the team pays what it has.
+- **[P]** A team suffers at most one attack per question: the second attacker is told so, pays
+  nothing and can buy something else.
+- **[P]** The price is shown before buying: a tap that arrives when the action has become dearer, or
+  when its target is no longer ahead, is refused with a message. If it has become cheaper, the team
+  pays the lower price.
 - **[P]** Only teams can act or be attacked, not lone players.
 - **[P]** When actions cross, they apply in this order: each team's own gain; *double*; then *block*
   and *steal*, computed on that own gain. Points won by stealing cannot be blocked or stolen in
   turn. Example: a team doubles 100 into 200; another one steals 100 from it.
-- **[P]** The reveal shows who did what to whom. Nobody is told beforehand.
+- **[P]** Hence a thief whose own gain is blocked or stolen still steals. *Double* never doubles a
+  loss. Half of a gain is rounded once, and the thief wins exactly what the target loses. A target
+  that did not answer has no gain: the attack is lost.
+- **[P]** The reveal shows who did what to whom, and the points it moved. Nobody is told beforehand,
+  not even the admin; the team itself sees on its phones what was bought, by whom and at what price.
 
 These rules were compared in a rough simulation (four uneven teams, 8 rounds of 6
 questions, actions picked at random). The strongest team, acting on every question, wins
@@ -191,6 +207,9 @@ games.
   theme, among up to three that have enough questions for the next kind of round, and gets one
   free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku,
   which has no theme, it only gets the free action.
+- **[P]** The free action is the next one that the team buys, until the end of the next round: it
+  costs nothing and does not count as a repetition. The other rules apply to it. Unused, it is lost
+  when the next ranking comes; given back with a cancelled question, it can be used again.
 - **[P]** Without teams, the last player chooses the theme; with teams, the last team, even when a
   player who plays alone is behind it. Players who arrived after the start are not counted as last,
   nor is a player or team with nobody connected at that moment: the next one above chooses.
@@ -205,8 +224,8 @@ games.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, each
   theme, each kind of round (video, blind test, pictures, mini-games…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
-  most). Teams are on by default. **[D]**
-  The setup screen estimates the duration of the game.
+  most). Teams and actions are on by default; without teams, there is no action. **[D]** The setup
+  screen estimates the duration of the game.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5).
 - **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many

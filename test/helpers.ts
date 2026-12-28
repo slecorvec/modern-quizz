@@ -56,6 +56,7 @@ export const settings = (over: Partial<Settings> = {}): Settings => ({
   packs: ['t'],
   lastDouble: false,
   teams: false,
+  actions: false,
   ...over,
 })
 

@@ -1,4 +1,4 @@
-import type { Answer, Kind, Lang, Settings, Verdict } from './types.ts'
+import type { Action, Answer, Kind, Lang, Purchase, Settings, Verdict } from './types.ts'
 
 export type Phase =
   | 'lobby'
@@ -52,6 +52,35 @@ export interface ThemeChoice {
   endsAt: number
 }
 
+/** An action once its question is revealed. */
+export interface ActionView {
+  do: Action
+  team: TeamView
+  target: TeamView | null
+  paid: number
+  /** What it moved: zero when it is lost. */
+  points: number
+}
+
+/** What a team can buy for the next question. */
+export interface Offer {
+  price: number
+  free: boolean
+  /** False when the team cannot pay. */
+  possible: boolean
+  /** The teams ahead, the best one first. */
+  targets: TeamView[]
+}
+
+export interface BoughtView {
+  do: Action
+  target: TeamView | null
+  price: number
+  free: boolean
+  /** Nickname of the buyer. */
+  by: string
+}
+
 export interface CommonView {
   code: string
   lang: Lang
@@ -69,6 +98,8 @@ export interface CommonView {
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: { answer: string | boolean; explanation?: string } | null
+  /** Set only at the reveal: nobody is told of an action before. */
+  actions: ActionView[] | null
   nextKind: Kind | null
   themeChoice: ThemeChoice | null
 }
@@ -93,12 +124,17 @@ export interface PlayerView extends CommonView {
   answer: Answer | null
   result: {
     verdict: Verdict
-    /** What the score of the side changed by. */
+    /** What the score of the side changed by, actions included. */
     points: number
     claim: 'possible' | 'sent' | 'accepted' | 'refused' | null
     /** How each team-mate did; empty for a lone player. */
     mates: { nick: string; verdict: Verdict }[]
   } | null
+  offer: Offer | null
+  /** The action of the team for the question to come: its own phones only. */
+  bought: BoughtView | null
+  /** The next action of the team costs nothing. */
+  freeAction: boolean
   podium: Standing[] | null
 }
 
@@ -142,6 +178,8 @@ export type ErrorCode =
   | 'team-taken'
   | 'team-invalid'
   | 'team-full'
+  | 'action-refused'
+  | 'target-taken'
   | 'removed'
 
 export type FlagReason = 'wrong' | 'ambiguous' | 'wording' | 'hard' | 'other'
@@ -170,6 +208,7 @@ export type ClientMessage =
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }
   | { type: 'claim' }
+  | ({ type: 'action' } & Purchase)
   | { type: 'admin'; action: AdminAction }
 
 export type ServerMessage =

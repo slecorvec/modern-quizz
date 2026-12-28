@@ -45,6 +45,7 @@ if (action === 'create') {
     packs: packs.map(({ name }) => name),
     lastDouble: false,
     teams: true,
+    actions: true,
   }
   const created = await api('/api/games', {
     method: 'POST',

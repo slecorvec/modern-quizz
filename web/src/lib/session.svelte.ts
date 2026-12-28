@@ -1,7 +1,7 @@
 import { QuizClient, type Socket } from '../../../shared/client.ts'
 import type { AdminAction, ErrorCode, HostView, PlayerView } from '../../../shared/messages.ts'
 import type { Rules } from '../../../shared/rules.ts'
-import type { Answer } from '../../../shared/types.ts'
+import type { Answer, Purchase } from '../../../shared/types.ts'
 import { i18n, recall, remember } from './i18n.svelte.ts'
 
 export interface PublicInfo {
@@ -127,6 +127,10 @@ export class Session {
   }
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })
+  }
+  buy(purchase: Purchase) {
+    this.error = null
+    this.client.send({ type: 'action', ...purchase })
   }
   claim() {
     this.client.send({ type: 'claim' })

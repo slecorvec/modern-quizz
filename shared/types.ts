@@ -59,6 +59,8 @@ export interface Settings {
   packs: string[]
   lastDouble: boolean
   teams: boolean
+  /** Only with teams. */
+  actions: boolean
 }
 
 export type Answer =
@@ -66,5 +68,12 @@ export type Answer =
   | { mode: 'typed'; text: string }
   | { mode: 'bool'; value: boolean }
   | { mode: 'pass' }
+
+export const attacks = ['steal', 'block'] as const
+/** What a team buys for the next question; the price is the one it was shown. */
+export type Purchase =
+  | { do: 'double'; price: number }
+  | { do: (typeof attacks)[number]; target: string; price: number }
+export type Action = Purchase['do']
 
 export type Verdict = 'right' | 'close' | 'wrong' | 'none'

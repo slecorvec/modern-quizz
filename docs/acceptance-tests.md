@@ -22,10 +22,11 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `ci` | The container job of the CI |
 | `manual` | A person, with real devices |
 
-**In scope:** stages 1 and 2 of the [delivery steps](spec.md#12-delivery-steps): the Live game
-without media, with *choose your risk*, *true or false* and *four hints*, and simple teams.
+**In scope:** stages 1.1, 1.2 and 1.4 of the [delivery steps](spec.md#12-delivery-steps): the Live
+game without media, with *choose your risk*, *true or false* and *four hints*, simple teams, and
+their actions.
 
-**Out of scope:** estimate, timeline, sudoku, actions (and the free action), media, Open mode.
+**Out of scope:** estimate, timeline, sudoku, media, Open mode.
 
 Unless a case says otherwise, the values are those of the default rules, the last round is not
 doubled, and a time is counted from the moment the answers unlock. "At the limit" means an answer
@@ -36,7 +37,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams on, last round doubled. Teams, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s. Four, two and two of them: 1,954 s, about 33 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
@@ -86,6 +87,53 @@ answer × (1 − 0.25 × wrong answers), one quarter at least, rounded once.
 | TEAM-16 | Two browsers in one team answer, one right and one wrong | At the reveal, each phone shows its own answer, the points of the team, its score and its rank | G1, S7 | e2e |
 | TEAM-17 | In the lobby, the admin renames a team, then gives it a name already taken | The new name shows on the main screen and on the phones. The taken one is refused | G2, G6 | e2e |
 | TEAM-18 | In the lobby, the only member of a team leaves it, or is removed by the admin. Create another team; then a phone that still shows the old one joins it | The empty team is gone, its name can be used again, and no two teams look the same. Nothing happens for the late tap | G2 | unit |
+
+## Actions
+
+Unless a case says otherwise: three teams of two members, first Reds, then Blues, then Greens, hence
+full prices of 50, 40 (37.5 rounded up) and 25. "Right" is a right answer with four choices given at
+the limit, 100 points. A team that is not mentioned does not answer. An action is bought during a
+reveal, for the next question.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| ACTION-01 | *Double*, at 25 points, from a team with 200: right, wrong, silent. Then one member right and one wrong (75) | 375 (200 − 25 + 100 + 100), 150 (no loss is doubled), 175. Then 325 (200 − 25 + 75 + 75) | S7 | unit |
+| ACTION-02 | *Steal* by Blues (200 points) from Reds (300): both right; Blues wrong; Reds wrong; Reds silent and Blues right | Blues 310 and Reds 350. Blues 135, Reds 400. Blues 260, Reds 275. Blues 260, Reds 300 | S7 | unit |
+| ACTION-03 | *Block* by Blues (200 points) against Reds (300): both right; Blues silent and Reds right; Blues right and Reds wrong | Blues 260 and Reds 300. Blues 160, Reds 300. Blues 260, Reds 275 | S7 | unit |
+| ACTION-04 | Reds (300) double, Greens (100) steal from them, all right. Then the same with *block* instead of *steal* | Reds 350 (300 − 50 + 200 − 100), Greens 275 (100 − 25 + 100 + 100). Then Reds 250, Greens 175 | S7 | unit |
+| ACTION-05 | Greens (100) steal from Blues (200), who steal from Reds (300), all right. Then Greens block Blues instead | Reds 350, Blues 260 (200 − 40 + 100 + 50 − 50), Greens 225: half of 100 is stolen, not half of 150. Then Blues 210: their own gain is cancelled, not what they steal; Reds 350, Greens 175 | S7 | unit |
+| ACTION-06 | A thief is right; the gain of the target is 75 (one wrong member), then 38 | The thief wins 38 (37.5 rounded) and the target loses 38; then 19 each | S7 | unit |
+| ACTION-07 | Last round doubled: Reds double and are right, Blues steal from them and are right. Look at the prices | Reds' own gain is 200, 400 once doubled; Blues steal 200 and have 200 of their own. The prices are 50 and 40, as in any round | S6, S7 | unit |
+| ACTION-08 | Prices of the first action with two teams, three, four, then six | 50, 25. 50, 40, 25. 50, 45, 35, 25. 50, 45, 40, 35, 30, 25 | S7 | unit |
+| ACTION-09 | A team that stays first acts at each question of a round; a team that stays last too, with three different actions. Then the last reveal of the round, for the next one. With four teams, the fifth action of the second one | 50, 75, 100, 125. 25, 40 (37.5), 50, 65 (62.5). Then 50 and 25 again. 125 exactly | S7 | unit |
+| ACTION-10 | A lone player is ahead of all teams, another one between two teams. Look at the prices and at the targets | Prices as without them; they are never a target and cannot buy anything | S7 | unit |
+| ACTION-11 | Look at the targets offered to each team; Blues and Greens have the same score, Blues being quicker on average. Send an attack against a team behind, against itself, and against an unknown one | Nobody for Reds, who can still double; Reds for Blues; Reds and Blues for Greens. The three attacks are refused and nothing is paid | S7 | unit |
+| ACTION-12 | A team with 24 points at a price of 25, then with 25 | It cannot buy, and nothing changes. Then it can; if it is right it has 200 with *double* | S7 | unit |
+| ACTION-13 | Two members of a team tap two different actions. Then one tries another one after having bought | The first tap decides. Only that one is paid and applied | S7 | unit |
+| ACTION-14 | Blues attack Reds, then Greens try to steal from Reds, then steal from Blues | The second attack on Reds is refused with a message and nothing is paid. The third one is accepted | S7 | unit |
+| ACTION-15 | Try to buy in the lobby, during the intro, the reading, the question and the ranking, then during the last reveal of the game | Nothing is offered and everything is refused. During the last reveal of any other round, the action is accepted and applies to the first question of the next round | S7, G6 | unit |
+| ACTION-16 | A game without teams; with one team and lone players; with two teams, one of a single member; with two teams and actions switched off at setup | No action is offered, nor any free action; everything is refused | S7, S8, G2 | unit |
+| ACTION-17 | Blues attack Reds. Read everything the server sends to every other screen until the reveal, main screen included | No score changes, and nothing tells who has bought, nor what, nor against whom. The phones of both Blues show the action, its price, its target and the nickname of the buyer | S7 | network |
+| ACTION-18 | *Skip* during a question for which actions were bought, right answers already given. Then *Skip* at its reveal, once stakes, *double* and *steal* have moved points, for a team left at 0 by a loss too, and for a target that had only 40 points before the question | All scores are what they were before the question. The price does not count the cancelled action | S7, G4 | unit |
+| ACTION-19 | *Skip* at the reveal, after actions were bought for the next question | These still apply to the next question | S7, G4 | unit |
+| ACTION-20 | *Stop* during a question for which an action was bought | The podium shows the scores before the stake, and no phone announces the action any more | S7 | unit |
+| ACTION-21 | Restart the server during a reveal, after an action was bought; then during a question for which one was bought; then during a ranking | The action is saved as soon as it is bought: it is kept, applies to the next question, and cannot be bought twice. Then it is cancelled and the stake is not paid. The free action of the last team is kept | S7, G6 | unit |
+| ACTION-22 | Greens bought *double* and typed an answer that is refused, then accepted by the admin | Their own gain is added, *double* is not replayed: the stake stays lost | G5, S7 | unit |
+| ACTION-23 | Blues steal from Reds, both right, with a typed answer of another Reds member refused. The admin accepts it | Only the own gain of Reds is corrected. What was stolen does not change | G5, S7 | unit |
+| ACTION-24 | A round ends. With teams, the last one, whose phones are connected; then with a lone player behind it; then with all the phones of the last team disconnected | The last team gets a free action, and only it; the lone player none; then the team just above | S7 | unit |
+| ACTION-25 | The team with a free action, at 0 points, buys at the second reveal of the round, then again at the third | The first costs nothing. The second is at the price of a first action of the round. An attack on a team behind is refused, as without it | S7 | unit |
+| ACTION-26 | A free action is not used before the next ranking, where another team is last. Another one is used on a question that is skipped | It is lost, and the other team has one. Then it can be used again | S7 | unit |
+| ACTION-27 | The admin takes points away from a team after it bought an action, down to less than the stake; or puts its target behind it | It pays what it has, never going below 0, then gets the points of the question. The attack still applies | S7 | unit |
+| ACTION-28 | The admin removes, one after the other, all the members of a team that has bought an action; then of the target of an attack; then of a target, during the reveal that shows the attack | The action no longer applies, and nothing breaks at the reveal. The attacker pays nothing, has its free action back if it used it, and can buy another action during the same reveal. The attack is no longer shown, and the reveal goes on, *Skip* included | G6 | unit |
+| ACTION-29 | A game with teams: buy *double* on a phone, *steal* on a second one after choosing the target, let both teams answer | Before buying, each phone shows the price and what each action does. Then the whole team sees it. At the reveal, the main screen tells who did what to whom and the points moved; each phone shows what its team's score has changed by, stake included, and the scores match | S7, G3 | e2e |
+| ACTION-30 | A phone whose team cannot pay; the leader's phone; a phone that attacks a team already attacked | The action cannot be tapped, its price is still shown. No attack is offered. A message says that the team is already under attack, and another action can be bought. When nobody answers, the main screen tells that both attacks were lost, with their stakes | S7 | e2e |
+| ACTION-37 | During the reveal, a double tap on *Steal*, the second one landing on a target; then a tap on the target | Nothing is bought by the double tap, and the target is asked with the price. Then the action is bought | G3 | e2e |
+| ACTION-31 | Look at the setup; switch teams off, then on. Create a game with actions off | Actions are on, and can be switched off. Without teams they are not offered. The phones offer no action | S8 | e2e |
+| ACTION-32 | The phones of the last team at the round ranking, then at the first reveal of the next round, where they block Reds, who answer right | They are told that they have a free action. The actions are then shown as free. The main screen tells the points blocked, and that it was free | S7, G1 | e2e |
+| ACTION-33 | Two members tap at the same instant; two teams attack the same one at the same instant | One action is bought by the team. One attack is accepted, the other refused | S7 | network |
+| ACTION-34 | An action is tapped at the price of 40, but a correction of the admin has just raised it to 50, or has put the target behind; or has lowered it to 25 | It is refused with a message and nothing is paid. The last one is accepted, for 25 | S7 | unit |
+| ACTION-35 | A game with other values in the rules file: price, share of the last team, growth, step, share stolen. Then with a step of 0, and with more than the whole gain stolen | They are applied. Then the server refuses to start and names the value | S6 | unit |
+| ACTION-36 | A game saved during a reveal by the version before the actions is opened by this one | It goes on with its players, teams and scores, without any action | S7, G6 | unit |
 
 ## Fair response time
 
