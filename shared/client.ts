@@ -78,6 +78,8 @@ export class QuizClient {
       this.samples = []
       this.send(this.options.hello())
       if (this.hidden) this.send({ type: 'visible', visible: false })
+      // Not at the next turn of the resender: a second can cost points.
+      if (this.pending) this.send({ type: 'answer', ...this.pending })
       this.ping()
     }
     socket.onmessage = ({ data }) => {

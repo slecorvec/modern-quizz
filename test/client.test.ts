@@ -72,6 +72,16 @@ it('[TIME-07] an answer never acknowledged does not count for the next question'
   expect(p.client.answered).toBeNull()
 })
 
+it('[TIME-07] an answer not acknowledged is sent again as soon as the connection is back', () => {
+  const p = phone()
+  p.see(1)
+  p.client.answer({ mode: 'pass' })
+  p.sockets.at(-1)!.onclose!(null as never)
+  vi.advanceTimersByTime(300)
+  p.connect()
+  expect(p.sockets[1]!.sent.map(({ type }) => type)).toEqual(['hello', 'answer', 'ping'])
+})
+
 it('[BACK-11] the server is told that the page is visible again', () => {
   const p = phone()
   p.see(1)

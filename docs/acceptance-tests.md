@@ -145,7 +145,7 @@ reveal, for the next question.
 | TIME-04 | Four choices, right. Claimed 2 s when the server has counted 8 s; then claimed 10 s when it has counted 6 s | Counted as 5 s, 143 points (at most 3 s below the server's time); then as 6 s, 141 points (never above it) | S5 | unit |
 | TIME-05 | Four choices, right, limit of 25 s. Claimed 24 s and received at 27.9 s; claimed 24 s and received at 28.1 s; claimed 25.4 s and received at 26 s | Accepted as 24.9 s, 100 points; refused (more than 3 s late); refused (given after the limit). A refusal has no penalty | S5 | unit |
 | TIME-06 | During the reading phase, an answer arrives 1.1 s before the unlock, another one 0.9 s before | The first is refused, and the player can still answer after the unlock. The second counts as given at the unlock | S5, G1 | unit |
-| TIME-07 | The answer or its acknowledgement is lost; or the phone is cut off for 2 s just after the tap | The phone sends again until acknowledged. The answer is counted, once, and never for the next question | S5 | network |
+| TIME-07 | The answer or its acknowledgement is lost; or the phone is cut off for 2 s just after the tap | The phone sends again until acknowledged, and at once when its connection is back. The answer is counted, once, and never for the next question | S5 | network |
 
 ## Scoring
 
