@@ -11,7 +11,8 @@ installs it, adds generic rules; this file wins on conflict.
 ## Workflow
 
 - `master` is protected by rulesets: changes land only through a pull request with green
-  CI, and only the owner (`slecorvec`) merges. **The agent never merges a pull request**,
+  CI, and only the owner (`slecorvec`) merges, Dependabot's minor updates aside
+  (`dependabot-automerge.yml`). **The agent never merges a pull request**,
   never enables auto-merge, never pushes `master`, never works around a ruleset. A
   session started by the owner acts with the owner's rights: there, this is a rule, not
   a lock.

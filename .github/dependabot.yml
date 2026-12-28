@@ -1,6 +1,8 @@
 version: 2
-# Keeps the SHA-pinned actions current. Cooldown: a release is proposed only 3 days
-# after it is published, so a hijacked release is usually pulled before it lands here.
+# GitHub Actions updates, and minor and patch updates of npm and Docker dependencies,
+# merge by themselves once CI is green (dependabot-automerge.yml); major npm and Docker
+# updates wait for review. Cooldown: a release is proposed only 3 days after it is
+# published, so a hijacked release is usually pulled before it lands here.
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -20,6 +22,7 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: docker
     directory: /
     schedule:
