@@ -110,6 +110,18 @@ export class Session {
     this.error = null
     this.client.send({ type: 'recover', recovery })
   }
+  createTeam(name: string) {
+    this.error = null
+    this.client.send({ type: 'team', do: 'create', name })
+  }
+  joinTeam(team: string) {
+    this.error = null
+    this.client.send({ type: 'team', do: 'join', team })
+  }
+  leaveTeam() {
+    this.error = null
+    this.client.send({ type: 'team', do: 'leave' })
+  }
   answer(answer: Answer) {
     this.client.answer(answer)
   }

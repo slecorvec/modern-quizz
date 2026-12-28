@@ -347,6 +347,14 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.markReady(player, message.question)
       case 'theme':
         return game.chooseTheme(player, message.theme)
+      case 'team': {
+        const problem =
+          message.do === 'create'
+            ? game.createTeam(player, message.name)
+            : game.moveTo(player, message.do === 'join' ? message.team : null)
+        if (problem) fail(client, problem)
+        return
+      }
       case 'claim':
         return game.claim(player)
       case 'answer': {

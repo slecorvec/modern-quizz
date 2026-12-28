@@ -141,7 +141,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
 - **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
   result as it is. In four hints and hidden picture, wrong answers lower the gain, without a loss.
-- Effect: four team-mates who tap four different choices get 25 to 37 points instead of
+- Effect: four team-mates who tap four different choices get 25 to 38 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
 
 ### Actions

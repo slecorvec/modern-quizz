@@ -17,6 +17,7 @@
   "speedBonus": { "fullSeconds": 2, "share": 0.5 },
   "penalty": 25,
   "closeShare": 0.75,
+  "teams": { "size": 5, "wrongCost": 0.25, "floor": 0.25 },
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
     "truefalse": { "questions": 10, "limit": 10, "points": 50 },

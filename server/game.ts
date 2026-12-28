@@ -9,10 +9,11 @@ import type {
   QuestionView,
   Spread,
   Standing,
+  TeamView,
 } from '../shared/messages.ts'
 import { planKinds } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
-import { judge, pointsFor, type Deal } from '../shared/scoring.ts'
+import { judge, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
 import { normalise } from '../shared/typed.ts'
 import type { Answer, Kind, Question, Settings, Verdict } from '../shared/types.ts'
 import type { Library } from './library.ts'
@@ -20,17 +21,28 @@ import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 
 export const maxPlayers = 300
 
-interface Player {
+/** What is ranked: a team, or a player who plays alone. */
+interface Side {
   id: string
-  key: string
-  recovery: string
-  nick: string
   score: number
   /** Total time and number of right answers: the average separates equal scores. */
   rightSeconds: number
   rightCount: number
+}
+
+interface Player extends Side {
+  key: string
+  recovery: string
+  nick: string
+  /** Frozen when the game starts; the player's own score is then unused. */
+  team: string | null
   /** Arrived after the start: never "the last player" who chooses the theme. */
   late: boolean
+}
+
+interface Team extends Side {
+  name: string
+  badge: number
 }
 
 interface Given {
@@ -40,7 +52,10 @@ interface Given {
 
 interface Outcome extends Given {
   verdict: Verdict
-  points: number
+  side: string
+}
+
+interface Gain extends SideResult {
   /** What the score really changed by: it never goes below zero. */
   delta: number
 }
@@ -51,6 +66,8 @@ interface Asked {
   double: boolean
   deal: Deal | null
   outcomes: Record<string, Outcome>
+  /** By side. */
+  gains: Record<string, Gain>
   participants: string[]
   flagged: boolean
 }
@@ -88,6 +105,7 @@ export interface GameState {
   endsAt: number | null
   paused: { at: number; resumeAt: number | null; auto: boolean } | null
   players: Player[]
+  teams: Team[]
   plan: Kind[]
   roundIndex: number
   round: Round | null
@@ -138,7 +156,7 @@ export class Game {
   private readonly heartbeat: NodeJS.Timeout
 
   constructor(state: GameState, library: Library, rules: Rules, events: GameEvents) {
-    this.state = state
+    this.state = upgrade(state)
     this.library = library
     this.rules = rules
     this.events = events
@@ -155,6 +173,7 @@ export class Game {
       endsAt: null,
       paused: null,
       players: [],
+      teams: [],
       plan: [],
       roundIndex: -1,
       round: null,
@@ -215,6 +234,7 @@ export class Game {
       key: makeKey(24),
       recovery: makeRecovery(),
       nick,
+      team: null,
       score: 0,
       rightSeconds: 0,
       rightCount: 0,
@@ -244,6 +264,76 @@ export class Game {
     const key = nickKey(nick)
     return this.state.players.some((p) => p.id !== except && nickKey(p.nick) === key)
   }
+
+  // --- Teams -----------------------------------------------------------------------------
+
+  private teamNameTaken(name: string, except?: string) {
+    const key = nickKey(name)
+    return this.state.teams.some((team) => team.id !== except && nickKey(team.name) === key)
+  }
+
+  private members(team: string) {
+    return this.state.players.filter((player) => player.team === team)
+  }
+
+  createTeam(id: string, rawName: string): ErrorCode | null {
+    const { state } = this
+    const player = this.byId(id)
+    if (!player || !state.settings.teams || state.phase !== 'lobby') return null
+    const name = cleanNick(rawName)
+    if (!name) return 'team-invalid'
+    if (this.teamNameTaken(name)) return 'team-taken'
+    let badge = 0
+    while (state.teams.some((team) => team.badge === badge)) badge++
+    const team = { id: makeKey(6), name, badge, score: 0, rightSeconds: 0, rightCount: 0 }
+    state.teams.push(team)
+    return this.moveTo(id, team.id)
+  }
+
+  /** Only in the lobby: teams are frozen when the game starts. */
+  moveTo(id: string, team: string | null): ErrorCode | null {
+    const { state } = this
+    const player = this.byId(id)
+    if (!player || !state.settings.teams || state.phase !== 'lobby') return null
+    if (player.team === team) return null
+    if (team !== null) {
+      if (!state.teams.some((entry) => entry.id === team)) return null
+      if (this.members(team).length >= this.rules.teams.size) return 'team-full'
+    }
+    player.team = team
+    this.dropEmptyTeams()
+    this.events.save()
+    this.events.changed()
+    return null
+  }
+
+  private dropEmptyTeams() {
+    this.state.teams = this.state.teams.filter(({ id }) => this.members(id).length > 0)
+  }
+
+  private freezeTeams() {
+    // The only member of a team plays alone.
+    for (const { id } of this.state.teams) {
+      const members = this.members(id)
+      if (members.length === 1) members[0]!.team = null
+    }
+    this.dropEmptyTeams()
+  }
+
+  private sideOf(player: Player): Side {
+    return this.state.teams.find(({ id }) => id === player.team) ?? player
+  }
+
+  private sides(): Side[] {
+    return [...this.state.teams, ...this.state.players.filter(({ team }) => !team)]
+  }
+
+  private sideHere(side: Side): boolean {
+    const team = this.members(side.id)
+    return team.length > 0 ? team.some(({ id }) => this.here(id)) : this.here(side.id)
+  }
+
+  // --- Presence --------------------------------------------------------------------------
 
   seen(id: string, visible?: boolean) {
     const now = Date.now()
@@ -382,6 +472,7 @@ export class Game {
       state.settings.kinds.map((kind) => ({ kind, themes: this.themesFor(kind).length })),
     )
     if (state.plan.length === 0) return
+    this.freezeTeams()
     this.beginRound()
   }
 
@@ -534,24 +625,25 @@ export class Game {
     const question = this.question()
     const double = this.isDouble()
     const outcomes: Record<string, Outcome> = {}
+    const gains: Record<string, Gain> = {}
     for (const [id, given] of Object.entries(current!.answers)) {
       const player = this.byId(id)
       if (!player) continue
       const verdict = judge(question, given.answer, current!.deal ?? undefined)
-      const points = pointsFor(rules, question, given.answer, verdict, given.seconds)
-      const outcome = { ...given, verdict, points: double ? points * 2 : points, delta: 0 }
-      this.apply(player, outcome)
-      outcomes[id] = outcome
+      outcomes[id] = { ...given, verdict, side: this.sideOf(player).id }
     }
-    state.history.push({
+    const asked: Asked = {
       key: current!.key,
       kind: round!.kind,
       double,
       deal: current!.deal,
       outcomes,
+      gains,
       participants: current!.participants,
       flagged: false,
-    })
+    }
+    state.history.push(asked)
+    for (const side of this.sides()) this.score(side, asked, question)
     const answered = Object.values(outcomes)
     const right = answered.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
     this.events.asked(current!.key, answered.length, right.length)
@@ -567,22 +659,30 @@ export class Game {
     this.events.save()
   }
 
-  private apply(player: Player, outcome: Outcome) {
-    const before = player.score
-    player.score = Math.max(0, before + outcome.points)
-    outcome.delta = player.score - before
-    if (outcome.verdict === 'right' || outcome.verdict === 'close') {
-      player.rightCount++
-      player.rightSeconds += outcome.seconds
+  /** Gives a side what its answers are worth, in place of what it had got for this question. */
+  private score(side: Side, asked: Asked, question: Question) {
+    this.cancel(side, asked)
+    const answers = Object.values(asked.outcomes).filter((outcome) => outcome.side === side.id)
+    if (answers.length === 0) return
+    const { points, seconds } = pointsOf(this.rules, question, answers)
+    const before = side.score
+    side.score = Math.max(0, before + (asked.double ? points * 2 : points))
+    asked.gains[side.id] = { points, seconds, delta: side.score - before }
+    if (seconds !== null) {
+      side.rightCount++
+      side.rightSeconds += seconds
     }
   }
 
-  private cancel(player: Player, outcome: Outcome) {
-    player.score = Math.max(0, player.score - outcome.delta)
-    if (outcome.verdict === 'right' || outcome.verdict === 'close') {
-      player.rightCount--
-      player.rightSeconds -= outcome.seconds
+  private cancel(side: Side, asked: Asked) {
+    const gain = asked.gains[side.id]
+    if (!gain) return
+    side.score = Math.max(0, side.score - gain.delta)
+    if (gain.seconds !== null) {
+      side.rightCount--
+      side.rightSeconds -= gain.seconds
     }
+    delete asked.gains[side.id]
   }
 
   private isDouble() {
@@ -610,7 +710,7 @@ export class Game {
     if (!kind) return this.finish()
     const options = shuffle(this.themesFor(kind, state.round?.theme)).slice(0, 3)
     const last = this.ranked()
-      .filter((player) => !player.late && this.here(player.id))
+      .filter((side) => !this.byId(side.id)?.late && this.sideHere(side))
       .at(-1)
     state.themeChoice = {
       chooser: options.length > 1 ? (last?.id ?? null) : null,
@@ -624,7 +724,9 @@ export class Game {
 
   chooseTheme(id: string, theme: string) {
     const choice = this.state.themeChoice
-    if (!choice || choice.chosen || choice.chooser !== id || !choice.options.includes(theme)) return
+    const player = this.byId(id)
+    if (!choice || choice.chosen || !player || !choice.options.includes(theme)) return
+    if (choice.chooser !== this.sideOf(player).id) return
     choice.chosen = theme
     this.events.changed()
   }
@@ -687,23 +789,32 @@ export class Game {
         break
       }
       case 'adjust': {
-        const player = this.byId(action.player)
-        if (player) player.score = Math.max(0, player.score + Math.round(action.by))
+        const side = this.sides().find(({ id }) => id === action.id)
+        if (side) side.score = Math.max(0, side.score + Math.round(action.by))
         break
       }
       case 'rename': {
-        const player = this.byId(action.player)
-        const nick = cleanNick(action.nick)
-        if (!player) return null
-        if (!nick) return 'nick-invalid'
-        if (this.nickTaken(nick, player.id)) return 'nick-taken'
-        player.nick = nick
+        const player = this.byId(action.id)
+        const team = state.teams.find(({ id }) => id === action.id)
+        const name = cleanNick(action.name)
+        if (player) {
+          if (!name) return 'nick-invalid'
+          if (this.nickTaken(name, player.id)) return 'nick-taken'
+          player.nick = name
+        } else if (team) {
+          if (!name) return 'team-invalid'
+          if (this.teamNameTaken(name, team.id)) return 'team-taken'
+          team.name = name
+        }
         break
       }
+      case 'move':
+        return this.moveTo(action.player, action.team)
       case 'remove':
         state.players = state.players.filter(({ id }) => id !== action.player)
         state.claims = state.claims.filter(({ player }) => player !== action.player)
         this.presence.delete(action.player)
+        this.dropEmptyTeams()
         this.checkProgress()
         break
       case 'claim':
@@ -769,10 +880,7 @@ export class Game {
       // The admin sees at the reveal that the question was bad: its points are taken back.
       this.unpause()
       const last = state.history.at(-1)!
-      for (const [id, outcome] of Object.entries(last.outcomes)) {
-        const player = this.byId(id)
-        if (player) this.cancel(player, outcome)
-      }
+      for (const side of this.sides()) this.cancel(side, last)
       last.outcomes = {}
       state.claims = state.claims.filter(({ asked }) => asked !== state.history.length - 1)
       this.nextQuestion()
@@ -810,7 +918,7 @@ export class Game {
   }
 
   private settleClaim(id: number, accept: boolean) {
-    const { state, rules } = this
+    const { state } = this
     const claim = state.claims.find((entry) => entry.id === id && entry.status === 'sent')
     if (!claim) return
     const asked = state.history[claim.asked]!
@@ -824,39 +932,49 @@ export class Game {
     const question = this.library.get(state.settings.lang, asked.key)
     if (!question) return
     this.events.accepted(asked.key, claim.text)
-    for (const [playerId, outcome] of Object.entries(asked.outcomes)) {
-      const player = this.byId(playerId)
+    const corrected = new Set<string>()
+    for (const outcome of Object.values(asked.outcomes)) {
       const { answer } = outcome
-      if (!player || answer.mode !== 'typed' || outcome.verdict !== 'wrong') continue
+      if (answer.mode !== 'typed' || outcome.verdict !== 'wrong') continue
       if (normalise(answer.text) !== same) continue
-      this.cancel(player, outcome)
       outcome.verdict = 'right'
-      const points = pointsFor(rules, question, answer, 'right', outcome.seconds)
-      outcome.points = asked.double ? points * 2 : points
-      this.apply(player, outcome)
+      corrected.add(outcome.side)
+    }
+    for (const side of this.sides()) {
+      if (corrected.has(side.id)) this.score(side, asked, question)
     }
   }
 
   // --- Views -----------------------------------------------------------------------------
 
-  private ranked(): Player[] {
-    const average = (p: Player) => (p.rightCount > 0 ? p.rightSeconds / p.rightCount : Infinity)
-    const order = new Map(this.state.players.map((player, i) => [player.id, i]))
-    return [...this.state.players].sort((a, b) => {
+  private ranked(): Side[] {
+    const average = (s: Side) => (s.rightCount > 0 ? s.rightSeconds / s.rightCount : Infinity)
+    return this.sides().sort((a, b) => {
       if (a.score !== b.score) return b.score - a.score
       const [x, y] = [average(a), average(b)]
-      return x === y ? order.get(a.id)! - order.get(b.id)! : x - y
+      return x === y ? 0 : x - y
     })
   }
 
+  private teamView(id: string | null): TeamView | null {
+    const team = this.state.teams.find((entry) => entry.id === id)
+    if (!team) return null
+    const members = this.members(team.id).map(({ nick }) => nick)
+    return { id: team.id, name: team.name, badge: team.badge, members }
+  }
+
   private standings(): Standing[] {
-    return this.ranked().map((player, i) => ({
-      id: player.id,
-      nick: player.nick,
-      score: player.score,
-      rank: i + 1,
-      here: this.here(player.id),
-    }))
+    return this.ranked().map((side, i) => {
+      const team = this.teamView(side.id)
+      return {
+        id: side.id,
+        name: team?.name ?? this.byId(side.id)!.nick,
+        team,
+        score: side.score,
+        rank: i + 1,
+        here: this.sideHere(side),
+      }
+    })
   }
 
   questionView(): QuestionView | null {
@@ -908,6 +1026,7 @@ export class Game {
       openAt: shown ? state.current!.openAt : null,
       paused: state.paused && { resumeAt: state.paused.resumeAt, auto: state.paused.auto },
       players: state.players.length,
+      teams: state.settings.teams ? state.teams.map(({ id }) => this.teamView(id)!) : null,
       round: round && {
         index: state.roundIndex,
         total: state.plan.length,
@@ -931,22 +1050,34 @@ export class Game {
     const outcome = last?.outcomes[id]
     const claim = state.claims.find((c) => c.player === id && c.asked === state.history.length - 1)
     const participants = last ? last.participants : (state.current?.participants ?? [])
+    const side = this.sideOf(player)
     const over = state.phase === 'podium' || state.phase === 'closed'
     return {
       ...common,
+      teams: state.phase === 'lobby' ? common.teams : null,
       role: 'player',
       me: {
         id,
         nick: player.nick,
-        score: player.score,
-        rank: standings.find((standing) => standing.id === id)!.rank,
+        side: side.id,
+        team: this.teamView(player.team),
+        score: side.score,
+        rank: standings.find((standing) => standing.id === side.id)!.rank,
         recovery: player.recovery,
       },
       playing: participants.includes(id),
       answer: outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
       result: last && {
         verdict: outcome?.verdict ?? 'none',
-        points: outcome?.delta ?? 0,
+        points: last.gains[side.id]?.delta ?? 0,
+        mates: player.team
+          ? this.members(player.team)
+              .filter((mate) => mate.id !== id)
+              .map((mate) => ({
+                nick: mate.nick,
+                verdict: last.outcomes[mate.id]?.verdict ?? 'none',
+              }))
+          : [],
         claim: claim
           ? claim.status === 'accepted'
             ? 'accepted'
@@ -977,6 +1108,12 @@ export class Game {
       role: 'host',
       settings: state.settings,
       standings,
+      people: state.players.map(({ id, nick, team }) => ({
+        id,
+        nick,
+        team,
+        here: this.here(id),
+      })),
       answered: present.filter((id) => current!.answers[id]).length,
       expected: present.length,
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
@@ -1060,4 +1197,26 @@ function cleanNick(raw: string): string | null {
     .normalize('NFC')
   const length = [...nick].length
   return length >= 1 && length <= 16 && nickKey(nick) ? nick : null
+}
+
+/** A game saved by a version without teams. */
+function upgrade(state: GameState): GameState {
+  state.settings.teams ??= false
+  state.teams ??= []
+  for (const player of state.players) player.team ??= null
+  for (const asked of state.history) {
+    if (asked.gains) continue
+    asked.gains = {}
+    const outcomes = asked.outcomes as Record<string, Outcome & Partial<Gain>>
+    for (const [id, outcome] of Object.entries(outcomes)) {
+      outcome.side = id
+      const right = outcome.verdict === 'right' || outcome.verdict === 'close'
+      asked.gains[id] = {
+        points: outcome.points ?? 0,
+        delta: outcome.delta ?? 0,
+        seconds: right ? outcome.seconds : null,
+      }
+    }
+  }
+  return state
 }

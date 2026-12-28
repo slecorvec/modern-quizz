@@ -236,7 +236,7 @@ describe.concurrent('network', () => {
     expect(standings).toHaveLength(20)
     for (const [i, screen] of players.entries()) {
       const { score, rank } = screen.player!.me
-      const mine = standings.find(({ nick }) => nick === `P${i}`)!
+      const mine = standings.find(({ name }) => name === `P${i}`)!
       expect({ score, rank }).toEqual({ score: mine.score, rank: mine.rank })
       // Every answer counted, on a bad network too: 2 × 100, 2 × 50 and 50 at least.
       if (i % 5 === 4) expect(score).toBe(0)
@@ -263,7 +263,7 @@ describe.concurrent('network', () => {
     await wait(3000) // the time for the clock measures of the slow phone
     host.admin({ do: 'start' })
     await until(() => host.host?.phase === 'reveal', 'reveal')
-    const scores = Object.fromEntries(host.host!.standings.map((s) => [s.nick, s.score]))
+    const scores = Object.fromEntries(host.host!.standings.map((s) => [s.name, s.score]))
     expect(scores['Near']).toBeGreaterThan(115)
     expect(scores['Near']).toBeLessThan(135)
     expect(Math.abs(scores['Near']! - scores['Far']!)).toBeLessThanOrEqual(2)
@@ -276,7 +276,7 @@ describe.concurrent('network', () => {
     const phone = new Screen(port, code, { delay: 5 })
     await phone.join('Ana')
     await until(() => host.host?.players === 1, 'one player')
-    host.admin({ do: 'adjust', player: phone.player!.me.id, by: 70 })
+    host.admin({ do: 'adjust', id: phone.player!.me.id, by: 70 })
     await until(() => phone.player?.me.score === 70, 'score')
     phone.cut()
     await until(() => !phone.client.online, 'offline')

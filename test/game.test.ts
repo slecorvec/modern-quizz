@@ -340,11 +340,11 @@ describe('admin', () => {
   it('adjusts, renames and removes a player', () => {
     const table = setup()
     const [ana, bob] = table.ids as [string, string]
-    table.game.admin({ do: 'adjust', player: ana, by: 40 })
-    table.game.admin({ do: 'adjust', player: bob, by: -40 })
+    table.game.admin({ do: 'adjust', id: ana, by: 40 })
+    table.game.admin({ do: 'adjust', id: bob, by: -40 })
     expect([score(table, 0), score(table, 1)]).toEqual([40, 0])
-    expect(table.game.admin({ do: 'rename', player: bob, nick: 'ANA' })).toBe('nick-taken')
-    expect(table.game.admin({ do: 'rename', player: bob, nick: 'Bobby' })).toBeNull()
+    expect(table.game.admin({ do: 'rename', id: bob, name: 'ANA' })).toBe('nick-taken')
+    expect(table.game.admin({ do: 'rename', id: bob, name: 'Bobby' })).toBeNull()
     table.game.admin({ do: 'remove', player: ana })
     expect(table.game.playerView(ana)).toBeNull()
     expect(table.state.players.map(({ nick }) => nick)).toEqual(['Bobby'])
@@ -418,7 +418,7 @@ describe('rounds', () => {
     const table = setup({ kinds: ['truefalse'], lastDouble: true })
     table.game.admin({ do: 'start' })
     while (table.state.roundIndex < 1) pass(table, 1)
-    table.game.admin({ do: 'adjust', player: table.ids[1]!, by: 100 })
+    table.game.admin({ do: 'adjust', id: table.ids[1]!, by: 100 })
     toQuestion(table)
     const before = score(table, 0)
     give(table, 0, { mode: 'bool', value: true }, 0)
@@ -430,7 +430,7 @@ describe('rounds', () => {
   it('lets the last player choose the theme, or draws it after ten seconds', () => {
     const table = setup()
     table.game.admin({ do: 'start' })
-    table.game.admin({ do: 'adjust', player: table.ids[0]!, by: 10 })
+    table.game.admin({ do: 'adjust', id: table.ids[0]!, by: 10 })
     while (table.state.phase !== 'ranking') pass(table, 1)
     const choice = table.state.themeChoice!
     expect(choice.chooser).toBe(table.ids[1])
@@ -463,7 +463,7 @@ describe('rounds', () => {
     give(table, 0, right(table), 1.5)
     give(table, 1, right(table), 1)
     expect(score(table, 0)).toBe(score(table, 1))
-    expect(table.game.hostView().standings.map(({ nick }) => nick)).toEqual(['Bob', 'Ana'])
+    expect(table.game.hostView().standings.map(({ name }) => name)).toEqual(['Bob', 'Ana'])
   })
 
   it('pauses by itself when nobody is connected', () => {

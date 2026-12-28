@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AdminAction, FlagReason } from '../../../shared/messages.ts'
+  import Badge from '../lib/Badge.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
@@ -40,10 +41,16 @@
     phase !== undefined && !['lobby', 'podium', 'closed'].includes(phase),
   )
   const headcount = $derived(
-    view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
+    [
+      view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
+      ...(view?.teams?.length
+        ? [view.teams.length === 1 ? t('team1') : t('teams', { n: view.teams.length })]
+        : []),
+    ].join(' · '),
   )
+  const alone = $derived(view?.people.filter(({ team }) => !team) ?? [])
   const chooser = $derived(
-    view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.nick ?? '',
+    view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.name ?? '',
   )
 
   const act = (action: AdminAction) => session.admin(action)
@@ -124,11 +131,21 @@
       {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
         <!-- Nobody uses the pause to think. -->
       {:else if phase === 'lobby'}
-        {#if view.standings.length === 0}
+        {#if view.people.length === 0}
           <p class="soft wait">{t('noPlayer')}</p>
         {:else}
+          {#if view.teams?.length}
+            <ul class="teams">
+              {#each view.teams as team (team.id)}
+                <li class="pop">
+                  <b><Badge badge={team.badge} /> {team.name}</b>
+                  <span>{team.members.join(', ')}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
           <ul class="crowd">
-            {#each view.standings as { id, nick, here } (id)}
+            {#each alone as { id, nick, here } (id)}
               <li class={['pop', { away: !here }]}>{nick}</li>
             {/each}
           </ul>
@@ -212,9 +229,10 @@
         <div class="columns"><Standings list={view.standings} /></div>
       {:else if phase === 'podium' || phase === 'closed'}
         <ol class="podium">
-          {#each view.standings.slice(0, 3) as { id, nick, score, rank } (id)}
+          {#each view.standings.slice(0, 3) as { id, name, team, score, rank } (id)}
             <li class="place{rank} pop">
-              <span>{nick}</span>
+              <span>{#if team}<Badge badge={team.badge} />{/if} {name}</span>
+              {#if team}<small>{team.members.join(', ')}</small>{/if}
               <b class="number">{score}</b>
               <i>{rank}</i>
             </li>
@@ -302,6 +320,30 @@
     </nav>
   </div>
 
+  {#snippet rename(id: string, name: string, label: string)}
+    <input
+      type="text"
+      value={name}
+      maxlength="16"
+      aria-label={label}
+      onchange={({ currentTarget }) => act({ do: 'rename', id, name: currentTarget.value })}
+    />
+  {/snippet}
+  {#snippet member(id: string)}
+    {#if phase === 'lobby' && view.teams?.length}
+      <select
+        aria-label={t('team')}
+        value={view.people.find((person) => person.id === id)?.team ?? ''}
+        onchange={({ currentTarget }) =>
+          act({ do: 'move', player: id, team: currentTarget.value || null })}
+      >
+        <option value="">{t('alone')}</option>
+        {#each view.teams as team (team.id)}<option value={team.id}>{team.name}</option>{/each}
+      </select>
+    {/if}
+    <button class="quiet" onclick={() => act({ do: 'remove', player: id })}>{t('remove')}</button>
+  {/snippet}
+
   <dialog bind:this={people} aria-label={t('managePlayers')}>
     <div class="stack">
       {#if view.claims.length > 0}
@@ -322,29 +364,29 @@
       <h2>{t('managePlayers')}</h2>
       {#if session.error}<p class="problem">{i18n.names.errors[session.error]}</p>{/if}
       <ul class="people">
-        {#each view.standings as { id, nick, score } (id)}
+        {#each view.standings as { id, name, team, score } (id)}
           <li>
-            <input
-              type="text"
-              value={nick}
-              maxlength="16"
-              aria-label={t('rename')}
-              onchange={({ currentTarget }) =>
-                act({ do: 'rename', player: id, nick: currentTarget.value })}
-            />
-            <span class="score">
-              <button aria-label="−25" onclick={() => act({ do: 'adjust', player: id, by: -25 })}
-                >−25</button
-              >
-              <b class="number">{score}</b>
-              <button aria-label="+25" onclick={() => act({ do: 'adjust', player: id, by: 25 })}
-                >+25</button
-              >
-            </span>
-            <button class="quiet" onclick={() => act({ do: 'remove', player: id })}>
-              {t('remove')}
-            </button>
+            {#if team}<Badge badge={team.badge} />{/if}
+            {@render rename(id, name, team ? t('teamName') : t('rename'))}
+            {#if playing || phase === 'podium'}
+              <span class="score">
+                <button aria-label="−25" onclick={() => act({ do: 'adjust', id, by: -25 })}
+                  >−25</button
+                >
+                <b class="number">{score}</b>
+                <button aria-label="+25" onclick={() => act({ do: 'adjust', id, by: 25 })}
+                  >+25</button
+                >
+              </span>
+            {/if}
+            {#if !team}{@render member(id)}{/if}
           </li>
+          {#each view.people.filter((person) => team && person.team === id) as person (person.id)}
+            <li class="mate">
+              {@render rename(person.id, person.nick, t('rename'))}
+              {@render member(person.id)}
+            </li>
+          {/each}
         {/each}
       </ul>
       <button class="main" onclick={() => people?.close()}>{t('close')}</button>
@@ -498,6 +540,26 @@
     background: var(--sunken);
     border-radius: 99px;
     padding: 0.3em 0.9em;
+  }
+  .teams {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+    gap: 0.5em;
+  }
+  .teams li {
+    display: grid;
+    gap: 0.2em;
+    align-content: start;
+    background: var(--sunken);
+    border-radius: var(--radius);
+    padding: 0.5em 0.8em;
+  }
+  .teams b {
+    font-size: 1.15em;
+  }
+  .podium small {
+    color: var(--soft);
+    font-size: 0.65em;
   }
   .away {
     opacity: 0.5;
@@ -694,6 +756,17 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+  }
+  .mate {
+    padding-left: 2.2rem;
+  }
+  .people select {
+    min-height: 48px;
+    max-width: 10rem;
+    padding: 0 0.5rem;
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
   }
   .people input {
     flex: 1 1 9rem;

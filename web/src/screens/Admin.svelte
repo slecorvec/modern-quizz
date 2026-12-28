@@ -41,6 +41,7 @@
     themes: [],
     packs: [],
     lastDouble: true,
+    teams: true,
   }
   let settings = $state<Settings>(defaults)
 
@@ -286,10 +287,16 @@
         <p class="soft credit">{pack.attribution}</p>
       {/each}
 
-      <label class="chip">
-        <input type="checkbox" bind:checked={settings.lastDouble} />
-        {t('lastDouble')}
-      </label>
+      <div class="options">
+        <label class="chip">
+          <input type="checkbox" bind:checked={settings.teams} />
+          {t('teamGame')}
+        </label>
+        <label class="chip">
+          <input type="checkbox" bind:checked={settings.lastDouble} />
+          {t('lastDouble')}
+        </label>
+      </div>
 
       <div class="line end">
         <strong class="number">
@@ -385,6 +392,11 @@
   }
   small {
     color: var(--soft);
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
   .stepper {
     display: flex;

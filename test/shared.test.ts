@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { estimateSeconds, planKinds } from '../shared/plan.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
-import { hintValue, judge, pointsFor, speedFactor } from '../shared/scoring.ts'
+import { hintValue, judge, pointsOf, speedFactor } from '../shared/scoring.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
 import type { Question } from '../shared/types.ts'
 
@@ -85,7 +85,7 @@ describe('points', () => {
     [{ mode: 'pass' }, 0, 0],
   ] as const)('%o after %i s is worth %i', (answer, seconds, points) => {
     const verdict = judge(choice, answer, deal)
-    expect(pointsFor(rules, choice, answer, verdict, seconds)).toBe(points)
+    expect(pointsOf(rules, choice, [{ answer, verdict, seconds }]).points).toBe(points)
   })
 
   it('lowers four hints a little after each new hint', () => {
@@ -97,7 +97,8 @@ describe('points', () => {
   it('never punishes a wrong answer to four hints', () => {
     const hints: Question = { ...choice, type: 'hints', hints: ['1', '2', '3', '4'] }
     const answer = { mode: 'typed', text: 'nope' } as const
-    expect(pointsFor(rules, hints, answer, judge(hints, answer), 5)).toBe(0)
+    const verdict = judge(hints, answer)
+    expect(pointsOf(rules, hints, [{ answer, verdict, seconds: 5 }]).points).toBe(0)
   })
 })
 
