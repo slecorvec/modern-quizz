@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Answer } from '../../../shared/types.ts'
   import { hintValue } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
   import Badge from '../lib/Badge.svelte'
@@ -71,6 +72,12 @@
     event.preventDefault()
     session.createTeam(teamName)
     teamName = ''
+  }
+  const given = (answer: Answer): string => {
+    if (answer.mode === 'pass') return ''
+    if (answer.mode === 'typed') return answer.text
+    if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
+    return question?.choices?.[answer.choice] ?? ''
   }
   const chosen = (i: number) => {
     const answer = view?.answer
@@ -265,6 +272,9 @@
       {:else if session.answered}
         <div class="done pop" role="status">
           <h2>{session.answered.mode === 'pass' ? t('passed') : t('sent')}</h2>
+          {#if given(session.answered)}
+            <p>{t('yourAnswer')} : <b>{given(session.answered)}</b></p>
+          {/if}
           <p class="soft">{t('waitOthers')}</p>
         </div>
       {:else if question.kind === 'truefalse'}
@@ -683,6 +693,8 @@
   @media (orientation: landscape) and (max-height: 500px) {
     main {
       width: 100%;
+      padding-block: 0.25rem;
+      gap: 0.25rem;
     }
     .choices,
     .risks {
@@ -697,6 +709,11 @@
     }
     .typed {
       grid-template-columns: 1fr auto;
+    }
+    .hints {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1rem;
+      font-size: 0.95rem;
     }
     .question {
       gap: 0.5rem;

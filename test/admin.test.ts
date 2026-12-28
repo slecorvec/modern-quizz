@@ -154,7 +154,7 @@ describe('admin', () => {
     expect(phase(table)).toBe('reveal')
     const { history } = table.state
     expect(history).toHaveLength(3)
-    expect(table.events.flagged.mock.calls).toEqual([[history[2]!.key, undefined]])
+    expect(table.events.flagged.mock.calls).toEqual([[history[2]!.key, undefined, false]])
     expect(history.map(({ flagged }) => flagged)).toEqual([false, false, true])
     expect(table.game.hostView().flag!.done).toBe(true)
   })
@@ -166,7 +166,7 @@ describe('admin', () => {
     until(table, 'question')
     admin(table, 'flag')
     admin(table, 'flag')
-    expect(table.events.flagged.mock.calls).toEqual([[key, undefined]])
+    expect(table.events.flagged.mock.calls).toEqual([[key, undefined, false]])
   })
 
   it('adjusts, renames and removes a player', () => {

@@ -326,7 +326,11 @@
       value={name}
       maxlength="16"
       aria-label={label}
-      onchange={({ currentTarget }) => act({ do: 'rename', id, name: currentTarget.value })}
+      onchange={({ currentTarget }) => {
+        act({ do: 'rename', id, name: currentTarget.value })
+        // The new name comes back from the server, unless it is refused.
+        currentTarget.value = name
+      }}
     />
   {/snippet}
   {#snippet member(id: string)}
@@ -562,7 +566,8 @@
     font-size: 0.65em;
   }
   .away {
-    opacity: 0.5;
+    color: var(--soft);
+    font-weight: 400;
   }
   .hints {
     display: grid;

@@ -125,7 +125,8 @@ export interface GameEvents {
   /** The next question can be loaded in advance. */
   prepare(question: QuestionView): void
   save(): void
-  flagged(key: string, reason?: string): void
+  /** `again`: only adds a reason to the last flag of that question. */
+  flagged(key: string, reason?: string, again?: boolean): void
   accepted(key: string, text: string): void
   asked(key: string, played: number, right: number): void
 }
@@ -786,7 +787,9 @@ export class Game {
         const last = state.history.at(-1)
         if (!last) return null
         // A second tap only adds the reason.
-        if (!last.flagged || action.reason) this.events.flagged(last.key, action.reason)
+        if (!last.flagged || action.reason) {
+          this.events.flagged(last.key, action.reason, last.flagged)
+        }
         last.flagged = true
         break
       }

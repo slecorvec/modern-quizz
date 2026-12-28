@@ -46,6 +46,6 @@
     outline: 3px solid var(--lamp);
   }
   .away {
-    opacity: 0.6;
+    color: var(--soft);
   }
 </style>

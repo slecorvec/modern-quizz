@@ -51,7 +51,15 @@ export class Store {
     this.db.prepare('DELETE FROM games WHERE updated_at < ?').run(Date.now() - days * 86_400_000)
   }
 
-  flag(question: string, reason?: FlagReason) {
+  /** `again`: the reason comes after the flag itself. */
+  flag(question: string, reason?: FlagReason, again = false) {
+    if (again) {
+      const last = 'SELECT max(rowid) FROM flags WHERE question = ?'
+      this.db
+        .prepare(`UPDATE flags SET reason = ? WHERE rowid = (${last})`)
+        .run(reason ?? null, question)
+      return
+    }
     this.db.prepare('INSERT INTO flags VALUES (?, ?, ?)').run(question, reason ?? null, Date.now())
   }
 

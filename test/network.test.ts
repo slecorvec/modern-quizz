@@ -1101,6 +1101,8 @@ describe.concurrent('access', () => {
     phones[0].autoplay(good, () => 20)
     host.admin({ do: 'start' })
     await host.phase('reveal')
+    // The button first, then a reason: a single flag.
+    host.admin({ do: 'flag' })
     host.admin({ do: 'flag', reason: 'ambiguous' })
     await until(() => host.host!.flag?.done === true, 'flagged')
     const { flags, stats, body } = await review(app, token)

@@ -382,7 +382,8 @@
     background: color-mix(in srgb, var(--lamp) 18%, transparent);
   }
   .chip.empty {
-    opacity: 0.55;
+    color: var(--soft);
+    border-style: dashed;
   }
   .chip input {
     accent-color: var(--lamp);
