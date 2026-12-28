@@ -5,7 +5,7 @@
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { i18n, ordinal, t } from '../lib/i18n.svelte.ts'
+  import { i18n, ordinal, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
@@ -30,6 +30,8 @@
   const seconds = $derived(
     view?.openAt ? Math.max(0, (session.now - view.openAt) / 1000) : 0,
   )
+  /** By this phone's clock: the server's word may be late. */
+  const started = $derived(session.open || view?.phase === 'question' || view?.phase === 'holding')
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
   const hintsShown = $derived(
     question?.hints
@@ -42,10 +44,17 @@
   $effect(() => {
     if (question && question.id !== shown && view?.phase !== 'reveal') {
       shown = question.id
-      mode = null
+      // The choice of risk is final, even after reloading the page.
+      const [id, chosen] = (recall(`quiz.risk.${code}`) ?? '').split(' ')
+      mode = Number(id) === question.id ? (chosen as typeof mode) : null
       text = ''
     }
   })
+
+  function risk(chosen: 'two' | 'four' | 'typed') {
+    mode = chosen
+    remember(`quiz.risk.${code}`, `${shown} ${chosen}`)
+  }
 
   function send(event: SubmitEvent) {
     event.preventDefault()
@@ -160,7 +169,7 @@
       {#if view.podium}<Standings list={view.podium} me={view.me.id} />{/if}
       <p class="soft">{view.phase === 'closed' ? t('gameClosed') : t('thanks')}</p>
     </section>
-  {:else if view.paused && !view.paused.resumeAt}
+  {:else if view.paused && !view.paused.resumeAt && view.phase !== 'reveal' && view.phase !== 'ranking'}
     <section class="center">
       <h1>{t('paused')}</h1>
       {#if view.paused.auto}<p class="soft">{t('pausedAuto')}</p>{/if}
@@ -192,7 +201,7 @@
     <section class="center"><h1>{t('getReady')}</h1></section>
   {:else if question && asking}
     <section class="question">
-      {#if view.phase === 'reading'}
+      {#if !started}
         <p class="soft">{t('getReady')}</p>
       {:else}
         <Lamps {left} total={question.limit} />
@@ -224,7 +233,7 @@
           </button>
         </div>
       {:else if question.kind === 'hints'}
-        {#if view.phase !== 'reading'}
+        {#if started}
           <ol class="hints">
             {#each question.hints!.slice(0, hintsShown) as hint, i (i)}
               <li class="pop"><b aria-label={t('hint', { n: i + 1 })}>{i + 1}</b>{hint}</li>
@@ -234,14 +243,14 @@
         {/if}
       {:else if mode === null}
         <div class="risks">
-          <button disabled={!session.open} onclick={() => (mode = 'two')}>
+          <button disabled={!session.open} onclick={() => risk('two')}>
             {t('two')} <b class="number">{rules.kinds.risk.points.two}</b>
           </button>
-          <button disabled={!session.open} onclick={() => (mode = 'four')}>
+          <button disabled={!session.open} onclick={() => risk('four')}>
             {t('four')} <b class="number">{rules.kinds.risk.points.four}</b>
           </button>
           {#if question.typed}
-            <button disabled={!session.open} onclick={() => (mode = 'typed')}>
+            <button disabled={!session.open} onclick={() => risk('typed')}>
               {t('typed')} <b class="number">{rules.kinds.risk.points.typed}</b>
             </button>
           {/if}
@@ -264,7 +273,7 @@
         </div>
       {/if}
 
-      {#if view.playing && !session.answered && view.phase !== 'reading'}
+      {#if view.playing && !session.answered && started}
         <button
           class="quiet pass"
           disabled={!session.open}

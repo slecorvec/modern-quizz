@@ -1,18 +1,19 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Ajv } from 'ajv'
 import type { Question } from '../shared/types.ts'
 import { Library, type Pack, type Theme } from './library.ts'
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
 
-const schemas = new URL('../packs/schema/', import.meta.url)
+const schemas = fileURLToPath(new URL('../packs/schema/', import.meta.url))
 const ajv = new Ajv({ allErrors: true, discriminator: true })
 const validPack = ajv.compile<Omit<Pack, 'name' | 'questions'>>(
-  read(new URL('pack.schema.json', schemas).pathname) as object,
+  read(join(schemas, 'pack.schema.json')) as object,
 )
 const validQuestion = ajv.compile<Omit<Question, 'key'> & { id: string }>(
-  read(new URL('question.schema.json', schemas).pathname) as object,
+  read(join(schemas, 'question.schema.json')) as object,
 )
 const explain = (errors: typeof ajv.errors) =>
   (errors ?? []).map((error) => `${error.instancePath || '/'} ${error.message}`).join(', ')
@@ -40,6 +41,7 @@ export function loadLibrary(folders: string[]): LoadReport {
     }
     for (const name of names) {
       const path = join(folder, name)
+      if (name.endsWith('.zip')) problems.push(`${name}: unzip it, only folders are read`)
       if (name === 'schema' || !statSync(path).isDirectory()) continue
       try {
         const pack = loadPack(path, name, problems)

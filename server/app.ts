@@ -96,10 +96,27 @@ export async function createApp(config: Config, library: Library, store: Store):
   }
 
   store.purge(config.keepDays)
-  const purge = setInterval(() => store.purge(config.keepDays), 86_400_000)
+  const purge = setInterval(() => {
+    store.purge(config.keepDays)
+    for (const [code, game] of games) {
+      if (store.has(code)) continue
+      game.dispose()
+      games.delete(code)
+      for (const client of clients.get(code) ?? []) client.socket.close()
+      clients.delete(code)
+    }
+  }, 86_400_000)
   purge.unref()
   for (const state of store.load()) {
-    if (state.phase !== 'closed') open(state).restore()
+    if (state.phase === 'closed') continue
+    try {
+      open(state).restore()
+    } catch (error) {
+      // One damaged game must not keep the others from coming back.
+      console.error(`Game ${state.code} left out: ${(error as Error).message}`)
+      games.get(state.code)?.dispose()
+      games.delete(state.code)
+    }
   }
 
   // --- Admin access ----------------------------------------------------------------------
@@ -109,8 +126,8 @@ export async function createApp(config: Config, library: Library, store: Store):
     return timingSafeEqual(digest(a), digest(b))
   }
   const isAdmin = (given: string | undefined) => given !== undefined && same(given, token)
-  /** One wrong secret per second for the whole server is enough for people, not for a script. */
-  let loginBlockedUntil = 0
+  /** One wrong secret per second and per address: enough for people, not for a script. */
+  const loginBlocked = new Map<string, number>()
 
   const http = fastify({ bodyLimit: 16 * 1024 })
 
@@ -134,10 +151,14 @@ export async function createApp(config: Config, library: Library, store: Store):
   }))
 
   http.post<{ Body: { secret?: unknown } }>('/api/login', async (request, reply) => {
-    if (Date.now() < loginBlockedUntil) return reply.code(429).send({ error: 'slow-down' })
+    // The last address is the one added by the reverse proxy, the only one to believe.
+    const proxied = String(request.headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim()
+    const address = proxied || request.ip
+    if (Date.now() < (loginBlocked.get(address) ?? 0)) return reply.code(429).send({ error: 'slow-down' })
     const secret = request.body?.secret
     if (typeof secret !== 'string' || !same(secret, config.adminSecret)) {
-      loginBlockedUntil = Date.now() + 1000
+      if (loginBlocked.size > 1000) loginBlocked.clear()
+      loginBlocked.set(address, Date.now() + 1000)
       return reply.code(401).send({ error: 'bad-secret' })
     }
     return { token }

@@ -149,5 +149,7 @@ describe('rules file', () => {
     [{ penalty: -1 }, 'rules.penalty: a number'],
     [{ kinds: { hints: { points: [1, 2] } } }, 'a list of 4 numbers'],
     [[], 'an object is expected'],
+    [{ kinds: { hints: { questions: 0 } } }, 'one or more'],
+    [{ kinds: { risk: { limit: 0 } } }, 'one second or more'],
   ])('refuses %o', (custom, message) => expect(() => mergeRules(custom)).toThrow(message))
 })

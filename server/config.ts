@@ -38,13 +38,15 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     packFolders: [join(root, 'packs'), join(dataFolder, 'packs')],
     webFolder: join(root, 'web', 'dist'),
     rules: readRules(join(dataFolder, 'rules.json')),
-    keepDays: number(env, 'KEEP_DAYS', 30),
+    keepDays: number(env, 'KEEP_DAYS', 30, 1),
   }
 }
 
-function number(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
+function number(env: NodeJS.ProcessEnv, name: string, fallback: number, least = 0): number {
   const value = env[name] ? Number(env[name]) : fallback
-  if (!Number.isInteger(value) || value < 0) throw new Error(`${name} must be a whole number`)
+  if (!Number.isInteger(value) || value < least) {
+    throw new Error(`${name} must be a whole number, ${least} or more`)
+  }
   return value
 }
 

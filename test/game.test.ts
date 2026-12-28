@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Game, type GameState } from '../server/game.ts'
+import { Library } from '../server/library.ts'
 import { defaultRules as rules } from '../shared/rules.ts'
 import type { Answer, Settings } from '../shared/types.ts'
 import { settings, testLibrary } from './helpers.ts'
@@ -508,6 +509,29 @@ describe('server restart', () => {
     const table = restart(setup())
     expect(table.state.phase).toBe('lobby')
     expect(table.state.players).toHaveLength(2)
+  })
+
+  it.each(['intro', 'question', 'reveal'])('survives a question removed in phase %s', (phase) => {
+    let table = setup({ rounds: 1 })
+    table.game.admin({ do: 'start' })
+    while (table.state.phase !== phase) pass(table, 0.5)
+    const gone = new Set([table.state.history.at(-1)?.key, table.state.current?.key])
+    table.game.dispose()
+    const state = JSON.parse(JSON.stringify(table.state)) as GameState
+    const [pack] = library.packs
+    const less = new Library(library.themes, [
+      { ...pack!, questions: { fr: pack!.questions['fr']!.filter(({ key }) => !gone.has(key)) } },
+    ])
+    table = { ...table, state, game: new Game(state, less, rules, table.events) }
+    table.game.restore()
+    table.game.views().host()
+    table.game.admin({ do: 'resume' })
+    for (let i = 0; i < 4000 && table.state.phase !== 'podium'; i++) {
+      table.game.views().host()
+      if (table.state.current) expect(gone.has(table.state.current.key)).toBe(false)
+      pass(table, 0.5)
+    }
+    expect(table.state.phase).toBe('podium')
   })
 
   it.each(['intro', 'reveal', 'ranking', 'podium'])('comes back in phase %s', (phase) => {

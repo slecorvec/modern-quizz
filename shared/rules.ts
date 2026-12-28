@@ -5,7 +5,14 @@ export const defaultRules: Rules = defaults
 
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
-  return merge(base, custom, 'rules') as Rules
+  const rules = merge(base, custom, 'rules') as Rules
+  for (const [kind, { questions, limit }] of Object.entries(rules.kinds)) {
+    if (!Number.isInteger(questions) || questions < 1) {
+      throw new Error(`rules.kinds.${kind}.questions: a whole number, one or more, is expected`)
+    }
+    if (limit < 1) throw new Error(`rules.kinds.${kind}.limit: one second or more is expected`)
+  }
+  return rules
 }
 
 function merge(base: unknown, custom: unknown, path: string): unknown {

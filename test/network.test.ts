@@ -304,14 +304,18 @@ describe.concurrent('network', () => {
     host.admin({ do: 'start' })
     await until(() => (phone.player?.me.score ?? 0) > 0, 'first points')
     const { score } = phone.player!.me
+    await until(() => phone.player?.phase === 'question', 'second question')
+    const cut = phone.player!.question!.text
     await first.close()
     await until(() => !phone.client.online, 'server gone')
     await serve(first.folder, first.port)
     await until(() => phone.client.online && host.client.online, 'both back')
     expect(host.host!.paused).not.toBeNull()
     expect(phone.player!.me.score).toBe(score)
+    phone.heard.length = 0
     host.admin({ do: 'resume' })
     await until(() => host.host?.phase === 'podium', 'podium', 30_000)
+    expect(phone.heard.join()).not.toContain(cut)
     expect(phone.player!.me.score).toBeGreaterThan(score)
   }, 60_000)
 })
@@ -331,6 +335,13 @@ describe.concurrent('access', () => {
       payload: { secret },
     })
     expect(again.statusCode).toBe(429)
+    const elsewhere = await app.http.inject({
+      method: 'POST',
+      url: '/api/login',
+      headers: { 'x-forwarded-for': '198.51.100.1, 203.0.113.7' },
+      payload: { secret },
+    })
+    expect(elsewhere.statusCode).toBe(200)
     await wait(1100)
     for (const url of ['/api/setup', '/api/review']) {
       expect((await app.http.inject({ url })).statusCode).toBe(401)

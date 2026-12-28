@@ -72,7 +72,7 @@ async function fits(page: Page, name: string) {
   if (name.includes('host')) await expect(page.locator('nav')).toBeInViewport({ ratio: 1 })
 }
 
-async function openGame(browser: Browser, lang: Lang, rounds: number) {
+async function openGame(browser: Browser, lang: Lang, rounds: number, without: string[] = []) {
   const w = words[lang]
   const host = await (
     await browser.newContext({ locale: locale[lang], viewport: { width: 1280, height: 720 } })
@@ -82,6 +82,7 @@ async function openGame(browser: Browser, lang: Lang, rounds: number) {
   await host.getByRole('button', { name: w.enter }).click()
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
+  for (const kind of without) await host.getByLabel(kind).uncheck()
   if (rounds === 3) await fits(host, `setup-${lang}`)
   await host.getByRole('button', { name: w.create }).click()
   await host.waitForURL(/\/host\/[A-Z]{4}$/)
@@ -192,10 +193,24 @@ test('a reloaded phone and a pause', async ({ browser }) => {
   await expect(ana.getByText('La bonne réponse')).toBeVisible()
 
   const flag = host.getByRole('button', { name: 'Signaler la question précédente' })
+  await host.getByRole('button', { name: 'Pause' }).click()
+  await expect(host.getByRole('heading', { name: 'Pause' })).toBeVisible()
+  await expect(ana.getByText('La bonne réponse')).toBeVisible()
   await flag.click()
   await expect(flag).toContainText('Signalée')
   await host.getByRole('button', { name: 'Ambiguë' }).click()
   await expect(host.getByRole('button', { name: 'Ambiguë' })).toBeHidden()
+})
+
+test('the choice of risk survives a reload', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, ['Vrai ou faux', 'Quatre indices'])
+  const ana = await join(browser, 'fr', code, 'Ana')
+  await host.getByRole('button', { name: 'Lancer la partie' }).click()
+  await ana.getByRole('button', { name: '2 choix' }).click()
+  await expect(ana.locator('.choice')).toHaveCount(2)
+  await ana.reload()
+  await expect(ana.locator('.choice')).toHaveCount(2)
+  await expect(ana.getByRole('button', { name: '4 choix' })).toBeHidden()
 })
 
 test('wrong password, wrong code', async ({ page }) => {

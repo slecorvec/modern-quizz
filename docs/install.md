@@ -37,6 +37,7 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
      proxy_pass http://127.0.0.1:8080;
      proxy_http_version 1.1;
      proxy_set_header Host $host;
+     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
      proxy_set_header Upgrade $http_upgrade;
      proxy_set_header Connection "upgrade";
      proxy_read_timeout 1h;
@@ -51,8 +52,9 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
 | --- | --- | --- |
 | `ADMIN_SECRET` | required | Password of the hosts, 8 characters or more. |
 | `PUBLIC_URL` | address of the main screen | Address written in the QR code. |
-| `PORT` | `8080` | Port the server listens on. |
-| `KEEP_DAYS` | `30` | Days before a finished game is deleted. |
+| `KEEP_DAYS` | `30` | Days before a game nobody touches any more is deleted. |
+
+The port on the server is changed in `compose.yaml`. Without Docker, `PORT` sets it.
 
 ## Data
 

@@ -177,10 +177,29 @@ export class Game {
     const { state } = this
     if (!running.includes(state.phase)) return
     state.paused = null
-    if (asking.includes(state.phase)) this.nextQuestion()
+    if (this.forgetMissing() || asking.includes(state.phase)) this.nextQuestion()
     else if (state.phase === 'ranking') this.enterRanking()
     else this.enter(state.phase, this.rules.phases[state.phase as 'intro' | 'reveal'])
     this.pause()
+  }
+
+  /** The packs may have changed since. Says whether what was on screen does not exist any more. */
+  private forgetMissing(): boolean {
+    const { state } = this
+    const { round } = state
+    if (!round) return false
+    const exists = (key: string | undefined) =>
+      key !== undefined && this.library.get(state.settings.lang, key) !== undefined
+    const done = state.phase === 'intro' ? 0 : round.index + 1
+    round.keys = round.keys.filter((key, i) => i < done || exists(key))
+    if (state.current && !exists(state.current.key)) {
+      state.current = null
+      if (state.phase === 'intro') {
+        round.index = -1
+        return true
+      }
+    }
+    return state.phase === 'reveal' && !exists(state.history.at(-1)?.key)
   }
 
   // --- Players ---------------------------------------------------------------------------
@@ -456,6 +475,7 @@ export class Game {
     state.current!.participants = state.players.map(({ id }) => id)
     state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
     this.enterUntil('reading', state.current!.openAt)
+    this.events.save()
   }
 
   answer(id: string, questionId: number, answer: Answer, claimed: number): boolean {

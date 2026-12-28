@@ -1,4 +1,4 @@
-# See docs/install.md. ADMIN_SECRET and PUBLIC_URL come from a .env file next to this one.
+# See docs/install.md. The variables come from a .env file next to this one.
 services:
   quiz:
     image: ghcr.io/slecorvec/modern-quizz:latest
@@ -7,6 +7,7 @@ services:
     environment:
       ADMIN_SECRET: ${ADMIN_SECRET:?choose a password for the hosts}
       PUBLIC_URL: ${PUBLIC_URL:-}
+      KEEP_DAYS: ${KEEP_DAYS:-}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

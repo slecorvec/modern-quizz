@@ -59,8 +59,9 @@ describe('a broken pack', () => {
       }),
     )
     mkdirSync(join(folder, 'empty'))
+    writeFileSync(join(folder, 'other.zip'), '')
     const { library, problems } = loadLibrary([folder, join(folder, 'missing')])
     expect(library.packs[0]!.questions['fr']!.map(({ key }) => key)).toEqual(['mine/a'])
-    expect(problems).toHaveLength(5)
+    expect(problems).toHaveLength(6)
   })
 })
