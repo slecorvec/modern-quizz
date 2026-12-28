@@ -709,9 +709,11 @@ export class Game {
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
     const options = shuffle(this.themesFor(kind, state.round?.theme)).slice(0, 3)
-    const last = this.ranked()
-      .filter((side) => !this.byId(side.id)?.late && this.sideHere(side))
-      .at(-1)
+    const present = this.ranked().filter(
+      (side) => !this.byId(side.id)?.late && this.sideHere(side),
+    )
+    // The last team, even when somebody who plays alone is behind it.
+    const last = present.filter(({ id }) => !this.byId(id)).at(-1) ?? present.at(-1)
     state.themeChoice = {
       chooser: options.length > 1 ? (last?.id ?? null) : null,
       options,

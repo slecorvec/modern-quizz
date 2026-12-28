@@ -100,7 +100,7 @@ question, its possible answers in a small size, the running timer and the admin 
 | --- | --- |
 | Pause / Resume | See below |
 | Next | Ends the current phase now |
-| Skip | Cancels the question: nobody wins or loses points, stakes are given back |
+| Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
 | Flag previous | Marks the last revealed question as "to review" |
 | Sound | Mutes the main screen |
 | Players | Adjust a score, rename, remove; list of "I was right" requests |
