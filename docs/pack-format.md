@@ -12,8 +12,45 @@ my-pack/
   media/               optional, shared by all languages
 ```
 
-Packs of the repository are in `packs/`; the host's own packs go in the `packs` folder
-of the data volume and are read at startup. Zipped packs are not read yet: unzip them.
+Packs are read at startup from three places, all in the same format:
+
+1. `packs/`, in the repository;
+2. the `packs` folder of the data folder;
+3. the folder of the `PACKS_DIR` variable, optional: a folder next to the application, for example
+   the clone of a repository of questions. With Docker Compose it is `my-packs`, next to
+   `compose.yaml`.
+
+A pack replaces the one of the same name in the places before it. Any of these folders can hold a
+`themes.json` that adds themes. Zipped packs are not read yet: unzip them.
+
+## Importing questions
+
+```sh
+npm run import                              # every source, into data/packs: for `npm start`
+npm run import -- --out my-packs            # with Docker Compose, which does not read data/packs
+npm run import -- wikidata --out my-packs   # one source
+```
+
+It takes a clone of the repository, Node 26 and `npm ci`. Restart the application to play the new
+questions.
+
+| Source | Language | Licence |
+| --- | --- | --- |
+| `openquizzdb` | French | CC BY-SA 4.0 |
+| `trivia-api` | English | CC BY-NC 4.0: no commercial use |
+| `wikidata` | French and English | CC0 |
+
+An import only adds: the questions already in the pack stay as they are, corrections included, and
+those of its `skip` list never come back. A new pack starts with the questions of the repository's
+pack, which it replaces: to get the repository's again, with its later corrections, delete the
+folder. The answers of the sites are kept in `data/import`, so an interrupted import resumes; delete
+this folder to ask again. OpenQuizzDB takes about ten minutes, on purpose: one request at a time.
+
+To add a source, write a module in `tools/sources/` that turns its data into questions, with the
+licence of the source, and name it in `tools/import.ts`.
+
+`pack.json` holds `title`, `author` and `licence`, then optionally `attribution` (shown at setup),
+`version` and `skip` (identifiers or texts of the questions that an import must leave out).
 
 ## Common fields
 
@@ -73,5 +110,5 @@ All statuses are played. A question found wrong is corrected or removed from the
 
 The first themes are: general knowledge, video games, films and series, geek culture, music,
 history, geography, science and mathematics, food, literature and comics, technology, myths and
-legends, celebrities. They are a data file with a French and an English label; adding a theme needs
+legends, celebrities, sport. They are a data file with a French and an English label; adding a theme needs
 no code.

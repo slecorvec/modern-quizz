@@ -4,7 +4,7 @@ import { openGame, realLibrary, smallLibrary, whole, withServer, words } from '.
 test.use({ locale: 'fr-FR' })
 
 const w = words.fr
-const kinds = ['Choix du risque', 'Vrai ou faux', 'Quatre indices']
+const kinds = ['Tout le monde veut prendre sa place', 'Vrai ou faux', 'Questions pour un champion']
 
 async function openSetup(page: Page) {
   await page.goto('/admin')
@@ -56,6 +56,13 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     await box.setChecked(!before)
     await box.setChecked(before)
   }
+
+  const shown = page.getByRole('group', { name: 'Packs de questions' })
+  for (const { title, licence, attribution } of packs) {
+    await expect(shown.locator('label', { hasText: title })).toContainText(licence)
+    if (attribution) await expect(page.getByText(attribution)).toBeVisible()
+  }
+  expect(packs.filter(({ attribution }) => attribution).length).toBeGreaterThanOrEqual(3)
 })
 
 test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }) => {

@@ -180,8 +180,8 @@ async function play(host: Page, lang: Lang, sides: Side[]) {
   await look('podium')
 }
 const kindNames = {
-  fr: ['Choix du risque', 'Vrai ou faux', 'Quatre indices'],
-  en: ['Choose your risk', 'True or false', 'Four hints'],
+  fr: ['Tout le monde veut prendre sa place', 'Vrai ou faux', 'Questions pour un champion'],
+  en: ['Choose your risk', 'True or false', 'Going for Gold'],
 }
 
 /** The main screen during a question. */
@@ -262,7 +262,7 @@ journey(
 )
 
 test('the choice of risk survives a reload', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 1, ['Vrai ou faux', 'Quatre indices'])
+  const { host, code } = await openGame(browser, 'fr', 1, ['Vrai ou faux', 'Questions pour un champion'])
   const ana = await join(browser, 'fr', code, 'Ana')
   await host.getByRole('button', { name: 'Lancer la partie' }).click()
   await ana.getByRole('button', { name: '2 choix' }).click()

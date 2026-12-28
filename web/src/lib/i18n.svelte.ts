@@ -300,13 +300,13 @@ const named: Record<Lang, Named> = {
   fr: {
     kinds: {
       risk: {
-        name: 'Choix du risque',
-        rule: 'Deux choix, quatre choix ou réponse libre : plus c’est risqué, plus ça rapporte.',
+        name: 'Tout le monde veut prendre sa place',
+        rule: 'Duo, carré ou cash : 2 choix, 4 choix ou réponse libre. Plus c’est risqué, plus ça rapporte.',
       },
       truefalse: { name: 'Vrai ou faux', rule: 'Une affirmation, dix secondes : vrai ou faux ?' },
       hints: {
-        name: 'Quatre indices',
-        rule: 'Un seul essai. Plus tu réponds tôt, plus tu gagnes.',
+        name: 'Questions pour un champion',
+        rule: 'Quatre indices, un seul essai. Plus tu réponds tôt, plus tu gagnes.',
       },
     },
     difficulties: { easy: 'Facile', normal: 'Normale', hard: 'Difficile' },
@@ -340,7 +340,10 @@ const named: Record<Lang, Named> = {
         rule: 'Two choices, four choices or a free answer: more risk, more points.',
       },
       truefalse: { name: 'True or false', rule: 'One statement, ten seconds: true or false?' },
-      hints: { name: 'Four hints', rule: 'A single try. The sooner you answer, the more you win.' },
+      hints: {
+        name: 'Going for Gold',
+        rule: 'Four hints, a single try. The sooner you answer, the more you win.',
+      },
     },
     difficulties: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
     langs: { fr: 'French', en: 'English' },

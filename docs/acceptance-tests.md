@@ -36,7 +36,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | Open `/admin`, enter the right secret, create a game, then reload the page | The setup screen opens. After the reload the game is still there and the secret is not asked again | G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty. Teams, last round doubled, each theme, each kind of round, and packs can be set; the question language too, when the packs offer several | S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty. Teams, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s. Four, two and two of them: 1,954 s, about 33 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
@@ -226,10 +226,15 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The OpenQuizzDB questions are in their own pack, with attribution and the CC BY-SA licence | S9, S13, K | unit |
+| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The questions of OpenQuizzDB and of The Trivia API are in their own packs, with attribution and the licence of the source, CC BY-SA and CC BY-NC | S9, S13, K | unit |
 | PACK-02 | Check questions with 140 or 141 characters of text, 200 or 201 of explanation, difficulty 0, 1, 5 or 6, an unknown status, no identifier, two wrong choices, three hints, a text as the answer of a `truefalse` | 140, 200, 1 and 5 are accepted; every other one is refused | K | unit |
 | PACK-03 | Put a valid pack folder, an invalid one and a zipped one in `packs` of the data folder, then restart | The valid one can be chosen and played. No invalid question is ever played, and the log names the faulty pack | K, I | network |
 | PACK-04 | A pack has French and English questions with the same identifiers, and the three statuses | The game uses only the language chosen at setup; all statuses can be drawn | S9, G3, K | unit |
+| PACK-05 | `PACKS_DIR` names a folder with a new pack, a pack named like one of the repository, and a new theme. The folder is a git clone. Then the folder cannot be read. Then it does not exist | The new pack is played, the other replaces the one of the repository, the theme exists, and nothing else is reported. Then the log names the folder. Then the server refuses to start and names the folder | S9, K, I | unit |
+| PACK-06 | Import from each source, from a saved answer of its site, into a new folder | Every question follows the format, in the right theme, with the licence and attribution of the source, and the right answer is the one of the source. A date is exact to the year. The right answer is never among the wrong choices, nor in the text of a *who* question | S9, K | unit |
+| PACK-07 | Correct one imported question, remove two others and add the text of one and the identifier of the other to `skip`, then import again | The correction stays, the removed questions do not come back, no question comes twice. The licence is the one of the source | S9, K | unit |
+| PACK-08 | Import questions that are too long, without three wrong choices, with the same choice twice, with a wrong choice that would pass for the right answer when typed, or that the pack holds under another identifier | They are left out and counted, with the reason | S9, K | unit |
+| PACK-09 | Import twice from a site that fails once, then answers. Import from a site whose page has changed | The first import tries again, the second asks the site nothing. A refusal or a changed page stops the import with the address, and writes nothing | S9, K | unit |
 
 ## Interface
 

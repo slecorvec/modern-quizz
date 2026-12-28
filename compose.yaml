@@ -8,10 +8,12 @@ services:
       ADMIN_SECRET: ${ADMIN_SECRET:?choose a password for the hosts}
       PUBLIC_URL: ${PUBLIC_URL:-}
       KEEP_DAYS: ${KEEP_DAYS:-}
+      PACKS_DIR: /packs
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
       - quiz-data:/data
+      - ./my-packs:/packs:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

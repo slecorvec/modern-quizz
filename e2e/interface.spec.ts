@@ -69,7 +69,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const next = (host: Page) => button(host, 'Suivant').click()
 const asked = (page: Page) => page.locator('h1.question, section.question > h1')
 const revealed = (page: Page) => page.getByText('La bonne réponse')
-const all = ['Choix du risque', 'Vrai ou faux', 'Quatre indices']
+const all = ['Tout le monde veut prendre sa place', 'Vrai ou faux', 'Questions pour un champion']
 const only = (kind: string) => all.filter((name) => name !== kind)
 
 /** From the lobby or a ranking to the next question. */
@@ -119,12 +119,12 @@ for (const kind of all) {
       const look = async () => found.push(...(await outOfReach(ana)))
       await button(host, 'Lancer la partie').click()
       await play(host, ana)
-      if (kind === 'Quatre indices') {
+      if (kind === 'Questions pour un champion') {
         await expect(ana.locator('.hints li')).toHaveCount(4, { timeout: 11_000 })
         await expect(ana.getByRole('textbox')).toBeVisible()
       }
       await look()
-      if (kind === 'Choix du risque') {
+      if (kind === 'Tout le monde veut prendre sa place') {
         const modes = { '2 choix': 2, '4 choix': 4, 'Réponse libre': 0 }
         for (const [mode, choices] of Object.entries(modes)) {
           // The choice of risk is final: the phone has to forget it.
@@ -142,7 +142,7 @@ for (const kind of all) {
 }
 
 test('[UI-04] the main screen on a phone', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 1, only('Choix du risque'))
+  const { host, code } = await openGame(browser, 'fr', 1, only('Tout le monde veut prendre sa place'))
   const ana = await join(browser, 'fr', code, 'Ana')
   await button(host, 'Lancer la partie').click()
   await play(host, ana)
@@ -367,12 +367,12 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
       await button(host, 'Reprendre').click()
       await expect(button(ana, 'Passer')).toBeEnabled()
     }
-    if (kind === 'Quatre indices') {
+    if (kind === 'Questions pour un champion') {
       await ana.getByRole('textbox').fill('xyzzy')
       await look(`${kind}, typed`, ana)
       await ana.getByRole('textbox').press('Enter')
     } else {
-      if (kind === 'Choix du risque') {
+      if (kind === 'Tout le monde veut prendre sa place') {
         await ana.getByRole('button', { name: '4 choix' }).click()
         await look(`${kind}, four choices`, ana)
       }
@@ -407,7 +407,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
 // --- Shapes and motion -----------------------------------------------------------------------
 
 test('[UI-07] each choice has a letter and its own shape', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 2, ['Quatre indices'])
+  const { host, code } = await openGame(browser, 'fr', 2, ['Questions pour un champion'])
   const ana = await join(browser, 'fr', code, 'Ana')
   await button(host, 'Lancer la partie').click()
   const marks = (page: Page, line: string) =>
@@ -440,7 +440,7 @@ test('[UI-07] each choice has a letter and its own shape', async ({ browser }) =
 })
 
 test('[UI-07] no animation when the system asks for less', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 2, ['Quatre indices'])
+  const { host, code } = await openGame(browser, 'fr', 2, ['Questions pour un champion'])
   const ana = await join(browser, 'fr', code, 'Ana')
   const animated = (page: Page) =>
     page.evaluate(() => Number(document.documentElement.dataset['animated'] ?? 0))

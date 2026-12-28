@@ -32,7 +32,7 @@ in the [specification](spec.md#5-fair-response-time-on-an-uneven-network).
 
 - [OpenQuizzDB](https://www.openquizzdb.org/listing) (French) and
   [OpenTDB](https://opentdb.com) (English): CC BY-SA 4.0. Reuse requires attribution and the
-  same licence, hence a separate pack.
+  same licence, hence a separate pack. What is imported today: [spec.md](spec.md#13-to-prepare).
 - GIFT (Moodle) is an open text format, but has no media, hints or accepted variants as this
   project needs them. A GIFT import can come later.
 
