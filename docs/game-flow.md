@@ -23,6 +23,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   waited for.
 - **[P]** At the limit, late deliveries are awaited 3 seconds at most
   ([grace period](spec.md#5-fair-response-time-on-an-uneven-network)).
+- **[P]** A *Pass* button counts as answered, for zero point: whoever prefers not to answer does not
+  make the others wait.
 - **[P]** An answer is final once sent. There is no trial question: the round intro gives the
   rule.
 
@@ -35,7 +37,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   questions end early. Eight rounds take about half an hour.
 - **[D]** Each player chooses a nickname (mandatory), then may create a team or join one. The
   lobby shows players, teams and who is in them, live. The admin can move a player.
-- **[D]** Teams are frozen when the game starts.
+- **[D]** Teams are frozen when the game starts. **[P]** The member of a one-player team then plays
+  alone; a team is full at five.
 - **[P]** Nickname and team name: 1 to 16 characters. Each team gets a colour and a symbol, so
   colour is never the only clue.
 - **[P]** The game starts with one player or more. Actions need two teams or more.
@@ -82,7 +85,7 @@ question, its possible answers in a small size, the running timer and the admin 
 - **[P]** Phone first, from 320 px wide, portrait and landscape. The answers fit without
   scrolling and stay above the keyboard; touch targets are at least 48 px.
 - **[P]** The main screen works from a laptop to a 4K television, and on a phone: the side column
-  then moves below the question, and the QR code opens on tap.
+  then moves below the question, and the QR code stays visible, smaller.
 - **[P]** Light and dark themes, AA contrast, choices told apart by a letter and a shape as well
   as a colour, animations off when the system asks for it.
 - **[P]** Interface language: the browser's, French or English, with a switch on each device.

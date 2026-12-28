@@ -14,7 +14,7 @@ uses its own names.
 | **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, Rising ladder, One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
 | **Typed answer** ([tolerates spelling](#typed-answers)) | Rapid fire in 60 s, Music blind test, Missing lyrics, Whose voice, What is this sound, Film line, Riddle | Les 12 coups de midi, N'oubliez pas les paroles |
 | **Progressive reveal** (the prize falls with time or hints) | Hidden picture, Zoom out, Silhouette, Four hints | L'étoile mystérieuse, Questions pour un champion |
-| **Estimate** (the closest wins most) | Absurd right price, Higher or lower | Le Juste Prix |
+| **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower | Le Juste Prix |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
 | **Letters** | Guess the word in six tries, Word games | Motus, Tout le monde a son mot à dire |
 | **Mini-game** (generated, no knowledge) | Small sudoku, Number or symbol sequence, Colour sequence to repeat, Memory cards, Look then answer, Spot the difference | |
@@ -52,6 +52,7 @@ see [Tuning](spec.md#tuning).
 
 - *Speed bonus*: up to half of the points earned, in every round except four hints and hidden
   picture, where time already lowers the points.
+- *Rounding*: the result of a question is rounded once, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** never in four
   hints, estimate, timeline, sudoku and hidden picture.
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes

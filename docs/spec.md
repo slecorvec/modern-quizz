@@ -92,8 +92,9 @@ for fun: no commercial use, no prize, a high score at most.
 2. **Start together.** Each phone estimates its clock offset from the server with a few
    short exchanges; the server announces a start instant, and each phone displays the
    question at that instant.
-3. **Measure on the phone.** Response time is the time between the actual display and the
-   tap, both read on the phone. Network travel time is not in it. When a sound or a clip is
+3. **Measure on the phone.** Response time is the time between the moment the answers unlock on
+   screen, after the reading phase, and the tap, both read on the phone. Network travel time is
+   not in it. When a sound or a clip is
    played by the main screen, the time starts with it instead.
 4. **Check on the server.** The server compares the claimed time with the time elapsed on its own
    clock: never longer, and shorter by 3 seconds at most. Beyond that, it uses the nearest
@@ -180,7 +181,8 @@ games.
 
 - **[D]** After each round, the last team gets an advantage. **[P]** It chooses the next
   theme, among up to three that have enough questions for the next kind of round, and gets one
-  free action. Without an answer after ten seconds, the app picks the theme.
+  free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku,
+  which has no theme, it only gets the free action.
 - **[P]** Without teams, the last player chooses the theme. Players who arrived after the
   start are not counted as last.
 - In the same simulation, this advantage is what brings the scores together; the actions
