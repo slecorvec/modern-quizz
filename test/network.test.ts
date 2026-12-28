@@ -52,6 +52,7 @@ class SlowSocket implements Socket {
   private readonly inner: WebSocket
   private readonly network: Network
   private readonly due = { up: 0, down: 0 }
+  private readonly queue = { up: [] as (() => void)[], down: [] as (() => void)[] }
 
   constructor(url: string, network: Network) {
     this.network = network
@@ -73,7 +74,9 @@ class SlowSocket implements Socket {
     const lost = Math.random() < (this.network.loss ?? 0)
     const at = performance.now() + this.network.delay * (lost ? 4 : 1)
     this.due[way] = Math.max(this.due[way], at)
-    setTimeout(action, Math.max(0, this.due[way] - performance.now()))
+    // Two timers due together may run in any order: each one takes the oldest message.
+    this.queue[way].push(action)
+    setTimeout(() => this.queue[way].shift()!(), Math.max(0, this.due[way] - performance.now()))
   }
   send(data: string) {
     if (this.dropped('up', data)) return
