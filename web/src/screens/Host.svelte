@@ -1,0 +1,757 @@
+<script lang="ts">
+  import type { AdminAction, FlagReason } from '../../../shared/messages.ts'
+  import Lamps from '../lib/Lamps.svelte'
+  import LangSwitch from '../lib/LangSwitch.svelte'
+  import Mark from '../lib/Mark.svelte'
+  import Qr from '../lib/Qr.svelte'
+  import Standings from '../lib/Standings.svelte'
+  import { i18n, recall, t } from '../lib/i18n.svelte.ts'
+  import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
+  import { sound } from '../lib/sound.svelte.ts'
+
+  // The address never changes without a new page.
+  // svelte-ignore state_referenced_locally
+  let { code }: { code: string } = $props()
+  // svelte-ignore state_referenced_locally
+  const session = new Session(code, recall('quiz.admin') ?? '')
+
+  let people = $state<HTMLDialogElement>()
+  let asking = $state<{ text: string; then: AdminAction } | null>(null)
+  let sure = $state<HTMLDialogElement>()
+  let reasons = $state(false)
+
+  const view = $derived(session.host)
+  const phase = $derived(view?.phase)
+  const question = $derived(view?.question ?? null)
+  const address = $derived(`${publicInfo()?.publicUrl ?? location.origin}/${code}`)
+  const shortAddress = $derived(address.replace(/^https?:\/\//, ''))
+  const seconds = $derived(view?.openAt ? Math.max(0, (session.now - view.openAt) / 1000) : 0)
+  const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
+  const hintsShown = $derived(
+    !question?.hints
+      ? 0
+      : phase === 'reveal'
+        ? 4
+        : phase === 'reading'
+          ? 0
+          : Math.min(4, 1 + Math.floor(seconds / (question.limit / 4))),
+  )
+  const playing = $derived(
+    phase !== undefined && !['lobby', 'podium', 'closed'].includes(phase),
+  )
+  const headcount = $derived(
+    view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
+  )
+  const chooser = $derived(
+    view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.nick ?? '',
+  )
+
+  const act = (action: AdminAction) => session.admin(action)
+  function confirm(text: string, then: AdminAction) {
+    asking = { text, then }
+    sure?.showModal()
+  }
+  function flag(reason?: FlagReason) {
+    act({ do: 'flag', ...(reason && { reason }) })
+    reasons = !reason
+  }
+
+  let heard = ''
+  $effect(() => {
+    const now = `${phase}${view?.round?.index}${view?.progress?.index}`
+    if (now === heard) return
+    if (heard) {
+      if (phase === 'question') sound.start()
+      if (phase === 'reveal') sound.reveal()
+      if (phase === 'podium') sound.podium()
+    }
+    heard = now
+    reasons = false
+  })
+  const lastSeconds = $derived(phase === 'question' && !view?.paused ? Math.ceil(left) : 0)
+  $effect(() => {
+    if (lastSeconds > 0 && lastSeconds <= 5) sound.tick()
+  })
+
+  function keys(event: KeyboardEvent) {
+    if (event.key !== ' ' || !playing || (event.target as HTMLElement).closest('button,input'))
+      return
+    event.preventDefault()
+    act({ do: view?.paused ? 'resume' : 'pause' })
+  }
+</script>
+
+<svelte:window onkeydown={keys} />
+
+{#if session.error === 'bad-token' || session.error === 'no-game'}
+  <section class="alone">
+    <h1>{i18n.names.errors[session.error]}</h1>
+    <a class="button main" href="/admin">{t('hostGame')}</a>
+  </section>
+{:else if !view}
+  <section class="alone"><p class="soft">{t('connecting')}</p></section>
+{:else}
+  <div class={['stage', { lobby: phase === 'lobby' }]}>
+    <header>
+      {#if view.round && playing}
+        <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
+        <span>{i18n.names.kinds[view.round.kind].name}</span>
+        <span class="theme">{themeName(view.round.theme)}</span>
+        {#if view.round.double}<b class="double">{t('double')}</b>{/if}
+        {#if view.progress}
+          <span class="number">
+            {t('question', { n: view.progress.index + 1, total: view.progress.total })}
+          </span>
+        {/if}
+      {:else}
+        <b>Quizz</b>
+      {/if}
+      <span class="right number">{headcount}</span>
+      {#if !session.online}<b class="problem" role="status">{t('reconnecting')}</b>{/if}
+    </header>
+
+    <main>
+      {#if view.paused}
+        <div class="big">
+          <h1>{t('paused')}</h1>
+          {#if view.paused.resumeAt}
+            <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt))}</p>
+          {:else if view.paused.auto}
+            <p class="soft">{t('pausedAuto')}</p>
+          {/if}
+        </div>
+      {/if}
+      {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
+        <!-- Nobody uses the pause to think. -->
+      {:else if phase === 'lobby'}
+        {#if view.standings.length === 0}
+          <p class="soft wait">{t('noPlayer')}</p>
+        {:else}
+          <ul class="crowd">
+            {#each view.standings as { id, nick, here } (id)}
+              <li class={['pop', { away: !here }]}>{nick}</li>
+            {/each}
+          </ul>
+        {/if}
+      {:else if phase === 'intro' && view.round}
+        <div class="big">
+          <h1 class="pop">{i18n.names.kinds[view.round.kind].name}</h1>
+          <p class="theme">{themeName(view.round.theme)}</p>
+          <p>{i18n.names.kinds[view.round.kind].rule}</p>
+        </div>
+      {:else if phase === 'loading'}
+        <div class="big"><h1>{t('getReady')}</h1></div>
+      {:else if question}
+        <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
+        {#if question.hints}
+          <ol class="hints">
+            {#each question.hints.slice(0, hintsShown) as hint, i (i)}
+              <li class="pop"><b>{i + 1}</b>{hint}</li>
+            {/each}
+          </ol>
+        {/if}
+        {#if phase === 'reveal' && view.solution && view.spread}
+          <div class="solution pop">
+            <span>{t('goodAnswer')}</span>
+            <strong>
+              {typeof view.solution.answer === 'boolean'
+                ? t(view.solution.answer ? 'true' : 'false')
+                : view.solution.answer}
+            </strong>
+            {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
+          </div>
+          {const most = $derived(Math.max(1, ...view.spread.choices.map(({ count }) => count)))}
+          {#if view.spread.choices.length > 0}
+            <ul class="spread">
+              {#each view.spread.choices as { label, count, right }, i (i)}
+                <li class={{ good: right }}>
+                  <span class="label">
+                    {#if typeof label === 'boolean'}{t(label ? 'true' : 'false')}
+                    {:else}<Mark index={i} />{label}{/if}
+                  </span>
+                  <span class="bar {'abcd'[i]}" style:--share={count / most}></span>
+                  <b class="number">{count}</b>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if view.spread.typed.length > 0}
+            <p class="soft">{t('typedAnswers')}</p>
+            <ul class="typed">
+              {#each view.spread.typed as { text, count, right } (text)}
+                <li class={{ good: right }}>{right ? '✓' : '✗'} {text} <b class="number">{count}</b></li>
+              {/each}
+            </ul>
+          {/if}
+          {#if view.spread.silent > 0}
+            <p class="soft">{t('silent', { n: view.spread.silent })}</p>
+          {/if}
+        {:else if question.kind === 'truefalse'}
+          <p class="where">{t('true')} · {t('false')}</p>
+        {:else if question.kind === 'risk'}
+          <p class="where">
+            {t('two')} · {t('four')}{question.typed ? ` · ${t('typed')}` : ''} — {t('onPhones')}
+          </p>
+        {/if}
+      {:else if phase === 'ranking'}
+        <div class="choice">
+          {#if view.nextKind}
+            <p class="soft">{t('nextRound')} : {i18n.names.kinds[view.nextKind].name}</p>
+          {/if}
+          {#if view.themeChoice?.chosen}
+            <h1 class="pop">{themeName(view.themeChoice.chosen)}</h1>
+          {:else if view.themeChoice}
+            <h2>{t('someoneChooses', { nick: chooser })}</h2>
+            <p class="options">
+              {#each view.themeChoice.options as theme (theme)}
+                <span class="theme">{themeName(theme)}</span>
+              {/each}
+            </p>
+          {/if}
+        </div>
+        <div class="columns"><Standings list={view.standings} /></div>
+      {:else if phase === 'podium' || phase === 'closed'}
+        <ol class="podium">
+          {#each view.standings.slice(0, 3) as { id, nick, score, rank } (id)}
+            <li class="place{rank} pop">
+              <span>{nick}</span>
+              <b class="number">{score}</b>
+              <i>{rank}</i>
+            </li>
+          {/each}
+        </ol>
+        <div class="columns"><Standings list={view.standings.slice(3)} /></div>
+      {/if}
+    </main>
+
+    <aside>
+      <div class="qr">
+        <Qr url={address} />
+      </div>
+      <p class="address">
+        {#if phase === 'lobby'}<span class="soft">{t('scan')}, {t('orType')}</span>{/if}
+        <b>{shortAddress}</b>
+      </p>
+      {#if playing && phase !== 'ranking'}
+        <div class="top"><Standings list={view.standings.slice(0, 5)} /></div>
+      {/if}
+    </aside>
+
+    <div class="timer">
+      {#if phase === 'question' && question && !view.paused}
+        <Lamps {left} total={question.limit} />
+        <span class="number soft">
+          {t('answered', { n: view.answered, total: view.expected })}
+        </span>
+      {:else if (phase === 'reveal' || phase === 'ranking' || phase === 'intro') && !view.paused}
+        {const total = $derived(publicInfo()?.rules.phases[phase] ?? 10)}
+        <Lamps left={session.until(view.endsAt)} {total} />
+      {/if}
+    </div>
+
+    <nav>
+      {#if phase === 'lobby'}
+        <button class="main" disabled={view.players === 0} onclick={() => act({ do: 'start' })}>
+          {t('start')}
+        </button>
+      {:else if playing}
+        <button class="main" onclick={() => act({ do: view.paused ? 'resume' : 'pause' })}>
+          {view.paused ? t('resume') : t('pause')}
+        </button>
+        <button onclick={() => act({ do: 'next' })}>{t('next')}</button>
+        {#if phase !== 'intro' && phase !== 'ranking'}
+          <button onclick={() => act({ do: 'skip' })}>{t('skip')}</button>
+        {/if}
+      {/if}
+      {#if view.flag}
+        <span class="flag">
+          <button
+            title="{t('flagTitle')} : {view.flag.text}"
+            aria-label="{t('flagTitle')} : {view.flag.text}"
+            aria-pressed={view.flag.done}
+            onclick={() => (view.flag?.done ? (reasons = !reasons) : flag())}
+          >
+            ⚑ {view.flag.done ? t('flagDone') : t('flag')}
+          </button>
+          {#if reasons}
+            <span class="reasons card">
+              <small>{view.flag.text}</small>
+              <small class="soft">{t('flagWhy')}</small>
+              {#each Object.entries(i18n.names.reasons) as [reason, label] (reason)}
+                <button class="quiet" onclick={() => flag(reason as FlagReason)}>{label}</button>
+              {/each}
+            </span>
+          {/if}
+        </span>
+      {/if}
+      <button aria-pressed={sound.on} onclick={() => sound.toggle()}>
+        {sound.on ? t('soundOn') : t('soundOff')}
+      </button>
+      <button onclick={() => people?.showModal()}>
+        {t('managePlayers')}
+        {#if view.claims.length > 0}<b class="double number">{view.claims.length}</b>{/if}
+      </button>
+      {#if playing}
+        <button onclick={() => confirm(t('stopSure'), { do: 'stop' })}>{t('stop')}</button>
+      {:else if phase !== 'closed'}
+        <button onclick={() => confirm(t('closeSure'), { do: 'close' })}>{t('closeGame')}</button>
+      {:else}
+        <a class="button main" href="/admin">{t('newGame')}</a>
+      {/if}
+      <LangSwitch />
+    </nav>
+  </div>
+
+  <dialog bind:this={people} aria-label={t('managePlayers')}>
+    <div class="stack">
+      {#if view.claims.length > 0}
+        <h2>{t('claims')}</h2>
+        <ul class="claims">
+          {#each view.claims as { id, nick, text, question: asked, answer } (id)}
+            <li class="card">
+              <p class="soft">{asked}</p>
+              <p><b>{nick}</b> : « {text} » — {t('goodAnswer')} : <b>{answer}</b></p>
+              <button class="main" onclick={() => act({ do: 'claim', id, accept: true })}>
+                {t('accept')}
+              </button>
+              <button onclick={() => act({ do: 'claim', id, accept: false })}>{t('refuse')}</button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <h2>{t('managePlayers')}</h2>
+      {#if session.error}<p class="problem">{i18n.names.errors[session.error]}</p>{/if}
+      <ul class="people">
+        {#each view.standings as { id, nick, score } (id)}
+          <li>
+            <input
+              type="text"
+              value={nick}
+              maxlength="16"
+              aria-label={t('rename')}
+              onchange={({ currentTarget }) =>
+                act({ do: 'rename', player: id, nick: currentTarget.value })}
+            />
+            <span class="score">
+              <button aria-label="−25" onclick={() => act({ do: 'adjust', player: id, by: -25 })}
+                >−25</button
+              >
+              <b class="number">{score}</b>
+              <button aria-label="+25" onclick={() => act({ do: 'adjust', player: id, by: 25 })}
+                >+25</button
+              >
+            </span>
+            <button class="quiet" onclick={() => act({ do: 'remove', player: id })}>
+              {t('remove')}
+            </button>
+          </li>
+        {/each}
+      </ul>
+      <button class="main" onclick={() => people?.close()}>{t('close')}</button>
+    </div>
+  </dialog>
+
+  <dialog bind:this={sure} aria-label={asking?.text}>
+    <div class="stack">
+      <h2>{asking?.text}</h2>
+      <button
+        class="main"
+        onclick={() => {
+          if (asking) act(asking.then)
+          sure?.close()
+        }}>{t('confirm')}</button
+      >
+      <button onclick={() => sure?.close()}>{t('cancel')}</button>
+    </div>
+  </dialog>
+{/if}
+
+<style>
+  .alone {
+    display: grid;
+    gap: 1.5rem;
+    place-content: center;
+    justify-items: center;
+    text-align: center;
+    padding: 1rem;
+  }
+  .stage {
+    /* Grows with the screen, from a phone to a television. */
+    font-size: clamp(1rem, min(0.6rem + 0.9vw, 2.5vh), 2.4rem);
+    min-height: 100dvh;
+    padding: 0.8em;
+    display: grid;
+    gap: 0.8em;
+    grid-template:
+      'head head' auto
+      'main side' 1fr
+      'time side' auto
+      'nav nav' auto / minmax(0, 1fr) clamp(9rem, 20vw, 30rem);
+    overflow-wrap: anywhere;
+  }
+  .lobby {
+    grid-template-columns: minmax(0, 1fr) min(42vw, 60vh);
+  }
+  header {
+    grid-area: head;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em 1em;
+  }
+  .right {
+    margin-left: auto;
+    font-weight: 700;
+  }
+  .theme {
+    background: var(--ink);
+    color: var(--bg);
+    padding: 0.15em 0.8em;
+    border-radius: 99px;
+    font-weight: 700;
+  }
+  .double {
+    background: var(--lamp);
+    color: var(--on-lamp);
+    border-radius: 99px;
+    padding: 0.1em 0.6em;
+  }
+  main {
+    grid-area: main;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: clamp(1rem, 3vmin, 4rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7em;
+    justify-content: center;
+    min-width: 0;
+  }
+  aside {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    min-width: 0;
+  }
+  .address {
+    display: grid;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .lobby .address b {
+    font-size: 1.4em;
+  }
+  .timer {
+    grid-area: time;
+    display: grid;
+    gap: 0.2em;
+    min-height: 2.6em;
+    align-content: center;
+  }
+  nav {
+    grid-area: nav;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: clamp(0.95rem, 0.45em + 0.4rem, 1.4rem);
+  }
+  nav > :global(:last-child) {
+    margin-left: auto;
+  }
+  .big {
+    text-align: center;
+    display: grid;
+    gap: 0.8em;
+    justify-items: center;
+  }
+  .big h1 {
+    font-size: 2.6em;
+  }
+  .huge {
+    font-size: 4em;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .question {
+    font-size: clamp(1.4rem, 1.9em, 5rem);
+    font-weight: 750;
+  }
+  .question.small {
+    font-size: 1.35em;
+  }
+  .where {
+    color: var(--soft);
+  }
+  .wait {
+    text-align: center;
+  }
+  .crowd {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+    font-size: 1.15em;
+    font-weight: 700;
+  }
+  .crowd li {
+    background: var(--sunken);
+    border-radius: 99px;
+    padding: 0.3em 0.9em;
+  }
+  .away {
+    opacity: 0.5;
+  }
+  .hints {
+    display: grid;
+    gap: 0.4em;
+  }
+  .hints li {
+    display: flex;
+    gap: 0.6em;
+    align-items: baseline;
+  }
+  .hints b {
+    flex: none;
+    width: 1.6em;
+    height: 1.6em;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--lamp);
+    color: var(--on-lamp);
+  }
+  .solution {
+    background: var(--c);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 0.6em 0.9em;
+    display: grid;
+  }
+  .solution strong {
+    font-size: 1.6em;
+    line-height: 1.15;
+  }
+  .spread {
+    display: grid;
+    gap: 0.35em;
+  }
+  .spread li {
+    display: grid;
+    grid-template-columns: minmax(6em, 40%) 1fr 2ch;
+    align-items: center;
+    gap: 0.6em;
+    opacity: 0.75;
+  }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    line-height: 1.1;
+  }
+  .label :global(svg) {
+    fill: var(--sunken);
+  }
+  .label :global(.mark b) {
+    color: var(--ink);
+  }
+  .bar {
+    height: 1.1em;
+    border-radius: 6px;
+    width: max(4px, calc(var(--share) * 100%));
+  }
+  .a {
+    background: var(--a);
+  }
+  .b {
+    background: var(--b);
+  }
+  .c {
+    background: var(--c);
+  }
+  .d {
+    background: var(--d);
+  }
+  .spread li.good {
+    opacity: 1;
+    font-weight: 800;
+  }
+  .typed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+  }
+  .typed li {
+    background: var(--sunken);
+    border-radius: 99px;
+    padding: 0.15em 0.8em;
+  }
+  .typed .good {
+    color: var(--right);
+    font-weight: 700;
+  }
+  .choice {
+    display: grid;
+    gap: 0.5em;
+    text-align: center;
+    justify-items: center;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+  }
+  .columns :global(ol) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
+  }
+  .podium {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 0.5em;
+  }
+  .podium li {
+    flex: 1 1 0;
+    max-width: 10em;
+    min-width: 0;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    font-size: 1.2em;
+  }
+  .podium span {
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .podium i {
+    width: 100%;
+    margin-top: 0.3em;
+    display: grid;
+    place-items: center;
+    background: var(--lamp);
+    color: var(--on-lamp);
+    border-radius: 10px 10px 0 0;
+    font-style: normal;
+    font-weight: 800;
+    font-size: 1.8em;
+    height: 1.6em;
+  }
+  .place1 {
+    order: 2;
+  }
+  .place2 {
+    order: 1;
+  }
+  .place3 {
+    order: 3;
+  }
+  .podium .place1 i {
+    height: 3.4em;
+  }
+  .podium .place2 i {
+    height: 2.4em;
+  }
+  .flag {
+    position: relative;
+  }
+  .reasons {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    width: max-content;
+    max-width: min(20rem, 80vw);
+    display: grid;
+    gap: 0.25rem;
+    border: 2px solid var(--line);
+    z-index: 3;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--lamp);
+  }
+  dialog {
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 1.5rem;
+    width: min(100% - 1rem, 40rem);
+    max-height: 90dvh;
+  }
+  dialog::backdrop {
+    background: rgb(8 14 32 / 0.6);
+  }
+  .claims,
+  .people {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .claims .card {
+    background: var(--sunken);
+  }
+  .people li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .people input {
+    flex: 1 1 9rem;
+    width: auto;
+    min-width: 0;
+    min-height: 48px;
+    font-size: 1rem;
+  }
+  .score {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .score button {
+    padding: 0 0.6rem;
+  }
+  .score b {
+    min-width: 5ch;
+    text-align: center;
+  }
+  /* The buttons stay in reach when a long reveal is taller than the screen. */
+  @media (min-width: 641px) {
+    nav {
+      position: sticky;
+      bottom: 0;
+      padding: 0.4rem 0;
+      background: var(--bg);
+      z-index: 2;
+    }
+  }
+  @media (max-width: 640px) {
+    .stage,
+    .lobby {
+      grid-template:
+        'head' auto
+        'main' 1fr
+        'time' auto
+        'side' auto
+        'nav' auto / minmax(0, 1fr);
+    }
+    aside {
+      flex-flow: row wrap;
+      align-items: center;
+    }
+    .qr {
+      width: 6.5rem;
+    }
+    .lobby aside {
+      flex-direction: column;
+    }
+    .lobby .qr {
+      width: min(100%, 16rem);
+    }
+    .address {
+      flex: 1;
+    }
+    .top {
+      flex-basis: 100%;
+    }
+  }
+</style>

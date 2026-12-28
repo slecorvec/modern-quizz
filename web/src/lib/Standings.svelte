@@ -1,0 +1,47 @@
+<script lang="ts">
+  import type { Standing } from '../../../shared/messages.ts'
+  import { t } from './i18n.svelte.ts'
+  let { list, me = null }: { list: Standing[]; me?: string | null } = $props()
+</script>
+
+<ol>
+  {#each list as { id, nick, score, rank, here } (id)}
+    <li class={{ me: id === me, away: !here }}>
+      <b class="number">{rank}</b>
+      <span>{nick}{#if !here}<small> {t('away')}</small>{/if}</span>
+      <b class="number">{score}</b>
+    </li>
+  {/each}
+</ol>
+
+<style>
+  ol {
+    display: grid;
+    gap: 0.3em;
+    width: 100%;
+    text-align: left;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 1.8em 1fr auto;
+    gap: 0.4em;
+    align-items: baseline;
+    padding: 0.3em 0.6em;
+    border-radius: 8px;
+    background: var(--sunken);
+  }
+  li > b:first-child {
+    color: var(--soft);
+  }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .me {
+    outline: 3px solid var(--lamp);
+  }
+  .away {
+    opacity: 0.6;
+  }
+</style>

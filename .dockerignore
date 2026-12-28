@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!packs
+!server
+!shared
+!web
+web/dist

@@ -1,0 +1,25 @@
+{
+  "phases": {
+    "intro": 8,
+    "reading": 3,
+    "reveal": 10,
+    "ranking": 15,
+    "themeChoice": 10,
+    "resume": 3
+  },
+  "network": {
+    "readyWait": 3,
+    "grace": 3,
+    "droppedAfter": 5,
+    "pauseWhenEmptyAfter": 30
+  },
+  "earlyEndShare": 0.75,
+  "speedBonus": { "fullSeconds": 2, "share": 0.5 },
+  "penalty": 25,
+  "closeShare": 0.75,
+  "kinds": {
+    "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
+    "truefalse": { "questions": 10, "limit": 10, "points": 50 },
+    "hints": { "questions": 4, "limit": 40, "points": [100, 75, 50, 25], "margin": 3 }
+  }
+}

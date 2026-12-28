@@ -1,0 +1,36 @@
+import defaults from './rules.json' with { type: 'json' }
+
+export type Rules = typeof defaults
+export const defaultRules: Rules = defaults
+
+/** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
+export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
+  return merge(base, custom, 'rules') as Rules
+}
+
+function merge(base: unknown, custom: unknown, path: string): unknown {
+  if (custom === undefined) return base
+  if (typeof base === 'number') {
+    if (typeof custom !== 'number' || !Number.isFinite(custom) || custom < 0) {
+      throw new Error(`${path}: a number, zero or more, is expected`)
+    }
+    return custom
+  }
+  if (Array.isArray(base)) {
+    if (!Array.isArray(custom) || custom.length !== base.length) {
+      throw new Error(`${path}: a list of ${base.length} numbers is expected`)
+    }
+    return base.map((value, i) => merge(value, custom[i], `${path}[${i}]`))
+  }
+  if (typeof custom !== 'object' || custom === null || Array.isArray(custom)) {
+    throw new Error(`${path}: an object is expected`)
+  }
+  const known = base as Record<string, unknown>
+  const given = custom as Record<string, unknown>
+  for (const key of Object.keys(given)) {
+    if (!Object.hasOwn(known, key)) throw new Error(`${path}.${key}: unknown setting`)
+  }
+  return Object.fromEntries(
+    Object.keys(known).map((key) => [key, merge(known[key], given[key], `${path}.${key}`)]),
+  )
+}

@@ -1,0 +1,89 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { Ajv } from 'ajv'
+import type { Question } from '../shared/types.ts'
+import { Library, type Pack, type Theme } from './library.ts'
+
+const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
+
+const schemas = new URL('../packs/schema/', import.meta.url)
+const ajv = new Ajv({ allErrors: true, discriminator: true })
+const validPack = ajv.compile<Omit<Pack, 'name' | 'questions'>>(
+  read(new URL('pack.schema.json', schemas).pathname) as object,
+)
+const validQuestion = ajv.compile<Omit<Question, 'key'> & { id: string }>(
+  read(new URL('question.schema.json', schemas).pathname) as object,
+)
+const explain = (errors: typeof ajv.errors) =>
+  (errors ?? []).map((error) => `${error.instancePath || '/'} ${error.message}`).join(', ')
+
+export interface LoadReport {
+  library: Library
+  /** What was left out, and why: shown at startup, checked by the tests. */
+  problems: string[]
+}
+
+/** Loads every pack of the given folders. A bad question is left out, never fatal. */
+export function loadLibrary(folders: string[]): LoadReport {
+  const problems: string[] = []
+  const themes = new Map<string, Theme>()
+  const packs = new Map<string, Pack>()
+  for (const folder of folders) {
+    let names: string[]
+    try {
+      names = readdirSync(folder).sort()
+    } catch {
+      continue // the host has no pack of their own
+    }
+    if (names.includes('themes.json')) {
+      for (const theme of read(join(folder, 'themes.json')) as Theme[]) themes.set(theme.id, theme)
+    }
+    for (const name of names) {
+      const path = join(folder, name)
+      if (name === 'schema' || !statSync(path).isDirectory()) continue
+      try {
+        const pack = loadPack(path, name, problems)
+        if (packs.has(name)) problems.push(`${name}: replaced by the one in ${folder}`)
+        packs.set(name, pack)
+      } catch (error) {
+        problems.push(`${name}: pack left out: ${(error as Error).message}`)
+      }
+    }
+  }
+  for (const pack of packs.values()) {
+    for (const [lang, questions] of Object.entries(pack.questions)) {
+      pack.questions[lang] = questions.filter(({ key, theme }) => {
+        if (themes.has(theme)) return true
+        problems.push(`${key}: unknown theme "${theme}"`)
+        return false
+      })
+    }
+  }
+  return { library: new Library([...themes.values()], [...packs.values()]), problems }
+}
+
+function loadPack(path: string, name: string, problems: string[]): Pack {
+  const about = read(join(path, 'pack.json'))
+  if (!validPack(about)) throw new Error(`pack.json: ${explain(validPack.errors)}`)
+  const pack: Pack = { ...about, name, questions: {} }
+  for (const file of readdirSync(path)) {
+    const lang = /^questions\.([a-z]{2})\.json$/.exec(file)?.[1]
+    if (!lang) continue
+    const content = read(join(path, file)) as { questions?: unknown }
+    if (!Array.isArray(content.questions)) throw new Error(`${file}: "questions" is missing`)
+    const seen = new Set<string>()
+    pack.questions[lang] = content.questions.flatMap((entry: unknown, i): Question[] => {
+      if (!validQuestion(entry)) {
+        problems.push(`${name}/${file}[${i}]: ${explain(validQuestion.errors)}`)
+        return []
+      }
+      if (seen.has(entry.id)) {
+        problems.push(`${name}/${file}[${i}]: identifier "${entry.id}" used twice`)
+        return []
+      }
+      seen.add(entry.id)
+      return [{ ...entry, key: `${name}/${entry.id}` } as unknown as Question]
+    })
+  }
+  return pack
+}

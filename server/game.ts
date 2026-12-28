@@ -1,0 +1,1043 @@
+import type {
+  AdminAction,
+  Claim,
+  CommonView,
+  ErrorCode,
+  HostView,
+  Phase,
+  PlayerView,
+  QuestionView,
+  Spread,
+  Standing,
+} from '../shared/messages.ts'
+import { planKinds } from '../shared/plan.ts'
+import type { Rules } from '../shared/rules.ts'
+import { judge, pointsFor, type Deal } from '../shared/scoring.ts'
+import { normalise } from '../shared/typed.ts'
+import type { Answer, Kind, Question, Settings, Verdict } from '../shared/types.ts'
+import type { Library } from './library.ts'
+import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
+
+export const maxPlayers = 300
+
+interface Player {
+  id: string
+  key: string
+  recovery: string
+  nick: string
+  score: number
+  /** Total time and number of right answers: the average separates equal scores. */
+  rightSeconds: number
+  rightCount: number
+  /** Arrived after the start: never "the last player" who chooses the theme. */
+  late: boolean
+}
+
+interface Given {
+  answer: Answer
+  seconds: number
+}
+
+interface Outcome extends Given {
+  verdict: Verdict
+  points: number
+  /** What the score really changed by: it never goes below zero. */
+  delta: number
+}
+
+interface Asked {
+  key: string
+  kind: Kind
+  double: boolean
+  deal: Deal | null
+  outcomes: Record<string, Outcome>
+  participants: string[]
+  flagged: boolean
+}
+
+interface Request {
+  id: number
+  player: string
+  asked: number
+  text: string
+  status: 'sent' | 'accepted' | 'refused'
+}
+
+interface Round {
+  kind: Kind
+  theme: string
+  keys: string[]
+  index: number
+}
+
+interface Current {
+  id: number
+  key: string
+  deal: Deal | null
+  openAt: number
+  participants: string[]
+  answers: Record<string, Given>
+}
+
+/** Everything that survives a restart: plain JSON. */
+export interface GameState {
+  code: string
+  createdAt: number
+  settings: Settings
+  phase: Phase
+  endsAt: number | null
+  paused: { at: number; resumeAt: number | null; auto: boolean } | null
+  players: Player[]
+  plan: Kind[]
+  roundIndex: number
+  round: Round | null
+  current: Current | null
+  nextId: number
+  used: string[]
+  history: Asked[]
+  claims: Request[]
+  themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
+}
+
+export interface GameEvents {
+  /** Something visible changed: send the views again. */
+  changed(): void
+  /** Only the number of answers changed: the main screen alone needs it. */
+  progressed(): void
+  /** The next question can be loaded in advance. */
+  prepare(question: QuestionView): void
+  save(): void
+  flagged(key: string, reason?: string): void
+  accepted(key: string, text: string): void
+  asked(key: string, played: number, right: number): void
+}
+
+interface Presence {
+  lastSeen: number
+  visible: boolean
+  hiddenSince: number
+}
+
+const running: Phase[] = ['intro', 'loading', 'reading', 'question', 'holding', 'reveal', 'ranking']
+const asking: Phase[] = ['loading', 'reading', 'question', 'holding']
+
+/**
+ * One live game: the phases, the answers and the scores. It knows nothing of the network; time
+ * comes from `Date.now()` and timers, which the tests replace.
+ */
+export class Game {
+  readonly state: GameState
+  private readonly library: Library
+  private readonly rules: Rules
+  private readonly events: GameEvents
+  private readonly presence = new Map<string, Presence>()
+  private readonly ready = new Map<string, number>()
+  private lastHere = ''
+  private emptySince: number | null = null
+  private timer: NodeJS.Timeout | undefined
+  private readonly heartbeat: NodeJS.Timeout
+
+  constructor(state: GameState, library: Library, rules: Rules, events: GameEvents) {
+    this.state = state
+    this.library = library
+    this.rules = rules
+    this.events = events
+    this.heartbeat = setInterval(() => this.beat(), 500)
+    this.heartbeat.unref()
+  }
+
+  static create(code: string, settings: Settings): GameState {
+    return {
+      code,
+      createdAt: Date.now(),
+      settings,
+      phase: 'lobby',
+      endsAt: null,
+      paused: null,
+      players: [],
+      plan: [],
+      roundIndex: -1,
+      round: null,
+      current: null,
+      nextId: 1,
+      used: [],
+      history: [],
+      claims: [],
+      themeChoice: null,
+    }
+  }
+
+  dispose() {
+    clearTimeout(this.timer)
+    clearInterval(this.heartbeat)
+  }
+
+  /** After a restart: the interrupted question is cancelled and the game waits, paused. */
+  restore() {
+    const { state } = this
+    if (!running.includes(state.phase)) return
+    state.paused = null
+    if (asking.includes(state.phase)) this.nextQuestion()
+    else if (state.phase === 'ranking') this.enterRanking()
+    else this.enter(state.phase, this.rules.phases[state.phase as 'intro' | 'reveal'])
+    this.pause()
+  }
+
+  // --- Players ---------------------------------------------------------------------------
+
+  join(rawNick: string): { key: string; id: string } | ErrorCode {
+    const { state } = this
+    const nick = cleanNick(rawNick)
+    if (!nick) return 'nick-invalid'
+    if (state.players.length >= maxPlayers) return 'full'
+    if (this.nickTaken(nick)) return 'nick-taken'
+    const player: Player = {
+      id: makeKey(6),
+      key: makeKey(24),
+      recovery: makeRecovery(),
+      nick,
+      score: 0,
+      rightSeconds: 0,
+      rightCount: 0,
+      late: state.phase !== 'lobby',
+    }
+    state.players.push(player)
+    this.seen(player.id)
+    this.events.save()
+    this.events.changed()
+    return { key: player.key, id: player.id }
+  }
+
+  byKey(key: string) {
+    return this.state.players.find((player) => player.key === key)
+  }
+
+  byRecovery(recovery: string) {
+    const code = recovery.toUpperCase().replace(/[^A-Z]/g, '')
+    return this.state.players.find((player) => player.recovery === code)
+  }
+
+  private byId(id: string) {
+    return this.state.players.find((player) => player.id === id)
+  }
+
+  private nickTaken(nick: string, except?: string) {
+    const key = nickKey(nick)
+    return this.state.players.some((p) => p.id !== except && nickKey(p.nick) === key)
+  }
+
+  seen(id: string, visible?: boolean) {
+    const now = Date.now()
+    const known = this.presence.get(id)
+    const shown = visible ?? known?.visible ?? true
+    const wasHere = this.here(id)
+    this.presence.set(id, {
+      lastSeen: now,
+      visible: shown,
+      hiddenSince: shown ? now : known && !known.visible ? known.hiddenSince : now,
+    })
+    if (!wasHere) this.events.changed()
+  }
+
+  gone(id: string) {
+    // Not erased: a phone counts as here for a few more seconds, the time to reconnect.
+    const known = this.presence.get(id)
+    if (known) known.visible = false
+  }
+
+  private here(id: string, now = Date.now()): boolean {
+    const known = this.presence.get(id)
+    if (!known) return false
+    const since = known.visible ? known.lastSeen : Math.min(known.lastSeen, known.hiddenSince)
+    return now - since < this.rules.network.droppedAfter * 1000
+  }
+
+  // --- Clockwork -------------------------------------------------------------------------
+
+  private enter(phase: Phase, seconds: number | null) {
+    this.enterUntil(phase, seconds === null ? null : Date.now() + seconds * 1000)
+  }
+
+  private enterUntil(phase: Phase, endsAt: number | null) {
+    this.state.phase = phase
+    this.state.endsAt = endsAt
+    this.arm()
+    this.events.changed()
+  }
+
+  private arm() {
+    clearTimeout(this.timer)
+    const { endsAt, paused } = this.state
+    const at = paused ? paused.resumeAt : endsAt
+    if (at === null) return
+    this.timer = setTimeout(() => this.due(), Math.max(0, at - Date.now()))
+  }
+
+  private due() {
+    if (this.state.paused) {
+      this.state.paused = null
+      this.arm()
+      this.events.changed()
+      return
+    }
+    this.advance()
+  }
+
+  private advance() {
+    switch (this.state.phase) {
+      case 'intro':
+        return this.enterLoading()
+      case 'loading':
+        return this.enterReading()
+      case 'reading':
+        return this.enterUntil('question', this.state.current!.openAt + this.limit() * 1000)
+      case 'question':
+        return this.closeQuestion()
+      case 'holding':
+        return this.reveal()
+      case 'reveal':
+        return this.nextQuestion()
+      case 'ranking':
+        return this.beginRound()
+      default:
+        return
+    }
+  }
+
+  private beat() {
+    const { state, rules } = this
+    if (state.phase === 'closed') return
+    const now = Date.now()
+    if (running.includes(state.phase) && !state.paused) {
+      if (state.players.some(({ id }) => this.here(id, now))) this.emptySince = null
+      else this.emptySince ??= now
+      if (this.emptySince && now - this.emptySince >= rules.network.pauseWhenEmptyAfter * 1000) {
+        this.emptySince = null
+        this.pause(true)
+        return
+      }
+    }
+    if (state.themeChoice && !state.themeChoice.chosen && !state.paused) {
+      if (now >= state.themeChoice.endsAt) this.settleTheme()
+    }
+    const here = state.players.map(({ id }) => (this.here(id, now) ? 1 : 0)).join('')
+    if (here !== this.lastHere) {
+      this.lastHere = here
+      this.events.progressed()
+    }
+    this.checkProgress()
+  }
+
+  /** Moves on as soon as nobody is left to wait for. */
+  private checkProgress() {
+    const { state } = this
+    if (state.paused || !state.current) return
+    if (state.phase === 'loading') {
+      const waited = state.players.filter(({ id }) => this.here(id))
+      if (waited.every(({ id }) => (this.ready.get(id) ?? 0) >= state.current!.id)) {
+        this.enterReading()
+      }
+    } else if (state.phase === 'question') {
+      const silent = this.silent()
+      if (silent.some((id) => this.here(id))) return
+      this.closeQuestion()
+    } else if (state.phase === 'holding' && this.silent().length === 0) {
+      this.reveal()
+    }
+  }
+
+  /** Participants who have not answered. */
+  private silent(): string[] {
+    const { current } = this.state
+    if (!current) return []
+    return current.participants.filter((id) => !current.answers[id] && this.byId(id))
+  }
+
+  // --- Rounds ----------------------------------------------------------------------------
+
+  private start() {
+    const { state } = this
+    if (state.phase !== 'lobby' || state.players.length === 0) return
+    state.plan = planKinds(
+      state.settings.rounds,
+      state.settings.kinds.map((kind) => ({ kind, themes: this.themesFor(kind).length })),
+    )
+    if (state.plan.length === 0) return
+    this.beginRound()
+  }
+
+  private used() {
+    return new Set(this.state.used)
+  }
+
+  /** Themes with a full round left, else those with at least one question. */
+  private themesFor(kind: Kind, except?: string): string[] {
+    const counts = new Map<string, number>()
+    for (const { theme } of this.library.available(this.state.settings, kind, this.used())) {
+      counts.set(theme, (counts.get(theme) ?? 0) + 1)
+    }
+    const all = [...counts.keys()]
+    const enough = all.filter((theme) => counts.get(theme)! >= this.rules.kinds[kind].questions)
+    for (const list of [enough, all]) {
+      const others = list.filter((theme) => theme !== except)
+      if (others.length > 0) return others
+    }
+    return all
+  }
+
+  /** The planned kind, or another one when its questions have run out. */
+  private kindOfRound(index: number): Kind | null {
+    const { plan, settings } = this.state
+    const planned = plan[index]
+    if (!planned) return null
+    const candidates = [planned, ...settings.kinds.filter((kind) => kind !== planned)]
+    return candidates.find((kind) => this.themesFor(kind).length > 0) ?? null
+  }
+
+  private beginRound() {
+    const { state, rules } = this
+    if (state.themeChoice && !state.themeChoice.chosen) this.settleTheme()
+    const kind = this.kindOfRound(state.roundIndex + 1)
+    if (!kind) return this.finish()
+    const theme =
+      state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.round?.theme))[0]!
+    const pool = shuffle(
+      this.library
+        .available(state.settings, kind, this.used())
+        .filter((question) => question.theme === theme),
+    )
+    const questions = pool.slice(0, rules.kinds[kind].questions)
+    if (kind === 'risk') questions.sort((a, b) => a.difficulty - b.difficulty)
+    state.roundIndex++
+    state.themeChoice = null
+    state.round = { kind, theme, keys: questions.map(({ key }) => key), index: 0 }
+    this.deal()
+    this.enter('intro', rules.phases.intro)
+    this.events.prepare(this.questionView()!)
+  }
+
+  private question(): Question {
+    return this.library.get(this.state.settings.lang, this.state.current!.key)!
+  }
+
+  private limit() {
+    return this.rules.kinds[this.state.round!.kind].limit
+  }
+
+  /** Draws the order of the choices, once: every screen shows the same letters. */
+  private deal() {
+    const { state } = this
+    const key = state.round!.keys[state.round!.index]!
+    const question = this.library.get(state.settings.lang, key)!
+    let deal: Deal | null = null
+    if (question.type === 'choice') {
+      const choices = shuffle([question.answer, ...question.wrong])
+      const two = [choices.indexOf(question.answer), choices.indexOf(question.wrong[0]!)]
+      deal = { choices, two: two.sort((a, b) => a - b) }
+    }
+    state.used.push(key)
+    state.current = {
+      id: state.nextId++,
+      key,
+      deal,
+      openAt: 0,
+      participants: [],
+      answers: {},
+    }
+  }
+
+  private enterLoading() {
+    this.enter('loading', this.rules.network.readyWait)
+    this.checkProgress()
+  }
+
+  private enterReading() {
+    const { state } = this
+    state.current!.participants = state.players.map(({ id }) => id)
+    state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
+    this.enterUntil('reading', state.current!.openAt)
+  }
+
+  answer(id: string, questionId: number, answer: Answer, claimed: number): boolean {
+    const { state, rules } = this
+    const { current } = state
+    if (!current || current.id !== questionId) return true
+    if (!current.participants.includes(id) || current.answers[id]) return true
+    const now = state.paused ? (state.paused.resumeAt ?? state.paused.at) : Date.now()
+    const elapsed = (now - current.openAt) / 1000
+    // The phone's clock can run a little ahead of the server's.
+    if (state.phase === 'reading' ? elapsed < -1 : !['question', 'holding'].includes(state.phase)) {
+      return false
+    }
+    const seconds = Math.max(0, Math.min(Math.max(claimed, elapsed - rules.network.grace), elapsed))
+    if (seconds > this.limit()) return true
+    if (!this.fits(answer)) return true
+    current.answers[id] = { answer, seconds }
+    this.events.progressed()
+    this.checkProgress()
+    return true
+  }
+
+  /** Is this kind of answer offered by the running question? */
+  private fits(answer: Answer): boolean {
+    const question = this.question()
+    const deal = this.state.current!.deal
+    switch (answer.mode) {
+      case 'pass':
+        return true
+      case 'bool':
+        return question.type === 'truefalse'
+      case 'two':
+        return deal?.two.includes(answer.choice) ?? false
+      case 'four':
+        return deal?.choices[answer.choice] !== undefined
+      case 'typed':
+        return (
+          question.type === 'hints' || (question.type === 'choice' && question.typed !== false)
+        )
+    }
+  }
+
+  private closeQuestion() {
+    // Phones report at the limit even without an answer: this wait only covers the late ones.
+    if (this.silent().length === 0) return this.reveal()
+    // Nor is it worth waiting for a phone that left before this question.
+    const from = this.state.current!.openAt - this.rules.phases.reading * 1000
+    const reachable = this.silent().some((id) => (this.presence.get(id)?.lastSeen ?? 0) >= from)
+    if (!reachable) return this.reveal()
+    this.enter('holding', this.rules.network.grace)
+  }
+
+  private reveal() {
+    const { state, rules } = this
+    const { current, round } = state
+    const question = this.question()
+    const double = this.isDouble()
+    const outcomes: Record<string, Outcome> = {}
+    for (const [id, given] of Object.entries(current!.answers)) {
+      const player = this.byId(id)
+      if (!player) continue
+      const verdict = judge(question, given.answer, current!.deal ?? undefined)
+      const points = pointsFor(rules, question, given.answer, verdict, given.seconds)
+      const outcome = { ...given, verdict, points: double ? points * 2 : points, delta: 0 }
+      this.apply(player, outcome)
+      outcomes[id] = outcome
+    }
+    state.history.push({
+      key: current!.key,
+      kind: round!.kind,
+      double,
+      deal: current!.deal,
+      outcomes,
+      participants: current!.participants,
+      flagged: false,
+    })
+    const answered = Object.values(outcomes)
+    const right = answered.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
+    this.events.asked(current!.key, answered.length, right.length)
+    state.current = null
+
+    if (round!.index + 1 < round!.keys.length) {
+      round!.index++
+      this.deal()
+      this.events.prepare(this.questionView()!)
+      round!.index--
+    }
+    this.enter('reveal', rules.phases.reveal)
+    this.events.save()
+  }
+
+  private apply(player: Player, outcome: Outcome) {
+    const before = player.score
+    player.score = Math.max(0, before + outcome.points)
+    outcome.delta = player.score - before
+    if (outcome.verdict === 'right' || outcome.verdict === 'close') {
+      player.rightCount++
+      player.rightSeconds += outcome.seconds
+    }
+  }
+
+  private cancel(player: Player, outcome: Outcome) {
+    player.score = Math.max(0, player.score - outcome.delta)
+    if (outcome.verdict === 'right' || outcome.verdict === 'close') {
+      player.rightCount--
+      player.rightSeconds -= outcome.seconds
+    }
+  }
+
+  private isDouble() {
+    const { settings, roundIndex, plan } = this.state
+    return settings.lastDouble && plan.length > 1 && roundIndex === plan.length - 1
+  }
+
+  private nextQuestion() {
+    const { state } = this
+    const round = state.round!
+    if (round.index + 1 >= round.keys.length) return this.enterRanking()
+    round.index++
+    // The next question is usually dealt during the reveal; not after a skip.
+    if (state.current?.key !== round.keys[round.index]) {
+      this.deal()
+      this.events.prepare(this.questionView()!)
+    }
+    this.enterLoading()
+  }
+
+  private enterRanking() {
+    const { state, rules } = this
+    state.current = null
+    const kind = this.kindOfRound(state.roundIndex + 1)
+    if (!kind) return this.finish()
+    const options = shuffle(this.themesFor(kind, state.round?.theme)).slice(0, 3)
+    const last = this.ranked()
+      .filter((player) => !player.late && this.here(player.id))
+      .at(-1)
+    state.themeChoice = {
+      chooser: options.length > 1 ? (last?.id ?? null) : null,
+      options,
+      chosen: options.length > 1 && last ? null : options[0]!,
+      endsAt: Date.now() + rules.phases.themeChoice * 1000,
+    }
+    this.enter('ranking', rules.phases.ranking)
+    this.events.save()
+  }
+
+  chooseTheme(id: string, theme: string) {
+    const choice = this.state.themeChoice
+    if (!choice || choice.chosen || choice.chooser !== id || !choice.options.includes(theme)) return
+    choice.chosen = theme
+    this.events.changed()
+  }
+
+  private settleTheme() {
+    const choice = this.state.themeChoice!
+    choice.chosen = shuffle(choice.options)[0]!
+    this.events.changed()
+  }
+
+  private finish() {
+    this.state.current = null
+    this.state.themeChoice = null
+    this.enter('podium', null)
+    this.events.save()
+  }
+
+  // --- Admin -----------------------------------------------------------------------------
+
+  admin(action: AdminAction): ErrorCode | null {
+    const { state } = this
+    switch (action.do) {
+      case 'start':
+        this.start()
+        return null
+      case 'pause':
+        this.pause()
+        return null
+      case 'resume':
+        this.resume()
+        return null
+      case 'next':
+        if (!running.includes(state.phase)) return null
+        this.unpause()
+        if (state.phase === 'reading') state.current!.openAt = Date.now()
+        if (state.phase === 'question') this.reveal()
+        else this.advance()
+        return null
+      case 'skip':
+        this.skip()
+        return null
+      case 'stop':
+        if (running.includes(state.phase)) {
+          this.unpause()
+          this.finish()
+        }
+        return null
+      case 'close':
+        state.phase = 'closed'
+        clearTimeout(this.timer)
+        this.events.save()
+        this.events.changed()
+        return null
+      case 'flag': {
+        const last = state.history.at(-1)
+        if (!last) return null
+        // A second tap only adds the reason.
+        if (!last.flagged || action.reason) this.events.flagged(last.key, action.reason)
+        last.flagged = true
+        break
+      }
+      case 'adjust': {
+        const player = this.byId(action.player)
+        if (player) player.score = Math.max(0, player.score + Math.round(action.by))
+        break
+      }
+      case 'rename': {
+        const player = this.byId(action.player)
+        const nick = cleanNick(action.nick)
+        if (!player) return null
+        if (!nick) return 'nick-invalid'
+        if (this.nickTaken(nick, player.id)) return 'nick-taken'
+        player.nick = nick
+        break
+      }
+      case 'remove':
+        state.players = state.players.filter(({ id }) => id !== action.player)
+        state.claims = state.claims.filter(({ player }) => player !== action.player)
+        this.presence.delete(action.player)
+        this.checkProgress()
+        break
+      case 'claim':
+        this.settleClaim(action.id, action.accept)
+        break
+    }
+    this.events.save()
+    this.events.changed()
+    return null
+  }
+
+  private pause(auto = false) {
+    const { state } = this
+    if (!running.includes(state.phase)) return
+    if (state.paused?.resumeAt) {
+      // Paused again during the countdown: the time already moved is moved back.
+      this.shift(state.paused.at - state.paused.resumeAt)
+    } else if (state.paused) return
+    state.paused = { at: state.paused?.at ?? Date.now(), resumeAt: null, auto }
+    this.arm()
+    this.events.save()
+    this.events.changed()
+  }
+
+  private resume() {
+    const { state, rules } = this
+    if (!state.paused || state.paused.resumeAt) return
+    const now = Date.now()
+    if (state.phase === 'loading') {
+      state.paused = null
+      return this.enterLoading()
+    }
+    const countdown = state.phase === 'reading' || state.phase === 'question'
+    const resumeAt = now + (countdown ? rules.phases.resume * 1000 : 0)
+    this.shift(resumeAt - state.paused.at)
+    state.paused.resumeAt = resumeAt
+    if (!countdown) state.paused = null
+    this.arm()
+    this.events.changed()
+  }
+
+  private unpause() {
+    const { state } = this
+    if (!state.paused) return
+    if (!state.paused.resumeAt) this.shift(Date.now() - state.paused.at)
+    state.paused = null
+  }
+
+  /** Paused time is not counted. */
+  private shift(by: number) {
+    const { state } = this
+    if (state.endsAt !== null) state.endsAt += by
+    if (state.current?.openAt) state.current.openAt += by
+    if (state.themeChoice) state.themeChoice.endsAt += by
+  }
+
+  private skip() {
+    const { state } = this
+    if (asking.includes(state.phase)) {
+      this.unpause()
+      this.nextQuestion()
+    } else if (state.phase === 'reveal') {
+      // The admin sees at the reveal that the question was bad: its points are taken back.
+      this.unpause()
+      const last = state.history.at(-1)!
+      for (const [id, outcome] of Object.entries(last.outcomes)) {
+        const player = this.byId(id)
+        if (player) this.cancel(player, outcome)
+      }
+      last.outcomes = {}
+      state.claims = state.claims.filter(({ asked }) => asked !== state.history.length - 1)
+      this.nextQuestion()
+      this.events.save()
+    }
+  }
+
+  // --- "I was right" ---------------------------------------------------------------------
+
+  claim(id: string) {
+    const { state } = this
+    if (state.phase !== 'reveal' || !this.claimable(id)) return
+    const asked = state.history.length - 1
+    const { answer } = state.history[asked]!.outcomes[id]!
+    if (answer.mode !== 'typed') return
+    state.claims.push({
+      id: state.nextId++,
+      player: id,
+      asked,
+      text: answer.text,
+      status: 'sent',
+    })
+    this.events.save()
+    this.events.changed()
+  }
+
+  private claimable(id: string): boolean {
+    const { history, claims } = this.state
+    const outcome = history.at(-1)?.outcomes[id]
+    return (
+      outcome?.answer.mode === 'typed' &&
+      outcome.verdict === 'wrong' &&
+      !claims.some((claim) => claim.player === id && claim.asked === history.length - 1)
+    )
+  }
+
+  private settleClaim(id: number, accept: boolean) {
+    const { state, rules } = this
+    const claim = state.claims.find((entry) => entry.id === id && entry.status === 'sent')
+    if (!claim) return
+    const asked = state.history[claim.asked]!
+    const same = normalise(claim.text)
+    for (const other of state.claims) {
+      if (other.asked === claim.asked && normalise(other.text) === same) {
+        other.status = accept ? 'accepted' : 'refused'
+      }
+    }
+    if (!accept) return
+    const question = this.library.get(state.settings.lang, asked.key)
+    if (!question) return
+    this.events.accepted(asked.key, claim.text)
+    for (const [playerId, outcome] of Object.entries(asked.outcomes)) {
+      const player = this.byId(playerId)
+      const { answer } = outcome
+      if (!player || answer.mode !== 'typed' || outcome.verdict !== 'wrong') continue
+      if (normalise(answer.text) !== same) continue
+      this.cancel(player, outcome)
+      outcome.verdict = 'right'
+      const points = pointsFor(rules, question, answer, 'right', outcome.seconds)
+      outcome.points = asked.double ? points * 2 : points
+      this.apply(player, outcome)
+    }
+  }
+
+  // --- Views -----------------------------------------------------------------------------
+
+  private ranked(): Player[] {
+    const average = (p: Player) => (p.rightCount > 0 ? p.rightSeconds / p.rightCount : Infinity)
+    const order = new Map(this.state.players.map((player, i) => [player.id, i]))
+    return [...this.state.players].sort((a, b) => {
+      if (a.score !== b.score) return b.score - a.score
+      const [x, y] = [average(a), average(b)]
+      return x === y ? order.get(a.id)! - order.get(b.id)! : x - y
+    })
+  }
+
+  private standings(): Standing[] {
+    return this.ranked().map((player, i) => ({
+      id: player.id,
+      nick: player.nick,
+      score: player.score,
+      rank: i + 1,
+      here: this.here(player.id),
+    }))
+  }
+
+  questionView(): QuestionView | null {
+    const { state } = this
+    if (!state.current || !state.round) return null
+    const question = this.question()
+    const { kind, theme } = state.round
+    const { deal } = state.current
+    return {
+      id: state.current.id,
+      kind,
+      theme,
+      text: question.text,
+      limit: this.limit(),
+      ...(deal && { choices: deal.choices, two: deal.two }),
+      ...(question.type === 'choice' && { typed: question.typed !== false }),
+      ...(question.type === 'hints' && { hints: question.hints }),
+    }
+  }
+
+  private common(): CommonView {
+    const { state } = this
+    const { round } = state
+    const shown = ['reading', 'question', 'holding'].includes(state.phase)
+    const revealed = state.phase === 'reveal' ? state.history.at(-1)! : null
+    let question = shown ? this.questionView() : null
+    let solution: CommonView['solution'] = null
+    if (revealed) {
+      const source = this.library.get(state.settings.lang, revealed.key)!
+      question = {
+        id: 0,
+        kind: revealed.kind,
+        theme: round!.theme,
+        text: source.text,
+        limit: this.limit(),
+        ...(revealed.deal && { choices: revealed.deal.choices }),
+        ...(source.type === 'hints' && { hints: source.hints }),
+      }
+      solution = {
+        answer: source.answer,
+        ...(source.explanation && { explanation: source.explanation }),
+      }
+    }
+    return {
+      code: state.code,
+      lang: state.settings.lang,
+      phase: state.phase,
+      endsAt: state.endsAt,
+      openAt: shown ? state.current!.openAt : null,
+      paused: state.paused && { resumeAt: state.paused.resumeAt, auto: state.paused.auto },
+      players: state.players.length,
+      round: round && {
+        index: state.roundIndex,
+        total: state.plan.length,
+        kind: round.kind,
+        theme: round.theme,
+        double: this.isDouble(),
+      },
+      progress: round && { index: round.index, total: round.keys.length },
+      question,
+      solution,
+      nextKind: state.phase === 'ranking' ? this.kindOfRound(state.roundIndex + 1) : null,
+      themeChoice: state.themeChoice,
+    }
+  }
+
+  playerView(id: string, common = this.common(), standings = this.standings()): PlayerView | null {
+    const { state } = this
+    const player = this.byId(id)
+    if (!player) return null
+    const last = state.phase === 'reveal' ? state.history.at(-1)! : null
+    const outcome = last?.outcomes[id]
+    const claim = state.claims.find((c) => c.player === id && c.asked === state.history.length - 1)
+    const participants = last ? last.participants : (state.current?.participants ?? [])
+    const over = state.phase === 'podium' || state.phase === 'closed'
+    return {
+      ...common,
+      role: 'player',
+      me: {
+        id,
+        nick: player.nick,
+        score: player.score,
+        rank: standings.find((standing) => standing.id === id)!.rank,
+        recovery: player.recovery,
+      },
+      playing: participants.includes(id),
+      answer: outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
+      result: last && {
+        verdict: outcome?.verdict ?? 'none',
+        points: outcome?.delta ?? 0,
+        claim: claim
+          ? claim.status === 'accepted'
+            ? 'accepted'
+            : 'sent'
+          : this.claimable(id)
+            ? 'possible'
+            : null,
+      },
+      podium: over ? standings.slice(0, 3) : null,
+    }
+  }
+
+  hostView(common = this.common(), standings = this.standings()): HostView {
+    const { state } = this
+    let { question } = common
+    if (question?.kind === 'risk' && state.phase !== 'reveal') {
+      // Shown on the television, the choices would give the free answer away.
+      question = { ...question }
+      delete question.choices
+      delete question.two
+    }
+    const last = state.history.at(-1)
+    const { current } = state
+    const present = current?.participants.filter((id) => this.byId(id)) ?? []
+    return {
+      ...common,
+      question,
+      role: 'host',
+      settings: state.settings,
+      standings,
+      answered: present.filter((id) => current!.answers[id]).length,
+      expected: present.length,
+      spread: state.phase === 'reveal' ? this.spread(last!) : null,
+      claims: state.claims.filter(({ status }) => status === 'sent').map((c) => this.claimView(c)),
+      flag: last
+        ? {
+            text: this.library.get(state.settings.lang, last.key)?.text ?? last.key,
+            done: last.flagged,
+          }
+        : null,
+    }
+  }
+
+  private claimView({ id, player, asked, text }: Request): Claim {
+    const question = this.library.get(this.state.settings.lang, this.state.history[asked]!.key)
+    return {
+      id,
+      nick: this.byId(player)?.nick ?? '',
+      text,
+      question: question?.text ?? '',
+      answer: String(question?.answer ?? ''),
+    }
+  }
+
+  private spread(asked: Asked): Spread {
+    const question = this.library.get(this.state.settings.lang, asked.key)!
+    const outcomes = Object.values(asked.outcomes)
+    const count = (test: (answer: Answer) => boolean) =>
+      outcomes.filter(({ answer }) => test(answer)).length
+    const typed = new Map<string, Spread['typed'][number]>()
+    for (const { answer, verdict } of outcomes) {
+      if (answer.mode !== 'typed') continue
+      const same = normalise(answer.text)
+      const entry = typed.get(same) ?? { text: answer.text, count: 0, right: false }
+      entry.count++
+      entry.right ||= verdict === 'right' || verdict === 'close'
+      typed.set(same, entry)
+    }
+    let choices: Spread['choices'] = []
+    if (question.type === 'truefalse') {
+      choices = [true, false].map((value) => ({
+        label: value,
+        count: count((answer) => answer.mode === 'bool' && answer.value === value),
+        right: value === question.answer,
+      }))
+    } else if (asked.deal) {
+      choices = asked.deal.choices.map((label, i) => ({
+        label,
+        count: count((a) => (a.mode === 'two' || a.mode === 'four') && a.choice === i),
+        right: label === question.answer,
+      }))
+    }
+    const spoken = count((answer) => answer.mode !== 'pass')
+    return {
+      choices,
+      typed: [...typed.values()].sort((a, b) => b.count - a.count).slice(0, 5),
+      silent: asked.participants.length - spoken,
+    }
+  }
+
+  /** Every view at once, sharing what they have in common. */
+  views() {
+    const common = this.common()
+    const standings = this.standings()
+    return {
+      player: (id: string) => this.playerView(id, common, standings),
+      host: () => this.hostView(common, standings),
+    }
+  }
+
+  markReady(id: string, question: number) {
+    this.ready.set(id, question)
+    this.checkProgress()
+  }
+}
+
+function cleanNick(raw: string): string | null {
+  const nick = raw
+    .replace(/[\p{C}\p{Z}]+/gu, ' ')
+    .trim()
+    .normalize('NFC')
+  const length = [...nick].length
+  return length >= 1 && length <= 16 && nickKey(nick) ? nick : null
+}
