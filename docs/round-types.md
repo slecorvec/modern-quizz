@@ -58,6 +58,8 @@ see [Tuning](spec.md#tuning).
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
+- A question that makes no sense without its choices ("which of these…") offers no typed answer: the
+  pack says so (`typed`). About 40 of the 709 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
   lowers the value 3 seconds after it appears, so that someone who is typing is not caught out.
 - *Estimate*: **[D]** the gap to the right value counts, not the other players. A question can set
@@ -87,5 +89,5 @@ see [Tuning](spec.md#tuning).
 
 ## Rhythm
 
-A round lasts about 3 to 5 minutes. Two consecutive rounds use different engines, as long as the
-kinds switched on allow it.
+A round lasts about 3 to 5 minutes. The same kind never comes twice in a row, unless it is
+the only one switched on. From four kinds, two consecutive rounds also use different engines.

@@ -94,8 +94,7 @@ for fun: no commercial use, no prize, a high score at most.
    question at that instant.
 3. **Measure on the phone.** Response time is the time between the moment the answers unlock on
    screen, after the reading phase, and the tap, both read on the phone. Network travel time is
-   not in it. When a sound or a clip is
-   played by the main screen, the time starts with it instead.
+   not in it. When a sound or a clip is played by the main screen, the time starts with it.
 4. **Check on the server.** The server compares the claimed time with the time elapsed on its own
    clock: never longer, and shorter by 3 seconds at most. Beyond that, it uses the nearest
    possible value. It refuses anything after the limit.
@@ -147,7 +146,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 
 ### Actions
 
-Actions are bought between two questions, during the reveal, and apply to the next one.
+Actions are bought between two questions, during the reveal, and apply to the next one,
+in the following round if need be. Nothing can be bought after the last question of the game.
 **[D]** Any member can buy, one action per team and per question: the first tap decides.
 
 | Action | Effect | Can be lost when |
@@ -198,8 +198,10 @@ games.
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default). **[D]**
   The setup screen estimates the duration of the game.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5).
-- **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start; the
-  last team or player chooses the theme. The first theme is drawn, and a sudoku has none.
+- **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start,
+  and more often those whose questions cover many themes: at stage 1, every other round is *choose
+  your risk*, because four hints and true or false only have two themes. The last team or player
+  chooses the theme. The first theme is drawn, and a sudoku has none.
 - **[D]** A question already seen in an earlier game can come back: the more content, the rarer.
   **[P]** Never twice in the same game.
 - **[P]** Only rounds that have enough content for the chosen settings are offered.

@@ -36,19 +36,20 @@ All statuses are played. A question found wrong is corrected or removed from the
 
 | Type | Used by | Fields |
 | --- | --- | --- |
-| `choice` | Choose your risk | `answer`, `accept`, `wrong` (three; the first is the decoy with two choices) |
+| `choice` | Choose your risk | `answer`, `accept`, `wrong` (three; the first is the decoy with two choices), `typed` (optional) |
 | `truefalse` | True or false | `answer` (boolean) |
 | `hints` | Four hints | `hints` (four, hardest first), `answer`, `accept` |
 | `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (optional) |
 | `order` | Timeline | `direction` (sentence), `items`: five `label` + `value`, in the right order |
 | `audio` | Music blind test | `media`, `start`, `artist`, `title`, `accept` for each, `wrong` (three, optional) |
 | `picture` | Hidden picture | `media`, `reveal` (`tiles` or `blur`), `answer`, `accept`, `credit` |
-| `clip` | Film clips | `media`, `answer`, `accept`, `credit` |
+| `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |
 
 - `accept` lists other right answers (initials, usual name, surname alone, original title).
   Small typing errors are not listed: the [tolerance](round-types.md#typed-answers) covers them.
 - `wrong` in `audio` holds "Artist - Title" labels. When it is absent, as for sound files simply
   dropped in a folder, the app takes them from the other tracks.
+- `typed`: `false` when the question cannot be answered without seeing its choices.
 - `tolerance` is the gap, in the unit, worth full points. Default: 5 % of the answer. A date needs
   its own, for example 2 (years), because 5 % of 1789 is 89 years.
 - `items` must have five different values, shown at the reveal.

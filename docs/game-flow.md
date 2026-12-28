@@ -20,7 +20,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
   **[P]** "Everybody" means the connected players: a phone disconnected for 5 seconds is not
-  waited for.
+  waited for. If a phone dropped during the question, the reveal is held 3 more seconds: an answer
+  it gave in time still counts.
 - **[P]** At the limit, late deliveries are awaited 3 seconds at most
   ([grace period](spec.md#5-fair-response-time-on-an-uneven-network)).
 - **[P]** A *Pass* button counts as answered, for zero point: whoever prefers not to answer does not
@@ -119,8 +120,9 @@ question, its possible answers in a small size, the running timer and the admin 
 - **[D]** A flagged question is stored on the server. **[P]** With the question's identifier, its
   pack, the date and an optional reason: wrong answer, ambiguous, badly written, too hard, other.
 - **[P]** "I was right": the button appears during the reveal, on a refused typed answer. The
-  request waits in the admin's list until the podium. Accepting it corrects every player who
-  typed the same thing, and their team's own gain; actions already resolved are not replayed.
+  request waits in the admin's list until the game is closed, podium included. Accepting it
+  corrects every player who typed the same thing, and their team's own gain; actions already
+  resolved are not replayed.
 - **[P]** The admin downloads one review file per server: flags, accepted answers (candidate
   variants) and each question's success rate. It holds no nickname. It is the input for
   correcting the packs.
@@ -142,6 +144,7 @@ question, its possible answers in a small size, the running timer and the admin 
 | No question left for a round | **[P]** The round is shortened, never repeats a question |
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 
-**[P]** Server restart: the game is saved after each question. When the server comes back, phones
+**[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
+changes or the admin corrects a score, lobby included. When the server comes back, phones
 reconnect alone, the interrupted question is cancelled as by *Skip*, and the game waits, paused,
 for the admin.
