@@ -1,9 +1,44 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp } from '../server/app.ts'
+import { readConfig } from '../server/config.ts'
+import { Store } from '../server/store.ts'
 import { estimateSeconds, planKinds } from '../shared/plan.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
-import { hintValue, judge, pointsOf, speedFactor } from '../shared/scoring.ts'
+import { judge, pointsOf } from '../shared/scoring.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
-import type { Question } from '../shared/types.ts'
+import type { ChoiceQuestion, Question } from '../shared/types.ts'
+import {
+  ask,
+  bool,
+  browse,
+  everyone,
+  four,
+  gain,
+  give,
+  lobby,
+  nothing,
+  pass,
+  phase,
+  score,
+  setScore,
+  started,
+  toRound,
+  two,
+  typed,
+  until,
+  view,
+  type Choose,
+} from './engine.ts'
+import { testLibrary } from './helpers.ts'
+
+// The server of the last tests needs the real `setImmediate` and `nextTick`.
+const toFake = ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] as const
+beforeEach(() => vi.useFakeTimers({ now: 1_000_000, toFake: [...toFake] }))
+afterEach(() => vi.useRealTimers())
 
 describe('typed answers', () => {
   it.each([
@@ -28,26 +63,81 @@ describe('typed answers', () => {
     expect(judgeTyped(text, ['Danube'], ['Rhin', 'Elbe', 'Oder'])).toBe(verdict),
   )
 
-  it('allows no error up to 3 letters, one up to 6, two from 7', () => {
-    expect(judgeTyped('Zuo', ['Zoe'])).toBe('wrong')
-    expect(judgeTyped('Berln', ['Berlin'])).toBe('close')
-    expect(judgeTyped('Brln', ['Berlin'])).toBe('wrong')
-    expect(judgeTyped('Napoleo', ['Napoléon'])).toBe('close')
-    expect(judgeTyped('Napole', ['Napoléon'])).toBe('close')
-    expect(judgeTyped('Napol', ['Napoléon'])).toBe('wrong')
-  })
+  /** What a typed answer is worth at the limit, where there is no speed bonus. */
+  const worth = (text: string, answer: string, over: Partial<ChoiceQuestion> = {}) => {
+    const question: Question = {
+      key: 'p/1',
+      type: 'choice',
+      theme: 'x',
+      difficulty: 1,
+      text: '?',
+      answer,
+      wrong: ['Bill Gates', 'Mozart', 'Pythagore'],
+      ...over,
+    }
+    const given = { mode: 'typed', text } as const
+    const verdict = judge(question, given)
+    return [verdict, pointsOf(rules, question, [{ answer: given, verdict, seconds: 25 }]).points]
+  }
+  const exact = ['right', 150]
+  const close = ['close', 113]
+  const wrong = ['wrong', -25]
 
-  it('wants exact digits, with or without the unit', () => {
-    expect(judgeTyped('Rocky 2', ['Rocky 3'])).toBe('wrong')
-    expect(judgeTyped('24', ['24 ans'])).toBe('right')
-    expect(judgeTyped('25', ['24 ans'])).toBe('wrong')
-    expect(judgeTyped('2', ['Rocky 2'])).toBe('wrong')
-  })
+  it.each([
+    ['etoile', "L'Étoile", {}],
+    ['ÉTOILE !', "L'Étoile", {}],
+    ['l etoile', "L'Étoile", {}],
+    ['coeur-de-pirate', 'Cœur de pirate', {}],
+    ['duna', 'Danube', { accept: ['Duna'] }],
+  ])('[TYPED-01] %s is exact for %s, all the points', (text, answer, over) =>
+    expect(worth(text, answer, over)).toEqual(exact),
+  )
 
-  it('refuses what is nearer to a wrong choice', () => {
-    expect(judgeTyped('Irak', ['Iran'], ['Irak', 'Syrie', 'Oman'])).toBe('wrong')
-    expect(judgeTyped('Ira', ['Iran'], ['Irak', 'Syrie', 'Oman'])).toBe('wrong')
-    expect(judgeTyped('Irn', ['Iran'], ['Irak', 'Syrie', 'Oman'])).toBe('close')
+  it.each([
+    ['24', '24 ans', exact],
+    ['25', '24 ans', wrong],
+    ['Rocky 3', 'Rocky 2', wrong],
+    ['Roky 2', 'Rocky 2', close],
+    ['2', 'Rocky 2', wrong],
+  ])('[TYPED-02] digits are exact: %s for %s', (text, answer, result) =>
+    expect(worth(text, answer)).toEqual(result),
+  )
+
+  it.each([
+    ['Nl', 'Nil', wrong],
+    ['Danub', 'Danube', close],
+    ['Dannube', 'Danube', close],
+    ['Danybe', 'Danube', close],
+    ['Danueb', 'Danube', close],
+    ['Danb', 'Danube', wrong],
+    ['Budpst', 'Budapest', close],
+    ['Bdpst', 'Budapest', wrong],
+  ])('[TYPED-03] errors allowed by length: %s for %s', (text, answer, result) =>
+    expect(worth(text, answer)).toEqual(result),
+  )
+
+  it.each([
+    ['Irak', wrong],
+    ['Iraq', wrong],
+    ['Irn', close],
+  ])('[TYPED-04] %s for Iran, when Irak is a wrong choice', (text, result) =>
+    expect(worth(text, 'Iran', { wrong: ['Irak', 'Syrie', 'Oman'] })).toEqual(result),
+  )
+
+  it.each([
+    ['risk', '', 'Danube', 325],
+    ['risk', '   ', 'Danube', 325],
+    ['hints', '', 'Napoléon', 200],
+    ['hints', '   ', 'Napoléon', 200],
+  ] as const)('[TYPED-05] in %s, "%s" is not an answer', (kind, empty, answer, total) => {
+    const table = started({ settings: { kinds: [kind] } })
+    setScore(table, 0, 100)
+    until(table, 'question')
+    give(table, 0, typed(empty), 0)
+    expect(phase(table)).toBe('question')
+    expect(view(table, 0).answer).toBeNull()
+    ask(table, [0, typed(answer), 1])
+    expect(score(table, 0)).toBe(total)
   })
 
   it('accepts a variant, small errors included', () => {
@@ -57,48 +147,153 @@ describe('typed answers', () => {
 })
 
 describe('points', () => {
-  const choice: Question = {
-    key: 'p/1',
-    type: 'choice',
-    theme: 'x',
-    difficulty: 1,
-    text: '?',
-    answer: 'A',
-    wrong: ['B', 'C', 'D'],
-  }
-  const deal = { choices: ['B', 'A', 'C', 'D'], two: [0, 1] }
+  const players = (count: number) => Array.from({ length: count }, (_, i) => `P${i}`)
 
-  it('gives the full bonus at first, then less until the limit', () => {
-    expect(speedFactor(rules, 0, 25)).toBe(1)
-    expect(speedFactor(rules, 2, 25)).toBe(1)
-    expect(speedFactor(rules, 13.5, 25)).toBeCloseTo(0.5)
-    expect(speedFactor(rules, 25, 25)).toBe(0)
+  it('[SCORE-01] a right choice, by time, with four choices then two', () => {
+    const table = started({ nicks: players(7) })
+    ask(
+      table,
+      [0, four('Danube'), 2],
+      [1, four('Danube'), 13.5],
+      [2, four('Danube'), 25],
+      [3, two('Danube'), 2],
+      [4, two('Danube'), 13.5],
+      [5, two('Danube'), 25],
+      [6, four('Danube'), 0],
+    )
+    expect(everyone(table, gain)).toEqual([150, 125, 100, 75, 63, 50, 150])
+  })
+
+  it('[SCORE-02] a typed answer, by time, exact then close', () => {
+    const table = started({ nicks: players(6) })
+    ask(
+      table,
+      [0, typed('Danube'), 2],
+      [1, typed('Danube'), 13.5],
+      [2, typed('Danube'), 25],
+      [3, typed('Danub'), 2],
+      [4, typed('Danub'), 13.5],
+      [5, typed('Danub'), 25],
+    )
+    expect(everyone(table, gain)).toEqual([225, 188, 150, 169, 141, 113])
+  })
+
+  it('[SCORE-03] true or false, by time', () => {
+    const table = started({ nicks: players(3), settings: { kinds: ['truefalse'] } })
+    ask(table, [0, bool(true), 2], [1, bool(true), 6], [2, bool(true), 10])
+    expect(everyone(table, gain)).toEqual([75, 63, 50])
   })
 
   it.each([
-    [{ mode: 'two', choice: 1 }, 1, 75],
-    [{ mode: 'four', choice: 1 }, 1, 150],
-    [{ mode: 'four', choice: 1 }, 25, 100],
-    [{ mode: 'typed', text: 'a' }, 25, 150],
-    [{ mode: 'typed', text: 'z' }, 0, -25],
-    [{ mode: 'four', choice: 0 }, 0, -25],
-    [{ mode: 'pass' }, 0, 0],
-  ] as const)('%o after %i s is worth %i', (answer, seconds, points) => {
-    const verdict = judge(choice, answer, deal)
-    expect(pointsOf(rules, choice, [{ answer, verdict, seconds }]).points).toBe(points)
+    ['risk', [two('Rhin'), four('Oder'), typed('Volga')], [0, 13, 25]],
+    ['truefalse', [bool(false)], [0, 5, 10]],
+  ] as const)('[SCORE-04] a wrong answer in %s costs 25, never below zero', (kind, wrong, times) => {
+    const given = wrong.flatMap((pick) => times.map((seconds) => [pick, seconds] as const))
+    const table = started({ nicks: players(given.length), settings: { kinds: [kind] } })
+    for (const [before, after] of [[100, 75], [10, 0], [0, 0]] as const) {
+      table.ids.forEach((_, i) => setScore(table, i, before))
+      ask(table, ...given.map(([pick, at], i): [number, Choose, number] => [i, pick, at]))
+      expect(everyone(table, score)).toEqual(given.map(() => after))
+    }
   })
 
-  it('lowers four hints a little after each new hint', () => {
-    expect([0, 12.9, 13, 22.9, 23, 33, 40].map((t) => hintValue(rules, t))).toEqual([
-      100, 100, 75, 75, 50, 25, 25,
-    ])
+  it('[SCORE-05] doing nothing, passing, or stopping at the choice of risk costs nothing', () => {
+    // The choice of risk stays on the phone, which passes by itself at the limit.
+    const table = started({ nicks: players(3) })
+    table.ids.forEach((_, i) => setScore(table, i, 100))
+    ask(table, [1, nothing, 3], [2, nothing, 25])
+    expect(everyone(table, gain)).toEqual([0, 0, 0])
+    expect(everyone(table, score)).toEqual([100, 100, 100])
   })
 
-  it('never punishes a wrong answer to four hints', () => {
-    const hints: Question = { ...choice, type: 'hints', hints: ['1', '2', '3', '4'] }
-    const answer = { mode: 'typed', text: 'nope' } as const
-    const verdict = judge(hints, answer)
-    expect(pointsOf(rules, hints, [{ answer, verdict, seconds: 5 }]).points).toBe(0)
+  it.each([
+    [true, 125, -50],
+    [false, 63, -25],
+  ])('[SCORE-06] last round doubled: %s', (lastDouble, right, wrong) => {
+    const table = started({ nicks: players(2), settings: { lastDouble } })
+    const play = () => {
+      table.ids.forEach((_, i) => setScore(table, i, 100))
+      ask(table, [0, two('Danube'), 13.5], [1, two('Rhin'), 5])
+      return everyone(table, gain)
+    }
+    expect(play()).toEqual([63, -25])
+    toRound(table, 1)
+    expect(play()).toEqual([right, wrong])
+  })
+
+  it('[HINT-02] four hints: the value falls 3 seconds after each new hint', () => {
+    const times = [1, 9.9, 12.9, 13.1, 22.9, 23.1, 32.9, 33.1, 40]
+    const table = started({ nicks: players(9), settings: { kinds: ['hints'] } })
+    ask(table, ...times.map((at, i): [number, Choose, number] => [i, typed('Napoléon'), at]))
+    expect(everyone(table, gain)).toEqual([100, 100, 100, 75, 75, 50, 50, 25, 25])
+  })
+
+  it('[HINT-03] four hints: a close answer is worth three quarters of the value', () => {
+    const table = started({ nicks: players(4), settings: { kinds: ['hints'] } })
+    const times = [5, 15, 25, 35]
+    ask(table, ...times.map((at, i): [number, Choose, number] => [i, typed('Napoleo'), at]))
+    expect(everyone(table, gain)).toEqual([75, 56, 38, 19])
+  })
+
+  it('[HINT-04] four hints: a single try, without penalty', () => {
+    const table = started({ nicks: players(2), settings: { kinds: ['hints'] } })
+    setScore(table, 0, 100)
+    until(table, 'question')
+    give(table, 0, typed('César'), 0)
+    pass(table, 1)
+    give(table, 0, typed('Napoléon'), 1)
+    expect(view(table, 0).answer).toEqual({ mode: 'typed', text: 'César' })
+    ask(table, [1, nothing, 2])
+    expect(gain(table, 0)).toBe(0)
+    expect(score(table, 0)).toBe(100)
+  })
+})
+
+describe('choose your risk', () => {
+  it('[RISK-02] two choices are the right answer and the decoy', () => {
+    const table = started({ settings: { rounds: 1 } })
+    let seen = 0
+    while (phase(table) !== 'podium') {
+      if (phase(table) === 'question') {
+        const { choices, two: kept } = view(table, 0).question!
+        expect(kept!.map((i) => choices![i]).toSorted()).toEqual(['Danube', 'Rhin'])
+        for (const other of ['Elbe', 'Oder']) {
+          give(table, 0, two(other), 0)
+          expect(view(table, 0).answer).toBeNull()
+        }
+        seen++
+      }
+      table.game.admin({ do: 'next' })
+    }
+    expect(seen).toBe(8)
+  })
+
+  it('[RISK-06] the right answer uses the four places, the same on all screens', () => {
+    const table = lobby({
+      nicks: ['Ana', 'Bob'],
+      settings: { rounds: 13 },
+      library: testLibrary(40),
+    })
+    const places: number[] = []
+    let letters: string[] = []
+    browse(table, () => {
+      if (phase(table) === 'question') {
+        const [ana, bob] = everyone(table, (t, i) => view(t, i).question!)
+        letters = ana!.choices!
+        expect(letters.toSorted()).toEqual(['Danube', 'Elbe', 'Oder', 'Rhin'])
+        expect(bob!.choices).toEqual(letters)
+        const [sent] = table.events.prepare.mock.lastCall!
+        expect(sent).toMatchObject({ id: ana!.id, choices: letters })
+        places.push(letters.indexOf('Danube'))
+      } else if (phase(table) === 'reveal') {
+        const host = table.game.hostView()
+        expect(host.question!.choices).toEqual(letters)
+        expect(host.spread!.choices.map(({ label }) => label)).toEqual(letters)
+        for (const { question } of everyone(table, view)) expect(question!.choices).toEqual(letters)
+      }
+    })
+    expect(places.length).toBeGreaterThanOrEqual(100)
+    expect(new Set(places.slice(0, 100))).toEqual(new Set([0, 1, 2, 3]))
   })
 })
 
@@ -129,10 +324,12 @@ describe('plan', () => {
     for (let i = 0; i < 50; i++) expect(new Set(planKinds(3, [...stage1])).size).toBe(3)
   })
 
-  it('estimates about half an hour for the default game', () => {
-    const minutes = estimateSeconds(rules, planKinds(8, [...stage1])) / 60
-    expect(minutes).toBeGreaterThan(25)
-    expect(minutes).toBeLessThan(36)
+  it('[SETUP-03] estimates the duration of a game', () => {
+    expect(estimateSeconds(rules, ['risk'])).toBe(277)
+    expect(estimateSeconds(rules, ['truefalse'])).toBe(228)
+    expect(estimateSeconds(rules, ['hints'])).toBe(195)
+    const half = ['risk', 'hints', 'risk', 'truefalse'] as const
+    expect(estimateSeconds(rules, [...half, ...half])).toBe(1954)
   })
 })
 
@@ -153,4 +350,75 @@ describe('rules file', () => {
     [{ kinds: { hints: { questions: 0 } } }, 'one or more'],
     [{ kinds: { risk: { limit: 0 } } }, 'one second or more'],
   ])('refuses %o', (custom, message) => expect(() => mergeRules(custom)).toThrow(message))
+
+  it('[OPS-04] is read from the data folder, over the default values', () => {
+    const custom = configWith('{ "phases": { "reveal": 15 } }').rules
+    expect(custom).toEqual({ ...rules, phases: { ...rules.phases, reveal: 15 } })
+    const table = started({ rules: custom })
+    ask(table, [0, nothing, 1])
+    pass(table, 14.75)
+    expect(phase(table)).toBe('reveal')
+    pass(table, 0.25)
+    expect(phase(table)).not.toBe('reveal')
+  })
+
+  it.each([
+    ['{ "phases": { "reveal": 15 }', /rules\.json/],
+    ['{ "phases": { "reveal": -1 } }', /rules\.phases\.reveal/],
+    ['{ "phases": { "reveal": "15" } }', /rules\.phases\.reveal/],
+  ])('[OPS-04] stops the server when it is wrong: %s', (text, fault) =>
+    expect(() => configWith(text)).toThrow(fault),
+  )
 })
+
+describe('old games', () => {
+  const day = 86_400_000
+
+  /** Plays and closes a game, then starts the server again each time, that many days after. */
+  async function keptAfter(days: number[], env: Record<string, string> = {}) {
+    const config = configWith('{}', env)
+    const path = join(config.dataFolder, 'quiz.sqlite')
+    const table = started({ nicks: ['Nadia', 'Omar'] })
+    ask(table, [0, typed('Istros'), 1], [1, nothing, 2])
+    table.game.admin({ do: 'close' })
+    table.game.dispose()
+    const store = new Store(path)
+    store.save(table.state)
+    store.close()
+    const closed = Date.now()
+
+    const kept: boolean[] = []
+    for (const after of days) {
+      vi.setSystemTime(closed + after * day)
+      const app = await createApp(config, testLibrary(), new Store(path))
+      await app.close()
+      const text = everythingIn(path)
+      expect(text.includes('Istros')).toBe(text.includes('Nadia'))
+      kept.push(text.includes('Nadia'))
+    }
+    return kept
+  }
+
+  it('[OPS-05] are deleted after 30 days, players and answers included', async () => {
+    expect(await keptAfter([0, 29, 31])).toEqual([true, true, false])
+  })
+
+  it('[OPS-05] are deleted after KEEP_DAYS', async () => {
+    expect(await keptAfter([0, 2], { KEEP_DAYS: '1' })).toEqual([true, false])
+  })
+})
+
+function configWith(rulesFile: string, env: Record<string, string> = {}) {
+  const folder = mkdtempSync(join(tmpdir(), 'quiz-'))
+  writeFileSync(join(folder, 'rules.json'), rulesFile)
+  return readConfig({ ADMIN_SECRET: 'long enough', DATA_DIR: folder, ...env })
+}
+
+/** Every row of every table, as text. */
+function everythingIn(path: string): string {
+  const db = new DatabaseSync(path)
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()
+  const rows = tables.map(({ name }) => db.prepare(`SELECT * FROM "${name}"`).all())
+  db.close()
+  return JSON.stringify(rows)
+}

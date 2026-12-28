@@ -1,70 +1,74 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Game, type GameState } from '../server/game.ts'
-import { Library } from '../server/library.ts'
+import { loadLibrary } from '../server/packs.ts'
 import { defaultRules as rules } from '../shared/rules.ts'
-import type { Answer, Settings } from '../shared/types.ts'
-import { settings, testLibrary } from './helpers.ts'
+import { typeOf, type Kind, type Question } from '../shared/types.ts'
+import {
+  ask,
+  bool,
+  browse,
+  everyone,
+  four,
+  give,
+  lobby,
+  nothing,
+  pass,
+  phase,
+  score,
+  setScore,
+  started,
+  teamId,
+  toRound,
+  two,
+  typed,
+  until,
+  view,
+  type Table,
+} from './engine.ts'
+import { testLibrary, withQuestions } from './helpers.ts'
 
-const library = testLibrary()
+const duo = ['Ana', 'Bob']
+const trio = [...duo, 'Cleo']
+const large = testLibrary(40)
+const good = four('Danube')
+const bad = four('Rhin')
 
-function setup(over: Partial<Settings> = {}, nicks = ['Ana', 'Bob']) {
-  const events = {
-    changed: vi.fn(),
-    progressed: vi.fn(),
-    prepare: vi.fn(),
-    save: vi.fn(),
-    flagged: vi.fn(),
-    accepted: vi.fn(),
-    asked: vi.fn(),
-  }
-  const state = Game.create('ABCD', settings(over))
-  const game = new Game(state, library, rules, events)
-  const ids = nicks.map((nick) => {
-    const joined = game.join(nick)
-    if (typeof joined === 'string') throw new Error(joined)
-    return joined.id
-  })
-  const table = { game, state, events, ids, away: new Set<string>() }
-  return table
-}
-type Table = ReturnType<typeof setup>
-
-/** Lets time pass while the phones that are not away keep in touch. */
-function pass(table: Table, seconds: number) {
-  const end = Date.now() + seconds * 1000
-  while (Date.now() < end) {
-    for (const id of table.ids) if (!table.away.has(id)) table.game.seen(id)
-    vi.advanceTimersByTime(Math.min(250, end - Date.now()))
-  }
-}
-function toQuestion(table: Table) {
-  for (let i = 0; i < 400 && table.state.phase !== 'question'; i++) pass(table, 0.25)
-  expect(table.state.phase).toBe('question')
-}
-const right = (table: Table): Answer => ({
-  mode: 'four',
-  choice: table.state.current!.deal!.choices.indexOf('Danube'),
-})
-const give = (table: Table, i: number, answer: Answer, seconds: number) =>
-  table.game.answer(table.ids[i]!, table.state.current!.id, answer, seconds)
-const score = (table: Table, i: number) =>
-  table.state.players.find(({ id }) => id === table.ids[i])!.score
+const readyAll = (table: Table, except?: number) =>
+  table.ids.forEach((id, i) => i !== except && table.game.markReady(id, table.state.current!.id))
+const lastAnswer = (table: Table, i: number) => table.state.history.at(-1)!.outcomes[table.ids[i]!]
+const questionOf = (library: typeof large, key: string): Question => library.get('fr', key)!
 
 beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }))
 afterEach(() => vi.useRealTimers())
 
 describe('joining', () => {
-  it('refuses a nickname already taken, whatever the case and accents', () => {
-    const { game } = setup({}, ['Zoé'])
-    expect(game.join('zoe')).toBe('nick-taken')
-    expect(game.join(' Z O E ')).toBe('nick-taken')
+  it('[LOBBY-03] a nickname has 1 to 16 characters and is not already taken', () => {
+    const { game, state } = lobby({ nicks: ['Léa'] })
+    expect(game.join('x')).toHaveProperty('key')
+    expect(game.join('y'.repeat(16))).toHaveProperty('key')
+    expect(game.join('z'.repeat(17))).toBe('nick-invalid')
+    expect(game.join('')).toBe('nick-invalid')
     expect(game.join('   ')).toBe('nick-invalid')
-    expect(game.join('x'.repeat(17))).toBe('nick-invalid')
-    expect(game.join('Zoé2')).toHaveProperty('key')
+    expect(game.join('LEA')).toBe('nick-taken')
+    expect(game.join(' L e a ')).toBe('nick-taken')
+    expect(state.players).toHaveLength(3)
+  })
+
+  it('[LOBBY-07] a game starts with one player, not with none', () => {
+    const table = lobby({ nicks: [] })
+    table.game.admin({ do: 'start' })
+    expect(phase(table)).toBe('lobby')
+    const joined = table.game.join('Ana')
+    if (typeof joined === 'string') throw new Error(joined)
+    table.ids.push(joined.id)
+    table.game.admin({ do: 'start' })
+    expect(phase(table)).toBe('intro')
+    ask(table, [0, good, 1])
+    until(table, 'podium')
+    expect(view(table, 0).podium).toMatchObject([{ name: 'Ana', score: 150 }])
   })
 
   it('finds a player again by key or recovery code', () => {
-    const { game, state } = setup()
+    const { game, state } = lobby()
     const { key, recovery, id } = state.players[0]!
     expect(game.byKey(key)?.id).toBe(id)
     expect(game.byRecovery(recovery.toLowerCase())?.id).toBe(id)
@@ -72,139 +76,152 @@ describe('joining', () => {
   })
 
   it('lets a latecomer play from the next question, from zero', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
+    const table = started()
+    until(table, 'question')
     const late = table.game.join('Late') as { id: string }
     table.ids.push(late.id)
-    expect(table.game.playerView(late.id)!.playing).toBe(false)
-    give(table, 0, right(table), 1)
-    give(table, 1, right(table), 1)
-    expect(table.state.phase).toBe('reveal')
-    pass(table, rules.phases.reveal)
-    toQuestion(table)
-    expect(table.game.playerView(late.id)!.playing).toBe(true)
-  })
-})
-
-describe('a question', () => {
-  it('goes through its phases with the right durations', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    expect(table.state.phase).toBe('intro')
-    table.ids.forEach((id) => table.game.markReady(id, table.state.current!.id))
-    pass(table, rules.phases.intro)
-    expect(table.state.phase).toBe('reading')
-    pass(table, rules.phases.reading)
-    expect(table.state.phase).toBe('question')
-    pass(table, rules.kinds.risk.limit)
-    expect(table.state.phase).toBe('holding')
-    pass(table, rules.network.grace)
-    expect(table.state.phase).toBe('reveal')
-  })
-
-  it('does not wait more than three seconds for a phone that is not ready', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    pass(table, rules.phases.intro)
-    expect(table.state.phase).toBe('loading')
-    pass(table, rules.network.readyWait)
-    expect(table.state.phase).toBe('reading')
-  })
-
-  it('ends as soon as everybody has answered or passed', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    pass(table, 1)
-    give(table, 0, right(table), 1)
-    expect(table.state.phase).toBe('question')
-    give(table, 1, { mode: 'pass' }, 1)
-    expect(table.state.phase).toBe('reveal')
-    expect(score(table, 0)).toBe(150)
-    expect(score(table, 1)).toBe(0)
-  })
-
-  it('does not wait for a phone that has left, but holds the reveal for its answer', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    pass(table, 1)
-    table.away.add(table.ids[1]!)
-    give(table, 0, right(table), 1)
-    pass(table, rules.network.droppedAfter - 1)
-    expect(table.state.phase).toBe('question')
-    pass(table, 1.5)
-    expect(table.state.phase).toBe('holding')
-    give(table, 1, right(table), 4)
-    expect(table.state.phase).toBe('reveal')
-    expect(score(table, 1)).toBeGreaterThan(100)
-
-    // Gone for good: nobody is held back at the next question.
-    pass(table, rules.phases.reveal)
-    toQuestion(table)
-    give(table, 0, right(table), 0)
-    expect(table.state.phase).toBe('reveal')
-  })
-
-  it('counts an answer once', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    give(table, 0, { mode: 'pass' }, 0)
-    give(table, 0, right(table), 0)
-    give(table, 1, right(table), 0)
-    expect(score(table, 0)).toBe(0)
-  })
-
-  it('refuses an answer the question does not offer', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    const { two } = table.state.current!.deal!
-    const other = [0, 1, 2, 3].find((i) => !two.includes(i))!
-    give(table, 0, { mode: 'two', choice: other }, 0)
-    give(table, 0, { mode: 'bool', value: true }, 0)
-    give(table, 0, { mode: 'four', choice: 9 }, 0)
-    expect(table.state.current!.answers).toEqual({})
+    expect(view(table, 1).playing).toBe(false)
+    give(table, 0, good, 0)
+    expect(phase(table)).toBe('reveal')
+    until(table, 'question')
+    expect(view(table, 1)).toMatchObject({ playing: true, me: { score: 0 } })
   })
 })
 
 describe('response time', () => {
-  const answerAfter = (elapsed: number, claimed: number) => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    table.state.current!.openAt = Date.now() - elapsed * 1000
-    give(table, 0, right(table), claimed)
-    return table.state.current!.answers[table.ids[0]!]?.seconds
-  }
+  it('[TIME-03] phones that are not ready are awaited three seconds at most', () => {
+    const table = started({ nicks: duo })
+    readyAll(table)
+    pass(table, 8)
+    expect(phase(table)).toBe('reading')
+    ask(table, [0, nothing, 1], [1, nothing, 1])
+    readyAll(table)
+    pass(table, 10)
+    expect(phase(table)).toBe('reading')
+
+    ask(table, [0, nothing, 1], [1, nothing, 1])
+    readyAll(table, 1)
+    pass(table, 10)
+    expect(phase(table)).toBe('loading')
+    pass(table, 2.75)
+    expect(phase(table)).toBe('loading')
+    pass(table, 0.25)
+    expect(phase(table)).toBe('reading')
+  })
+
+  it.each([
+    { claimed: 2, received: 8, counted: 5, points: 143 },
+    { claimed: 10, received: 6, counted: 6, points: 141 },
+  ])('[TIME-04] $claimed s claimed at $received s count as $counted s', (row) => {
+    const table = started({ nicks: duo })
+    until(table, 'question')
+    pass(table, row.received)
+    give(table, 0, good, row.claimed)
+    until(table, 'reveal')
+    expect(lastAnswer(table, 0)!.seconds).toBe(row.counted)
+    expect(score(table, 0)).toBe(row.points)
+  })
+
   it('believes the phone within the grace period', () => {
-    expect(answerAfter(6, 4)).toBe(4)
-    expect(answerAfter(6, 3)).toBe(3)
+    const table = started({ nicks: duo })
+    until(table, 'question')
+    pass(table, 6)
+    give(table, 0, good, 3.5)
+    until(table, 'reveal')
+    expect(lastAnswer(table, 0)!.seconds).toBe(3.5)
   })
-  it('uses the nearest possible value beyond', () => {
-    expect(answerAfter(10, 0)).toBe(7)
-    expect(answerAfter(2, 9)).toBe(2)
-    expect(answerAfter(2, -5)).toBe(0)
+
+  it.each([
+    { claimed: 24, received: 27.9, counted: 24.9, points: 100 },
+    { claimed: 24, received: 28.1, counted: undefined, points: 0 },
+    { claimed: 25.4, received: 26, counted: undefined, points: 0 },
+  ])('[TIME-05] $claimed s claimed at $received s, after the limit', (row) => {
+    const table = started({ nicks: duo })
+    until(table, 'question')
+    setScore(table, 0, 40)
+    const { id } = table.state.current!
+    const answer = good(table)
+    pass(table, row.received)
+    table.game.answer(table.ids[0]!, id, answer, row.claimed)
+    until(table, 'reveal')
+    if (row.counted) expect(lastAnswer(table, 0)!.seconds).toBeCloseTo(row.counted)
+    else expect(lastAnswer(table, 0)).toBeUndefined()
+    expect(score(table, 0)).toBe(40 + row.points)
   })
-  it('refuses what comes after the limit', () => {
-    expect(answerAfter(27, 26)).toBeUndefined()
-    expect(answerAfter(29, 24)).toBeUndefined()
-    expect(answerAfter(27, 24.5)).toBe(24.5)
+
+  it.each([3, 1.5, 0.5])('[TIME-06] an answer %d s before the unlock is refused', (early) => {
+    const table = started({ nicks: duo })
+    until(table, 'reading')
+    pass(table, 3 - early)
+    expect(phase(table)).toBe('reading')
+    give(table, 0, bad, -early)
+    expect(view(table, 0).answer).toBeNull()
+    ask(table, [0, good, 2])
+    expect(score(table, 0)).toBe(150)
+  })
+})
+
+describe('answers', () => {
+  it('counts an answer once', () => {
+    const table = started({ nicks: duo })
+    until(table, 'question')
+    give(table, 0, nothing, 0)
+    give(table, 0, good, 0)
+    give(table, 1, good, 0)
+    expect(everyone(table, score)).toEqual([0, 150])
+  })
+
+  it('refuses an answer the question does not offer', () => {
+    const table = started({ nicks: duo })
+    until(table, 'question')
+    const { choices, two: offered } = table.state.current!.deal!
+    const other = choices.findIndex((_, i) => !offered.includes(i))
+    give(table, 0, two(choices[other]!), 0)
+    give(table, 0, bool(true), 0)
+    give(table, 0, () => ({ mode: 'four', choice: 9 }), 0)
+    expect(table.state.current!.answers).toEqual({})
+  })
+
+  // The phone keeps the choice of risk to itself until the answer: only the time is seen here.
+  it('[RISK-03] deciding is part of the time, and the risk taken is final', () => {
+    const table = started({ nicks: duo })
+    until(table, 'question')
+    pass(table, 13.5)
+    give(table, 0, good, 13.5)
+    give(table, 0, two('Danube'), 13.5)
+    expect(view(table, 0).answer).toMatchObject({ mode: 'four' })
+    until(table, 'reveal')
+    expect(lastAnswer(table, 0)).toMatchObject({ answer: { mode: 'four' }, seconds: 13.5 })
+    expect(score(table, 0)).toBe(125)
+  })
+
+  it('[RISK-04] a question can do without a typed answer', () => {
+    const library = withQuestions(testLibrary(), (all) =>
+      all.map((entry) => (entry.type === 'choice' ? { ...entry, typed: false } : entry)),
+    )
+    const table = started({ nicks: duo, library })
+    until(table, 'question')
+    const { question } = view(table, 0)
+    expect(question).toMatchObject({ typed: false })
+    expect(question!.choices).toHaveLength(4)
+    expect(question!.two).toHaveLength(2)
+    give(table, 0, typed('Danube'), 0)
+    expect(view(table, 0).answer).toBeNull()
+    give(table, 0, two('Danube'), 0)
+    give(table, 1, good, 0)
+    expect(everyone(table, score)).toEqual([75, 150])
   })
 })
 
 describe('what the screens receive', () => {
   it('never holds the answer before the reveal', () => {
     for (const kind of ['risk', 'truefalse', 'hints'] as const) {
-      const table = setup({ kinds: [kind] })
-      table.game.admin({ do: 'start' })
-      while (table.state.phase !== 'reveal') {
-        const view = table.game.playerView(table.ids[0]!)!
+      const table = started({ nicks: duo, settings: { kinds: [kind] } })
+      while (phase(table) !== 'reveal') {
         const host = table.game.hostView()
-        for (const screen of [view, host]) expect(screen.solution).toBeNull()
-        if (kind === 'hints') expect(JSON.stringify([view, host])).not.toContain('Napol')
+        const player = view(table, 0)
+        for (const screen of [player, host]) expect(screen.solution).toBeNull()
+        if (kind === 'hints') expect(JSON.stringify([player, host])).not.toContain('Napol')
         // The main screen would give the free answer away.
         if (kind === 'risk') expect(JSON.stringify(host)).not.toContain('Danube')
         pass(table, 1)
@@ -220,329 +237,325 @@ describe('what the screens receive', () => {
   })
 
   it('spreads the answers at the reveal', () => {
-    const table = setup({}, ['A', 'B', 'C', 'D', 'E'])
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    give(table, 0, right(table), 1)
-    give(table, 1, { mode: 'typed', text: 'Volga' }, 1)
-    give(table, 2, { mode: 'typed', text: 'la VOLGA' }, 1)
-    give(table, 3, { mode: 'typed', text: 'danube' }, 1)
-    give(table, 4, { mode: 'pass' }, 1)
+    const table = started({ nicks: trio })
+    ask(table, [0, good, 1], [1, typed('danube'), 1], [2, nothing, 1])
     const { spread } = table.game.hostView()
-    expect(spread!.choices.find(({ right }) => right)).toMatchObject({ label: 'Danube', count: 1 })
-    expect(spread!.typed).toEqual([
-      { text: 'Volga', count: 2, right: false },
-      { text: 'danube', count: 1, right: true },
-    ])
+    expect(spread!.choices.find(({ right }) => right)).toEqual({
+      label: 'Danube',
+      count: 1,
+      right: true,
+    })
+    expect(spread!.typed).toEqual([{ text: 'danube', count: 1, right: true }])
     expect(spread!.silent).toBe(1)
   })
-})
 
-describe('admin', () => {
-  it('pauses a question without counting the time, then counts down', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    pass(table, 5)
-    table.game.admin({ do: 'pause' })
-    pass(table, 60)
-    expect(table.state.phase).toBe('question')
-    table.game.admin({ do: 'resume' })
-    expect(table.state.paused!.resumeAt).toBe(Date.now() + 3000)
-    pass(table, 3)
-    expect(table.state.paused).toBeNull()
-    pass(table, 1)
-    give(table, 0, right(table), 6)
-    expect(table.state.current!.answers[table.ids[0]!]!.seconds).toBeCloseTo(6, 1)
-    pass(table, 18.5)
-    expect(table.state.phase).toBe('question')
-    pass(table, 1)
-    expect(table.state.phase).not.toBe('question')
-  })
-
-  it('survives a pause during the countdown', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    pass(table, 5)
-    const left = table.state.endsAt! - Date.now()
-    table.game.admin({ do: 'pause' })
-    pass(table, 10)
-    table.game.admin({ do: 'resume' })
-    pass(table, 1)
-    table.game.admin({ do: 'pause' })
-    pass(table, 10)
-    table.game.admin({ do: 'resume' })
-    pass(table, 3)
-    expect(table.state.paused).toBeNull()
-    expect(table.state.endsAt! - Date.now()).toBe(left)
-  })
-
-  it('keeps an answer that was on its way when the pause came', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    pass(table, 5)
-    table.game.admin({ do: 'pause' })
-    pass(table, 1)
-    give(table, 0, right(table), 4.8)
-    expect(table.state.current!.answers[table.ids[0]!]!.seconds).toBe(4.8)
-  })
-
-  it('holds the reveal while paused', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    table.game.admin({ do: 'next' })
-    expect(table.state.phase).toBe('reveal')
-    table.game.admin({ do: 'pause' })
-    pass(table, 60)
-    expect(table.state.phase).toBe('reveal')
-    table.game.admin({ do: 'resume' })
-    pass(table, rules.phases.reveal)
-    expect(table.state.phase).not.toBe('reveal')
-  })
-
-  it('skips a question without points, even once revealed', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    const first = table.state.current!.key
-    give(table, 0, right(table), 0)
-    table.game.admin({ do: 'skip' })
-    expect(table.state.current!.key).not.toBe(first)
-    expect(score(table, 0)).toBe(0)
-    toQuestion(table)
-    give(table, 0, right(table), 0)
-    give(table, 1, right(table), 0)
-    expect(score(table, 0)).toBe(150)
-    table.game.admin({ do: 'skip' })
-    expect(score(table, 0)).toBe(0)
-    expect(table.state.round!.index).toBe(2)
-  })
-
-  it('flags the last revealed question, also during the next one', () => {
-    const table = setup()
-    table.game.admin({ do: 'flag' })
-    expect(table.events.flagged).not.toHaveBeenCalled()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    const { key } = table.state.current!
-    table.game.admin({ do: 'next' })
-    pass(table, rules.phases.reveal)
-    toQuestion(table)
-    table.game.admin({ do: 'flag' })
-    table.game.admin({ do: 'flag' })
-    expect(table.events.flagged.mock.calls).toEqual([[key, undefined]])
-    expect(table.game.hostView().flag!.done).toBe(true)
-  })
-
-  it('adjusts, renames and removes a player', () => {
-    const table = setup()
-    const [ana, bob] = table.ids as [string, string]
-    table.game.admin({ do: 'adjust', id: ana, by: 40 })
-    table.game.admin({ do: 'adjust', id: bob, by: -40 })
-    expect([score(table, 0), score(table, 1)]).toEqual([40, 0])
-    expect(table.game.admin({ do: 'rename', id: bob, name: 'ANA' })).toBe('nick-taken')
-    expect(table.game.admin({ do: 'rename', id: bob, name: 'Bobby' })).toBeNull()
-    table.game.admin({ do: 'remove', player: ana })
-    expect(table.game.playerView(ana)).toBeNull()
-    expect(table.state.players.map(({ nick }) => nick)).toEqual(['Bobby'])
+  it('[SCREEN-03] the reveal lists the five most frequent typed answers', () => {
+    const texts = ['Tage', 'Danube', 'Volga', 'Seine', 'danube', 'Volga', 'Loire', 'Volga', 'Tibre']
+    expect(new Set(texts).size).toBe(7)
+    const table = started({ nicks: texts.map((_, i) => `P${i}`) })
+    ask(table, ...texts.map((text, i) => [i, typed(text), 1] as Parameters<typeof ask>[1]))
+    const listed = table.game.hostView().spread!.typed
+    expect(listed.map(({ count }) => count)).toEqual([3, 2, 1, 1, 1])
+    expect(listed[0]).toEqual({ text: 'Volga', count: 3, right: false })
+    expect(listed[1]).toMatchObject({ text: expect.stringMatching(/^danube$/i), right: true })
   })
 })
 
-describe('"I was right"', () => {
-  it('corrects everybody who typed the same thing', () => {
-    const table = setup({}, ['A', 'B', 'C'])
+describe('phases', () => {
+  it('[FLOW-03] a game goes to its podium by itself', () => {
+    const kinds: Kind[] = ['risk', 'truefalse', 'hints']
+    const table = lobby({ nicks: duo, settings: { rounds: 3, kinds } })
+    // What the phones do alone: say they are ready, and report at the limit.
+    table.events.prepare.mockImplementation(() => setTimeout(() => readyAll(table)))
+    const steps: { phase: string; at: number; themes: number }[] = []
+    table.events.changed.mockImplementation(() => {
+      if (steps.at(-1)?.phase === phase(table)) return
+      const themes = table.state.themeChoice?.options.length ?? 0
+      steps.push({ phase: phase(table), at: Date.now(), themes })
+    })
     table.game.admin({ do: 'start' })
-    toQuestion(table)
-    give(table, 0, { mode: 'typed', text: 'Istros' }, 0)
-    give(table, 1, { mode: 'typed', text: 'istros' }, 0)
-    give(table, 2, { mode: 'typed', text: 'Volga' }, 0)
-    expect(table.game.playerView(table.ids[0]!)!.result!.claim).toBe('possible')
-    table.game.claim(table.ids[0]!)
-    table.game.claim(table.ids[0]!)
-    table.game.claim(table.ids[2]!)
-    const { claims } = table.game.hostView()
-    expect(claims.map(({ text }) => text)).toEqual(['Istros', 'Volga'])
-    table.game.admin({ do: 'claim', id: claims[0]!.id, accept: true })
-    table.game.admin({ do: 'claim', id: claims[1]!.id, accept: false })
-    expect([0, 1, 2].map((i) => score(table, i))).toEqual([225, 225, 0])
-    expect(table.events.accepted).toHaveBeenCalledOnce()
-    expect(table.game.hostView().claims).toEqual([])
-  })
-
-  it('still works on the podium', () => {
-    const table = setup({ rounds: 1 })
-    table.game.admin({ do: 'start' })
-    while (table.state.phase !== 'podium') {
-      toQuestion(table)
-      give(table, 0, { mode: 'typed', text: 'Istros' }, 0)
-      give(table, 1, { mode: 'pass' }, 0)
-      table.game.claim(table.ids[0]!)
-      while (table.state.phase === 'reveal') pass(table, 1)
+    for (let i = 0; i < 8000 && phase(table) !== 'podium'; i++) {
+      pass(table, 0.25)
+      if (phase(table) === 'holding') table.ids.forEach((_, j) => give(table, j, nothing, 25))
     }
-    const { claims } = table.game.hostView()
-    expect(claims).toHaveLength(8)
-    table.game.admin({ do: 'claim', id: claims.at(-1)!.id, accept: true })
-    expect(score(table, 0)).toBe(225)
+    const lasted = steps.flatMap(({ phase, at }, i) => {
+      const seconds = ((steps[i + 1]?.at ?? Infinity) - at) / 1000
+      return seconds > 0 ? [[phase, seconds]] : []
+    })
+    const content = { risk: [8, 25], truefalse: [10, 10], hints: [4, 40] } as const
+    const expected = table.state.plan.flatMap((kind, i) => {
+      const [questions, limit] = content[kind]
+      const question = [['reading', 3], ['question', limit], ['reveal', 10]]
+      const ranking = i < 2 ? [['ranking', 15]] : []
+      return [['intro', 8], ...Array.from({ length: questions }, () => question).flat(), ...ranking]
+    })
+    expect(lasted).toEqual([...expected, ['podium', Infinity]])
+    const offers = steps.filter(({ phase }) => phase === 'ranking').map(({ themes }) => themes)
+    expect(offers).toHaveLength(2)
+    expect(Math.min(...offers)).toBeGreaterThan(0)
+    expect(table.game.hostView()).toMatchObject({ themeChoice: null, nextKind: null })
+    pass(table, 3600)
+    expect(phase(table)).toBe('podium')
+  })
+
+  it('[FLOW-04] a question ends when every connected player has answered or passed', () => {
+    const table = lobby({ nicks: trio })
+    table.away.add(2)
+    table.game.admin({ do: 'start' })
+    until(table, 'question')
+    pass(table, 4)
+    give(table, 0, good, 4)
+    expect(phase(table)).toBe('question')
+    give(table, 1, nothing, 4)
+    expect(phase(table)).toBe('reveal')
+    expect(score(table, 1)).toBe(0)
+
+    until(table, 'question')
+    pass(table, 4)
+    give(table, 0, good, 4)
+    pass(table, 20.75)
+    expect(phase(table)).toBe('question')
+    pass(table, 3.25)
+    expect(phase(table)).toBe('reveal')
+  })
+
+  it.each([false, true])('[FLOW-05] a phone is lost during a question, back: %s', (back) => {
+    const table = started({ nicks: trio })
+    until(table, 'question')
+    pass(table, 10)
+    table.game.seen(table.ids[2]!)
+    table.away.add(2)
+    pass(table, 2)
+    give(table, 0, good, 12)
+    give(table, 1, good, 12)
+    pass(table, 2.75)
+    expect(phase(table)).toBe('question')
+    // The presence of the phones is looked at every half second.
+    pass(table, 0.75)
+    expect(phase(table)).toBe('holding')
+    pass(table, 1.5)
+    expect(phase(table)).toBe('holding')
+    if (back) {
+      give(table, 2, good, 9)
+      expect(phase(table)).toBe('reveal')
+      expect(lastAnswer(table, 2)!.seconds).toBe(14)
+      expect(score(table, 2)).toBe(124)
+      return
+    }
+    pass(table, 0.5)
+    expect(phase(table)).toBe('holding')
+    pass(table, 1)
+    expect(phase(table)).toBe('reveal')
+    expect(score(table, 2)).toBe(0)
+
+    // Gone for good: nobody is held back at the next question.
+    until(table, 'question')
+    give(table, 0, good, 0)
+    give(table, 1, good, 0)
+    expect(phase(table)).toBe('reveal')
   })
 })
 
 describe('rounds', () => {
-  const play = (table: Table, each: () => void) => {
-    table.game.admin({ do: 'start' })
-    for (let i = 0; i < 4000 && table.state.phase !== 'podium'; i++) {
-      if (table.state.phase === 'question') each()
-      pass(table, 0.25)
-    }
-    expect(table.state.phase).toBe('podium')
-  }
-
-  it('never asks a question twice, nor the same theme twice in a row', () => {
-    const table = setup({ rounds: 6, kinds: ['risk', 'truefalse', 'hints'] })
-    const themes: string[] = []
-    play(table, () => {
-      const { theme } = table.state.round!
-      if (themes.length <= table.state.roundIndex) themes.push(theme)
-      give(table, 0, { mode: 'pass' }, 0)
-      give(table, 1, { mode: 'pass' }, 0)
+  /** Plays a whole game: the kind, theme and questions really asked in each of its rounds. */
+  function rounds(options: Parameters<typeof lobby>[0]) {
+    const table = lobby(options)
+    const list: { kind: Kind; theme: string; keys: string[] }[] = []
+    browse(table, ({ state }) => {
+      const { kind, theme } = state.round!
+      if (state.phase === 'intro') list.push({ kind, theme, keys: [] })
+      if (state.phase === 'reveal') list.at(-1)!.keys.push(state.history.at(-1)!.key)
     })
-    const keys = table.state.history.map(({ key }) => key)
-    expect(new Set(keys).size).toBe(keys.length)
-    expect(themes).toHaveLength(6)
-    themes.forEach((theme, i) => expect(theme).not.toBe(themes[i - 1]))
+    table.game.dispose()
+    return list
+  }
+  const sameAsBefore = <T>(list: T[]) => list.filter((entry, i) => i > 0 && entry === list[i - 1])
+
+  it('[FLOW-07] the kinds and the themes change at each round', () => {
+    const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
+    const settings = {
+      rounds: 8,
+      themes: library.themes.map(({ id }) => id),
+      packs: library.packs.map(({ name }) => name),
+    }
+    for (let i = 0; i < 30; i++) {
+      const kinds: Kind[] = ['risk', 'truefalse', 'hints']
+      const list = rounds({ library, settings: { ...settings, kinds } })
+      const order = list.map(({ kind }) => kind)
+      expect(order).toHaveLength(8)
+      expect(new Set(order).size).toBe(3)
+      expect(sameAsBefore(order)).toEqual([])
+      expect([3, 4]).toContain(order.filter((kind) => kind === 'risk').length)
+      expect(sameAsBefore(list.map(({ theme }) => theme))).toEqual([])
+    }
+    for (const kind of ['risk', 'truefalse', 'hints'] as const) {
+      const list = rounds({ library, settings: { ...settings, kinds: [kind] } })
+      expect(list.map((round) => round.kind)).toEqual(Array(8).fill(kind))
+      expect(sameAsBefore(list.map(({ theme }) => theme))).toEqual([])
+    }
+  })
+
+  it('[FLOW-08] a small pack gives shorter rounds, never the same question twice', () => {
+    const library = testLibrary(12, ['one', 'two'])
+    const options = { library, settings: { rounds: 4, themes: ['one', 'two'] } }
+    const first = rounds(options)
+    expect(first.map(({ keys }) => keys.length)).toEqual([8, 8, 4, 4])
+    const asked = first.flatMap(({ keys }) => keys)
+    expect(new Set(asked).size).toBe(24)
+    const again = rounds(options).flatMap(({ keys }) => keys)
+    expect(again.toSorted()).toEqual(asked.toSorted())
+  })
+
+  it('ends the game when there is no question left', () => {
+    const list = rounds({ settings: { kinds: ['truefalse'], themes: ['small'], rounds: 3 } })
+    expect(list.map(({ keys }) => keys)).toEqual([['t/small']])
+  })
+
+  it.each([
+    { kind: 'risk', questions: 8, limit: 25, sorted: true },
+    { kind: 'truefalse', questions: 10, limit: 10, sorted: false },
+    { kind: 'hints', questions: 4, limit: 40, sorted: false },
+  ] as const)('[FLOW-09] a round of $kind', ({ kind, questions, limit, sorted }) => {
+    let rising = 0
+    for (let i = 0; i < 30; i++) {
+      const table = lobby({ settings: { kinds: [kind], rounds: 1 }, library: large })
+      const levels: number[] = []
+      browse(table, ({ state, game }) => {
+        if (state.phase !== 'question') return
+        expect(game.hostView().question!.limit).toBe(limit)
+        expect(state.endsAt! - Date.now()).toBe(limit * 1000)
+        levels.push(questionOf(large, state.current!.key).difficulty)
+      })
+      table.game.dispose()
+      expect(levels).toHaveLength(questions)
+      if (levels.every((level, j) => j === 0 || level >= levels[j - 1]!)) rising++
+    }
+    if (sorted) expect(rising).toBe(30)
+    else expect(rising).toBeLessThan(30)
   })
 
   it('doubles the last round, gains and losses', () => {
-    const table = setup({ kinds: ['truefalse'], lastDouble: true })
-    table.game.admin({ do: 'start' })
-    while (table.state.roundIndex < 1) pass(table, 1)
-    table.game.admin({ do: 'adjust', id: table.ids[1]!, by: 100 })
-    toQuestion(table)
-    const before = score(table, 0)
-    give(table, 0, { mode: 'bool', value: true }, 0)
-    give(table, 1, { mode: 'bool', value: false }, 0)
-    expect(score(table, 0) - before).toBe(150)
-    expect(score(table, 1)).toBe(50)
+    const table = started({ nicks: duo, settings: { kinds: ['truefalse'], lastDouble: true } })
+    toRound(table, 1)
+    setScore(table, 1, 100)
+    ask(table, [0, bool(true), 0], [1, bool(false), 0])
+    expect(everyone(table, score)).toEqual([150, 50])
   })
 
-  it('lets the last player choose the theme, or draws it after ten seconds', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    table.game.admin({ do: 'adjust', id: table.ids[0]!, by: 10 })
-    while (table.state.phase !== 'ranking') pass(table, 1)
-    const choice = table.state.themeChoice!
-    expect(choice.chooser).toBe(table.ids[1])
-    expect(choice.options).not.toContain(table.state.round!.theme)
-    table.game.chooseTheme(table.ids[0]!, choice.options[0]!)
-    expect(choice.chosen).toBeNull()
-    table.game.chooseTheme(table.ids[1]!, 'unknown')
-    expect(choice.chosen).toBeNull()
-    table.game.chooseTheme(table.ids[1]!, choice.options[1]!)
-    while ((table.state.phase as string) !== 'intro') pass(table, 1)
-    expect(table.state.round!.theme).toBe(choice.options[1])
-  })
-
-  it('shortens a round rather than repeating a question', () => {
-    const table = setup({ kinds: ['truefalse'], themes: ['small'], rounds: 3 })
-    let asked = 0
-    play(table, () => {
-      asked++
-      give(table, 0, { mode: 'pass' }, 0)
-      give(table, 1, { mode: 'pass' }, 0)
-    })
-    expect(asked).toBe(1)
-  })
-
-  it('separates equal scores by the average time of right answers', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    pass(table, 2)
-    give(table, 0, right(table), 1.5)
-    give(table, 1, right(table), 1)
-    expect(score(table, 0)).toBe(score(table, 1))
-    expect(table.game.hostView().standings.map(({ name }) => name)).toEqual(['Bob', 'Ana'])
-  })
-
-  it('pauses by itself when nobody is connected', () => {
-    const table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    table.ids.forEach((id) => table.away.add(id))
-    pass(table, 60)
-    expect(table.state.paused?.auto).toBe(true)
+  it('[SCORE-07] the average time of right answers separates equal scores', () => {
+    const table = started({ nicks: duo })
+    // Ana: 6 s on average. Bob: 4 s, with a longer total.
+    ask(table, [0, good, 6], [1, good, 2])
+    ask(table, [0, bad, 0], [1, good, 4])
+    ask(table, [0, bad, 0], [1, good, 6])
+    ask(table, [0, nothing, 0], [1, bad, 20])
+    setScore(table, 0, 200)
+    setScore(table, 1, 200)
+    const { standings } = table.game.hostView()
+    expect(standings.map(({ name, score }) => [name, score])).toEqual([['Bob', 200], ['Ana', 200]])
+    expect(everyone(table, view).map(({ me }) => me.rank)).toEqual([2, 1])
   })
 })
 
-describe('server restart', () => {
-  const restart = (table: Table): Table => {
-    table.game.dispose()
-    const state = JSON.parse(JSON.stringify(table.state)) as GameState
-    const game = new Game(state, library, rules, table.events)
-    game.restore()
-    return { ...table, game, state }
+describe('the theme of the next round', () => {
+  const chooserOf = (table: Table) => table.state.themeChoice!.chooser
+  const toRanking = (table: Table) => {
+    while (phase(table) !== 'ranking') table.game.admin({ do: 'next' })
   }
 
-  it('keeps the scores, cancels the running question and waits for the admin', () => {
-    let table = setup()
-    table.game.admin({ do: 'start' })
-    toQuestion(table)
-    give(table, 0, right(table), 0)
-    give(table, 1, right(table), 0)
-    pass(table, rules.phases.reveal)
-    toQuestion(table)
-    const { key } = table.state.current!
-    table = restart(table)
-    expect(score(table, 0)).toBe(150)
-    expect(table.state.paused).not.toBeNull()
-    expect(table.state.current!.key).not.toBe(key)
-    pass(table, 60)
-    expect(table.state.paused).not.toBeNull()
-    table.game.admin({ do: 'resume' })
-    toQuestion(table)
-    expect(table.state.round!.index).toBe(2)
+  it('[FLOW-10] is chosen by the last of the players present at the start', () => {
+    const table = started({ nicks: duo, library: large })
+    const late = table.game.join('Late') as { id: string }
+    table.ids.push(late.id)
+    setScore(table, 0, 50)
+    setScore(table, 1, 20)
+    toRanking(table)
+    expect(view(table, 2).me.rank).toBe(3)
+    expect(chooserOf(table)).toBe(table.ids[1])
+    const [option] = table.state.themeChoice!.options
+    for (const i of [0, 2]) table.game.chooseTheme(table.ids[i]!, option!)
+    expect(table.state.themeChoice!.chosen).toBeNull()
+    table.game.chooseTheme(table.ids[1]!, 'unknown')
+    expect(table.state.themeChoice!.chosen).toBeNull()
+    table.game.chooseTheme(table.ids[1]!, option!)
+    expect(table.state.themeChoice!.chosen).toBe(option)
   })
 
-  it('keeps the players of the lobby', () => {
-    const table = restart(setup())
-    expect(table.state.phase).toBe('lobby')
-    expect(table.state.players).toHaveLength(2)
+  const teams = () => {
+    const table = started({
+      nicks: ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve'],
+      teams: { Reds: [0, 1], Blues: [2, 3] },
+      library: large,
+      settings: { rounds: 3 },
+    })
+    setScore(table, 0, 50)
+    setScore(table, 2, 100)
+    toRanking(table)
+    return table
+  }
+
+  it('[FLOW-10] is chosen by the last team, even with a lone player behind it', () => {
+    const table = teams()
+    expect(view(table, 4).me).toMatchObject({ rank: 3, score: 0 })
+    expect(chooserOf(table)).toBe(teamId(table, 'Reds'))
+    table.game.chooseTheme(table.ids[4]!, table.state.themeChoice!.options[0]!)
+    expect(table.state.themeChoice!.chosen).toBeNull()
   })
 
-  it.each(['intro', 'question', 'reveal'])('survives a question removed in phase %s', (phase) => {
-    let table = setup({ rounds: 1 })
-    table.game.admin({ do: 'start' })
-    while (table.state.phase !== phase) pass(table, 0.5)
-    const gone = new Set([table.state.history.at(-1)?.key, table.state.current?.key])
-    table.game.dispose()
-    const state = JSON.parse(JSON.stringify(table.state)) as GameState
-    const [pack] = library.packs
-    const less = new Library(library.themes, [
-      { ...pack!, questions: { fr: pack!.questions['fr']!.filter(({ key }) => !gone.has(key)) } },
-    ])
-    table = { ...table, state, game: new Game(state, less, rules, table.events) }
-    table.game.restore()
-    table.game.views().host()
-    table.game.admin({ do: 'resume' })
-    for (let i = 0; i < 4000 && table.state.phase !== 'podium'; i++) {
-      table.game.views().host()
-      if (table.state.current) expect(gone.has(table.state.current.key)).toBe(false)
-      pass(table, 0.5)
+  it('[FLOW-12] is the first tap of the team, or is drawn after ten seconds', () => {
+    const table = teams()
+    const [first, second] = table.state.themeChoice!.options
+    table.game.chooseTheme(table.ids[1]!, second!)
+    table.game.chooseTheme(table.ids[0]!, first!)
+    expect(table.state.themeChoice!.chosen).toBe(second)
+    until(table, 'intro')
+    expect(table.state.round!.theme).toBe(second)
+
+    toRanking(table)
+    const { options } = table.state.themeChoice!
+    pass(table, 9.5)
+    expect(table.state.themeChoice!.chosen).toBeNull()
+    pass(table, 1)
+    const { chosen } = table.state.themeChoice!
+    expect(options).toContain(chosen)
+    until(table, 'intro')
+    expect(table.state.round!.theme).toBe(chosen)
+  })
+
+  it('[FLOW-13] is offered among those that can fill the next round', () => {
+    // "three" has no hints, "small" has one question, "five" is switched off.
+    const library = withQuestions(testLibrary(40, ['one', 'two', 'three', 'four', 'five']), (all) =>
+      all.filter(({ theme, type }) => theme !== 'three' || type !== 'hints'),
+    )
+    const themes = ['one', 'two', 'three', 'four', 'small']
+    const kinds: Kind[] = ['risk', 'truefalse', 'hints']
+    const all = library.packs[0]!.questions['fr']!
+    const seen = { risk: new Set(), truefalse: new Set(), hints: new Set() }
+    for (let i = 0; i < 20; i++) {
+      const table = lobby({ library, settings: { rounds: 8, kinds, themes } })
+      browse(table, ({ state, game }) => {
+        if (state.phase !== 'ranking') return
+        const kind = game.hostView().nextKind!
+        const { options } = state.themeChoice!
+        const asked = new Set(state.history.map(({ key }) => key))
+        expect(options.length).toBeGreaterThan(0)
+        expect(options.length).toBeLessThanOrEqual(3)
+        expect(options).not.toContain(state.round!.theme)
+        for (const theme of options) {
+          expect(themes).toContain(theme)
+          const left = all.filter(
+            (question) =>
+              question.theme === theme &&
+              question.type === typeOf[kind] &&
+              !asked.has(question.key),
+          )
+          expect(left.length).toBeGreaterThanOrEqual(rules.kinds[kind].questions)
+          seen[kind].add(theme)
+        }
+      })
+      table.game.dispose()
     }
-    expect(table.state.phase).toBe('podium')
-  })
-
-  it.each(['intro', 'reveal', 'ranking', 'podium'])('comes back in phase %s', (phase) => {
-    let table = setup()
-    table.game.admin({ do: 'start' })
-    for (let i = 0; i < 2000 && table.state.phase !== phase; i++) pass(table, 0.5)
-    table = restart(table)
-    expect(table.state.phase).toBe(phase)
-    if (phase === 'podium') return
-    table.game.admin({ do: 'resume' })
-    for (let i = 0; i < 4000 && (table.state.phase as string) !== 'podium'; i++) pass(table, 0.5)
-    expect(table.state.phase).toBe('podium')
+    expect([...seen.risk].toSorted()).toEqual(['four', 'one', 'three', 'two'])
+    expect([...seen.hints].toSorted()).toEqual(['four', 'one', 'two'])
   })
 })

@@ -1,10 +1,10 @@
 import { Library, type Pack } from '../server/library.ts'
 import type { Difficulty, Question, Settings } from '../shared/types.ts'
 
-/** Three themes with enough questions of each kind; "small" has one single true or false. */
-export function testLibrary(perKind = 12): Library {
+/** Themes with enough questions of each kind; "small" has one single true or false. */
+export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Library {
   const questions: Question[] = []
-  for (const theme of ['one', 'two', 'three']) {
+  for (const theme of names) {
     for (let i = 0; i < perKind; i++) {
       const base = { theme, difficulty: (i % 3) + 1, text: `${theme} ${i}?` }
       questions.push(
@@ -43,7 +43,7 @@ export function testLibrary(perKind = 12): Library {
     licence: '0BSD',
     questions: { fr: questions },
   }
-  const themes = ['one', 'two', 'three', 'small'].map((id) => ({ id, fr: id, en: id }))
+  const themes = [...names, 'small'].map((id) => ({ id, fr: id, en: id }))
   return new Library(themes, [pack])
 }
 
@@ -58,3 +58,11 @@ export const settings = (over: Partial<Settings> = {}): Settings => ({
   teams: false,
   ...over,
 })
+
+/** The same library with other questions. */
+export function withQuestions(library: Library, change: (all: Question[]) => Question[]): Library {
+  const [pack] = library.packs
+  return new Library(library.themes, [
+    { ...pack!, questions: { fr: change(pack!.questions['fr']!) } },
+  ])
+}

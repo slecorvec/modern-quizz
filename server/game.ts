@@ -419,7 +419,8 @@ export class Game {
     const now = Date.now()
     if (running.includes(state.phase) && !state.paused) {
       if (state.players.some(({ id }) => this.here(id, now))) this.emptySince = null
-      else this.emptySince ??= now
+      // A phone is noticed missing a few seconds after it left.
+      else this.emptySince ??= now - rules.network.droppedAfter * 1000
       if (this.emptySince && now - this.emptySince >= rules.network.pauseWhenEmptyAfter * 1000) {
         this.emptySince = null
         this.pause(true)
@@ -581,7 +582,7 @@ export class Game {
       return false
     }
     const seconds = Math.max(0, Math.min(Math.max(claimed, elapsed - rules.network.grace), elapsed))
-    if (seconds > this.limit()) return true
+    if (claimed < 0 || seconds > this.limit()) return true
     if (!this.fits(answer)) return true
     current.answers[id] = { answer, seconds }
     this.events.progressed()
@@ -603,9 +604,8 @@ export class Game {
       case 'four':
         return deal?.choices[answer.choice] !== undefined
       case 'typed':
-        return (
-          question.type === 'hints' || (question.type === 'choice' && question.typed !== false)
-        )
+        if (!answer.text.trim()) return false
+        return question.type === 'hints' || (question.type === 'choice' && question.typed !== false)
     }
   }
 
@@ -664,9 +664,9 @@ export class Game {
     this.cancel(side, asked)
     const answers = Object.values(asked.outcomes).filter((outcome) => outcome.side === side.id)
     if (answers.length === 0) return
-    const { points, seconds } = pointsOf(this.rules, question, answers)
+    const { points, seconds } = pointsOf(this.rules, question, answers, asked.double ? 2 : 1)
     const before = side.score
-    side.score = Math.max(0, before + (asked.double ? points * 2 : points))
+    side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, seconds, delta: side.score - before }
     if (seconds !== null) {
       side.rightCount++

@@ -43,15 +43,18 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --tag quiz .
-      - name: Start it as compose.yaml does, and ask for a page
+      - name: "[OPS-01] [OPS-02] Start it as compose.yaml does, then recreate it with its data"
         env:
           ADMIN_SECRET: only for this test
         run: |
           docker tag quiz ghcr.io/slecorvec/modern-quizz:latest
-          docker compose up --detach --no-build --wait --wait-timeout 60
+          up() { docker compose up --detach --no-build --wait --wait-timeout 60 "$@"; }
+          inside() { docker compose exec --no-TTY quiz node - "$@" < test/container.mjs; }
+          up
           curl --fail --silent http://127.0.0.1:8080/ | grep --quiet '<div id="app">'
-          docker compose restart
-          docker compose up --detach --no-build --wait --wait-timeout 60
+          read -r code recovery <<< "$(inside create)"
+          up --force-recreate
+          inside check "$code" "$recovery"
       - if: failure()
         env:
           ADMIN_SECRET: only for this test

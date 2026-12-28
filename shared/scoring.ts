@@ -86,9 +86,14 @@ export interface SideResult {
 
 /**
  * What the answers of one side, a team or a lone player, are worth together: the best right one,
- * lowered by each wrong one. Nobody right: the penalty, once.
+ * lowered by each wrong one. Nobody right: the penalty, once. `factor`: 2 in a doubled round.
  */
-export function pointsOf(rules: Rules, question: Question, answers: Judged[]): SideResult {
+export function pointsOf(
+  rules: Rules,
+  question: Question,
+  answers: Judged[],
+  factor = 1,
+): SideResult {
   let best: SideResult | null = null
   let loss = 0
   let wrong = 0
@@ -101,8 +106,8 @@ export function pointsOf(rules: Rules, question: Question, answers: Judged[]): S
       best = { points, seconds }
     }
   }
-  if (!best) return { points: loss, seconds: null }
+  if (!best) return { points: loss * factor, seconds: null }
   const { wrongCost, floor } = rules.teams
   const share = Math.max(floor, 1 - wrongCost * wrong)
-  return { points: Math.round(best.points * share), seconds: best.seconds }
+  return { points: Math.round(best.points * share * factor), seconds: best.seconds }
 }

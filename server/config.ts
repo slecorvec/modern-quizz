@@ -57,5 +57,9 @@ function readRules(path: string): Rules {
   } catch {
     return mergeRules({})
   }
-  return mergeRules(JSON.parse(text))
+  try {
+    return mergeRules(JSON.parse(text))
+  } catch (error) {
+    throw new Error(`${path}: ${(error as Error).message}`)
+  }
 }
