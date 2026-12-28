@@ -1,0 +1,254 @@
+import { readFileSync } from 'node:fs'
+import { compile } from 'svelte/compiler'
+import { render } from 'svelte/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  ask,
+  everyone,
+  four,
+  gain,
+  lobby,
+  members,
+  nothing,
+  pass,
+  score,
+  setScore,
+  started,
+  teamId,
+  toRound,
+  two,
+  typed,
+  until,
+  view,
+} from './engine.ts'
+
+const letters = (count: number) => [...'ABCDEFGHIJKLMNOP'].slice(0, count)
+const range = (count: number, from = 0) => Array.from({ length: count }, (_, i) => from + i)
+/** A started game with a single team, and nobody else. */
+const team = (size: number, settings = {}) =>
+  started({ nicks: letters(size), teams: { Reds: range(size) }, settings })
+
+beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }))
+afterEach(() => vi.useRealTimers())
+
+describe('forming teams', () => {
+  it('[TEAM-02] a team name has 1 to 16 characters and is not already taken', () => {
+    const table = lobby({ nicks: letters(6), settings: { teams: true } })
+    const create = (i: number, name: string) => table.game.createTeam(table.ids[i]!, name)
+    expect(create(0, 'x')).toBeNull()
+    expect(create(1, 'y'.repeat(16))).toBeNull()
+    expect(create(2, 'les bleus')).toBeNull()
+    expect(create(3, 'z'.repeat(17))).toBe('team-invalid')
+    expect(create(4, '')).toBe('team-invalid')
+    expect(create(5, 'Les Bleus')).toBe('team-taken')
+    expect(table.state.teams.map(({ name }) => name)).toEqual(['x', 'y'.repeat(16), 'les bleus'])
+    expect(everyone(table, (t, i) => view(t, i).me.team?.name)).toEqual([
+      'x',
+      'y'.repeat(16),
+      'les bleus',
+      ...range(3).map(() => undefined),
+    ])
+  })
+
+  it('[TEAM-03] a fifth member is accepted, a sixth one refused, for the admin too', () => {
+    const table = lobby({ nicks: letters(7), teams: { Reds: range(4), Blues: [5, 6] } })
+    const { game, ids } = table
+    const reds = teamId(table, 'Reds')
+    expect(game.moveTo(ids[4]!, reds)).toBeNull()
+    expect(members(table, 'Reds')).toEqual(letters(5))
+    expect(game.moveTo(ids[5]!, reds)).toBe('team-full')
+    expect(game.admin({ do: 'move', player: ids[6]!, team: reds })).toBe('team-full')
+    expect(members(table, 'Reds')).toEqual(letters(5))
+    expect(members(table, 'Blues')).toEqual(['F', 'G'])
+  })
+
+  it('[TEAM-04] a member changes team in the lobby, and nobody does after the start', () => {
+    const table = lobby({ nicks: letters(6), teams: { Reds: [0, 1, 2], Blues: [3, 4] } })
+    const { game, ids, state } = table
+    const [reds, blues] = [teamId(table, 'Reds'), teamId(table, 'Blues')]
+    expect(game.moveTo(ids[2]!, blues)).toBeNull()
+    expect(members(table, 'Reds')).toEqual(['A', 'B'])
+    expect(members(table, 'Blues')).toEqual(['C', 'D', 'E'])
+
+    game.admin({ do: 'start' })
+    const frozen = () => [
+      state.teams.map(({ id, name }) => [id, name]),
+      state.players.map((player) => player.team),
+    ]
+    const before = structuredClone(frozen())
+    const tryAll = () => {
+      game.createTeam(ids[5]!, 'Greens')
+      game.createTeam(ids[0]!, 'Greens')
+      game.moveTo(ids[5]!, reds)
+      game.moveTo(ids[0]!, blues)
+      game.moveTo(ids[0]!, null)
+      game.admin({ do: 'move', player: ids[5]!, team: reds })
+      game.admin({ do: 'move', player: ids[0]!, team: blues })
+      game.admin({ do: 'move', player: ids[0]!, team: null })
+      expect(frozen()).toEqual(before)
+    }
+    for (const phase of ['intro', 'question', 'reveal', 'ranking']) {
+      until(table, phase)
+      tryAll()
+    }
+  })
+
+  it('[TEAM-06] teams and lone players share one ranking', () => {
+    const table = started({
+      nicks: letters(12),
+      teams: { Reds: range(5), Blues: range(5, 5), Alone: [10] },
+    })
+    ask(
+      table,
+      [0, two('Danube'), 2],
+      [5, typed('Danube'), 2],
+      [10, two('Danube'), 25],
+      [11, four('Danube'), 2],
+    )
+    const { standings } = table.game.hostView()
+    expect(standings.map(({ rank, name, score }) => [rank, name, score])).toEqual([
+      [1, 'Blues', 225],
+      [2, 'L', 150],
+      [3, 'Reds', 75],
+      [4, 'K', 50],
+    ])
+    expect(standings.map(({ team }) => team?.members ?? null)).toEqual([
+      letters(10).slice(5),
+      null,
+      letters(5),
+      null,
+    ])
+    expect(view(table, 10).me.team).toBeNull()
+    const ranks = everyone(table, (t, i) => view(t, i).me.rank)
+    expect(ranks).toEqual([3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 4, 2])
+  })
+
+  it('[TEAM-07] ten teams have ten different pairs of colour and symbol', async () => {
+    const nicks = letters(10)
+    const table = lobby({ nicks, teams: Object.fromEntries(nicks.map((nick, i) => [nick, [i]])) })
+    const Badge = await component('../web/src/lib/Badge.svelte')
+    const pairs = table.game.hostView().teams!.map(({ badge }) => {
+      const { body } = render(Badge, { props: { badge } })
+      const [, colour] = /background: ?(#\w+)/.exec(body) ?? []
+      const [, symbol] = /<path d="([^"]+)"/.exec(body) ?? []
+      expect([colour, symbol]).not.toContain(undefined)
+      return `${colour} ${symbol}`
+    })
+    expect(pairs).toHaveLength(10)
+    expect(new Set(pairs).size).toBe(10)
+  })
+})
+
+describe('the share of a team', () => {
+  it('[TEAM-08] is its best answer when nobody is wrong', () => {
+    const table = team(3)
+    ask(table, [0, four('Danube'), 2], [1, nothing, 3])
+    expect(everyone(table, gain)).toEqual([150, 150, 150])
+    ask(table, [0, two('Danube'), 2], [1, typed('Danube'), 25])
+    expect(everyone(table, gain)).toEqual([150, 150, 150])
+    expect(score(table, 0)).toBe(300)
+  })
+
+  it('[TEAM-09] loses a quarter for each wrong answer', () => {
+    const table = team(3)
+    ask(table, [0, four('Danube'), 2], [1, four('Rhin'), 1])
+    expect(gain(table, 0)).toBe(113)
+    ask(table, [0, four('Danube'), 2], [1, four('Rhin'), 1], [2, four('Elbe'), 3])
+    expect(gain(table, 0)).toBe(75)
+  })
+
+  it('[TEAM-10] is one quarter at least', () => {
+    const four4 = team(4)
+    for (const [seconds, points] of [[2, 38], [25, 25]] as const) {
+      ask(
+        four4,
+        [0, four('Rhin'), 1],
+        [1, four('Elbe'), 1],
+        [2, four('Oder'), 1],
+        [3, four('Danube'), seconds],
+      )
+      expect(gain(four4, 0)).toBe(points)
+    }
+    const five = team(5)
+    ask(
+      five,
+      [0, typed('Danube'), 2],
+      [1, four('Rhin'), 3],
+      [2, four('Elbe'), 3],
+      [3, four('Oder'), 3],
+      [4, typed('Volga'), 3],
+    )
+    expect(gain(five, 0)).toBe(56)
+  })
+
+  it('[TEAM-11] is one single penalty when nobody is right, never below zero', () => {
+    const table = team(3)
+    const allWrong = () =>
+      ask(table, [0, four('Rhin'), 1], [1, two('Rhin'), 2], [2, typed('Volga'), 3])
+    setScore(table, 0, 100)
+    allWrong()
+    expect(score(table, 0)).toBe(75)
+    setScore(table, 0, 10)
+    allWrong()
+    expect(score(table, 0)).toBe(0)
+  })
+
+  it('[TEAM-12] is rounded once, and a close answer is not a wrong one', () => {
+    const table = team(3)
+    ask(table, [0, typed('Danub'), 25], [1, four('Rhin'), 1])
+    expect(gain(table, 0)).toBe(84)
+    ask(table, [0, typed('Danub'), 25], [1, four('Rhin'), 1], [2, four('Elbe'), 1])
+    expect(gain(table, 0)).toBe(56)
+  })
+
+  it('[TEAM-13] is lowered by wrong answers to four hints, without a loss', () => {
+    const table = team(2, { kinds: ['hints'] })
+    ask(table, [0, typed('Napoléon'), 1], [1, typed('César'), 2])
+    expect(gain(table, 0)).toBe(75)
+    ask(table, [0, typed('Alexandre'), 1], [1, typed('César'), 2])
+    expect(gain(table, 0)).toBe(0)
+    expect(score(table, 0)).toBe(75)
+  })
+
+  it('[TEAM-14] is doubled in the last round, and rounded once', () => {
+    const table = team(4, { lastDouble: true })
+    toRound(table, 1)
+    ask(
+      table,
+      [0, four('Rhin'), 1],
+      [1, four('Elbe'), 1],
+      [2, four('Oder'), 1],
+      [3, four('Danube'), 2],
+    )
+    expect(gain(table, 0)).toBe(75)
+    ask(table, [0, four('Rhin'), 1])
+    expect(gain(table, 0)).toBe(-50)
+    expect(score(table, 0)).toBe(25)
+  })
+
+  it('[TEAM-15] is zero when the whole team is disconnected, which stays in the ranking', () => {
+    const table = started({ nicks: ['A', 'B', 'Lone'], teams: { Reds: [0, 1] } })
+    setScore(table, 0, 100)
+    until(table, 'question')
+    pass(table, 1)
+    table.away.add(0).add(1)
+    ask(table, [2, four('Danube'), 10])
+    expect(gain(table, 0)).toBe(0)
+    const { standings } = table.game.hostView()
+    expect(standings.map(({ name, score, here }) => [name, score, here])).toEqual([
+      ['Lone', expect.any(Number), true],
+      ['Reds', 100, false],
+    ])
+  })
+})
+
+/** The real component, compiled for the server: what tells a team is only known there. */
+async function component(path: string) {
+  const source = readFileSync(new URL(path, import.meta.url), 'utf8')
+  const { js } = compile(source, { generate: 'server' })
+  const code = js.code.replaceAll(/'(svelte\/[^']+)'/g, (_, name: string) => {
+    return `'${import.meta.resolve(name)}'`
+  })
+  const module = `data:text/javascript,${encodeURIComponent(code)}`
+  return (await import(/* @vite-ignore */ module)).default
+}

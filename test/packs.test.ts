@@ -1,9 +1,11 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadLibrary } from '../server/packs.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
+import type { Settings } from '../shared/types.ts'
+import { browse, lobby, phase } from './engine.ts'
 
 const own = new URL('../packs', import.meta.url).pathname
 
@@ -11,9 +13,29 @@ describe('packs of the repository', () => {
   const { library, problems } = loadLibrary([own])
   const questions = library.packs.flatMap((pack) => Object.values(pack.questions).flat())
 
-  it('are all valid', () => {
+  it('[PACK-01] are all valid, OpenQuizzDB apart with its licence', () => {
+    // The loader compares each file with the schemas, and says what it leaves out.
     expect(problems).toEqual([])
     expect(questions.length).toBeGreaterThan(1400)
+
+    const read = (path: string) => JSON.parse(readFileSync(join(own, path), 'utf8'))
+    const themes = new Set(read('themes.json').map(({ id }: { id: string }) => id))
+    const names = library.packs.map(({ name }) => name)
+    expect(names).toContain('openquizzdb')
+    for (const name of names) {
+      const about = read(`${name}/pack.json`)
+      if (name === 'openquizzdb') {
+        expect(about.licence).toMatch(/^CC-BY-SA/)
+        expect(about.attribution).toContain('OpenQuizzDB')
+      }
+      for (const file of readdirSync(join(own, name)).filter((entry) => entry !== 'pack.json')) {
+        const questions: { id: string; theme: string }[] = read(`${name}/${file}`).questions
+        expect(new Set(questions.map(({ id }) => id)).size, file).toBe(questions.length)
+        expect(questions.filter(({ theme }) => !themes.has(theme))).toEqual([])
+        const foreign = questions.filter((entry) => /openquizz|OQDB/i.test(JSON.stringify(entry)))
+        expect(foreign).toHaveLength(name === 'openquizzdb' ? questions.length : 0)
+      }
+    }
   })
 
   it('accept their own answers when typed, and refuse their wrong choices', () => {
@@ -63,5 +85,152 @@ describe('a broken pack', () => {
     const { library, problems } = loadLibrary([folder, join(folder, 'missing')])
     expect(library.packs[0]!.questions['fr']!.map(({ key }) => key)).toEqual(['mine/a'])
     expect(problems).toHaveLength(6)
+  })
+})
+
+type Fields = Record<string, unknown>
+const base = { theme: 'one', difficulty: 1, text: 'T', status: 'unverified' }
+const make = {
+  choice: (id: string, over: Fields = {}): Fields => ({
+    ...base,
+    id,
+    type: 'choice',
+    answer: 'Danube',
+    wrong: ['Rhin', 'Elbe', 'Oder'],
+    ...over,
+  }),
+  truefalse: (id: string, over: Fields = {}): Fields => ({
+    ...base,
+    id,
+    type: 'truefalse',
+    answer: true,
+    ...over,
+  }),
+  hints: (id: string, over: Fields = {}): Fields => ({
+    ...base,
+    id,
+    type: 'hints',
+    answer: 'Napoléon',
+    hints: ['1', '2', '3', '4'],
+    ...over,
+  }),
+}
+const themes = ['one', 'two', 'three', 'off']
+
+/** Writes a pack named "mine" with these questions, by language, and loads it. */
+function load(questions: Record<string, Fields[]>) {
+  const folder = mkdtempSync(join(tmpdir(), 'packs-'))
+  mkdirSync(join(folder, 'mine'))
+  const write = (path: string, content: unknown) =>
+    writeFileSync(join(folder, path), JSON.stringify(content))
+  write('themes.json', themes.map((id) => ({ id, fr: id, en: id })))
+  write('mine/pack.json', { title: 'T', author: 'A', licence: '0BSD' })
+  for (const [lang, list] of Object.entries(questions)) {
+    write(`mine/questions.${lang}.json`, { questions: list })
+  }
+  return loadLibrary([folder])
+}
+
+describe('a question of a pack', () => {
+  it.each<[string, Fields, boolean]>([
+    ['a text of 140 characters', make.choice('a', { text: 'é'.repeat(140) }), true],
+    ['a text of 141 characters', make.choice('a', { text: 'é'.repeat(141) }), false],
+    ['an explanation of 200', make.choice('a', { explanation: 'é'.repeat(200) }), true],
+    ['an explanation of 201', make.choice('a', { explanation: 'é'.repeat(201) }), false],
+    ['difficulty 0', make.choice('a', { difficulty: 0 }), false],
+    ['difficulty 1', make.choice('a', { difficulty: 1 }), true],
+    ['difficulty 5', make.choice('a', { difficulty: 5 }), true],
+    ['difficulty 6', make.choice('a', { difficulty: 6 }), false],
+    ['an unknown status', make.choice('a', { status: 'perfect' }), false],
+    ['no identifier', make.choice('a', { id: undefined }), false],
+    ['two wrong choices', make.choice('a', { wrong: ['Rhin', 'Elbe'] }), false],
+    ['four hints', make.hints('a'), true],
+    ['three hints', make.hints('a', { hints: ['1', '2', '3'] }), false],
+    ['true as the answer of a truefalse', make.truefalse('a'), true],
+    ['a text as the answer of a truefalse', make.truefalse('a', { answer: 'true' }), false],
+  ])('[PACK-02] with %s: accepted or refused', (_, question, accepted) => {
+    const { library, problems } = load({ fr: [question] })
+    expect(library.packs[0]!.questions['fr']).toHaveLength(accepted ? 1 : 0)
+    expect(problems).toHaveLength(accepted ? 0 : 1)
+  })
+})
+
+describe('the questions of a game', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  /** Plays a whole game and tells what the screens showed. */
+  function draw(library: ReturnType<typeof load>['library'], settings: Partial<Settings>) {
+    const table = lobby({
+      library,
+      settings: { packs: ['mine'], themes: ['one', 'two', 'three'], ...settings },
+    })
+    const seen = {
+      keys: new Set<string>(),
+      texts: new Set<string>(),
+      kinds: new Set<string>(),
+      themes: new Set<string>(),
+    }
+    browse(table, () => {
+      const { round, question, nextKind, themeChoice } = table.game.hostView()
+      seen.kinds.add(round!.kind)
+      seen.themes.add(round!.theme)
+      if (nextKind) seen.kinds.add(nextKind)
+      for (const theme of themeChoice?.options ?? []) seen.themes.add(theme)
+      if (phase(table) !== 'question') return
+      seen.keys.add(table.state.current!.key)
+      seen.texts.add(question!.text)
+    })
+    return seen
+  }
+  /** `count` questions of each theme, made from their identifier and theme. */
+  const each = (count: number, one: (id: string, theme: string) => Fields) =>
+    themes.flatMap((theme) => Array.from({ length: count }, (_, i) => one(`${theme}-${i}`, theme)))
+
+  it.each([
+    ['easy', [1, 2]],
+    ['normal', [1, 2, 3]],
+    ['hard', [3, 4, 5]],
+  ] as const)('[SETUP-05] in %s have levels %j', (difficulty, levels) => {
+    const { library } = load({
+      fr: [1, 2, 3, 4, 5].flatMap((level) =>
+        each(4, (id, theme) => make.choice(`${level}-${id}`, { theme, difficulty: level })),
+      ),
+    })
+    const { keys } = draw(library, { difficulty, rounds: 3 })
+    const found = new Set([...keys].map((key) => library.get('fr', key)!.difficulty))
+    expect([...found].toSorted()).toEqual(levels)
+  })
+
+  it('[SETUP-06] leave out what is switched off, and a kind without questions', () => {
+    const { library, problems } = load({
+      fr: [
+        ...each(16, (id, theme) => make.choice(`c-${id}`, { theme })),
+        ...each(20, (id, theme) => make.truefalse(`t-${id}`, { theme })),
+        ...each(8, (id, theme) => make.hints(`h-${id}`, { theme, difficulty: 5 })),
+      ],
+    })
+    expect(problems).toEqual([])
+    for (let i = 0; i < 20; i++) {
+      const seen = draw(library, { kinds: ['risk', 'hints'], difficulty: 'easy', rounds: 5 })
+      expect([...seen.kinds]).toEqual(['risk'])
+      expect([...seen.themes].toSorted()).toEqual(['one', 'three', 'two'])
+    }
+  })
+
+  it('[PACK-04] are in the chosen language, whatever their status', () => {
+    const list = (lang: string) =>
+      ['unverified', 'checked', 'validated'].flatMap((status) =>
+        each(1, (id, theme) =>
+          make.choice(`${status}-${id}`, { theme, status, text: `${lang} ${status}` }),
+        ),
+      )
+    const { library, problems } = load({ fr: list('fr'), en: list('en') })
+    expect(problems).toEqual([])
+    for (const lang of ['fr', 'en'] as const) {
+      const { texts } = draw(library, { lang, rounds: 3 })
+      const statuses = ['checked', 'unverified', 'validated']
+      expect([...texts].toSorted()).toEqual(statuses.map((status) => `${lang} ${status}`))
+    }
   })
 })

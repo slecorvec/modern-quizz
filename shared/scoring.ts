@@ -8,12 +8,6 @@ export interface Deal {
   two: number[]
 }
 
-export interface Result {
-  verdict: Verdict
-  /** Points won or lost, before the last round's doubling. */
-  points: number
-}
-
 /** 1 during the first seconds, then down to 0 at the limit. */
 export function speedFactor(rules: Rules, seconds: number, limit: number): number {
   const { fullSeconds } = rules.speedBonus
@@ -52,7 +46,8 @@ export function judge(question: Question, answer: Answer, deal?: Deal): Verdict 
   }
 }
 
-export function pointsFor(
+/** Before rounding: the result of a question is rounded once. */
+function exactPoints(
   rules: Rules,
   question: Question,
   answer: Answer,
@@ -62,7 +57,7 @@ export function pointsFor(
   if (verdict === 'none') return 0
   if (verdict === 'wrong') return question.type === 'hints' ? 0 : -rules.penalty
   const share = verdict === 'close' ? rules.closeShare : 1
-  if (question.type === 'hints') return Math.round(hintValue(rules, seconds) * share)
+  if (question.type === 'hints') return hintValue(rules, seconds) * share
 
   let value: number
   let limit: number
@@ -75,5 +70,47 @@ export function pointsFor(
     limit = rules.kinds.risk.limit
   }
   const bonus = rules.speedBonus.share * speedFactor(rules, seconds, limit)
-  return Math.round(value * share * (1 + bonus))
+  return value * share * (1 + bonus)
+}
+
+export interface Judged {
+  answer: Answer
+  verdict: Verdict
+  seconds: number
+}
+export interface SideResult {
+  points: number
+  /** Time of the right answer that counted: it separates equal scores. */
+  seconds: number | null
+}
+
+/**
+ * What the answers of one side, a team or a lone player, are worth together: the best right one,
+ * lowered by each wrong one. Nobody right: the penalty, once. `factor`: 2 in a doubled round.
+ */
+export function pointsOf(
+  rules: Rules,
+  question: Question,
+  answers: Judged[],
+  factor = 1,
+): SideResult {
+  let best: SideResult | null = null
+  let loss = 0
+  let wrong = 0
+  for (const { answer, verdict, seconds } of answers) {
+    const points = exactPoints(rules, question, answer, verdict, seconds)
+    if (verdict === 'wrong') {
+      wrong++
+      loss = Math.min(loss, points)
+    } else if (
+      verdict !== 'none' &&
+      (!best || points > best.points || (points === best.points && seconds < best.seconds!))
+    ) {
+      best = { points, seconds }
+    }
+  }
+  if (!best) return { points: loss * factor, seconds: null }
+  const { wrongCost, floor } = rules.teams
+  const share = Math.max(floor, 1 - wrongCost * wrong)
+  return { points: Math.round(best.points * share * factor), seconds: best.seconds }
 }

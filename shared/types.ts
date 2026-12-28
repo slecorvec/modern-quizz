@@ -58,6 +58,7 @@ export interface Settings {
   themes: string[]
   packs: string[]
   lastDouble: boolean
+  teams: boolean
 }
 
 export type Answer =

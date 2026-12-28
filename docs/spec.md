@@ -1,9 +1,8 @@
 # Specification
 
 **Status: 1.1, 2026-12-28.** It completes version 1.0, validated by the owner on 2026-12-27, with
-their decisions of the next day; it is validated when the owner merges it. Nothing is implemented
-yet. **V1** is the Live use, without music, pictures or clips. Two marks keep the origin of each
-rule:
+their decisions of the next day. Stages 1.1 and 1.2 of section 12 are implemented. **V1** is the
+Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
 - **[P]** proposed, then accepted with the whole: an adjustment found necessary while
@@ -113,7 +112,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   bonus is full during the first two seconds, then decreases steadily until the limit.
   **[D]** No speed bonus in four hints, whose value already falls with time.
 - **[P]** *Choose your risk*: 50 points with two choices, 100 with four, 150 for a free
-  answer; the speed bonus adds up to half of that value.
+  answer; the speed bonus adds up to half of the points earned.
 - **[D]** A wrong answer costs a few points. **[P]** 25 points; not answering costs nothing;
   a score never goes below zero.
 - **[P]** Why 25: tapping at random among four choices still gains a little on average. The
@@ -141,7 +140,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
 - **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
   result as it is. In four hints and hidden picture, wrong answers lower the gain, without a loss.
-- Effect: four team-mates who tap four different choices get 25 to 37 points instead of
+- Effect: four team-mates who tap four different choices get 25 to 38 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
 
 ### Actions
@@ -183,7 +182,8 @@ games.
   theme, among up to three that have enough questions for the next kind of round, and gets one
   free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku,
   which has no theme, it only gets the free action.
-- **[P]** Without teams, the last player chooses the theme. Players who arrived after the
+- **[P]** Without teams, the last player chooses the theme; with teams, the last team, even when a
+  player who plays alone is behind it. Players who arrived after the
   start are not counted as last.
 - In the same simulation, this advantage is what brings the scores together; the actions
   alone do not.
@@ -240,7 +240,9 @@ The fields are described in [pack-format.md](pack-format.md).
   database, no tracker, no third-party request from the pages.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
 - **[P]** Admin access is protected by a secret set on the server. Answers are never sent to
-  a phone before the question closes.
+  a phone before the question closes. In *choose your risk*, a phone gets the four choices with the
+  question, without which one is right: asking the server for them after the choice of risk would
+  cost time on a slow network.
 
 ## 11. Technical orientations
 

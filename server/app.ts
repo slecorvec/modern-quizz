@@ -87,7 +87,7 @@ export async function createApp(config: Config, library: Library, store: Store):
         }
       },
       save: () => store.save(state),
-      flagged: (key, reason) => store.flag(key, reason as never),
+      flagged: (key, reason, again) => store.flag(key, reason as never, again),
       accepted: (key, text) => store.accept(key, text),
       asked: (key, answered, right) => store.asked(key, answered, right),
     })
@@ -129,7 +129,7 @@ export async function createApp(config: Config, library: Library, store: Store):
   /** One wrong secret per second and per address: enough for people, not for a script. */
   const loginBlocked = new Map<string, number>()
 
-  const http = fastify({ bodyLimit: 16 * 1024 })
+  const http = fastify({ bodyLimit: 16 * 1024, forceCloseConnections: true })
 
   http.addHook('onSend', async (_request, reply) => {
     reply.header('x-content-type-options', 'nosniff')
@@ -347,6 +347,14 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.markReady(player, message.question)
       case 'theme':
         return game.chooseTheme(player, message.theme)
+      case 'team': {
+        const problem =
+          message.do === 'create'
+            ? game.createTeam(player, message.name)
+            : game.moveTo(player, message.do === 'join' ? message.team : null)
+        if (problem) fail(client, problem)
+        return
+      }
       case 'claim':
         return game.claim(player)
       case 'answer': {

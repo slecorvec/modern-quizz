@@ -1,206 +1,265 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import {
+  distinctLibrary,
+  join,
+  openGame,
+  sign,
+  stillPhases,
+  whole,
+  withServer,
+  words,
+  type Lang,
+} from './helpers.ts'
 
-type Lang = 'fr' | 'en'
-const words = {
-  fr: {
-    password: 'Mot de passe du serveur',
-    enter: 'Entrer',
-    create: 'Créer la partie',
-    nickname: 'Ton pseudo',
-    play: 'Jouer',
-    start: 'Lancer la partie',
-    next: 'Suivant',
-    flag: 'Signaler la question précédente',
-    flagged: 'Signalée',
-    four: '4 choix',
-    pass: 'Passer',
-    sent: 'Réponse envoyée',
-    passed: 'Tu passes',
-    answer: 'La bonne réponse',
-    pause: 'Pause',
-    resume: 'Reprendre',
-    rounds: '−1',
+const library = distinctLibrary()
+const rightAnswers = new Map(
+  library.packs.flatMap(({ questions }) => questions['fr'] ?? []).map((q) => [sign(q), q.answer]),
+)
+const journey = withServer({
+  library,
+  rules: {
+    phases: stillPhases,
+    kinds: {
+      risk: { questions: 2 },
+      truefalse: { questions: 2, limit: 30 },
+      hints: { questions: 1 },
+    },
   },
+})
+const labels = {
+  fr: { bools: ['Vrai', 'Faux'], typed: 'Réponse libre', place: ['1er', '2e', '3e', '4e'] },
   en: {
-    password: 'Server password',
-    enter: 'Enter',
-    create: 'Create the game',
-    nickname: 'Your nickname',
-    play: 'Play',
-    start: 'Start the game',
-    next: 'Next',
-    flag: 'Flag the previous question',
-    flagged: 'Flagged',
-    four: '4 choices',
-    pass: 'Pass',
-    sent: 'Answer sent',
-    passed: 'You passed',
-    answer: 'The right answer',
-    pause: 'Pause',
-    resume: 'Resume',
-    rounds: '−1',
+    bools: ['True', 'False'],
+    typed: 'Free answer',
+    place: ['No. 1', 'No. 2', 'No. 3', 'No. 4'],
   },
 }
-const locale = { fr: 'fr-FR', en: 'en-GB' }
-const shots = process.env['SHOTS']
-const sizes = [
-  { width: 320, height: 568 },
-  { width: 768, height: 1024 },
-  { width: 1920, height: 1080 },
-]
 
-async function shoot(page: Page, name: string) {
-  if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true })
+/** Every address asked by the pages opened from now on. */
+function record(browser: Browser): Set<string> {
+  const hosts = new Set<string>()
+  const note = (url: string) => hosts.add(url.startsWith('data:') ? 'data' : new URL(url).host)
+  browser.on('context', (context: BrowserContext) => {
+    context.on('request', (request) => note(request.url()))
+    context.on('page', (page) => page.on('websocket', (socket) => note(socket.url())))
+  })
+  return hosts
 }
 
-/** Nothing may stick out sideways, whatever the width. */
-async function fits(page: Page, name: string) {
-  const before = page.viewportSize()!
-  for (const size of sizes) {
-    await page.setViewportSize(size)
-    const extra = await page.evaluate(() => {
-      const width = document.documentElement.clientWidth
-      const out = [...document.querySelectorAll('#app *')].filter(
-        (e) => e.getBoundingClientRect().right > width + 1 && e.checkVisibility(),
-      )
-      return { scroll: document.documentElement.scrollWidth - width, out: out.map((e) => e.className) }
-    })
-    expect(extra, `${name} at ${size.width}`).toEqual({ scroll: 0, out: [] })
-    await shoot(page, `${name}-${size.width}`)
-  }
-  await page.setViewportSize(before)
-  if (name.includes('host')) await expect(page.locator('nav')).toBeInViewport({ ratio: 1 })
+interface Side {
+  name: string
+  phones: Page[]
+  /** Sum of the points shown at each reveal. */
+  sum: number
 }
 
-async function openGame(browser: Browser, lang: Lang, rounds: number, without: string[] = []) {
+/** One round of each kind, five questions; the admin ends each phase once everything is checked. */
+async function play(host: Page, lang: Lang, sides: Side[]) {
   const w = words[lang]
-  const host = await (
-    await browser.newContext({ locale: locale[lang], viewport: { width: 1280, height: 720 } })
-  ).newPage()
-  await host.goto('/admin')
-  await host.getByLabel(w.password).fill('e2e secret')
-  await host.getByRole('button', { name: w.enter }).click()
-  await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
-  for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
-  for (const kind of without) await host.getByLabel(kind).uncheck()
-  if (rounds === 3) await fits(host, `setup-${lang}`)
-  await host.getByRole('button', { name: w.create }).click()
-  await host.waitForURL(/\/host\/[A-Z]{4}$/)
-  return { host, code: host.url().slice(-4) }
-}
-
-async function join(browser: Browser, lang: Lang, code: string, nick: string) {
-  const phone = await (
-    await browser.newContext({
-      locale: locale[lang],
-      viewport: { width: 390, height: 844 },
-      hasTouch: true,
-      isMobile: true,
-    })
-  ).newPage()
-  await phone.goto(`/${code}`)
-  await phone.getByLabel(words[lang].nickname).fill(nick)
-  await phone.getByRole('button', { name: words[lang].play }).click()
-  await expect(phone.getByRole('heading', { name: nick })).toBeVisible()
-  return phone
-}
-
-for (const lang of ['fr', 'en'] as const) {
-  test(`a full game, in ${lang}`, async ({ browser }) => {
-    const w = words[lang]
-    const { host, code } = await openGame(browser, lang, 3)
-    const ana = await join(browser, lang, code, 'Ana')
-    const bob = await join(browser, lang, code, 'Bobby-Long-Name1')
-    await expect(host.getByText('Bobby-Long-Name1')).toBeVisible()
-    await fits(host, `lobby-${lang}`)
-    await fits(ana, `joined-${lang}`)
-    await host.getByRole('button', { name: w.start }).click()
-
-    const seen = new Set<string>()
-    let questions = 0
-    while (!(await host.locator('.podium').isVisible())) {
-      const pass = ana.getByRole('button', { name: w.pass, exact: true })
-      const ranking = host.locator('.choice')
-      const podium = host.locator('.podium')
-      await expect(async () => {
-        const ready = [pass.isEnabled({ timeout: 100 }).catch(() => false)]
-        ready.push(ranking.isVisible(), podium.isVisible())
-        expect(await Promise.all(ready)).toContain(true)
-      }).toPass({ intervals: [100], timeout: 15_000 })
-      if (await podium.isVisible()) break
-      if (await ranking.isVisible()) {
-        await fits(host, `ranking-${lang}`)
-        await fits(ana, `ranked-${lang}`)
-        await host.getByRole('button', { name: w.next, exact: true }).click()
-        await expect(ranking).toBeHidden()
-        continue
+  const { bools, typed, place } = labels[lang]
+  const phones = sides.flatMap((side) => side.phones)
+  const [ana, bob] = phones as [Page, Page]
+  const next = () => host.getByRole('button', { name: w.next, exact: true }).click()
+  const pass = (phone: Page) => phone.getByRole('button', { name: w.pass, exact: true })
+  const look = async (name: string) => {
+    await whole(host, `${name}-host-${lang}`)
+    await whole(ana, `${name}-${lang}`)
+    // The QR code never leaves the main screen.
+    await expect(host.locator('.qr svg')).toBeInViewport({ ratio: 1 })
+  }
+  const ranks = async (lines: string) => {
+    const shown = host.locator(lines)
+    await expect(shown).toHaveCount(sides.length)
+    for (const { name, phones } of sides) {
+      const line = shown.filter({ hasText: name })
+      const rank = Number(await line.locator('i, b:first-child').first().innerText())
+      const score = await line.locator('b').last().innerText()
+      for (const phone of phones) {
+        await expect(phone.locator('header')).toContainText(place[rank - 1]!)
+        await expect(phone.locator('header')).toContainText(new RegExp(`(^|\\D)${score} pts`))
       }
-      questions++
-      await expect(pass).toBeEnabled()
-      const kind = (await ana.locator('.risks').isVisible())
-        ? 'risk'
-        : (await ana.locator('.hints').isVisible())
-          ? 'hints'
-          : 'truefalse'
-      if (!seen.has(kind)) {
-        await fits(host, `${kind}-host-${lang}`)
-        await fits(ana, `${kind}-${lang}`)
+    }
+  }
+
+  await look('lobby')
+  await host.getByRole('button', { name: w.start }).click()
+  const kinds = new Set<string>()
+  for (let round = 1; round <= 3; round++) {
+    // Intro: the same kind, theme and rule everywhere.
+    await expect(host.locator('.big h1')).toBeVisible()
+    const intro = (await host.locator('.big > *').allInnerTexts()).map((text) => text.trim())
+    expect(intro).toHaveLength(3)
+    expect(kinds).not.toContain(intro[0])
+    kinds.add(intro[0]!)
+    for (const phone of phones) {
+      for (const text of intro) await expect(phone.getByText(text, { exact: true })).toBeVisible()
+    }
+    const kind = ['risk', 'truefalse', 'hints'].find((_, i) => intro[0] === kindNames[lang][i])!
+    await look(`${kind}-intro`)
+    await next()
+
+    const total = kind === 'hints' ? 1 : 2
+    for (let n = 1; n <= total; n++) {
+      // Reading: the question everywhere, the answers locked.
+      await expect(host.locator('h1.question')).toBeVisible()
+      const text = await host.locator('h1.question').innerText()
+      for (const phone of phones) {
+        await expect(phone.getByRole('heading', { name: text, exact: true })).toBeVisible()
+        await expect(phone.locator('section button:enabled')).toHaveCount(0)
       }
+      if (n === 1) await look(`${kind}-reading`)
+      await next()
+
+      for (const phone of phones) await expect(pass(phone)).toBeEnabled()
+      await overview(host, lang, sides, { round, n, total, kind })
+      if (n === 1) await look(kind)
+      const hint = async () => (await ana.locator('.hints li').first().innerText()).slice(1).trim()
+      const right = rightAnswers.get(kind === 'hints' ? await hint() : text)!
       if (kind === 'risk') {
         await ana.getByRole('button', { name: w.four }).click()
-        if (!seen.has(kind)) await fits(ana, `four-${lang}`)
-        await ana.locator('.choice').first().click()
+        if (n === 1) await whole(ana, `four-${lang}`)
+        await ana.getByRole('button', { name: String(right), exact: true }).click()
+        const free = bob.getByRole('button', { name: typed })
+        if (await free.isVisible()) {
+          await free.click()
+          if (n === 1) await whole(bob, `typed-${lang}`)
+          await bob.getByRole('textbox').fill('xyz')
+          await bob.getByRole('textbox').press('Enter')
+        } else await pass(bob).click()
       } else if (kind === 'hints') {
-        await ana.getByRole('textbox').fill('xyz')
+        await ana.getByRole('textbox').fill(String(right))
         await ana.getByRole('textbox').press('Enter')
       } else {
-        await ana.locator('.choice').first().click()
+        await ana.getByRole('button', { name: bools[right ? 0 : 1]! }).click()
+        await bob.getByRole('button', { name: bools[right ? 1 : 0]! }).click()
       }
-      await expect(ana.getByText(w.sent)).toBeVisible()
-      await bob.getByRole('button', { name: w.pass, exact: true }).click()
-      await expect(ana.getByText(w.answer)).toBeVisible()
-      if (!seen.has(kind)) {
-        await fits(host, `${kind}-reveal-host-${lang}`)
-        await fits(ana, `${kind}-reveal-${lang}`)
+      if (kind === 'hints' || phones.length > 2) {
+        // Somebody has not answered: the question goes on until the admin ends it.
+        await expect(ana.getByText(w.sent)).toBeVisible()
+        if (n === 1) await whole(ana, `sent-${lang}`)
+        await next()
       }
-      seen.add(kind)
-      await host.getByRole('button', { name: w.next, exact: true }).click()
-      await expect(ana.getByText(w.answer)).toBeHidden()
+
+      // Reveal: the right answer everywhere, and the points of each side.
+      const answer = typeof right === 'boolean' ? bools[right ? 0 : 1]! : right
+      await expect(host.locator('.solution')).toContainText(answer)
+      for (const side of sides) {
+        for (const phone of side.phones) {
+          await expect(phone.locator('.solution')).toContainText(answer)
+        }
+        const points = side.phones[0]!.locator('.verdict .number, .mates > .number')
+        side.sum += Number(/[+-]?\d+/.exec(await points.innerText())![0])
+      }
+      await ranks('aside li')
+      if (n === 1) await look(`${kind}-reveal`)
+      await next()
+      await expect(host.locator('.solution')).toBeHidden()
     }
-    expect([...seen].sort()).toEqual(['hints', 'risk', 'truefalse'])
-    expect(questions).toBe(5)
-    await fits(host, `podium-${lang}`)
-    await fits(ana, `end-${lang}`)
-  })
+
+    if (round < 3) {
+      await expect(host.locator('.choice')).toBeVisible()
+      await ranks('.columns li')
+      for (const phone of phones) await expect(phone.locator('section .huge')).toBeVisible()
+      await look(`ranking-${round}`)
+      await next()
+    }
+  }
+
+  // Podium: the first three, then everybody else, with the sums of the points shown.
+  await expect(host.locator('.podium li')).toHaveCount(Math.min(3, sides.length))
+  await ranks('.podium li, .columns li')
+  for (const { name, phones, sum } of sides) {
+    const line = host.locator('.podium li, .columns li').filter({ hasText: name })
+    await expect(line.locator('b').last()).toHaveText(String(sum))
+    for (const phone of phones) {
+      await expect(phone.locator('section > .number')).toHaveText(`${sum} points`)
+      expect(place).toContain(await phone.locator('section > .huge').innerText())
+    }
+  }
+  expect(sides[0]!.sum).toBeGreaterThan(0)
+  await look('podium')
+}
+const kindNames = {
+  fr: ['Choix du risque', 'Vrai ou faux', 'Quatre indices'],
+  en: ['Choose your risk', 'True or false', 'Four hints'],
 }
 
-test('a reloaded phone and a pause', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 1)
-  const ana = await join(browser, 'fr', code, 'Ana')
-  await ana.reload()
-  await expect(ana.getByRole('heading', { name: 'Ana' })).toBeVisible()
+/** The main screen during a question. */
+async function overview(
+  host: Page,
+  lang: Lang,
+  sides: Side[],
+  { round, n, total, kind }: { round: number; n: number; total: number; kind: string },
+) {
+  const fr = lang === 'fr'
+  const header = host.locator('header')
+  await expect(header).toContainText(`${fr ? 'Manche' : 'Round'} ${round}/3`)
+  await expect(header).toContainText(`Question ${n}/${total}`)
+  const players = sides.flatMap((side) => side.phones).length
+  await expect(header).toContainText(`${players} ${fr ? 'joueurs' : 'players'}`)
+  if (sides[0]!.phones.length > 1) await expect(header).toContainText(fr ? '1 équipe' : '1 team')
+  await expect(host.locator('h1.question')).toBeInViewport({ ratio: 1 })
+  if (kind === 'truefalse') {
+    const main = host.locator('main')
+    for (const answer of labels[lang].bools) await expect(main).toContainText(answer)
+  }
+  await expect(host.getByRole('timer')).toBeInViewport({ ratio: 1 })
+  for (const { name } of sides) {
+    await expect(host.locator('aside li').filter({ hasText: name })).toBeInViewport({ ratio: 1 })
+  }
+  const buttons = fr
+    ? ['Pause', 'Suivant', 'Annuler la question', 'Son', 'Joueurs', 'Arrêter']
+    : ['Pause', 'Next', 'Cancel the question', 'Sound', 'Players', 'Stop']
+  if (round > 1 || n > 1) buttons.push(words[lang].flag)
+  for (const name of buttons) {
+    const button = host.getByRole('button', { name: new RegExp(`^${name}`) })
+    await expect(button).toBeInViewport({ ratio: 1 })
+  }
+}
 
-  await host.getByRole('button', { name: 'Lancer la partie' }).click()
-  const pass = ana.getByRole('button', { name: 'Passer' })
-  await expect(pass).toBeEnabled()
-  await host.getByRole('button', { name: 'Pause' }).click()
-  await expect(ana.getByRole('heading', { name: 'Pause' })).toBeVisible()
-  await expect(pass).toBeHidden()
-  await ana.reload()
-  await expect(ana.getByRole('heading', { name: 'Pause' })).toBeVisible()
-  await host.getByRole('button', { name: 'Reprendre' }).click()
-  await pass.click()
-  await expect(ana.getByText('La bonne réponse')).toBeVisible()
+journey(
+  '[FLOW-01] [SCREEN-01] [UI-01] [SEC-04] a full game in French, without teams',
+  async ({ browser, baseURL }) => {
+    const hosts = record(browser)
+    const { host, code } = await openGame(browser, 'fr', 3, ['Jouer en équipes'])
+    const ana = await join(browser, 'fr', code, 'Anna-Long-Name-1')
+    const bob = await join(browser, 'fr', code, 'Bob')
+    await expect(host.locator('.crowd li')).toHaveText(['Anna-Long-Name-1', 'Bob'])
+    for (const phone of [ana, bob]) {
+      await expect(phone.getByText(/équipe/i)).toHaveCount(0)
+      await expect(phone.locator('main form, main section button')).toHaveCount(0)
+    }
+    await play(host, 'fr', [
+      { name: 'Anna-Long-Name-1', phones: [ana], sum: 0 },
+      { name: 'Bob', phones: [bob], sum: 0 },
+    ])
+    expect([...hosts]).toEqual([new URL(baseURL!).host])
+  },
+)
 
-  const flag = host.getByRole('button', { name: 'Signaler la question précédente' })
-  await host.getByRole('button', { name: 'Pause' }).click()
-  await expect(host.getByRole('heading', { name: 'Pause' })).toBeVisible()
-  await expect(ana.getByText('La bonne réponse')).toBeVisible()
-  await flag.click()
-  await expect(flag).toContainText('Signalée')
-  await host.getByRole('button', { name: 'Ambiguë' }).click()
-  await expect(host.getByRole('button', { name: 'Ambiguë' })).toBeHidden()
-})
+journey(
+  '[FLOW-02] [SCREEN-01] [UI-01] [SEC-04] a full game in English, with teams',
+  async ({ browser, baseURL }) => {
+    const hosts = record(browser)
+    const { host, code } = await openGame(browser, 'en', 3)
+    const nicks = ['Anna-Long-Name-1', 'Bob', 'Cleo', 'Dan', 'Eve']
+    const [ana, bob, cleo, dan, eve] = (await Promise.all(
+      nicks.map((nick) => join(browser, 'en', code, nick)),
+    )) as [Page, Page, Page, Page, Page]
+    await ana.getByLabel('Team name').fill('The Long Bananas')
+    await whole(ana, 'team-form-en')
+    await ana.getByRole('button', { name: 'Create the team' }).click()
+    await bob.getByRole('button', { name: 'Join The Long Bananas' }).click()
+    await expect(host.locator('.teams li')).toContainText('Bob')
+    await play(host, 'en', [
+      { name: 'The Long Bananas', phones: [ana, bob], sum: 0 },
+      { name: 'Cleo', phones: [cleo], sum: 0 },
+      { name: 'Dan', phones: [dan], sum: 0 },
+      { name: 'Eve', phones: [eve], sum: 0 },
+    ])
+    expect([...hosts]).toEqual([new URL(baseURL!).host])
+  },
+)
 
 test('the choice of risk survives a reload', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 1, ['Vrai ou faux', 'Quatre indices'])
@@ -213,7 +272,8 @@ test('the choice of risk survives a reload', async ({ browser }) => {
   await expect(ana.getByRole('button', { name: '4 choix' })).toBeHidden()
 })
 
-test('wrong password, wrong code', async ({ page }) => {
+// On its own server: a wrong password also slows down the next right one, from the same address.
+withServer({})('wrong password, wrong code', async ({ page }) => {
   await page.goto('/admin')
   await page.locator('input').fill('not the secret')
   await page.locator('form button').click()

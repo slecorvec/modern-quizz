@@ -3,8 +3,8 @@
 [![CI](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/slecorvec/modern-quizz/badge)](https://scorecard.dev/viewer/?uri=github.com/slecorvec/modern-quizz)
 
-> **Work in progress.** Individual games are playable with three kinds of rounds. Teams, actions
-> and media rounds come next, and the name is temporary.
+> **Work in progress.** Games are playable, alone or in teams, with three kinds of rounds. Other
+> rounds, actions and media come next, and the name is temporary.
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on
 the main screen and join. Rounds are inspired by TV game shows, with questions, music, film
@@ -15,6 +15,7 @@ clips, pictures and mini-games. Self-hosted, in French and English.
 - [Round types](docs/round-types.md)
 - [Game flow](docs/game-flow.md)
 - [Pack format](docs/pack-format.md)
+- [Acceptance tests](docs/acceptance-tests.md)
 - [Existing projects](docs/prior-art.md)
 
 ## Developing

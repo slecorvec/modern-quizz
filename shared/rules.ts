@@ -12,6 +12,9 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
     }
     if (limit < 1) throw new Error(`rules.kinds.${kind}.limit: one second or more is expected`)
   }
+  if (!Number.isInteger(rules.teams.size) || rules.teams.size < 2) {
+    throw new Error('rules.teams.size: a whole number, two or more, is expected')
+  }
   return rules
 }
 

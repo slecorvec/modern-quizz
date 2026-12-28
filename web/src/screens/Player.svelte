@@ -1,6 +1,8 @@
 <script lang="ts">
+  import type { Answer } from '../../../shared/types.ts'
   import { hintValue } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
+  import Badge from '../lib/Badge.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
@@ -15,6 +17,7 @@
   const session = new Session(code)
 
   let nick = $state('')
+  let teamName = $state('')
   let recovery = $state('')
   let recovering = $state(false)
   let menu = $state<HTMLDialogElement>()
@@ -65,9 +68,16 @@
     if (recovering) session.recover(recovery)
     else session.join(nick)
   }
-  const chosen = (i: number) => {
-    const answer = view?.answer
-    return (answer?.mode === 'two' || answer?.mode === 'four') && answer.choice === i
+  function createTeam(event: SubmitEvent) {
+    event.preventDefault()
+    session.createTeam(teamName)
+    teamName = ''
+  }
+  const given = (answer: Answer): string => {
+    if (answer.mode === 'pass') return ''
+    if (answer.mode === 'typed') return answer.text
+    if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
+    return question?.choices?.[answer.choice] ?? ''
   }
 </script>
 
@@ -98,7 +108,8 @@
   {#if view}
     <header>
       <button class="quiet who" onclick={() => menu?.showModal()} aria-label={t('menu')}>
-        <b>{view.me.nick}</b>
+        {#if view.me.team}<Badge badge={view.me.team.badge} />{/if}
+        <b>{view.me.team?.name ?? view.me.nick}</b>
         <span class="number">{t('pointsShort', { n: view.me.score })}</span>
         <span class="number soft">{ordinal(view.me.rank)}</span>
       </button>
@@ -166,7 +177,7 @@
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <h1>{t('finalRank', { rank: ordinal(view.me.rank) })}</h1>
       <p class="number">{t('points', { n: view.me.score })}</p>
-      {#if view.podium}<Standings list={view.podium} me={view.me.id} />{/if}
+      {#if view.podium}<Standings list={view.podium} me={view.me.side} />{/if}
       <p class="soft">{view.phase === 'closed' ? t('gameClosed') : t('thanks')}</p>
     </section>
   {:else if view.paused && !view.paused.resumeAt && view.phase !== 'reveal' && view.phase !== 'ranking'}
@@ -182,6 +193,52 @@
     <section class="center">
       <h1>{t('youAreIn', { nick: view.me.nick })}</h1>
       <p>{t('waitStart')}</p>
+      {#if view.teams}
+        <div class="card teams">
+          {#if view.me.team}
+            <h2><Badge badge={view.me.team.badge} /> {view.me.team.name}</h2>
+            <p>{view.me.team.members.join(', ')}</p>
+            <button onclick={() => session.leaveTeam()}>{t('leaveTeam')}</button>
+          {:else}
+            <p class="soft">{t('teamHelp', { n: rules.teams.size })}</p>
+            {#if view.teams.length > 0}
+              <ul>
+                {#each view.teams as team (team.id)}
+                  {const full = $derived(team.members.length >= rules.teams.size)}
+                  <li>
+                    <button
+                      disabled={full}
+                      aria-label="{t('joinTeam')} {team.name}"
+                      onclick={() => session.joinTeam(team.id)}
+                    >
+                      <Badge badge={team.badge} />
+                      <span><b>{team.name}</b><small>{team.members.join(', ')}</small></span>
+                      <small>{full ? t('teamFull') : t('joinTeam')}</small>
+                    </button>
+                  </li>
+                {/each}
+              </ul>
+            {:else}
+              <p>{t('noTeam')}</p>
+            {/if}
+            <form onsubmit={createTeam}>
+              <input
+                type="text"
+                aria-label={t('teamName')}
+                placeholder={t('teamName')}
+                bind:value={teamName}
+                maxlength="16"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button class="main" disabled={!teamName.trim()}>{t('createTeam')}</button>
+            </form>
+          {/if}
+          {#if session.error}
+            <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
+          {/if}
+        </div>
+      {/if}
       <p class="card recovery">
         <span class="soft">{t('recoveryHelp')}</span>
         <b>{view.me.recovery}</b>
@@ -213,6 +270,9 @@
       {:else if session.answered}
         <div class="done pop" role="status">
           <h2>{session.answered.mode === 'pass' ? t('passed') : t('sent')}</h2>
+          {#if given(session.answered)}
+            <p>{t('yourAnswer')} : <b>{given(session.answered)}</b></p>
+          {/if}
           <p class="soft">{t('waitOthers')}</p>
         </div>
       {:else if question.kind === 'truefalse'}
@@ -284,13 +344,28 @@
       {/if}
     </section>
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
-    {const { verdict, points, claim } = $derived(view.result)}
+    {const { verdict, points, claim, mates } = $derived(view.result)}
     <section class="question reveal">
       {#if view.playing}
         <div class="verdict pop {verdict}" role="status">
           <h1>{claim === 'accepted' ? t('claimAccepted') : t(verdict === 'close' ? 'close_' : verdict)}</h1>
-          <p class="number">{points > 0 ? `+${points}` : points}</p>
+          {#if !view.me.team}<p class="number">{points > 0 ? `+${points}` : points}</p>{/if}
         </div>
+        {#if view.me.team}
+          <div class="card mates">
+            <b class="number">
+              <Badge badge={view.me.team.badge} />
+              {t('yourTeamScore', { points: points > 0 ? `+${points}` : points })}
+            </b>
+            <ul>
+              {#each mates as mate (mate.nick)}
+                <li>
+                  {mate.nick} : {t(mate.verdict === 'close' ? 'close_' : mate.verdict)}
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
       {/if}
       <p class="soft">{question.text}</p>
       <div class="card stack solution">
@@ -302,12 +377,8 @@
         </h2>
         {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
       </div>
-      {#if question.choices && view.answer && 'choice' in view.answer && verdict === 'wrong'}
-        <p class="soft">
-          {t('yourAnswer')} : {question.choices.find((_, i) => chosen(i))}
-        </p>
-      {:else if view.answer?.mode === 'typed' && verdict !== 'right'}
-        <p class="soft">{t('yourAnswer')} : {view.answer.text}</p>
+      {#if view.answer && given(view.answer)}
+        <p class="soft">{t('yourAnswer')} : {given(view.answer)}</p>
       {/if}
       {#if claim === 'possible'}
         <button onclick={() => session.claim()}>{t('iWasRight')}</button>
@@ -322,8 +393,8 @@
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
         <h1>{themeName(view.themeChoice.chosen)}</h1>
-      {:else if view.themeChoice?.chooser === view.me.id}
-        <h1>{t('chooseTheme')}</h1>
+      {:else if view.themeChoice?.chooser === view.me.side}
+        <h1>{t(view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}</h1>
         <div class="risks">
           {#each view.themeChoice.options as theme (theme)}
             <button class="main" onclick={() => session.chooseTheme(theme)}>
@@ -378,9 +449,10 @@
     justify-content: flex-start;
   }
   .who b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+    line-height: 1.15;
   }
   .banner {
     grid-row: 1;
@@ -453,6 +525,31 @@
   .recovery b {
     font-size: 1.6rem;
     letter-spacing: 0.2em;
+  }
+  .teams,
+  .teams ul,
+  .teams form,
+  .mates {
+    display: grid;
+    gap: 0.6rem;
+    width: 100%;
+  }
+  .teams li button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .teams li span {
+    flex: 1;
+    display: grid;
+    line-height: 1.2;
+  }
+  .teams small {
+    color: var(--soft);
+    font-weight: 500;
+  }
+  .mates b {
+    font-size: 1.3rem;
   }
   .question {
     display: flex;
@@ -591,6 +688,8 @@
   @media (orientation: landscape) and (max-height: 500px) {
     main {
       width: 100%;
+      padding-block: 0.25rem;
+      gap: 0.25rem;
     }
     .choices,
     .risks {
@@ -605,6 +704,11 @@
     }
     .typed {
       grid-template-columns: 1fr auto;
+    }
+    .hints {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1rem;
+      font-size: 0.95rem;
     }
     .question {
       gap: 0.5rem;

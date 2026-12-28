@@ -56,7 +56,14 @@ before the reveal, and the main screen never shows the choices of *choose your r
 | `npm run check` | types, Svelte included |
 | `npm test` | engine with a fake clock, then real sockets on a simulated bad network |
 | `npm run build` | web app, needed before the next two |
-| `npm run test:e2e` | Chromium: a full game in both languages, no overflow at 320, 768, 1920 px |
+| `npm run test:e2e` | Chromium: full games, every admin button, screens at 320, 768 and 1920 px |
 | `npm start` | server, needs `ADMIN_SECRET` |
+
+## Tests
+
+The specification comes first, then `docs/acceptance-tests.md`, written from it and not from the
+code, then the tests. The title of a test starts with the identifier of its case (`[TEAM-03]`). A
+change of behaviour changes the case first, then the test. Every test runs in CI on each pull
+request, the end-to-end ones included; what stays manual is marked so in the book.
 
 **Done criterion:** the pull request's CI run is green; report its URL.

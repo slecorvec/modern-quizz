@@ -29,11 +29,12 @@ const action = {
     ]),
     object({
       do: word('adjust'),
-      player: text(40),
+      id: text(40),
       by: { type: 'integer', minimum: -10_000, maximum: 10_000 },
     }),
-    object({ do: word('rename'), player: text(40), nick: text(64) }),
+    object({ do: word('rename'), id: text(40), name: text(64) }),
     object({ do: word('remove'), player: text(40) }),
+    object({ do: word('move'), player: text(40), team: { type: ['string', 'null'], maxLength: 40 } }),
     object({ do: word('claim'), id: integer, accept: { type: 'boolean' } }),
   ],
 }
@@ -49,6 +50,9 @@ export const clientMessage = {
     object({ type: word('ready'), question: integer }),
     object({ type: word('answer'), question: integer, answer, seconds: { type: 'number' } }),
     object({ type: word('theme'), theme: text(60) }),
+    object({ type: word('team'), do: word('create'), name: text(64) }),
+    object({ type: word('team'), do: word('join'), team: text(40) }),
+    object({ type: word('team'), do: word('leave') }),
     object({ type: word('claim') }),
     object({ type: word('admin'), action }),
   ],
@@ -70,4 +74,5 @@ export const gameSettings = object({
   themes: list(text(60), 100),
   packs: list(text(100), 100),
   lastDouble: { type: 'boolean' },
+  teams: { type: 'boolean' },
 })
