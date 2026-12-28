@@ -1,10 +1,9 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { Library } from '../server/library.ts'
-import type { Question } from '../shared/types.ts'
 import {
+  distinctLibrary,
   join,
   openGame,
-  realLibrary,
+  sign,
   stillPhases,
   whole,
   withServer,
@@ -12,16 +11,7 @@ import {
   type Lang,
 } from './helpers.ts'
 
-const { themes, packs } = realLibrary()
-/** What tells a question from the others: many of "four hints" have the same text. */
-const sign = (q: Question) => (q.type === 'hints' ? q.hints[0]! : q.text)
-const signs = packs.flatMap(({ questions }) => questions['fr'] ?? []).map(sign)
-const known = (q: Question) => signs.indexOf(sign(q)) === signs.lastIndexOf(sign(q))
-/** The real packs, without the questions that this test could not tell apart. */
-const library = new Library(
-  themes,
-  packs.map((pack) => ({ ...pack, questions: { fr: (pack.questions['fr'] ?? []).filter(known) } })),
-)
+const library = distinctLibrary()
 const rightAnswers = new Map(
   library.packs.flatMap(({ questions }) => questions['fr'] ?? []).map((q) => [sign(q), q.answer]),
 )

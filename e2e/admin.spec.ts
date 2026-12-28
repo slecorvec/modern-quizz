@@ -4,13 +4,12 @@ import { join as path } from 'node:path'
 import { test as base, expect, type Browser, type Page } from '@playwright/test'
 import { createApp } from '../server/app.ts'
 import { readConfig } from '../server/config.ts'
-import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { mergeRules } from '../shared/rules.ts'
 import type { Question } from '../shared/types.ts'
-import { join, openGame } from './helpers.ts'
+import { distinctLibrary, join, openGame } from './helpers.ts'
 
-const library = loadLibrary([path(import.meta.dirname, '..', 'packs')]).library
+const library = distinctLibrary()
 const questions = library.packs.flatMap((pack) => pack.questions['fr'] ?? [])
 
 /** A server for each test: phases that only end on demand, and a review file with one game. */

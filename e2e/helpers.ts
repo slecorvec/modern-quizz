@@ -166,6 +166,19 @@ export interface Own {
 
 export const realLibrary = () => loadLibrary([path(import.meta.dirname, '..', 'packs')]).library
 
+/** What tells a question from the others: many of "four hints" have the same text. */
+export const sign = (q: Question) => (q.type === 'hints' ? q.hints[0]! : q.text)
+/** The real French questions, without those that a test could take for one another. */
+export function distinctLibrary() {
+  const { themes, packs } = realLibrary()
+  const signs = packs.flatMap(({ questions }) => questions['fr'] ?? []).map(sign)
+  const only = (q: Question) => signs.indexOf(sign(q)) === signs.lastIndexOf(sign(q))
+  return new Library(
+    themes,
+    packs.map((pack) => ({ ...pack, questions: { fr: (pack.questions['fr'] ?? []).filter(only) } })),
+  )
+}
+
 /** The tests of the returned function each have their own server, for the cases that need one. */
 export const withServer = ({ rules, library, publicUrl, name = '127.0.0.1' }: Own) =>
   base.extend({
@@ -177,10 +190,7 @@ export const withServer = ({ rules, library, publicUrl, name = '127.0.0.1' }: Ow
       const app = await createApp(config, library ?? realLibrary(), store)
       await app.http.listen({ port: 0, host: '127.0.0.1' })
       await use(`http://${name}:${(app.http.server.address() as AddressInfo).port}`)
-      // The browsers are still open: their connections would hold the server back.
-      const cut = setInterval(() => app.http.server.closeAllConnections(), 50)
       await app.close()
-      clearInterval(cut)
     },
   })
 
