@@ -1,0 +1,144 @@
+# Game flow (Live)
+
+What each screen shows and when, and what happens when something goes wrong. The rules are in
+the [specification](spec.md), the numbers of each round type in
+[round-types.md](round-types.md). **[D]** and **[P]** have the same meaning as there. Every
+duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
+
+## 1. From setup to podium
+
+| Phase | Lasts | Main screen | Phones |
+| --- | --- | --- | --- |
+| Setup | Admin decides | Settings and estimated duration | |
+| Lobby | Admin decides | Large QR code, live list of players and teams | Nickname, team |
+| Round intro | 8 s | Kind of round, theme, rule in one sentence | Same sentence |
+| Reading | 3 s | Question | Question, answers locked |
+| Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
+| Reveal | 10 s | [Reveal screen](#reveal) | Own result, points, rank, team actions |
+| Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice for the last |
+| Podium | Admin closes | First three, then full ranking | Own rank and score |
+
+- **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
+  **[P]** "Everybody" means the connected players: a phone disconnected for 5 seconds is not
+  waited for.
+- **[P]** At the limit, late deliveries are awaited 3 seconds at most
+  ([grace period](spec.md#5-fair-response-time-on-an-uneven-network)).
+- **[P]** An answer is final once sent. There is no trial question: the round intro gives the
+  rule.
+
+## 2. Setup and lobby
+
+- **[D]** The admin is the browser that opened the game. **[P]** The server's secret is asked
+  there once, when creating it.
+- **[D]** The setup shows an estimated duration, updated at each change. **[P]** For each round:
+  intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
+  questions end early. Eight rounds take about half an hour.
+- **[D]** Each player chooses a nickname (mandatory), then may create a team or join one. The
+  lobby shows players, teams and who is in them, live. The admin can move a player.
+- **[D]** Teams are frozen when the game starts.
+- **[P]** Nickname and team name: 1 to 16 characters. Each team gets a colour and a symbol, so
+  colour is never the only clue.
+- **[P]** The game starts with one player or more. Actions need two teams or more.
+
+## 3. Main screen
+
+**[D]** Phones are where people read and answer; the main screen gives the overview. It
+always shows the QR code, the number of players and teams, the progress of the game, the
+question, its possible answers in a small size, the running timer and the admin buttons.
+
+```text
++----------------------------------------------------------------+
+| Round 3/8 - Geography - Question 2/8     14 players - 4 teams  |
++------------------------------------------------+---------------+
+|                                                |   QR code     |
+|   Which river flows through Budapest?          |   quiz.../ABCD|
+|                                                |               |
+|   A Danube   B Rhine   C Elbe   D Oder         |  1 Reds   820 |
+|                                                |  2 Blues  790 |
+|   [=========== 12 s ======-------]  9/14       |  3 Lea    640 |
++------------------------------------------------+---------------+
+| Pause | Next | Skip | Flag previous | Sound | Players | Stop    |
++----------------------------------------------------------------+
+```
+
+- **[D]** Exception: in *choose your risk* and *music blind test*, the choices are not shown on
+  the main screen before the reveal, otherwise the free answer is given away.
+- **[D]** While a question runs, nothing tells who answered what; **[P]** only how many did.
+
+### Reveal
+
+- **[D]** Shows the right answer or answers, the explanation when there is one, how the players'
+  answers are spread, and the time left before the next question.
+- **[D]** For typed answers, only the most frequent ones are listed, **[P]** five at most,
+  grouped after normalisation, with their count.
+- **[P]** Estimate: the right value and the closest five. Timeline: the right order, with how
+  many players placed each item. Sudoku: the solved grid and how many finished it.
+- **[P]** Choose your risk: the four choices with their counts, then the typed answers.
+
+### Any screen size
+
+**[D]** The interface is responsive by design.
+
+- **[P]** Phone first, from 320 px wide, portrait and landscape. The answers fit without
+  scrolling and stay above the keyboard; touch targets are at least 48 px.
+- **[P]** The main screen works from a laptop to a 4K television, and on a phone: the side column
+  then moves below the question, and the QR code opens on tap.
+- **[P]** Light and dark themes, AA contrast, choices told apart by a letter and a shape as well
+  as a colour, animations off when the system asks for it.
+- **[P]** Interface language: the browser's, French or English, with a switch on each device.
+  Question language: one for the whole game, chosen at setup.
+- **[P]** Short sounds on the main screen only (start, last five seconds, reveal, podium),
+  generated by the app or in the public domain, with a mute button.
+
+## 4. Admin controls
+
+| Button | Effect |
+| --- | --- |
+| Pause / Resume | See below |
+| Next | Ends the current phase now |
+| Skip | Cancels the question: nobody wins or loses points, stakes are given back |
+| Flag previous | Marks the last revealed question as "to review" |
+| Sound | Mutes the main screen |
+| Players | Adjust a score, rename, remove; list of "I was right" requests |
+| Stop | Goes to the podium, after a confirmation |
+
+- **[D]** Pause works on any question: the timer freezes and the game does not go further until
+  *Resume*. **[P]** The question is hidden and answers are locked meanwhile, so nobody uses the
+  pause to think; answers already sent are kept. Resuming gives a 3-second countdown, and paused
+  time is not counted. During the reveal, pausing keeps the reveal on screen.
+- **[P]** The main screen can be open on several devices, each after entering the secret: an
+  admin who plays can keep it in another tab of their phone. Sound plays only where it was
+  switched on.
+- **[P]** Removing a player ends their session; the same phone can join again from the QR code.
+
+## 5. Questions to review
+
+- **[D]** A flagged question is stored on the server. **[P]** With the question's identifier, its
+  pack, the date and an optional reason: wrong answer, ambiguous, badly written, too hard, other.
+- **[P]** "I was right": the button appears during the reveal, on a refused typed answer. The
+  request waits in the admin's list until the podium. Accepting it corrects every player who
+  typed the same thing, and their team's own gain; actions already resolved are not replayed.
+- **[P]** The admin downloads one review file per server: flags, accepted answers (candidate
+  variants) and each question's success rate. It holds no nickname. It is the input for
+  correcting the packs.
+
+## 6. Edge cases
+
+| Case | What happens |
+| --- | --- |
+| **[D]** Nickname already taken | Refused, ignoring case and accents. **[P]** Same for teams |
+| Known phone comes back | Same player, same score, without typing anything |
+| Equal scores | **[P]** The shortest average time on right answers is ahead |
+| Everybody at zero at the start | **[P]** No action before the first question is revealed |
+| Player joins during a question | **[P]** Plays from the next one, alone, from zero |
+| Phone asleep at the start of a question | **[P]** Not waited for; joins with the time left |
+| Phone asleep in general | **[P]** The page asks to keep the screen on, where allowed |
+| Whole team disconnected | **[P]** Scores zero; keeps its place in the ranking |
+| Main screen closed | **[P]** The game goes on; reopening shows the current phase |
+| **[D]** Server restart, as simple as possible | See below |
+| No question left for a round | **[P]** The round is shortened, never repeats a question |
+| Nobody connected | **[P]** The game pauses by itself after 30 seconds |
+
+**[P]** Server restart: the game is saved after each question. When the server comes back, phones
+reconnect alone, the interrupted question is cancelled as by *Skip*, and the game waits, paused,
+for the admin.
