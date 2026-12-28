@@ -41,7 +41,7 @@ const action = {
 
 export const clientMessage = {
   oneOf: [
-    object({ type: word('hello'), role: word('host'), code: text(8), token: text(100) }),
+    object({ type: word('hello'), role: word('host'), code: text(8), key: text(100) }),
     object({ type: word('hello'), role: word('player'), code: text(8), key: text(100) }, ['key']),
     object({ type: word('join'), nick: text(64) }),
     object({ type: word('recover'), recovery: text(20) }),

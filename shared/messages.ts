@@ -95,7 +95,7 @@ export interface PlayerView extends CommonView {
     verdict: Verdict
     /** What the score of the side changed by. */
     points: number
-    claim: 'possible' | 'sent' | 'accepted' | null
+    claim: 'possible' | 'sent' | 'accepted' | 'refused' | null
     /** How each team-mate did; empty for a lone player. */
     mates: { nick: string; verdict: Verdict }[]
   } | null
@@ -133,7 +133,7 @@ export type View = PlayerView | HostView
 
 export type ErrorCode =
   | 'no-game'
-  | 'bad-token'
+  | 'not-admin'
   | 'bad-key'
   | 'bad-recovery'
   | 'nick-taken'
@@ -142,7 +142,6 @@ export type ErrorCode =
   | 'team-taken'
   | 'team-invalid'
   | 'team-full'
-  | 'slow-down'
   | 'removed'
 
 export type FlagReason = 'wrong' | 'ambiguous' | 'wording' | 'hard' | 'other'
@@ -158,7 +157,7 @@ export type AdminAction =
   | { do: 'claim'; id: number; accept: boolean }
 
 export type ClientMessage =
-  | { type: 'hello'; role: 'host'; code: string; token: string }
+  | { type: 'hello'; role: 'host'; code: string; key: string }
   | { type: 'hello'; role: 'player'; code: string; key?: string }
   | { type: 'join'; nick: string }
   | { type: 'recover'; recovery: string }

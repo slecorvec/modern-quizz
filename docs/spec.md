@@ -1,8 +1,9 @@
 # Specification
 
-**Status: 1.1, 2026-12-28.** It completes version 1.0, validated by the owner on 2026-12-27, with
-their decisions of the next day. Stages 1.1 and 1.2 of section 12 are implemented. **V1** is the
-Live use, without music, pictures or clips. Two marks keep the origin of each rule:
+**Status: 1.2, 2026-12-28.** Version 1.0 was validated by the owner on 2026-12-27; 1.1 and 1.2 add
+their decisions of the next day, the last one being that there is no password. Stages 1.1 and 1.2 of
+section 12 are implemented. **V1** is the Live use, without music, pictures or clips. Two marks keep
+the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
 - **[P]** proposed, then accepted with the whole: an adjustment found necessary while
@@ -23,22 +24,24 @@ for fun: no commercial use, no prize, a high score at most.
 - **[D]** Anyone joins by scanning a QR code that stays visible on the main screen at all
   times, during questions included.
 - **[D]** Anyone can host it, like any usual open-source web app.
+- **[D]** Whoever arrives on the site has two choices only: create a game, or join one.
 - **[D]** The repository is in English and holds the app, this specification and the question
   packs, answers included. Players could read the answers there: accepted risk.
 - **[D]** The app is in French and English. The first packs are in French.
 
 ## 2. The two uses
 
-| | **Live** (party with friends) | **Open** (company event) |
+| | **Live** | **Open** |
 | --- | --- | --- |
-| First use | 31 December 2026, up to 20 players | End of January 2027 |
-| Players | All present at the same time | Unknown number, coming and going all day |
+| Players | All present at the same time, 20 at first | Unknown number, coming and going all day |
 | Network | Often one shared wifi | 4G, no local network with the server |
 | Pace | The same question for everybody | Each player at their own pace |
 | Main screen | Question, media, scores, QR code | QR code, high scores |
 | Teams, actions, catch-up | Yes, optional | No **[P]** |
 
-- **[D]** Only an admin opens and closes a session.
+- **[D]** The browser that created a game is its admin, and the only one: no password, no account.
+  **[P]** The server gives it a random key for that game, which the browser keeps. Another device
+  cannot take the game over; a new tab of the same browser can.
 - **[P]** Both uses share the same questions, scoring and player screens. Only the
   *conductor* differs: the session moves everybody forward together (Live), or each player
   has their own progress (Open).
@@ -93,10 +96,13 @@ for fun: no commercial use, no prize, a high score at most.
    question at that instant.
 3. **Measure on the phone.** Response time is the time between the moment the answers unlock on
    screen, after the reading phase, and the tap, both read on the phone. Network travel time is
-   not in it. When a sound or a clip is played by the main screen, the time starts with it.
+   not in it. On a phone that was asleep or was reloaded, it starts when the question appears.
+   When a sound or a clip is played by the main screen, the time starts with it.
 4. **Check on the server.** The server compares the claimed time with the time elapsed on its own
    clock: never longer, and shorter by 3 seconds at most. Beyond that, it uses the nearest
-   possible value. It refuses anything after the limit.
+   possible value. It refuses anything after the limit. An answer that seems up to one second too
+   early counts as given at the unlock, since a phone's clock can run a little ahead; earlier, it is
+   refused.
 5. **Grace period.** An answer given in time but delivered late is accepted for 3 more seconds;
    the phone resends until the server acknowledges.
 6. **Let speed matter less than knowledge**: see [Scoring](#6-scoring).
@@ -120,9 +126,10 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   playing, against the rule below.
 - **[D]** Everybody can score a little, even on an unknown theme. **[P]** How: the choice of
   risk, partial points (near estimate, partly ordered timeline, hints that lower the
-  prize; no penalty there), and themes that never come twice in a row.
-- **[D]** The last round counts double: on or off, chosen by the admin. **[P]** Gains and losses are
-  doubled, the price of actions is not.
+  prize; no penalty there), and themes that never come twice in a row, **[P]** unless a single one
+  is left.
+- **[D]** The last round counts double: on or off, chosen by the admin. **[P]** On by default. Gains
+  and losses are doubled, the price of actions is not. In a game of one round, nothing is doubled.
 
 ### Tuning
 
@@ -183,8 +190,8 @@ games.
   free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku,
   which has no theme, it only gets the free action.
 - **[P]** Without teams, the last player chooses the theme; with teams, the last team, even when a
-  player who plays alone is behind it. Players who arrived after the
-  start are not counted as last.
+  player who plays alone is behind it. Players who arrived after the start are not counted as last,
+  nor is a player or team with nobody connected at that moment: the next one above chooses.
 - In the same simulation, this advantage is what brings the scores together; the actions
   alone do not.
 
@@ -195,7 +202,8 @@ games.
   (for example a small sudoku in under a minute).
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, each
   theme, each kind of round (video, blind test, pictures, mini-games…).
-- **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default). **[D]**
+- **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
+  most). Teams are on by default. **[D]**
   The setup screen estimates the duration of the game.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5).
 - **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start:
@@ -215,13 +223,13 @@ games.
 
 The fields are described in [pack-format.md](pack-format.md).
 
-- **[P]** A pack is a folder, or the same folder zipped: `pack.json` (title, author,
+- **[P]** A pack is a folder, later the same folder zipped too: `pack.json` (title, author,
   licence), one question file per language (`questions.fr.json`, `questions.en.json`) with
   the same identifiers, and a `media/` folder shared by all languages. Translating a pack
   means adding one file.
 - **[P]** JSON is the reference format, because a question holds lists (choices, hints,
-  accepted answers, media). A JSON Schema in the repository documents and checks it. A CSV
-  import, one file per question type, allows writing in a spreadsheet.
+  accepted answers, media). A JSON Schema in the repository documents and checks it. Later,
+  a CSV import, one file per question type, will allow writing in a spreadsheet.
 - **[P]** Each question carries: identifier, type, theme, sub-theme, difficulty (1 to 5),
   text, answer, accepted variants, explanation, source, origin, licence, review status.
 - **[P]** Third-party questions live in their own pack, under their own licence: the
@@ -231,7 +239,7 @@ The fields are described in [pack-format.md](pack-format.md).
   in the repository, with their credit.
 - **[P]** Shortcut for blind tests: drop sound files named `Artist - Title.mp3` in a folder,
   and the app builds the questions.
-- For a company event, the organiser checks the rights first: see
+- For a public event, whoever organises it checks the rights first: see
   [prior-art.md](prior-art.md#music-and-film-clips).
 
 ## 10. Privacy and safety
@@ -239,10 +247,24 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the
   database, no tracker, no third-party request from the pages.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
-- **[P]** Admin access is protected by a secret set on the server. Answers are never sent to
+- **[P]** The commands of the admin need the key of the game. Answers are never sent to
   a phone before the question closes. In *choose your risk*, a phone gets the four choices with the
   question, without which one is right: asking the server for them after the choice of risk would
   cost time on a slow network.
+- **[P]** Anyone can create a game, so the server protects itself, with limits set in `rules.json`:
+  - 50 games at once, 10 of them created from one address, and 10 created per hour from one
+    address. When all the places are taken, a new game replaces one that nobody is connected to:
+    first one that has no player, a minute after its creation, otherwise the oldest, if it was
+    created more than a day ago. With none to replace, it is refused;
+  - 1000 connections, 200 of them from one address, hence as many phones behind one shared wifi. A
+    connection that has not named an existing game after 10 seconds is closed, and so is one that
+    has stopped answering, or that has tried ten wrong codes. Another site cannot show the
+    application inside its own page.
+
+  Behind the reverse proxy, the address is the one the proxy gives; an IPv6 one counts by its first
+  64 bits, the share of one home. It is kept in memory only.
+- **[P]** The review file holds what every game flagged: only the owner of the server can read it,
+  with a command on the server.
 
 ## 11. Technical orientations
 
@@ -261,10 +283,11 @@ The fields are described in [pack-format.md](pack-format.md).
   service. Node.js (current LTS), Fastify and `ws` on the server; Svelte and Vite in the browser,
   for light pages; Vitest and Playwright for the tests. Three folders: `server`, `web`, and
   `shared` for the rules and the messages, used by both sides.
-- **[P]** Settings: public address (written in the QR code), admin secret, port, data folder. One
+- **[P]** Settings: public address (written in the QR code), port, data folder. One
   server can run several games; each has a four-letter code, part of the QR code address.
 - **[P]** Supported: the last two major versions of Chrome, Firefox, Edge, Safari and Samsung
   Internet, and iOS from 16.4. HTTPS is needed to keep phone screens on.
+- **[P]** 300 players per game at most; the next one is told that the game is full.
 - **[D]** Target: 300 simultaneous players on a small home server (Intel N100 class).
   **[P]** The home connection's upload speed will limit before the processor does: media are
   compressed beforehand, never converted during a game, and loaded ahead of time.
@@ -276,7 +299,7 @@ The fields are described in [pack-format.md](pack-format.md).
 Each stage leaves a playable game, and is done when its criteria are met by an automated test or,
 where noted, by hand.
 
-1. **V1: Live, without media.** **[D]** Stages 1 and 2 are the target for 31 December 2026.
+1. **V1: Live, without media.**
    1. *Base*: setup, lobby, joining, resuming, fair timing, admin controls, flags, container image;
       choose your risk, true or false, four hints.
       - 20 simulated players finish a full game, with 300 ms of delay and 5 % of loss for some.
@@ -291,18 +314,18 @@ where noted, by hand.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
 2. **Media rounds**, after a working V1: music blind test, hidden picture, **[D]** film clips. Their
    content is prepared in a separate session.
-3. **Open, for the end of January 2027**: own pace, high scores, load test with 300 players
+3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
 4. **Later**: other mini-games and round types, English packs.
 
 ## 13. To prepare
 
 - **[D]** Music, pictures and film clips: chosen and prepared in a separate session.
-- **Existing questions**, from the "Opération Minuit" sources, all in French, to convert into packs:
+- **Existing questions**, from the owner's sources, all in French, to convert into packs:
 
-  | Type | Validated | Unverified |
+  | Type | Validated | Checked |
   | --- | --- | --- |
-  | Choice | 80 | 180 video games, 709 from OpenQuizzDB in 13 themes |
+  | Choice | 80 | 180 video games, 700 from OpenQuizzDB in 13 themes |
   | Four hints | 80 | 180 video games |
   | True or false | 80 | 180 video games |
 
@@ -310,10 +333,11 @@ where noted, by hand.
 - **[D]** Nobody proofreads them one by one: mistakes are corrected after the games, from the flags.
   **[P]** Before that, an automatic check answers each question without seeing the expected answer,
   then compares; disagreements are checked against the source, and left out when still in doubt. It
-  also proposes the missing accepted variants.
+  also proposes the missing accepted variants. It went through both packs on 2026-12-28: 9 questions
+  were removed and the wording, answer or choices of 316 corrected.
 - **[D]** More themes and questions, from free sources or given by the owner and converted.
   Estimate and timeline have no question yet.
-- Licences: the author of these sources agrees to any publication. This does not cover the 709
+- Licences: the author of these sources agrees to any publication. This does not cover the
   questions from OpenQuizzDB, taken from a GDG Nantes archive on GitHub: the
   [OpenQuizzDB site](https://www.openquizzdb.org/projet.html) offers its content under CC BY-SA
   (4.0 per its download page, read on 2026-12-28). They go in their own pack, with attribution and
@@ -323,7 +347,7 @@ where noted, by hand.
 
 ## 14. Out of scope
 
-- **[P]** From the "Opération Minuit" sources: teams playing in turns, the race-style finale,
+- **[P]** From the owner's design notes: teams playing in turns, the race-style finale,
   the 500-point entry threshold, power tokens, jokers and sabotages, duels, perfect round
   bonus, and answers judged aloud by a host. The rules above replace them.
 - **[P]** Player accounts, native apps, a public marketplace of packs.

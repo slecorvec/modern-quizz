@@ -4,8 +4,11 @@ import type { Difficulty, Kind, Lang } from '../../../shared/types.ts'
 const fr = {
   tagline: 'Le quiz qui se joue ensemble, chacun sur son téléphone.',
   gameCode: 'Code de la partie',
-  joinGame: 'Rejoindre',
-  hostGame: 'Organiser une partie',
+  createGame: 'Créer une partie',
+  joinGame: 'Rejoindre une partie',
+  join: 'Rejoindre',
+  backTo: 'Revenir à ma partie {code}',
+  home: 'Accueil',
   nickname: 'Ton pseudo',
   nicknameHint: '16 caractères au plus',
   play: 'Jouer',
@@ -51,6 +54,7 @@ const fr = {
   goodAnswer: 'La bonne réponse',
   iWasRight: 'J’avais raison',
   claimSent: 'Demande envoyée',
+  claimRefused: 'Demande refusée',
   claimAccepted: 'Réponse acceptée après coup',
   rank: '{n}e',
   rank1: '1er',
@@ -117,14 +121,9 @@ const fr = {
   remove: 'Retirer',
   away: 'absent',
   // Setup
-  adminTitle: 'Organiser une partie',
-  secret: 'Mot de passe du serveur',
-  signIn: 'Entrer',
-  badSecret: 'Ce n’est pas le bon mot de passe.',
-  slowDown: 'Trop d’essais : attends une seconde.',
   newGame: 'Nouvelle partie',
-  openGames: 'Parties en cours',
-  openGame: 'Ouvrir',
+  tooMany: 'Trop de parties en ce moment. Réessaie plus tard.',
+  noMemory: 'Ce navigateur refuse de garder des données : il ne pourrait pas animer la partie. Autorise-les pour ce site, ou quitte la navigation privée.',
   rounds: 'Nombre de manches',
   kinds: 'Types de manches',
   themes: 'Thèmes',
@@ -140,8 +139,6 @@ const fr = {
   fewThemes: '{n} thèmes',
   oneTheme: '1 thème',
   questionsCount: '{n} questions',
-  review: 'Télécharger les questions à revoir',
-  signOut: 'Se déconnecter',
   failed: 'Le serveur ne répond pas. Réessaie.',
 }
 type Key = keyof typeof fr
@@ -149,8 +146,11 @@ type Key = keyof typeof fr
 const en: Record<Key, string> = {
   tagline: 'The quiz you play together, each on your own phone.',
   gameCode: 'Game code',
-  joinGame: 'Join',
-  hostGame: 'Host a game',
+  createGame: 'Create a game',
+  joinGame: 'Join a game',
+  join: 'Join',
+  backTo: 'Back to my game {code}',
+  home: 'Home',
   nickname: 'Your nickname',
   nicknameHint: '16 characters at most',
   play: 'Play',
@@ -196,6 +196,7 @@ const en: Record<Key, string> = {
   goodAnswer: 'The right answer',
   iWasRight: 'I was right',
   claimSent: 'Request sent',
+  claimRefused: 'Request declined',
   claimAccepted: 'Accepted afterwards',
   rank: 'No. {n}',
   rank1: 'No. 1',
@@ -260,14 +261,9 @@ const en: Record<Key, string> = {
   rename: 'Rename',
   remove: 'Remove',
   away: 'away',
-  adminTitle: 'Host a game',
-  secret: 'Server password',
-  signIn: 'Enter',
-  badSecret: 'This is not the right password.',
-  slowDown: 'Too many tries: wait a second.',
   newGame: 'New game',
-  openGames: 'Open games',
-  openGame: 'Open',
+  tooMany: 'Too many games for now. Try again later.',
+  noMemory: 'This browser refuses to keep data, so it could not run the game. Allow it for this site, or leave private browsing.',
   rounds: 'Number of rounds',
   kinds: 'Kinds of rounds',
   themes: 'Themes',
@@ -283,8 +279,6 @@ const en: Record<Key, string> = {
   fewThemes: '{n} themes',
   oneTheme: '1 theme',
   questionsCount: '{n} questions',
-  review: 'Download the questions to review',
-  signOut: 'Sign out',
   failed: 'The server does not answer. Try again.',
 }
 
@@ -313,7 +307,7 @@ const named: Record<Lang, Named> = {
     langs: { fr: 'Français', en: 'Anglais' },
     errors: {
       'no-game': 'Aucune partie avec ce code.',
-      'bad-token': 'Reconnecte-toi avec le mot de passe du serveur.',
+      'not-admin': 'Cette partie a été créée dans un autre navigateur. Lui seul peut la piloter.',
       'bad-key': 'Ta place n’existe plus dans cette partie.',
       'bad-recovery': 'Ce code de secours n’existe pas.',
       'nick-taken': 'Ce pseudo est déjà pris.',
@@ -322,7 +316,6 @@ const named: Record<Lang, Named> = {
       'team-taken': 'Ce nom d’équipe est déjà pris.',
       'team-invalid': 'Il faut entre 1 et 16 caractères.',
       'team-full': 'Cette équipe est complète.',
-      'slow-down': 'Trop d’essais : attends un peu.',
       removed: 'Tu as été retiré de la partie.',
     },
     reasons: {
@@ -346,7 +339,7 @@ const named: Record<Lang, Named> = {
     langs: { fr: 'French', en: 'English' },
     errors: {
       'no-game': 'There is no game with this code.',
-      'bad-token': 'Sign in again with the server password.',
+      'not-admin': 'This game was created in another browser. Only that one can run it.',
       'bad-key': 'Your place does not exist any more in this game.',
       'bad-recovery': 'This recovery code does not exist.',
       'nick-taken': 'This nickname is already taken.',
@@ -355,7 +348,6 @@ const named: Record<Lang, Named> = {
       'team-taken': 'This team name is already taken.',
       'team-invalid': 'Between 1 and 16 characters, please.',
       'team-full': 'This team is full.',
-      'slow-down': 'Too many tries: wait a little.',
       removed: 'You have been removed from the game.',
     },
     reasons: {
@@ -375,6 +367,19 @@ function read(name: string): string | null {
     return localStorage.getItem(name)
   } catch {
     return null // private browsing may refuse
+  }
+}
+/** The key of a game, kept by the browser that created it. */
+const admin = 'quiz.admin.'
+export const adminKey = (code: string) => admin + code
+/** The codes of the games that this browser created and that are still open. */
+export function ownGames(): string[] {
+  try {
+    return Object.keys(localStorage)
+      .filter((name) => name.startsWith(admin))
+      .map((name) => name.slice(admin.length))
+  } catch {
+    return []
   }
 }
 export function remember(name: string, value: string | null) {

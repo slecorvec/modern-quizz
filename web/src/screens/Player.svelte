@@ -384,6 +384,8 @@
         <button onclick={() => session.claim()}>{t('iWasRight')}</button>
       {:else if claim === 'sent'}
         <p class="soft" role="status">{t('claimSent')}</p>
+      {:else if claim === 'refused'}
+        <p class="soft" role="status">{t('claimRefused')}</p>
       {/if}
     </section>
   {:else if view.phase === 'ranking'}

@@ -1,9 +1,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
-import type { AddressInfo } from 'node:net'
+import { connect, createServer, type AddressInfo, type Socket as Connection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { promisify } from 'node:util'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import { createApp, type App } from '../server/app.ts'
@@ -102,7 +103,6 @@ async function until(test: () => boolean, what: string, ms = 15_000) {
   }
 }
 
-const secret = 'test secret'
 const quick = mergeRules({
   phases: { intro: 0.3, reading: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
   network: { readyWait: 2 },
@@ -115,9 +115,14 @@ const quick = mergeRules({
 
 const temporary = () => mkdtempSync(join(tmpdir(), 'quiz-'))
 
-async function serve(rules: Rules = quick, folder = temporary(), port = 0) {
+interface Setup {
+  proxies?: number
+  library?: ReturnType<typeof testLibrary>
+}
+
+async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup: Setup = {}) {
+  const { proxies = 1, library = testLibrary() } = setup
   const config: Config = {
-    adminSecret: secret,
     publicUrl: null,
     port,
     host: '127.0.0.1',
@@ -126,8 +131,9 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0) {
     webFolder: join(folder, 'none'),
     rules,
     keepDays: 30,
+    proxies,
   }
-  const app = await createApp(config, testLibrary(), new Store(join(folder, 'quiz.sqlite')))
+  const app = await createApp(config, library, new Store(join(folder, 'quiz.sqlite')))
   await app.http.listen({ port, host: '127.0.0.1' })
   let closed = false
   const close = async () => {
@@ -139,30 +145,15 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0) {
   /** Same data, same address: the phones find it again by themselves. */
   const restart = async () => {
     await close()
-    return serve(rules, folder, used)
+    return serve(rules, folder, used, setup)
   }
   return { app, folder, close, restart, port: used }
 }
 
-async function login(app: App) {
-  const reply = await app.http.inject({
-    method: 'POST',
-    url: '/api/login',
-    payload: { secret },
-  })
-  return reply.json<{ token: string }>().token
-}
-
 async function create(app: App, over: Partial<Settings> = {}) {
-  const token = await login(app)
-  const reply = await app.http.inject({
-    method: 'POST',
-    url: '/api/games',
-    headers: { authorization: `Bearer ${token}` },
-    payload: settings(over),
-  })
+  const reply = await app.http.inject({ method: 'POST', url: '/api/games', payload: settings(over) })
   expect(reply.statusCode).toBe(200)
-  return { token, code: reply.json<{ code: string }>().code }
+  return reply.json<{ code: string; key: string }>()
 }
 
 class Screen {
@@ -175,7 +166,7 @@ class Screen {
   private readonly sockets: Socket[] = []
   offline = false
 
-  constructor(port: number, code: string, network: Network, token?: string, ahead = 0) {
+  constructor(port: number, code: string, network: Network, admin?: string, ahead = 0) {
     this.client = clock.run(
       ahead,
       () =>
@@ -204,8 +195,8 @@ class Screen {
             return wrapped
           },
           hello: () =>
-            token
-              ? { type: 'hello', role: 'host', code, token }
+            admin
+              ? { type: 'hello', role: 'host', code, key: admin }
               : { type: 'hello', role: 'player', code, ...(this.key && { key: this.key }) },
           onChange: () => this.onChange(),
           onError: (error) => this.errors.push(error),
@@ -274,10 +265,11 @@ async function gather<const T extends readonly string[]>(
   nicks: T,
   over: Partial<Settings> = {},
   rules = quick,
+  setup: Setup = {},
 ) {
-  const server = await serve(rules)
-  const { code, token } = await create(server.app, { rounds: 1, ...over })
-  const host = await new Screen(server.port, code, { delay: 0 }, token).mainScreen()
+  const server = await serve(rules, undefined, undefined, setup)
+  const { code, key } = await create(server.app, { rounds: 1, ...over })
+  const host = await new Screen(server.port, code, { delay: 0 }, key).mainScreen()
   const phones: Screen[] = []
   for (const nick of nicks) {
     const phone = new Screen(server.port, code, { delay: 5 })
@@ -285,7 +277,7 @@ async function gather<const T extends readonly string[]>(
     phones.push(phone)
   }
   await until(() => host.host!.players === nicks.length, 'everybody is on the main screen')
-  return { ...server, code, token, host, phones: phones as { -readonly [K in keyof T]: Screen } }
+  return { ...server, code, key, host, phones: phones as { -readonly [K in keyof T]: Screen } }
 }
 
 async function team(name: string, first: Screen, ...others: Screen[]) {
@@ -320,16 +312,76 @@ async function stranger(port: number) {
   return { socket, heard, state, say, settled }
 }
 
-async function review(app: App, token: string) {
-  const reply = await app.http.inject({
-    url: '/api/review',
-    headers: { authorization: `Bearer ${token}` },
+/** A connection that says which addresses it went through. */
+async function dial(port: number, forwarded: string, options = {}) {
+  const headers = { 'x-forwarded-for': forwarded }
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers, ...options })
+  cleanups.push(() => socket.terminate())
+  const heard: ServerMessage[] = []
+  const state = { closed: false, status: 0 }
+  socket.on('message', (data) => heard.push(JSON.parse(String(data)) as ServerMessage))
+  socket.on('close', () => (state.closed = true))
+  socket.on('error', () => {})
+  socket.on('unexpected-response', (_, { statusCode }) => {
+    state.status = statusCode!
+    socket.terminate()
   })
-  type Review = {
-    flags: { question: string; reason: string }[]
-    stats: { answered: number; right: number }[]
+  await until(() => socket.readyState === WebSocket.OPEN || state.status > 0, 'an answer')
+  const say = (message: object) => socket.send(JSON.stringify(message))
+  return { socket, heard, state, say }
+}
+
+/** Asks for a game, some time from now; `chain` is the header of the proxies. */
+async function ask(app: App, { chain = '', from = '127.0.0.1', ahead = 0, over = {} } = {}) {
+  const headers = chain ? { 'x-forwarded-for': chain } : {}
+  const request = { method: 'POST', url: '/api/games', payload: settings(over) } as const
+  // Awaited in there: nothing is sent before.
+  const reply = await clock.run(ahead, async () => {
+    return await app.http.inject({ ...request, headers, remoteAddress: from })
+  })
+  return { status: reply.statusCode, ...reply.json<{ code: string; key: string }>() }
+}
+
+/** A way to the server that can stop carrying anything, without a word to either side. */
+async function tunnel(port: number) {
+  const state = { silent: false, droppedByServer: 0 }
+  const links: { cut: boolean }[] = []
+  const all: Connection[] = []
+  const entrance = createServer((phone) => {
+    const link = { cut: state.silent }
+    const server = link.cut ? null : connect(port, '127.0.0.1')
+    links.push(link)
+    for (const [from, to] of [[phone, server], [server, phone]]) {
+      if (!from) continue
+      all.push(from)
+      from.on('data', (data) => link.cut || to?.write(data))
+      from.on('error', () => {})
+      from.on('close', () => {
+        if (!link.cut) to?.destroy()
+        else if (from === server) state.droppedByServer++
+      })
+    }
+  }).listen(0, '127.0.0.1')
+  await until(() => entrance.listening, 'the tunnel is open')
+  cleanups.push(() => {
+    for (const socket of all) socket.destroy()
+    entrance.close()
+  })
+  const vanish = () => {
+    state.silent = true
+    for (const link of links) link.cut = true
   }
-  return { body: reply.body, ...reply.json<Review>() }
+  return { state, vanish, port: (entrance.address() as AddressInfo).port }
+}
+
+/** What the owner of the server reads in the database: docs/install.md. */
+function review(folder: string) {
+  const store = new Store(join(folder, 'quiz.sqlite'))
+  try {
+    return store.review()
+  } finally {
+    store.close()
+  }
 }
 
 const scoresOf = (screen: Screen) =>
@@ -340,8 +392,8 @@ describe.concurrent('lobby', () => {
   it('[SETUP-08] two games on the same server never mix', async ({ expect }) => {
     const { app, port } = await serve()
     const open = async (over: Partial<Settings>, nicks: string[]) => {
-      const { code, token } = await create(app, { rounds: 1, ...over })
-      const host = await new Screen(port, code, { delay: 0 }, token).mainScreen()
+      const { code, key } = await create(app, { rounds: 1, ...over })
+      const host = await new Screen(port, code, { delay: 0 }, key).mainScreen()
       const phones = nicks.map(() => new Screen(port, code, { delay: 5 }))
       await Promise.all(phones.map((phone, i) => phone.join(nicks[i]!)))
       return { code, host, phones }
@@ -413,7 +465,7 @@ describe.concurrent('lobby', () => {
   }) => {
     const { app, port, code, host, phones } = await gather(['Ana'])
     const ended = await create(app)
-    const last = await new Screen(port, ended.code, { delay: 0 }, ended.token).mainScreen()
+    const last = await new Screen(port, ended.code, { delay: 0 }, ended.key).mainScreen()
     last.admin({ do: 'close' })
     await last.phase('closed')
 
@@ -438,6 +490,14 @@ describe.concurrent('lobby', () => {
     expect(phone.errors).toEqual(['bad-recovery'])
     expect({ key: phone.key, player: phone.player }).toEqual({ key: null, player: null })
     expect(host.host!.people).toEqual(before)
+  })
+})
+
+describe.concurrent('setup', () => {
+  it('[SETUP-10] a game has 20 rounds at most', async ({ expect }) => {
+    const { app } = await serve()
+    expect((await ask(app, { over: { rounds: 20 } })).status).toBe(200)
+    expect((await ask(app, { over: { rounds: 21 } })).status).toBe(400)
   })
 })
 
@@ -510,7 +570,7 @@ describe.concurrent('time', () => {
 
   it('[TIME-07] an answer is sent again until acknowledged, and counted once', async ({ expect }) => {
     const rules = mergeRules({ kinds: { risk: { questions: 1, limit: 15 } } }, quick)
-    const { app, host, port, code, token, phones } = await gather(['Dan'], {}, rules)
+    const { folder, host, port, code, phones } = await gather(['Dan'], {}, rules)
     const sent = { lost: 0, unheard: 0 }
     let acknowledged = 0
     const lost = new Screen(port, code, {
@@ -553,7 +613,7 @@ describe.concurrent('time', () => {
     expect(choices.map(({ count }) => count).sort()).toEqual([0, 0, 0, 4])
     // The time of the tap counts, not the one of the delivery.
     expect(scoresOf(host)).toMatchObject({ P0: 150, P1: 150, P2: 150 })
-    expect((await review(app, token)).stats).toMatchObject([{ answered: 4, right: 4 }])
+    expect(review(folder).stats).toMatchObject([{ answered: 4, right: 4 }])
     await host.phase('podium')
     expect(scoresOf(host)).toMatchObject({ P0: 150, P1: 150, P2: 150 })
   })
@@ -597,7 +657,7 @@ describe.concurrent('during the game', () => {
 
   it('[SCREEN-04] the game goes on without its main screen', async ({ expect }) => {
     const rules = mergeRules({ phases: { reveal: 3 } }, quick)
-    const { host, port, code, token, phones } = await gather(['Ana', 'Bob'], {}, rules)
+    const { host, port, code, key, phones } = await gather(['Ana', 'Bob'], {}, rules)
     host.admin({ do: 'start' })
     await Promise.all(phones.map((phone) => phone.opened()))
     await host.phase('question')
@@ -605,7 +665,7 @@ describe.concurrent('during the game', () => {
     await wait(200)
     for (const phone of phones) phone.client.answer(good(phone.player!))
     await Promise.all(phones.map((phone) => phone.phase('reveal')))
-    const again = await new Screen(port, code, { delay: 0 }, token).mainScreen()
+    const again = await new Screen(port, code, { delay: 0 }, key).mainScreen()
     expect(again.host).toMatchObject({
       phase: 'reveal',
       paused: null,
@@ -621,6 +681,84 @@ describe.concurrent('during the game', () => {
 })
 
 describe.concurrent('coming back', () => {
+  it.for(['connects', 'was hidden'])(
+    '[BACK-04] a phone that %s 10 s after the unlock counts from there',
+    async (late, { expect }) => {
+      const rules = mergeRules({ kinds: { risk: { questions: 1, limit: 25 } } }, quick)
+      const { host, port, code, phones } = await gather(['Bob'], {}, rules)
+      const [bob] = phones
+      const claimed: number[] = []
+      const ana = new Screen(port, code, {
+        delay: 5,
+        drops: (_, message) => {
+          if (message.type === 'answer') claimed.push(message.seconds)
+          return false
+        },
+      })
+      await ana.join('Ana')
+      if (late === 'connects') ana.cut()
+      // As the page does when it is hidden, then shown again.
+      else ana.client.hide()
+      await wait(100)
+      host.admin({ do: 'start' })
+      await bob.opened()
+      const openAt = bob.player!.openAt!
+      const sinceUnlock = () => (rightTime() - openAt) / 1000
+      await until(() => sinceUnlock() >= 10, 'ten seconds')
+      ana.offline = false
+      ana.client.wake()
+      await ana.opened()
+      const shown = sinceUnlock()
+      await until(() => sinceUnlock() >= 12.8, 'nearly three seconds more')
+      const tapped = sinceUnlock()
+      ana.client.answer(good(ana.player!))
+      await until(() => host.host!.answered === 1, 'answered')
+      bob.client.answer({ mode: 'pass' })
+      await host.phase('reveal')
+      expect(Math.abs(claimed[0]! - (tapped - shown))).toBeLessThan(0.3)
+      // About ten seconds: three less than the time on the server's clock.
+      const expected = 150 - (50 * (tapped - 3 - 2)) / 23
+      expect(Math.abs(scoresOf(host)['Ana']! - expected)).toBeLessThanOrEqual(1)
+    },
+  )
+
+  it('[BACK-09] a network that vanishes without a word is noticed on both sides', async ({
+    expect,
+  }) => {
+    const rules = mergeRules({ kinds: { risk: { limit: 25 } } }, quick)
+    const { host, port, code, phones } = await gather(['Bob'], {}, rules)
+    const [bob] = phones
+    const way = await tunnel(port)
+    const ana = new Screen(way.port, code, { delay: 5 })
+    await ana.join('Ana')
+    const { id } = ana.player!.me
+    host.admin({ do: 'start' })
+    await Promise.all([ana.opened(), bob.opened()])
+    way.vanish()
+    const from = performance.now()
+    const seconds = () => (performance.now() - from) / 1000
+    bob.client.answer(good(bob.player!))
+    const noticed = until(() => !ana.client.online, 'the phone notices').then(seconds)
+    const revealed = host.phase('reveal').then(seconds)
+    expect(await noticed).toBeLessThan(10)
+    // Five seconds of silence, then three of grace: far from the limit of the question.
+    expect(await revealed).toBeLessThan(12)
+    expect(scoresOf(host)).toEqual({ Bob: 150, Ana: 0 })
+    expect(host.host!.people.find(({ nick }) => nick === 'Ana')!.here).toBe(false)
+
+    way.state.silent = false
+    await until(() => ana.client.online, 'the phone is back')
+    expect(ana.player!.me).toMatchObject({ id, nick: 'Ana', score: 0 })
+    await Promise.all([ana.opened(), bob.opened()])
+    for (const phone of [ana, bob]) phone.client.answer(good(phone.player!))
+    await host.phase('podium')
+    expect(scoresOf(host)['Bob']).toBe(300)
+    expect(scoresOf(host)['Ana']).toBeGreaterThanOrEqual(100)
+    // The old connection is still open for the server, until its pings stay without an answer.
+    await until(() => way.state.droppedByServer === 1, 'dropped', 25_000 - seconds() * 1000)
+    expect(ana.client.online).toBe(true)
+  })
+
   // 5 s instead of 30: past the longest wait between two attempts of the phone (2 s) and the
   // time after which the server stops waiting for it, so nothing new happens later.
   it('[BACK-02] a member of a team comes back after a cut', async ({ expect }) => {
@@ -744,7 +882,7 @@ describe.concurrent('coming back', () => {
 
   it('[BACK-08] a restart during a reveal keeps points, corrections and flags', async ({ expect }) => {
     const rules = mergeRules({ phases: { reveal: 3 } }, quick)
-    const { host, token, phones, restart } = await gather(['Ana', 'Bob'], {}, rules)
+    const { host, folder, phones, restart } = await gather(['Ana', 'Bob'], {}, rules)
     const [ana, bob] = phones
     host.admin({ do: 'start' })
     await Promise.all(phones.map((phone) => phone.opened()))
@@ -756,7 +894,7 @@ describe.concurrent('coming back', () => {
     await until(() => host.host!.flag!.done && scoresOf(host)['Bob'] === 70, 'corrected')
     const { text } = host.host!.question!
 
-    const { app } = await restart()
+    await restart()
     const all = [host, ...phones]
     await until(() => all.every(({ client }) => !client.online), 'server gone')
     await until(() => all.every(({ client }) => client.online), 'all back')
@@ -764,7 +902,7 @@ describe.concurrent('coming back', () => {
     expect(host.host!.paused).not.toBeNull()
     expect(scoresOf(host)).toEqual({ Ana: 150, Bob: 70 })
     expect(ana.player!.result).toMatchObject({ verdict: 'right', points: 150 })
-    expect((await review(app, token)).flags).toMatchObject([{ reason: 'ambiguous' }])
+    expect(review(folder).flags).toMatchObject([{ reason: 'ambiguous' }])
 
     host.admin({ do: 'resume' })
     await Promise.all(phones.map((phone) => phone.opened()))
@@ -779,7 +917,7 @@ describe.concurrent('bad network', () => {
     expect,
   }) => {
     const over = { rounds: 3, kinds: ['risk', 'truefalse', 'hints'] } satisfies Partial<Settings>
-    const { app, host, port, code, token } = await gather([], over)
+    const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
         // 150 ms each way.
@@ -822,9 +960,9 @@ describe.concurrent('bad network', () => {
       if (i % 5 === 4) expect(score).toBe(0)
       else expect(score).toBeGreaterThan(350)
     }
-    const { stats } = await review(app, token)
+    const { stats } = review(folder)
     expect(stats).toHaveLength(5)
-    expect(total(stats.map(({ right }) => right))).toBe(16 * 5)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 5)
 
     // What the phones and the main screen were told before each reveal.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
@@ -872,6 +1010,32 @@ describe.concurrent('bad network', () => {
     }
   }, 90_000)
 
+  it('[SEC-01] the place of the right answer says nothing', async ({ expect }) => {
+    const rules = mergeRules({ kinds: { risk: { questions: 40 } } }, quick)
+    const library = testLibrary(40)
+    const { host, phones } = await gather(['Ana'], { rounds: 3 }, rules, { library })
+    host.onChange = () => {
+      if (host.host!.phase !== 'podium') host.admin({ do: 'next' })
+    }
+    host.admin({ do: 'start' })
+    await phones[0].phase('podium')
+    const asked = new Map<number, { choices: string[]; two: number[] }>()
+    for (const message of phones[0].messages()) {
+      if (message.type !== 'prepare' && message.type !== 'view') continue
+      const question = message.type === 'prepare' ? message.question : message.view.question
+      if (!question?.two) continue
+      const { id, choices, two } = question as Required<QuestionView>
+      expect(asked.get(id) ?? { choices, two }).toEqual({ choices, two })
+      asked.set(id, { choices, two })
+    }
+    const all = [...asked.values()]
+    expect(all).toHaveLength(120)
+    const places = (list: number[]) => [...new Set(list)].sort()
+    expect(places(all.map(({ choices }) => choices.indexOf('Danube')))).toEqual([0, 1, 2, 3])
+    const inTwo = all.map(({ choices, two }) => two.indexOf(choices.indexOf('Danube')))
+    expect(places(inTwo)).toEqual([0, 1])
+  })
+
   it('[NET-02] an answer on its way when the admin pauses is kept', async ({ expect }) => {
     const { host, port, code } = await gather([])
     const phone = new Screen(port, code, { delay: 400 })
@@ -892,30 +1056,7 @@ describe.concurrent('bad network', () => {
 })
 
 describe.concurrent('access', () => {
-  it('protects the admin side with the secret', async ({ expect }) => {
-    const { app } = await serve()
-    const wrong = await app.http.inject({
-      method: 'POST',
-      url: '/api/login',
-      payload: { secret: 'wrong secret' },
-    })
-    expect(wrong.statusCode).toBe(401)
-    const again = await app.http.inject({
-      method: 'POST',
-      url: '/api/login',
-      payload: { secret },
-    })
-    expect(again.statusCode).toBe(429)
-    const elsewhere = await app.http.inject({
-      method: 'POST',
-      url: '/api/login',
-      headers: { 'x-forwarded-for': '198.51.100.1, 203.0.113.7' },
-      payload: { secret },
-    })
-    expect(elsewhere.statusCode).toBe(200)
-  })
-
-  it('[SEC-02] nothing of the admin works without the secret', async ({ expect }) => {
+  it('[SEC-02] nothing of the admin works without the key of the game', async ({ expect }) => {
     const rules = mergeRules(
       {
         phases: { reveal: 30 },
@@ -925,46 +1066,27 @@ describe.concurrent('access', () => {
       quick,
     )
     const game = await gather(['Ana', 'Bob'], { teams: true }, rules)
-    const { app, port, code, token, host, phones } = game
+    const { app, folder, port, code, key, host, phones } = game
     const [ana, bob] = phones
     await team('Reds', ana, bob)
     const eve = await stranger(port)
     eve.say({ type: 'hello', role: 'player', code })
     eve.say({ type: 'join', nick: 'Eve' })
     await until(() => host.host!.players === 3, 'Eve plays')
-    const key = eve.heard.flatMap((message) => (message.type === 'joined' ? [message.key] : []))[0]!
-
-    // The secret itself is not a token either.
-    const tokens = ['wrong secret', '', key, secret]
-    for (const [i, wrong] of ['wrong secret', '', key].entries()) {
-      const reply = await app.http.inject({
-        method: 'POST',
-        url: '/api/login',
-        headers: { 'x-forwarded-for': `203.0.113.${i}` },
-        payload: { secret: wrong },
-      })
-      expect(reply.statusCode).toBe(401)
-      expect(reply.body).not.toContain(token)
-    }
-    for (const headers of [{}, ...tokens.map((t) => ({ authorization: `Bearer ${t}` }))]) {
-      const payload = settings()
-      const created = await app.http.inject({ method: 'POST', url: '/api/games', headers, payload })
-      expect(created.statusCode).toBe(401)
-      for (const url of ['/api/review', '/api/setup']) {
-        const reply = await app.http.inject({ url, headers })
-        expect(reply.statusCode).toBe(401)
-        expect(reply.json()).toEqual({ error: 'bad-token' })
-      }
-    }
+    const own = eve.heard.flatMap((message) => (message.type === 'joined' ? [message.key] : []))[0]!
+    const other = await create(app)
 
     const intruders = [eve]
-    for (const wrong of tokens) {
+    for (const wrong of ['wrong key', '', own, other.key, `${key}x`]) {
       const intruder = await stranger(port)
-      intruder.say({ type: 'hello', role: 'host', code, token: wrong })
+      intruder.say({ type: 'hello', role: 'host', code, key: wrong })
       await intruder.settled()
-      expect(intruder.heard[0]).toEqual({ type: 'error', code: 'bad-token' })
+      expect(intruder.heard[0]).toEqual({ type: 'error', code: 'not-admin' })
       intruders.push(intruder)
     }
+    const keyless = await stranger(port)
+    keyless.say({ type: 'hello', role: 'host', code })
+    await until(() => keyless.state.closed !== null, 'no key at all')
     const attack = async () => {
       const before = structuredClone(host.host!)
       const { id } = ana.player!.me
@@ -1007,12 +1129,7 @@ describe.concurrent('access', () => {
     await host.phase('podium')
     await attack()
 
-    const setup = await app.http.inject({
-      url: '/api/setup',
-      headers: { authorization: `Bearer ${token}` },
-    })
-    expect(setup.json<{ games: { code: string }[] }>().games.map((game) => game.code)).toEqual([code])
-    expect(await review(app, token)).toMatchObject({ flags: [], accepted: [] })
+    expect(review(folder)).toMatchObject({ flags: [], accepted: [] })
   })
 
   it('[SEC-03] the database holds the game and no address', async ({ expect }) => {
@@ -1057,7 +1174,7 @@ describe.concurrent('access', () => {
   })
 
   it('[SEC-06] broken, unknown and oversized messages harm nobody else', async ({ expect }) => {
-    const { app, host, port, code, token, phones } = await gather(['Ana', 'Bob'])
+    const { app, host, port, code, phones } = await gather(['Ana', 'Bob'])
     const states: boolean[] = []
     for (const phone of phones) {
       phone.autoplay(good, () => 600)
@@ -1097,7 +1214,7 @@ describe.concurrent('access', () => {
       ),
     )
     const post = async (payload: string) => {
-      const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' }
+      const headers = { 'content-type': 'application/json' }
       const request = { method: 'POST', url: '/api/games', headers, payload } as const
       return (await app.http.inject(request)).statusCode
     }
@@ -1112,8 +1229,305 @@ describe.concurrent('access', () => {
     expect(states).not.toContain(false)
   })
 
+  it('[SEC-07] connections are counted, and the useless ones are closed', async ({ expect }) => {
+    // The same rule with small numbers, and the real ones.
+    const { limits } = mergeRules({})
+    expect(limits).toMatchObject({ connections: 1000, connectionsPerAddress: 200, hello: 10 })
+    const small = { limits: { connections: 8, connectionsPerAddress: 5, hello: 1.5 } }
+    const { host, port, code } = await gather([], {}, mergeRules(small, quick))
+    const from = (address: string, options = {}) =>
+      dial(port, `198.51.100.99, ${address}`, options)
+    const hello = { type: 'hello', role: 'player', code }
+
+    const near = []
+    for (let i = 0; i < 5; i++) near.push(await from('203.0.113.1'))
+    for (const { say } of near) say(hello)
+    expect((await from('203.0.113.1')).state.status).toBe(503)
+    // With the main screen, eight in all.
+    const far = [await from('203.0.113.2'), await from('203.0.113.3')]
+    for (const { say } of far) say(hello)
+    expect((await from('203.0.113.4')).state.status).toBe(503)
+    far[0]!.socket.close()
+    await until(() => far[0]!.state.closed, 'a place is free')
+    await wait(50)
+
+    const silent = await from('203.0.113.4')
+    expect(silent.state.status).toBe(0)
+    await until(() => silent.state.closed, 'the silent one is closed', 5000)
+    const lost = await from('203.0.113.4')
+    lost.say({ ...hello, code: code === 'AAAA' ? 'BBBB' : 'AAAA' })
+    await until(() => lost.heard.length > 0, 'an answer')
+    expect(lost.heard).toEqual([{ type: 'error', code: 'no-game' }])
+    await until(() => lost.state.closed, 'the lost one is closed', 5000)
+    const frozen = await from('203.0.113.4', { autoPong: false })
+    frozen.say(hello)
+    await until(() => frozen.state.closed, 'the frozen one is closed', 25_000)
+
+    // Those on the nickname form are still there.
+    for (const { say, state, heard } of near) {
+      expect(state.closed).toBe(false)
+      expect(heard).toEqual([{ type: 'welcome', code, started: false }])
+      say({ type: 'ping', at: 0 })
+      await until(() => heard.length === 2, 'still answered')
+    }
+    expect(host.client.online).toBe(true)
+  })
+
+  it('[SEC-08] an address creates ten games per hour, and has ten at once', async ({ expect }) => {
+    const { app, port } = await serve()
+    const near = '198.51.100.99, 203.0.113.1'
+    const far = '198.51.100.99, 203.0.113.2'
+    const games = []
+    for (let i = 0; i < 10; i++) games.push(await ask(app, { chain: near }))
+    expect(games.map(({ status }) => status)).toEqual(Array(10).fill(200))
+    // Nobody is connected to any: after a minute, only the count of the hour refuses.
+    for (const ahead of [0, 2 * 60_000]) {
+      expect((await ask(app, { chain: near, ahead })).status).toBe(429)
+    }
+    expect((await ask(app, { chain: far })).status).toBe(200)
+
+    const hosts = await Promise.all(
+      games.map(({ code, key }) => new Screen(port, code, { delay: 0 }, key).mainScreen()),
+    )
+    const ahead = 61 * 60_000
+    // As many refusals as there are places in an hour: none of them takes one.
+    for (let i = 0; i < 10; i++) expect((await ask(app, { chain: near, ahead })).status).toBe(429)
+    expect((await ask(app, { chain: far, ahead })).status).toBe(200)
+    expect(hosts.every(({ client }) => client.online)).toBe(true)
+    hosts[0]!.client.stop()
+    await wait(100)
+    expect((await ask(app, { chain: near, ahead })).status).toBe(200)
+  })
+
+  it('[SEC-08] a new game only takes the place of an abandoned one', async ({ expect }) => {
+    expect(mergeRules({}).limits.games).toBe(50)
+    const { app, port, folder } = await serve(mergeRules({ limits: { games: 4 } }, quick))
+    const minute = 60_000
+    const day = 24 * 60 * minute
+    const watch = ({ code, key }: { code: string; key: string }) =>
+      new Screen(port, code, { delay: 0 }, key).mainScreen()
+    const exists = async (code: string) => {
+      const visitor = await stranger(port)
+      visitor.say({ type: 'hello', role: 'player', code })
+      await until(() => visitor.heard.length > 0, 'an answer')
+      visitor.socket.close()
+      await wait(50)
+      return visitor.heard[0]!.type === 'welcome'
+    }
+    const status = async (ahead: number) => (await ask(app, { ahead })).status
+
+    const [first, played, empty] = [await create(app), await create(app), await create(app)]
+    const older = await ask(app, { ahead: -minute })
+    await watch(first)
+    const fourth = await watch(older)
+    const second = await watch(played)
+    const third = await watch(empty)
+    expect(await status(2 * day)).toBe(503)
+
+    // Somebody has joined two of them, nobody the third one, and all are left.
+    const ana = new Screen(port, played.code, { delay: 0 })
+    const bob = new Screen(port, older.code, { delay: 0 })
+    await Promise.all([ana.join('Ana'), bob.join('Bob')])
+    for (const { client } of [ana, bob, second, third, fourth]) client.stop()
+    await wait(100)
+    // As many refusals as an address has games in an hour: none of them counts.
+    for (let i = 0; i < 10; i++) expect(await status(0.5 * minute)).toBe(503)
+    expect(await exists(empty.code)).toBe(true)
+    const fresh = await ask(app, { ahead: 1.1 * minute })
+    expect(fresh.status).toBe(200)
+    expect(await exists(empty.code)).toBe(false)
+    expect(await exists(played.code)).toBe(true)
+    await watch(fresh)
+
+    expect(await status(day - 2 * minute)).toBe(503)
+    expect(await exists(older.code)).toBe(true)
+    expect(await status(day + minute)).toBe(200)
+    expect(await exists(older.code)).toBe(false)
+    expect(await exists(played.code)).toBe(true)
+    const store = new Store(join(folder, 'quiz.sqlite'))
+    expect([store.has(older.code), store.has(empty.code)]).toEqual([false, false])
+    store.close()
+    expect(await exists(first.code)).toBe(true)
+    expect(await exists(fresh.code)).toBe(true)
+  })
+
+  it('[SEC-10] refused connections that leave at once, or never, cost nothing', async ({
+    expect,
+  }) => {
+    const errors: unknown[] = []
+    const note = (error: unknown) => errors.push(error)
+    process.on('uncaughtException', note)
+    cleanups.push(() => process.off('uncaughtException', note))
+    // The main screen and a phone take all the places.
+    const rules = mergeRules({ limits: { connections: 2 } }, quick)
+    const { app, host, port, phones, close } = await gather(['Ana'], {}, rules)
+    const count = promisify(app.http.server.getConnections.bind(app.http.server))
+    expect(await count()).toBe(2)
+    const request = [
+      'GET /ws HTTP/1.1',
+      'Host: quiz',
+      'Connection: Upgrade',
+      'Upgrade: websocket',
+      'Sec-WebSocket-Version: 13',
+      'Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==',
+      '\r\n',
+    ].join('\r\n')
+    const leave = {
+      byFin: (socket: Connection) => socket.end(request, () => socket.destroy()),
+      byRst: (socket: Connection) => {
+        socket.write(request)
+        socket.resetAndDestroy()
+      },
+      never: (socket: Connection) => {
+        socket.write(request)
+        socket.on('data', (data) => (answers += String(data)))
+      },
+    }
+    let answers = ''
+    let connected = 0
+    for (const way of Object.values(leave)) {
+      for (let i = 0; i < 30; i++) {
+        const socket = connect({ port, host: '127.0.0.1', allowHalfOpen: true })
+        cleanups.push(() => socket.destroy())
+        socket.on('error', () => {})
+        socket.on('connect', () => {
+          connected++
+          way(socket)
+        })
+      }
+    }
+    await until(() => connected === 90, 'all connected')
+    await until(() => answers.split('503').length === 31, 'all refused')
+    let open = Infinity
+    for (let i = 0; i < 100 && open > 2; i++) {
+      await wait(20)
+      open = await count()
+    }
+    expect(open).toBe(2)
+    expect(errors).toEqual([])
+    phones[0].autoplay(good, () => 20)
+    host.admin({ do: 'start' })
+    await host.phase('podium')
+    expect(scoresOf(host)).toEqual({ Ana: 300 })
+    expect(await Promise.race([close().then(() => 'stopped'), wait(5000)])).toBe('stopped')
+    expect(errors).toEqual([])
+  })
+
+  const three = mergeRules({ limits: { gamesPerHour: 3, connectionsPerAddress: 3 } }, quick)
+  it.for([
+    { proxies: 1, after: '' },
+    { proxies: 2, after: ', 10.0.0.1' },
+  ])('[SEC-11] $proxies trusted: the address added by the first one counts', async (row, { expect }) => {
+    const { app, port } = await serve(three, undefined, undefined, row)
+    const chain = (address: string, i: number) => `198.51.100.${i}, ${address}${row.after}`
+    const games = []
+    const connections = []
+    for (const [i, home] of ['.1', '.1', '.1', '.1', '.2'].entries()) {
+      games.push((await ask(app, { chain: chain(`203.0.113${home}`, i) })).status)
+      connections.push((await dial(port, chain(`203.0.113${home}`, i))).state.status)
+    }
+    expect(games).toEqual([200, 200, 200, 429, 200])
+    expect(connections).toEqual([0, 0, 0, 503, 0])
+  })
+
+  it('[SEC-11] without a proxy, the address given by the visitor is ignored', async ({ expect }) => {
+    const { app, port } = await serve(three, undefined, undefined, { proxies: 0 })
+    const games = []
+    const connections = []
+    for (let i = 0; i < 4; i++) {
+      const chain = `198.51.100.${i}`
+      games.push((await ask(app, { chain, from: '203.0.113.1' })).status)
+      connections.push((await dial(port, chain)).state.status)
+    }
+    expect(games).toEqual([200, 200, 200, 429])
+    expect(connections).toEqual([0, 0, 0, 503])
+    expect((await ask(app, { chain: '198.51.100.0', from: '203.0.113.2' })).status).toBe(200)
+  })
+
+  it.for([
+    {
+      same: [
+        '2001:db8:1:2::1',
+        '2001:DB8:1:2:aaaa:bbbb:cccc:dddd',
+        '2001:0db8:0001:0002::',
+        '2001:db8:1:2:0:0:0:9',
+      ],
+      other: '2001:db8:1:3::1',
+    },
+    {
+      same: [
+        '2001:db8::1',
+        '2001:db8::aaaa:bbbb:cccc:dddd',
+        '2001:db8:0:0:1::',
+        '2001:db8:0:0:1:2:3:4',
+      ],
+      other: '2001:db8:0:1::1',
+    },
+  ])('[SEC-11] the addresses of the home $same.0 count as one', async (row, { expect }) => {
+    const { app, port } = await serve(three)
+    const games = []
+    const connections = []
+    for (const address of [...row.same, row.other]) {
+      games.push((await ask(app, { chain: address })).status)
+      connections.push((await dial(port, address)).state.status)
+    }
+    expect(games).toEqual([200, 200, 200, 429, 200])
+    expect(connections).toEqual([0, 0, 0, 503, 0])
+  })
+
+  it('[SEC-11] IPv4 addresses written as IPv6 are not one home', async ({ expect }) => {
+    const { app } = await serve(three)
+    const games = []
+    for (const last of [1, 1, 1, 1, 2]) {
+      games.push((await ask(app, { chain: `::ffff:203.0.113.${last}` })).status)
+    }
+    expect(games).toEqual([200, 200, 200, 429, 200])
+  })
+
+  it('[SEC-09] the network never gives the review file', async ({ expect }) => {
+    const { app, key } = await gather(['Ana'])
+    const headers = { authorization: `Bearer ${key}` }
+    for (const url of ['/api/review', '/api/review.json', '/review.json']) {
+      expect((await app.http.inject({ url, headers })).statusCode).toBe(404)
+    }
+  })
+
+  it('[CLAIM-09] counts an accepted answer as right, a skipped question not at all', async ({
+    expect,
+  }) => {
+    const slow = { phases: { reveal: 20 }, kinds: { risk: { questions: 3, limit: 15 } } }
+    const { folder, host, phones } = await gather(['Ana', 'Bob'], {}, mergeRules(slow, quick))
+    const [ana, bob] = phones
+    const answers = async (first: Answer | null, second: Answer | null) => {
+      await Promise.all(phones.map((phone) => phone.opened()))
+      ana.client.answer(first ?? good(ana.player!))
+      bob.client.answer(second ?? good(bob.player!))
+      await Promise.all([host, ...phones].map((screen) => screen.phase('reveal')))
+    }
+    host.admin({ do: 'start' })
+    await answers({ mode: 'typed', text: 'Istros' }, { mode: 'typed', text: 'Volga' })
+    expect(review(folder).stats).toMatchObject([{ answered: 2, right: 0 }])
+    ana.client.send({ type: 'claim' })
+    await until(() => host.host!.claims.length === 1, 'claimed')
+    host.admin({ do: 'claim', id: host.host!.claims[0]!.id, accept: true })
+    await until(() => ana.player!.result?.claim === 'accepted', 'accepted')
+    const accepted = review(folder)
+    expect(accepted.stats).toMatchObject([{ answered: 2, right: 1 }])
+    expect(accepted.accepted).toMatchObject([{ text: 'Istros' }])
+
+    host.admin({ do: 'next' })
+    await answers(null, { mode: 'pass' })
+    expect(review(folder).stats).toHaveLength(2)
+    host.admin({ do: 'skip' })
+    await answers(null, null)
+    const counted = review(folder).stats.filter(({ answered }) => answered !== 0)
+    expect(counted).toHaveLength(2)
+    expect(counted).toContainEqual(accepted.stats[0])
+    expect(counted).toContainEqual(expect.objectContaining({ answered: 2, right: 2 }))
+  })
+
   it('reviews flagged questions without any nickname', async ({ expect }) => {
-    const { app, host, token, phones } = await gather(['Secretname'])
+    const { folder, host, phones } = await gather(['Secretname'])
     phones[0].autoplay(good, () => 20)
     host.admin({ do: 'start' })
     await host.phase('reveal')
@@ -1121,9 +1535,9 @@ describe.concurrent('access', () => {
     host.admin({ do: 'flag' })
     host.admin({ do: 'flag', reason: 'ambiguous' })
     await until(() => host.host!.flag?.done === true, 'flagged')
-    const { flags, stats, body } = await review(app, token)
+    const { flags, stats } = review(folder)
     expect(flags).toMatchObject([{ reason: 'ambiguous' }])
     expect(stats).toMatchObject([{ answered: 1, right: 1 }])
-    expect(body).not.toContain('Secretname')
+    expect(JSON.stringify(review(folder))).not.toContain('Secretname')
   })
 })

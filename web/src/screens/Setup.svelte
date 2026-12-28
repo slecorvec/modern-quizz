@@ -12,7 +12,7 @@
     type Settings,
   } from '../../../shared/types.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
-  import { i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, themeName } from '../lib/session.svelte.ts'
 
   interface Setup {
@@ -24,11 +24,8 @@
       attribution?: string
       counts: { lang: string; type: string; theme: string; difficulty: number; count: number }[]
     }[]
-    games: { code: string; phase: string; players: number }[]
   }
 
-  let token = $state(recall('quiz.admin'))
-  let secret = $state('')
   let problem = $state('')
   let setup = $state.raw<Setup | null>(null)
   let busy = $state(false)
@@ -49,11 +46,10 @@
     try {
       return await fetch(url, {
         method: body ? 'POST' : 'GET',
-        headers: {
-          ...(token && { authorization: `Bearer ${token}` }),
-          ...(body && { 'content-type': 'application/json' }),
-        },
-        ...(body && { body: JSON.stringify(body) }),
+        ...(body && {
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
       })
     } catch {
       problem = t('failed')
@@ -63,9 +59,7 @@
 
   async function load() {
     const reply = await call('/api/setup')
-    if (!reply) return
-    if (reply.status === 401) return signOut()
-    if (!reply.ok) return (problem = t('failed'))
+    if (!reply?.ok) return (problem = t('failed'))
     setup = (await reply.json()) as Setup
     settings.packs = setup.packs.map(({ name }) => name)
     settings.themes = [...new Set(setup.packs.flatMap((p) => p.counts.map((c) => c.theme)))]
@@ -73,28 +67,7 @@
     settings.lang = offered.has(i18n.lang) ? i18n.lang : ([...offered][0] as Lang)
     return
   }
-  onMount(() => {
-    if (token) void load()
-  })
-
-  function signOut() {
-    token = null
-    setup = null
-    remember('quiz.admin', null)
-  }
-
-  async function signIn(event: SubmitEvent) {
-    event.preventDefault()
-    problem = ''
-    const reply = await call('/api/login', { secret })
-    if (!reply) return
-    if (reply.status === 429) return (problem = t('slowDown'))
-    if (!reply.ok) return (problem = t('badSecret'))
-    token = ((await reply.json()) as { token: string }).token
-    remember('quiz.admin', token)
-    secret = ''
-    return load()
-  }
+  onMount(() => void load())
 
   /** Questions available for each kind and theme, with the current settings. */
   const stock = $derived.by(() => {
@@ -136,23 +109,20 @@
   }
 
   async function create() {
-    busy = true
     problem = ''
+    // The key of the game is kept there: without it, nobody would be the admin.
+    remember('quiz.memory', 'yes')
+    if (recall('quiz.memory') !== 'yes') return (problem = t('noMemory'))
+    remember('quiz.memory', null)
+    busy = true
     const reply = await call('/api/games', $state.snapshot(settings))
     busy = false
+    if (reply?.status === 429 || reply?.status === 503) return (problem = t('tooMany'))
     if (!reply?.ok) return (problem = t('failed'))
-    location.href = `/host/${((await reply.json()) as { code: string }).code}`
+    const { code, key } = (await reply.json()) as { code: string; key: string }
+    remember(adminKey(code), key)
+    location.href = `/host/${code}`
     return
-  }
-
-  async function review() {
-    const reply = await call('/api/review')
-    if (!reply?.ok) return
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(await reply.blob())
-    link.download = 'review.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
 </script>
 
@@ -162,37 +132,7 @@
     <LangSwitch />
   </header>
 
-  {#if !token}
-    <form class="card stack login" onsubmit={signIn}>
-      <h2>{t('adminTitle')}</h2>
-      <input
-        type="password"
-        aria-label={t('secret')}
-        placeholder={t('secret')}
-        bind:value={secret}
-        autocomplete="current-password"
-      />
-      <button class="main" disabled={!secret}>{t('signIn')}</button>
-      {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-    </form>
-  {:else if setup}
-    {#if setup.games.length > 0}
-      <section class="card stack">
-        <h2>{t('openGames')}</h2>
-        <ul class="games">
-          {#each setup.games as game (game.code)}
-            <li>
-              <b>{game.code}</b>
-              <span class="soft">
-                {game.players === 1 ? t('player1') : t('players', { n: game.players })}
-              </span>
-              <a class="button" href="/host/{game.code}">{t('openGame')}</a>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/if}
-
+  {#if setup}
     <section class="card stack">
       <h2>{t('newGame')}</h2>
 
@@ -308,11 +248,6 @@
       </div>
       {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     </section>
-
-    <footer>
-      <button class="quiet" onclick={review}>{t('review')}</button>
-      <button class="quiet" onclick={signOut}>{t('signOut')}</button>
-    </footer>
   {:else}
     <p class="soft">{problem || t('connecting')}</p>
   {/if}
@@ -328,7 +263,6 @@
     align-content: start;
   }
   header,
-  footer,
   .line {
     display: flex;
     flex-wrap: wrap;
@@ -339,10 +273,6 @@
   h1 a {
     color: inherit;
     text-decoration: none;
-  }
-  .login {
-    width: min(100%, 26rem);
-    margin: 10vh auto 0;
   }
   fieldset {
     border: 0;
@@ -421,21 +351,5 @@
   }
   .credit {
     font-size: 0.85rem;
-  }
-  .games {
-    display: grid;
-    gap: 0.5rem;
-  }
-  .games li {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-  .games b {
-    letter-spacing: 0.15em;
-    font-size: 1.25rem;
-  }
-  .games a {
-    margin-left: auto;
   }
 </style>

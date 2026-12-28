@@ -9,7 +9,7 @@ import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { mergeRules } from '../shared/rules.ts'
 import type { Question } from '../shared/types.ts'
-import { join, openGame } from './helpers.ts'
+import { join, openGame, show } from './helpers.ts'
 
 const packs = loadLibrary([path(import.meta.dirname, '..', 'packs')]).library
 const french = packs.packs.flatMap((pack) => pack.questions['fr'] ?? [])
@@ -36,7 +36,7 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
   limits: [{}, { option: true }],
   baseURL: async ({ browser, limits }, use) => {
     const folder = mkdtempSync(path(tmpdir(), 'quiz-interface-'))
-    const config = readConfig({ ...process.env, DATA_DIR: folder, ADMIN_SECRET: 'e2e secret' })
+    const config = readConfig({ ...process.env, DATA_DIR: folder })
     config.rules = mergeRules({
       phases: { intro: 60, reading: 0.5, reveal: 60, ranking: 60, themeChoice: 60, resume: 1 },
       network: { droppedAfter: 3 },
@@ -327,11 +327,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   await visitor.goto('/')
   await expect(visitor.getByRole('heading', { name: 'Quizz' })).toBeVisible()
   await look('home', visitor)
-  await visitor.goto('/admin')
-  await expect(visitor.getByLabel('Mot de passe du serveur')).toBeVisible()
-  await look('sign in', visitor)
-  await visitor.getByLabel('Mot de passe du serveur').fill('e2e secret')
-  await button(visitor, 'Entrer').click()
+  await visitor.goto('/new')
   await expect(button(visitor, 'Créer la partie')).toBeVisible()
   await look('setup', visitor)
   await visitor.goto(`/${code}`)
@@ -487,6 +483,29 @@ test('[UI-07] no animation when the system asks for less', async ({ browser }) =
   await expect(host.locator('.podium')).toBeVisible()
   await expect(ana.getByText('Merci d’avoir joué !')).toBeVisible()
   for (const page of [host, ana]) expect(await animated(page)).toBe(0)
+})
+
+// --- Awake -----------------------------------------------------------------------------------
+
+test('[UI-09] the page asks to keep the screen on', async ({ browser }) => {
+  const { code } = await openGame(browser, 'fr', 1)
+  const ana = await join(browser, 'fr', code, 'Ana', (page) =>
+    page.addInitScript(() => {
+      const asked: string[] = []
+      const request = async (type: string) => {
+        asked.push(type)
+        return Object.assign(new EventTarget(), { type, released: false, release: async () => {} })
+      }
+      Object.assign(window, { asked })
+      Object.defineProperty(navigator, 'wakeLock', { value: { request } })
+    }),
+  )
+  const requests = () => ana.evaluate(() => (window as unknown as { asked: string[] }).asked)
+  await expect.poll(requests).toEqual(['screen'])
+  await show(ana, false)
+  expect(await requests()).toEqual(['screen'])
+  await show(ana, true)
+  await expect.poll(requests).toEqual(['screen', 'screen'])
 })
 
 // --- Safety ----------------------------------------------------------------------------------

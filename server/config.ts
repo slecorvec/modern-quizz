@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { mergeRules, type Rules } from '../shared/rules.ts'
 
 export interface Config {
-  adminSecret: string
   /** Address written in the QR code; null: the one the main screen was opened with. */
   publicUrl: string | null
   port: number
@@ -14,15 +13,13 @@ export interface Config {
   webFolder: string
   rules: Rules
   keepDays: number
+  /** Reverse proxies in front of the server, each of which adds an address to X-Forwarded-For. */
+  proxies: number
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 export function readConfig(env: NodeJS.ProcessEnv): Config {
-  const adminSecret = env['ADMIN_SECRET'] ?? ''
-  if (adminSecret.length < 8) {
-    throw new Error('ADMIN_SECRET is required, with 8 characters or more')
-  }
   const publicUrl = env['PUBLIC_URL']?.replace(/\/+$/, '') || null
   if (publicUrl && !/^https?:\/\/[^/]+/.test(publicUrl)) {
     throw new Error('PUBLIC_URL must start with http:// or https://')
@@ -30,7 +27,6 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   const dataFolder = env['DATA_DIR'] ?? join(root, 'data')
   mkdirSync(join(dataFolder, 'packs'), { recursive: true })
   return {
-    adminSecret,
     publicUrl,
     port: number(env, 'PORT', 8080),
     host: env['HOST'] ?? '0.0.0.0',
@@ -39,6 +35,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     webFolder: join(root, 'web', 'dist'),
     rules: readRules(join(dataFolder, 'rules.json')),
     keepDays: number(env, 'KEEP_DAYS', 30, 1),
+    proxies: number(env, 'PROXIES', 1),
   }
 }
 

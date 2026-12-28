@@ -105,8 +105,7 @@ button.quiet {
   outline: 3px solid var(--lamp);
   outline-offset: 2px;
 }
-input[type='text'],
-input[type='password'] {
+input[type='text'] {
   width: 100%;
   min-height: 56px;
   padding: 0.5rem 1rem;

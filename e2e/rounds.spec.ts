@@ -34,6 +34,13 @@ async function lobby(browser: Browser, kind: Kind, rounds: number, nicks: string
   return { host, phones }
 }
 
+async function team(founder: Page, mate: Page) {
+  await founder.getByLabel('Nom de l’équipe').fill('Les Bleus')
+  await button(founder, 'Créer l’équipe').click()
+  await mate.getByRole('button', { name: 'Rejoindre Les Bleus' }).click()
+  await expect(mate.getByRole('heading', { name: 'Les Bleus' })).toBeVisible()
+}
+
 /** From the lobby to the reading of the first question. */
 async function begin(host: Page) {
   await host.getByRole('button', { name: w.start }).click()
@@ -187,10 +194,7 @@ for (const [kind, right, wrong, least, most] of [
   test(`[TEAM-16] one right and one wrong in a team, ${kind}`, async ({ browser }) => {
     const { host, phones } = await lobby(browser, kind, 1, ['Ana', 'Bob', 'Cleo'])
     const [ana, bob, cleo] = phones as [Page, Page, Page]
-    await ana.getByLabel('Nom de l’équipe').fill('Les Bleus')
-    await ana.getByRole('button', { name: 'Créer l’équipe' }).click()
-    await bob.getByRole('button', { name: 'Rejoindre Les Bleus' }).click()
-    await expect(bob.getByRole('heading', { name: 'Les Bleus' })).toBeVisible()
+    await team(ana, bob)
     await begin(host)
     await unlock(host, phones)
     for (const [phone, answer] of [
@@ -220,38 +224,122 @@ for (const [kind, right, wrong, least, most] of [
   })
 }
 
-test('[FLOW-11] the last player chooses the next theme', async ({ browser }) => {
-  const { host, phones } = await lobby(browser, 'risk', 2, ['Ana', 'Bob'])
-  const [ana, bob] = phones as [Page, Page]
-  await begin(host)
-  for (const last of [false, true]) {
-    await unlock(host, phones)
-    await ana.getByRole('button', { name: '4 choix' }).click()
-    await button(ana, 'Danube').click()
-    await button(bob, w.pass).click()
-    await expect(ana.locator('.reveal')).toBeVisible()
-    await next(host)
-    if (!last) await expect(ana.locator('.reveal')).toBeHidden()
-  }
-
-  const options = bob.locator('.risks button')
+/** One of the `last` screens chooses the next theme, which nobody else can do. */
+async function chooseTheme(host: Page, name: string, last: Page[], others: Page[]) {
+  const options = last[0]!.locator('.risks button')
   await expect(options).toHaveCount(3)
   const themes = await options.allInnerTexts()
   expect(new Set(themes).size).toBe(3)
   for (const theme of themes) expect(smallThemes).toContain(theme)
-  await expect(host.getByText('Bob choisit le prochain thème')).toBeVisible()
-  await expect(ana.locator('section button')).toHaveCount(0)
-  expect(await shows(ana, smallThemes)).toEqual([])
+  for (const phone of last) await expect(phone.locator('.risks button')).toHaveText(themes)
+  await expect(host.getByText(`${name} choisit le prochain thème`)).toBeVisible()
+  for (const phone of others) {
+    await expect(phone.locator('section button')).toHaveCount(0)
+    expect(await shows(phone, smallThemes)).toEqual([])
+  }
   await expect(host.locator('main button')).toHaveCount(0)
 
   const chosen = themes[1]!
-  await options.nth(1).click()
-  for (const screen of [host, ana, bob]) {
+  await last.at(-1)!.locator('.risks button').nth(1).click()
+  const screens = [host, ...last, ...others]
+  for (const screen of screens) {
     await expect(screen.getByRole('heading', { name: chosen })).toBeVisible()
   }
   await next(host)
-  for (const screen of [host, ana, bob]) {
+  for (const screen of screens) {
     await expect(screen.getByRole('heading', { name: names.risk })).toBeVisible()
     await expect(screen.locator('main .theme')).toHaveText(chosen)
   }
+}
+
+/** A whole round of *choose your risk* where only one player scores. */
+async function wonBy(host: Page, winner: Page, others: Page[]) {
+  await begin(host)
+  for (const last of [false, true]) {
+    await unlock(host, [winner, ...others])
+    await winner.getByRole('button', { name: '4 choix' }).click()
+    await button(winner, 'Danube').click()
+    for (const phone of others) await button(phone, w.pass).click()
+    await expect(winner.locator('.reveal')).toBeVisible()
+    await next(host)
+    if (!last) await expect(winner.locator('.reveal')).toBeHidden()
+  }
+}
+
+test('[FLOW-11] the last player chooses the next theme', async ({ browser }) => {
+  const { host, phones } = await lobby(browser, 'risk', 2, ['Ana', 'Bob'])
+  const [ana, bob] = phones as [Page, Page]
+  await wonBy(host, ana, [bob])
+  await chooseTheme(host, 'Bob', [bob], [ana])
+})
+
+test('[FLOW-11] a member of the last team chooses the next theme', async ({ browser }) => {
+  const { host, phones } = await lobby(browser, 'risk', 2, ['Ana', 'Bob', 'Cleo'])
+  const [ana, bob, cleo] = phones as [Page, Page, Page]
+  await team(ana, bob)
+  await wonBy(host, cleo, [ana, bob])
+  await chooseTheme(host, 'Les Bleus', [ana, bob], [cleo])
+})
+
+test('[FLOW-14] a late arrival plays from the next question', async ({ browser }) => {
+  const { host, phones } = await lobby(browser, 'truefalse', 1, ['Ana', 'Bob'])
+  const [ana, bob] = phones as [Page, Page]
+  await team(ana, bob)
+  await begin(host)
+  await unlock(host, phones)
+
+  const late = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
+  await late.goto(`/${host.url().slice(-4)}`)
+  await expect(late.getByText(/tu joueras seul·e, en partant de zéro/)).toBeVisible()
+  await late.getByLabel(w.nickname).fill('Cleo')
+  await button(late, w.play).click()
+  await expect(late.getByText('Tu joues dès la prochaine question.')).toBeVisible()
+  await expect(late.locator('header')).toContainText(/Cleo\s*0 pts/)
+  await expect(late.locator('section').getByRole('button')).toHaveCount(0)
+  await expect(late.getByText(/équipe/i)).toHaveCount(0)
+  await expect(host.locator('aside li')).toHaveText([/Les Bleus\s*0$/, /Cleo\s*0$/])
+  await expect(host.getByText('0/2')).toBeVisible()
+
+  for (const phone of phones) await button(phone, w.pass).click()
+  await expect(host.locator('.solution')).toBeVisible()
+  await next(host)
+  await expect(late.getByText('Tu joues dès la prochaine question.')).toBeHidden()
+  await unlock(host, [...phones, late])
+  await button(late, 'Vrai').click()
+  await expect(late.getByText(w.sent)).toBeVisible()
+  await expect(host.getByText('1/3')).toBeVisible()
+  for (const phone of phones) await button(phone, w.pass).click()
+  await expect(late.locator('.reveal')).toContainText('Bonne réponse')
+  await expect(host.locator('aside li').first()).toHaveText(/Cleo\s*[1-9]\d$/)
+})
+
+const reveal = 5
+withServer({
+  library: smallLibrary(),
+  rules: { phases: { ...stillPhases, reveal }, kinds: { truefalse: { questions: 2 } } },
+})('[SCREEN-05] the time left before the next question', async ({ browser }) => {
+  const { host, phones } = await lobby(browser, 'truefalse', 1, ['Ana'])
+  await begin(host)
+  await unlock(host, phones)
+  /** Each time shown during the reveal, then how long the reveal lasted. */
+  const watched = host.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame)
+    const revealed = () => document.querySelector('.solution') !== null
+    while (!revealed()) await frame()
+    const from = performance.now()
+    const shown: string[] = []
+    while (revealed()) {
+      const left = document.querySelector('[role=timer]')?.getAttribute('aria-label') ?? 'nothing'
+      if (shown.at(-1) !== left) shown.push(left)
+      await frame()
+    }
+    return { shown, seconds: (performance.now() - from) / 1000 }
+  })
+  await button(phones[0]!, w.pass).click()
+  await expect(host.locator('.solution')).toBeVisible()
+  await expect(host.getByRole('timer')).toBeInViewport({ ratio: 1 })
+  const { shown, seconds } = await watched
+  expect(shown.filter((left) => left !== '0 s')).toEqual(['5 s', '4 s', '3 s', '2 s', '1 s'])
+  expect(Math.abs(seconds - reveal)).toBeLessThan(1)
+  await expect(host.getByText('Question 2/2')).toBeVisible()
 })

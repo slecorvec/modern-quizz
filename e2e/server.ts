@@ -9,8 +9,10 @@ import { mergeRules } from '../shared/rules.ts'
 
 /** The real server and the real packs, with a disposable database and short phases. */
 const folder = mkdtempSync(join(tmpdir(), 'quiz-e2e-'))
-const config = readConfig({ ...process.env, DATA_DIR: folder, ADMIN_SECRET: 'e2e secret' })
+const config = readConfig({ ...process.env, DATA_DIR: folder })
 config.rules = mergeRules({
+  // Every test creates its game from the same address.
+  limits: { games: 1000, gamesPerHour: 1000, connections: 5000, connectionsPerAddress: 5000 },
   phases: { intro: 1, reading: 1, reveal: 60, ranking: 60, themeChoice: 60, resume: 1 },
   kinds: {
     risk: { questions: 2 },

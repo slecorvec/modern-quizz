@@ -31,15 +31,19 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 
 ## 2. Setup and lobby
 
-- **[D]** The admin is the browser that opened the game. **[P]** The server's secret is asked
-  there once, when creating it.
+- **[D]** The home page offers two choices: *Create a game* and *Join a game*, the second with the
+  code of the game. **[P]** A browser that is the admin of a game also finds the way back to it
+  there, until it sees that the game is over or gone. A browser that refuses to keep data is told
+  that it cannot create a game.
+- **[D]** The admin is the browser that created the game. Nothing is asked: no password, no name.
 - **[D]** The setup shows an estimated duration, updated at each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
   questions end early. Eight rounds take about half an hour.
 - **[D]** Each player chooses a nickname (mandatory), then may create a team or join one. The
-  lobby shows players, teams and who is in them, live. The admin can move a player.
+  lobby shows players, teams and who is in them, live. The admin can move a player, **[P]** and
+  rename a team.
 - **[D]** Teams are frozen when the game starts. **[P]** The member of a one-player team then plays
-  alone; a team is full at five.
+  alone; a team is full at five, and disappears when its last member leaves it.
 - **[P]** Nickname and team name: 1 to 16 characters. Each team gets a colour and a symbol, so
   colour is never the only clue.
 - **[P]** The game starts with one player or more. Actions need two teams or more.
@@ -98,7 +102,7 @@ question, its possible answers in a small size, the running timer and the admin 
 
 | Button | Effect |
 | --- | --- |
-| Pause / Resume | See below |
+| Pause / Resume | See below. **[P]** The space bar does the same |
 | Next | Ends the current phase now |
 | Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
 | Flag previous | Marks the last revealed question as "to review" |
@@ -110,9 +114,9 @@ question, its possible answers in a small size, the running timer and the admin 
   *Resume*. **[P]** The question is hidden and answers are locked meanwhile, so nobody uses the
   pause to think; answers already sent are kept. Resuming gives a 3-second countdown, and paused
   time is not counted. During the reveal, pausing keeps the reveal on screen.
-- **[P]** The main screen can be open on several devices, each after entering the secret: an
-  admin who plays can keep it in another tab of their phone. Sound plays only where it was
-  switched on.
+- **[P]** The main screen can be open in several tabs of the browser that created the game: an admin
+  who plays on the same phone keeps it in another tab. Sound plays only where it was switched on. Any
+  other browser that opens its address is told that the game was created elsewhere.
 - **[P]** Removing a player ends their session; the same phone can join again from the QR code.
 
 ## 5. Questions to review
@@ -122,10 +126,12 @@ question, its possible answers in a small size, the running timer and the admin 
 - **[P]** "I was right": the button appears during the reveal, on a refused typed answer. The
   request waits in the admin's list until the game is closed, podium included. Accepting it
   corrects every player who typed the same thing, and their team's own gain; actions already
-  resolved are not replayed.
-- **[P]** The admin downloads one review file per server: flags, accepted answers (candidate
-  variants) and each question's success rate. It holds no nickname. It is the input for
-  correcting the packs.
+  resolved are not replayed. The admin can also refuse it: nothing changes, and the player is told
+  while the question is still on screen.
+- **[P]** There is one review file per server, which its owner gets with a command: flags, accepted
+  answers (candidate variants) and each question's success rate. An answer accepted afterwards is a
+  success, and a question skipped at the reveal does not count. The file holds no nickname. It is
+  the input for correcting the packs.
 
 ## 6. Edge cases
 
@@ -136,15 +142,18 @@ question, its possible answers in a small size, the running timer and the admin 
 | Equal scores | **[P]** The shortest average time on right answers is ahead |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
-| Phone asleep at the start of a question | **[P]** Not waited for; joins with the time left |
+| Phone asleep at the start of a question | **[P]** Not waited for; joins with the time left. Its time starts when it shows the question, within [the limits](spec.md#5-fair-response-time-on-an-uneven-network) of the server |
+| Same player in several tabs | **[P]** Here as long as one of them is on screen |
 | Phone asleep in general | **[P]** The page asks to keep the screen on, where allowed |
 | Whole team disconnected | **[P]** Scores zero; keeps its place in the ranking |
 | Main screen closed | **[P]** The game goes on; reopening shows the current phase |
 | **[D]** Server restart, as simple as possible | See below |
-| No question left for a round | **[P]** The round is shortened, never repeats a question |
+| Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
+| None left for a kind of round | **[P]** Another kind switched on takes its place; without any, the game goes to the podium early |
+| Connection lost | **[P]** The phone or the main screen says so within 10 seconds, even when the network vanishes without a word, and reconnects alone |
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
 changes or the admin corrects a score, lobby included. When the server comes back, phones
 reconnect alone, the interrupted question is cancelled as by *Skip*, and the game waits, paused,
-for the admin.
+for the admin. A saved game that cannot be read is left out, and the others come back.

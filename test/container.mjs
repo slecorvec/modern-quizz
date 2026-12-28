@@ -33,12 +33,9 @@ function enter(game, message) {
 }
 
 if (action === 'create') {
-  await api('/admin')
+  await api('/')
   const json = { 'content-type': 'application/json' }
-  const body = JSON.stringify({ secret: process.env.ADMIN_SECRET })
-  const { token } = await (await api('/api/login', { method: 'POST', headers: json, body })).json()
-  const admin = { ...json, authorization: `Bearer ${token}` }
-  const { packs } = await (await api('/api/setup', { headers: admin })).json()
+  const { packs } = await (await api('/api/setup')).json()
   const settings = {
     lang: 'fr',
     difficulty: 'normal',
@@ -51,7 +48,7 @@ if (action === 'create') {
   }
   const created = await api('/api/games', {
     method: 'POST',
-    headers: admin,
+    headers: json,
     body: JSON.stringify(settings),
   })
   const { code: game } = await created.json()

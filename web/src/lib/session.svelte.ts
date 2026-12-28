@@ -43,7 +43,7 @@ export class Session {
   private readonly ticker: ReturnType<typeof setInterval>
   private lock: WakeLockSentinel | null = null
 
-  constructor(code: string, token?: string) {
+  constructor(code: string, admin?: string) {
     this.code = code
     const name = `quiz.key.${code}`
     let key = recall(name)
@@ -53,8 +53,8 @@ export class Session {
         return new WebSocket(`${scheme}://${location.host}/ws`) as unknown as Socket
       },
       hello: () =>
-        token !== undefined
-          ? { type: 'hello', role: 'host', code, token }
+        admin !== undefined
+          ? { type: 'hello', role: 'host', code, key: admin }
           : { type: 'hello', role: 'player', code, ...(key && { key }) },
       onChange: () => this.refresh(),
       onError: (error) => {
@@ -89,7 +89,7 @@ export class Session {
       this.client.wake()
       void this.stayAwake()
     } else {
-      this.client.send({ type: 'visible', visible: false })
+      this.client.hide()
     }
   }
 

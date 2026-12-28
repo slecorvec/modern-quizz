@@ -295,7 +295,7 @@ describe('"I was right"', () => {
 })
 
 describe('phones that come and go', () => {
-  it('[BACK-04] a sleeping phone is not awaited, and joins with the time left', () => {
+  it('a sleeping phone is not awaited, and joins with the time left', () => {
     const table = lobby({ nicks: duo })
     table.away.add(0)
     table.game.admin({ do: 'start' })
@@ -308,11 +308,10 @@ describe('phones that come and go', () => {
     table.away.delete(0)
     pass(table, 3)
     expect(view(table, 0)).toMatchObject({ playing: true, answer: null })
-    give(table, 0, good, 13)
+    give(table, 0, good, 3)
     give(table, 1, nothing, 13)
     expect(phase(table)).toBe('reveal')
-    expect(lastAnswer(table, 0)!.seconds).toBe(13)
-    expect(score(table, 0)).toBe(126)
+    expect(lastAnswer(table, 0)!.seconds).toBe(10)
   })
 
   const disconnect = (table: Table) =>
@@ -401,65 +400,5 @@ describe('server restart', () => {
     if (name === 'podium') return
     admin(table, 'resume')
     until(table, 'podium')
-  })
-})
-
-describe('a game saved by the version without teams', () => {
-  /** The same state, in the shape that version gave it. */
-  function old(state: GameState): GameState {
-    const saved = JSON.parse(JSON.stringify(state))
-    delete saved.teams
-    delete saved.settings.teams
-    for (const player of saved.players) delete player.team
-    for (const asked of saved.history) {
-      for (const [id, outcome] of Object.entries<Record<string, unknown>>(asked.outcomes)) {
-        const { points, delta } = asked.gains[id]
-        delete outcome['side']
-        Object.assign(outcome, { points, delta })
-      }
-      delete asked.gains
-    }
-    return saved
-  }
-  /** Ana 150, Bob 0 after losing the 10 points he had. */
-  function played() {
-    const table = started({ nicks: duo })
-    until(table, 'question')
-    setScore(table, 1, 10)
-    ask(table, [0, good, 2], [1, typed('Istros'), 2])
-    return table
-  }
-
-  it('opens in the lobby and can start', () => {
-    const before = lobby({ nicks: duo })
-    const table = reopen(before, old(before.state))
-    table.game.restore()
-    expect(table.game.hostView()).toMatchObject({ players: 2, teams: null })
-    table.game.admin({ do: 'start' })
-    ask(table, [0, good, 1], [1, bad, 1])
-    expect(everyone(table, score)).toEqual([150, 0])
-    until(table, 'podium')
-  })
-
-  it.each(['question', 'reveal', 'ranking', 'podium'])('goes on from phase %s', (name) => {
-    const before = played()
-    until(before, name)
-    const table = reopen(before, old(before.state))
-    table.game.restore()
-    expect(ranking(table)).toEqual([['Ana', 150], ['Bob', 0]])
-    admin(table, 'resume')
-    until(table, 'podium')
-    expect(ranking(table)).toEqual([['Ana', 150], ['Bob', 0]])
-  })
-
-  it('still corrects its last answers, or takes them back', () => {
-    const accepted = reopen(played(), old(played().state))
-    accepted.game.claim(accepted.state.players[1]!.id)
-    settle(accepted, 0, true)
-    expect(ranking(accepted)).toEqual([['Bob', 235], ['Ana', 150]])
-
-    const skipped = reopen(played(), old(played().state))
-    admin(skipped, 'skip')
-    expect(ranking(skipped)).toEqual([['Bob', 10], ['Ana', 0]])
   })
 })

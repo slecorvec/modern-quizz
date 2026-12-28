@@ -25,7 +25,7 @@ Node 26 or later:
 ```sh
 npm ci
 npm run build
-ADMIN_SECRET=development npm start   # http://localhost:8080/admin
+npm start   # http://localhost:8080
 ```
 
 `npm run dev` rebuilds and restarts at each change. Tests: `npm run check`, `npm test`, then
@@ -33,12 +33,10 @@ ADMIN_SECRET=development npm start   # http://localhost:8080/admin
 
 ## TODO
 
-- [ ] Build the first version, for 31 December 2026
-      ([steps](docs/spec.md#12-delivery-steps)).
+- [ ] Build the first version ([steps](docs/spec.md#12-delivery-steps)).
 - [ ] Find and prepare the music and the film clips. They stay out of this repository.
 - [ ] Look for other pools of questions, and check their licences.
-- [ ] Check the questions of the `video-games` and `openquizzdb` packs, marked as unverified.
-- [ ] Add open sessions, where players come and go all day, for the end of January 2027.
+- [ ] Add open sessions, where players come and go all day.
 
 ## Contributing
 

@@ -2,6 +2,6 @@
   "title": "OpenQuizzDB",
   "author": "OpenQuizzDB contributors",
   "licence": "CC-BY-SA-4.0",
-  "attribution": "Questions from OpenQuizzDB (https://www.openquizzdb.org), CC BY-SA 4.0, through the GDG Nantes DevFestNantesQuizz archive. Changes: themes and difficulty levels only.",
-  "version": "1"
+  "attribution": "Questions from OpenQuizzDB (https://www.openquizzdb.org), CC BY-SA 4.0, through the GDG Nantes DevFestNantesQuizz archive. Changes: themes, difficulty levels, accepted variants, and corrections of wordings, answers and choices; a few questions removed.",
+  "version": "2"
 }

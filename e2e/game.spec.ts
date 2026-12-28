@@ -18,7 +18,7 @@ const rightAnswers = new Map(
 const journey = withServer({
   library,
   rules: {
-    phases: stillPhases,
+    phases: { ...stillPhases, resume: 1 },
     kinds: {
       risk: { questions: 2 },
       truefalse: { questions: 2, limit: 30 },
@@ -27,11 +27,17 @@ const journey = withServer({
   },
 })
 const labels = {
-  fr: { bools: ['Vrai', 'Faux'], typed: 'Réponse libre', place: ['1er', '2e', '3e', '4e'] },
+  fr: {
+    bools: ['Vrai', 'Faux'],
+    typed: 'Réponse libre',
+    place: ['1er', '2e', '3e', '4e'],
+    paused: 'Pause',
+  },
   en: {
     bools: ['True', 'False'],
     typed: 'Free answer',
     place: ['No. 1', 'No. 2', 'No. 3', 'No. 4'],
+    paused: 'Paused',
   },
 }
 
@@ -56,7 +62,7 @@ interface Side {
 /** One round of each kind, five questions; the admin ends each phase once everything is checked. */
 async function play(host: Page, lang: Lang, sides: Side[]) {
   const w = words[lang]
-  const { bools, typed, place } = labels[lang]
+  const { bools, typed, place, paused } = labels[lang]
   const phones = sides.flatMap((side) => side.phones)
   const [ana, bob] = phones as [Page, Page]
   const next = () => host.getByRole('button', { name: w.next, exact: true }).click()
@@ -113,6 +119,15 @@ async function play(host: Page, lang: Lang, sides: Side[]) {
       for (const phone of phones) await expect(pass(phone)).toBeEnabled()
       await overview(host, lang, sides, { round, n, total, kind })
       if (n === 1) await look(kind)
+      if (round === 1 && n === 1) {
+        await host.getByRole('button', { name: w.pause, exact: true }).click()
+        for (const page of [host, ...phones]) {
+          await expect(page.getByRole('heading', { name: paused })).toBeVisible()
+        }
+        await look('pause')
+        await host.getByRole('button', { name: w.resume, exact: true }).click()
+        for (const phone of phones) await expect(pass(phone)).toBeEnabled()
+      }
       const hint = async () => (await ana.locator('.hints li').first().innerText()).slice(1).trim()
       const right = rightAnswers.get(kind === 'hints' ? await hint() : text)!
       if (kind === 'risk') {
@@ -270,14 +285,4 @@ test('the choice of risk survives a reload', async ({ browser }) => {
   await ana.reload()
   await expect(ana.locator('.choice')).toHaveCount(2)
   await expect(ana.getByRole('button', { name: '4 choix' })).toBeHidden()
-})
-
-// On its own server: a wrong password also slows down the next right one, from the same address.
-withServer({})('wrong password, wrong code', async ({ page }) => {
-  await page.goto('/admin')
-  await page.locator('input').fill('not the secret')
-  await page.locator('form button').click()
-  await expect(page.getByRole('alert')).toBeVisible()
-  await page.goto('/ZZZZ')
-  await expect(page.locator('h1')).toBeVisible()
 })

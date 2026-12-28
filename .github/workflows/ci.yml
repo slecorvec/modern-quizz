@@ -50,8 +50,6 @@ jobs:
           persist-credentials: false
       - run: docker build --tag quiz .
       - name: "[OPS-01] [OPS-02] Start it as compose.yaml does, then recreate it with its data"
-        env:
-          ADMIN_SECRET: only for this test
         run: |
           docker tag quiz ghcr.io/slecorvec/modern-quizz:latest
           up() { docker compose up --detach --no-build --wait --wait-timeout 60 "$@"; }
@@ -63,7 +61,6 @@ jobs:
           inside check "$code" "$recovery"
       - name: "[OPS-07] Start it isolated behind Traefik: no port on the server, no way out"
         env:
-          ADMIN_SECRET: only for this test
           QUIZ_HOST: quiz.example.org
           COMPOSE_FILE: compose.yaml:compose.traefik.yaml
         run: |
@@ -72,8 +69,6 @@ jobs:
           server=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
           docker compose exec --no-TTY quiz node - "$server" < test/isolated.mjs
       - if: failure()
-        env:
-          ADMIN_SECRET: only for this test
         run: docker compose logs
 
   publish:

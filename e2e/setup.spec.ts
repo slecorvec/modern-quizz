@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { openGame, realLibrary, smallLibrary, whole, withServer, words } from './helpers.ts'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { join, openGame, realLibrary, smallLibrary, whole, withServer, words } from './helpers.ts'
 
 test.use({ locale: 'fr-FR' })
 
@@ -7,9 +7,7 @@ const w = words.fr
 const kinds = ['Choix du risque', 'Vrai ou faux', 'Quatre indices']
 
 async function openSetup(page: Page) {
-  await page.goto('/admin')
-  await page.getByLabel(w.password).fill('e2e secret')
-  await page.getByRole('button', { name: w.enter }).click()
+  await page.goto('/new')
   await expect(page.getByRole('button', { name: w.create })).toBeEnabled()
 }
 
@@ -20,26 +18,54 @@ async function refused(page: Page) {
   await expect(page.getByText(/Environ \d+ min/)).toBeHidden()
 }
 
-test('[SETUP-01] a created game and the access survive a reload', async ({ browser }) => {
+test('[SETUP-09] a newcomer has two choices only', async ({ browser }) => {
+  const page = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
+  await page.goto('/')
+  await expect(page.getByRole('link')).toHaveText([w.newGame])
+  await expect(page.getByRole('textbox')).toHaveCount(1)
+  await expect(page.getByLabel('Code de la partie')).toBeVisible()
+  // The third button changes the language of the page.
+  await expect(page.getByRole('button', { name: 'Rejoindre' })).toBeDisabled()
+  await expect(page.locator('main form button, main > a')).toHaveCount(2)
+})
+
+test('[SETUP-01] the browser that created a game stays its admin', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 1)
   const start = host.getByRole('button', { name: w.start })
   await expect(start).toBeVisible()
   await host.reload()
   await expect(start).toBeVisible()
-  await expect(host.getByLabel(w.password)).toBeHidden()
 
-  await host.goto('/admin')
-  await host.reload()
-  await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
-  await expect(host.getByLabel(w.password)).toBeHidden()
-  await host.locator(`a[href="/host/${code}"]`).click()
-  await expect(start).toBeVisible()
+  const context = host.context()
+  await host.close()
+  const back = await context.newPage()
+  await back.goto('/')
+  await expect(back.locator('input[type=password]')).toHaveCount(0)
+  await back.getByRole('link', { name: `Revenir à ma partie ${code}` }).click()
+  await join(browser, 'fr', code, 'Ana')
+  await back.getByRole('button', { name: w.start }).click()
+  await expect(back.getByRole('button', { name: w.pause })).toBeVisible()
+
+  // Once the game is over, there is nothing left to go back to.
+  await back.getByRole('button', { name: 'Arrêter' }).click()
+  await back.getByRole('button', { name: 'Oui' }).click()
+  await back.getByRole('button', { name: 'Fermer la partie' }).click()
+  await back.getByRole('button', { name: 'Oui' }).click()
+  await back.getByRole('link', { name: 'Nouvelle partie' }).click()
+  await expect(back.getByRole('button', { name: w.create })).toBeEnabled()
+  await back.goto('/')
+  await expect(back.getByRole('link')).toHaveText([w.newGame])
 })
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
+  const [teams, double] = ['Jouer en équipes', 'Dernière manche doublée'].map((name) =>
+    page.getByLabel(name),
+  ) as [Locator, Locator]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')
   await expect(page.getByRole('radio', { name: 'Normale' })).toBeChecked()
+  await expect(teams).toBeChecked()
+  await expect(double).toBeChecked()
 
   const { themes, packs } = realLibrary()
   const offered = {
@@ -50,7 +76,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
   )
-  boxes.push(page.getByLabel('Jouer en équipes'), page.getByLabel('Dernière manche doublée'))
+  boxes.push(teams, double)
   for (const box of boxes) {
     const before = await box.isChecked()
     await box.setChecked(!before)
@@ -69,6 +95,27 @@ test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }
   await refused(page)
 })
 
+for (const refusal of ['any access', 'writing'] as const) {
+  test(`[SETUP-11] a browser that refuses to keep data: ${refusal}`, async ({ page }) => {
+    await page.addInitScript((refusal) => {
+      const refuse = () => {
+        throw new DOMException('Refused by the test', 'SecurityError')
+      }
+      if (refusal === 'writing') Storage.prototype.setItem = refuse
+      else Object.defineProperty(window, 'localStorage', { get: refuse })
+    }, refusal)
+    const sent: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST') sent.push(request.url())
+    })
+    await openSetup(page)
+    await page.getByRole('button', { name: w.create }).click()
+    await expect(page.getByRole('alert')).toContainText('Ce navigateur refuse de garder des données')
+    await expect(page).toHaveURL(/\/new$/)
+    expect(sent).toEqual([])
+  })
+}
+
 for (const [lang, locale] of [
   ['fr', 'fr-FR'],
   ['en', 'en-GB'],
@@ -76,14 +123,13 @@ for (const [lang, locale] of [
   test(`[UI-01] the screens before the lobby, in ${lang}`, async ({ browser }) => {
     const { code } = await openGame(browser, lang, 1)
     const page = await browser.newPage({ locale })
-    const screens = { home: '/', join: `/${code}`, login: '/admin' }
+    const screens = { home: '/', join: `/${code}` }
     for (const [name, address] of Object.entries(screens)) {
       await page.goto(address)
       await expect(page.locator('main input')).toBeVisible()
       await whole(page, `${name}-${lang}`)
     }
-    await page.getByLabel(words[lang].password).fill('e2e secret')
-    await page.getByRole('button', { name: words[lang].enter }).click()
+    await page.goto('/new')
     await expect(page.getByRole('button', { name: words[lang].create })).toBeEnabled()
     await whole(page, `setup-${lang}`)
   })

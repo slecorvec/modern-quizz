@@ -8,7 +8,6 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
 1. Copy [`compose.yaml`](../compose.yaml) to the server, with a `.env` file next to it:
 
    ```sh
-   ADMIN_SECRET=a-long-password-for-the-hosts
    PUBLIC_URL=https://quiz.example.org
    ```
 
@@ -44,7 +43,11 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
    }
    ```
 
-4. Open `https://quiz.example.org/admin` on the computer connected to the big screen.
+4. Open `https://quiz.example.org` on the computer connected to the big screen, and create a game.
+
+There is no password: anyone who reaches the address can create a game, and is the admin of that game
+only. The server [limits](spec.md#10-privacy-and-safety) the games and the connections. To keep the
+site to yourself, protect it in the reverse proxy.
 
 ## Behind Traefik, with no way out
 
@@ -57,7 +60,6 @@ later, and Traefik in a container of the same server.
 1. Copy both files, with this `.env` next to them:
 
    ```sh
-   ADMIN_SECRET=a-long-password-for-the-hosts
    QUIZ_HOST=quiz.example.org
    TRAEFIK_ENTRYPOINT=websecure
    COMPOSE_FILE=compose.yaml:compose.traefik.yaml
@@ -76,17 +78,21 @@ later, and Traefik in a container of the same server.
    connection is lost the next time that container is recreated.
 
 If another proxy stands in front of Traefik, every phone has the address of that proxy, and shares
-its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`) and set the `depth`.
+its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`), set the `depth`, and set
+`PROXIES=2` in the `.env` file.
 
 ## Settings
 
 | Variable | Default | Role |
 | --- | --- | --- |
-| `ADMIN_SECRET` | required | Password of the hosts, 8 characters or more. |
 | `PUBLIC_URL` | address of the main screen | Address written in the QR code. |
 | `KEEP_DAYS` | `30` | Days before a game nobody touches any more is deleted. |
+| `PROXIES` | `1` | Reverse proxies between the phones and the server. `0` without any: the address given by the visitor is then ignored. |
 
 The port on the server is changed in `compose.yaml`. Without Docker, `PORT` sets it.
+
+An update keeps the games under way, except those created before version 1.2 of the
+[specification](spec.md), when a password made the admin: finish them first.
 
 ## Data
 
@@ -98,6 +104,13 @@ The volume `/data` holds:
 - `rules.json`, optional: the values to change among those of
   [`shared/rules.json`](../shared/rules.json), for example
   `{ "phases": { "reveal": 15 } }`, read at startup.
+
+The review file, with the flagged questions, the answers accepted by hand and the success rates, comes
+out of it with:
+
+```sh
+docker compose exec -T quiz node server/review.ts > review.json
+```
 
 With a folder of the server instead of a named volume, give it to the user of the container:
 `chown -R 1000:1000 <folder>`.

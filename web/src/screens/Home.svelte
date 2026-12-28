@@ -1,6 +1,6 @@
 <script lang="ts">
   import LangSwitch from '../lib/LangSwitch.svelte'
-  import { t } from '../lib/i18n.svelte.ts'
+  import { ownGames, t } from '../lib/i18n.svelte.ts'
 
   let code = $state('')
   const clean = $derived(code.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))
@@ -16,7 +16,9 @@
     <h1>Quizz</h1>
     <p class="soft">{t('tagline')}</p>
   </header>
-  <form class="stack" onsubmit={join}>
+  <a class="button main" href="/new">{t('createGame')}</a>
+  <form class="card stack" onsubmit={join}>
+    <h2>{t('joinGame')}</h2>
     <input
       type="text"
       aria-label={t('gameCode')}
@@ -27,12 +29,12 @@
       autocapitalize="characters"
       spellcheck="false"
     />
-    <button class="main" disabled={clean.length < 4}>{t('joinGame')}</button>
+    <button class="main" disabled={clean.length < 4}>{t('join')}</button>
   </form>
-  <footer>
-    <a class="button" href="/admin">{t('hostGame')}</a>
-    <LangSwitch />
-  </footer>
+  {#each ownGames() as own (own)}
+    <a class="button" href="/host/{own}">{t('backTo', { code: own })}</a>
+  {/each}
+  <footer><LangSwitch /></footer>
 </main>
 
 <style>
@@ -41,7 +43,7 @@
     margin: auto;
     padding: 2rem 0;
     display: grid;
-    gap: 2.5rem;
+    gap: 1.5rem;
   }
   header {
     display: grid;
@@ -58,11 +60,5 @@
   input::placeholder {
     letter-spacing: normal;
     text-transform: none;
-  }
-  footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 1rem;
   }
 </style>

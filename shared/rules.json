@@ -13,6 +13,14 @@
     "droppedAfter": 5,
     "pauseWhenEmptyAfter": 30
   },
+  "limits": {
+    "games": 50,
+    "gamesPerHour": 10,
+    "gamesPerAddress": 10,
+    "connections": 1000,
+    "connectionsPerAddress": 200,
+    "hello": 10
+  },
   "earlyEndShare": 0.75,
   "speedBonus": { "fullSeconds": 2, "share": 0.5 },
   "penalty": 25,
