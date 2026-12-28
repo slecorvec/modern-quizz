@@ -38,7 +38,8 @@ installs it, adds generic rules; this file wins on conflict.
 
 ## Stack
 
-Node 24 runs the TypeScript directly (type stripping: only erasable syntax, `.ts` in imports).
+Node 26 runs the TypeScript directly (type stripping: only erasable syntax, `.ts` in imports). The
+`Dockerfile` sets the version, and CI reads it there.
 Fastify and `ws`, SQLite through `node:sqlite` (no native module), Svelte 5 and Vite.
 
 - `shared/`: rules (`rules.json`), scoring, typed answers, protocol, and `client.ts`, the network
