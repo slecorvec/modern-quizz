@@ -265,6 +265,7 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | OPS-04 | `rules.json` in the data folder holds `{ "phases": { "reveal": 15 } }`. Then it is not valid JSON, or holds a negative time, or a text instead of a number | The reveal lasts 15 s and the other values are the default ones. Then the server refuses to start and names the fault | S6, I | unit |
 | OPS-05 | A closed game is 29, then 31 days old. Then the same with `KEEP_DAYS=1` and 2 days | Kept, then deleted with its players and answers. Deleted | S10, I | unit |
 | OPS-06 | Pull the published image on an amd64 and an arm64 machine. Behind the HTTPS proxy, leave a phone ten minutes in the lobby, then start | Both start. The phone is still connected and gets the first question | S11, I | manual |
+| OPS-07 | Start it with `compose.traefik.yaml` added. From the container, connect to the Internet and to the server | It becomes healthy. It has no port on the server, and every connection out fails | I | ci |
 
 ## By hand
 

@@ -15,6 +15,11 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # Far above what a full game takes: a flood must not take the whole server with it.
+    cpus: 1
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 100
 
 volumes:
   quiz-data:

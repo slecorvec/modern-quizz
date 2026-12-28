@@ -1,0 +1,35 @@
+# Added to compose.yaml, for a Traefik that runs in Docker on the same machine. The container has
+# no port on the server and no way out, neither to the Internet, nor to the server, nor to its
+# network: it only sees Traefik. See docs/install.md.
+services:
+  quiz:
+    environment:
+      PUBLIC_URL: https://${QUIZ_HOST:?give the domain name of the quiz}
+    ports: !reset []
+    networks: [quiz]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: quiz
+      traefik.http.routers.quiz.rule: Host(`${QUIZ_HOST}`)
+      traefik.http.routers.quiz.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.quiz.tls: "true"
+      traefik.http.routers.quiz.middlewares: quiz-rate,quiz-open,quiz-no-cookie
+      traefik.http.services.quiz.loadbalancer.server.port: "8080"
+      # Per address, with room for a whole party behind the same one.
+      traefik.http.middlewares.quiz-rate.ratelimit.average: "50"
+      traefik.http.middlewares.quiz-rate.ratelimit.burst: "400"
+      # Requests under way, the open WebSockets among them.
+      traefik.http.middlewares.quiz-open.inflightreq.amount: "120"
+      traefik.http.middlewares.quiz-open.inflightreq.sourcecriterion.ipstrategy.depth: "0"
+      # The application uses no cookie. Those of the domain, such as the session of a single
+      # sign-on, are none of its business.
+      traefik.http.middlewares.quiz-no-cookie.headers.customrequestheaders.Cookie: ""
+      traefik.http.middlewares.quiz-no-cookie.headers.customresponseheaders.Set-Cookie: ""
+
+networks:
+  quiz:
+    name: quiz
+    internal: true
+    driver_opts:
+      # No address of the server on this network either.
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
