@@ -429,6 +429,9 @@ it('[PACK-05] a folder of packs next to the application', () => {
   expect(library.packs.map(({ name }) => name)).toContain('general-knowledge')
   expect(library.themes).toContainEqual({ id: 'cheese', fr: 'Fromage', en: 'Cheese' })
 
+  // Unreadable: a file in place of the folder, since the tests may run as root.
+  expect(loadLibrary([join(folder, 'themes.json')]).problems).toEqual([expect.stringMatching(/themes/)])
+
   const missing = join(folder, 'nowhere')
   expect(() => configWith('{}', { PACKS_DIR: missing })).toThrow(missing)
 })
