@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "pack.json: see docs/pack-format.md",
+  "type": "object",
+  "required": ["title", "author", "licence"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": { "type": "string", "minLength": 1 },
+    "author": { "type": "string", "minLength": 1 },
+    "licence": { "type": "string", "minLength": 1 },
+    "attribution": { "type": "string" },
+    "version": { "type": "string" }
+  }
+}

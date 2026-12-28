@@ -1,0 +1,67 @@
+[
+  {
+    "id": "general",
+    "fr": "Culture générale",
+    "en": "General knowledge"
+  },
+  {
+    "id": "video-games",
+    "fr": "Jeux vidéo",
+    "en": "Video games"
+  },
+  {
+    "id": "screen",
+    "fr": "Films et séries",
+    "en": "Films and series"
+  },
+  {
+    "id": "geek",
+    "fr": "Culture geek",
+    "en": "Geek culture"
+  },
+  {
+    "id": "music",
+    "fr": "Musique",
+    "en": "Music"
+  },
+  {
+    "id": "history",
+    "fr": "Histoire",
+    "en": "History"
+  },
+  {
+    "id": "geography",
+    "fr": "Géographie",
+    "en": "Geography"
+  },
+  {
+    "id": "science",
+    "fr": "Sciences et mathématiques",
+    "en": "Science and mathematics"
+  },
+  {
+    "id": "food",
+    "fr": "Gastronomie",
+    "en": "Food"
+  },
+  {
+    "id": "books",
+    "fr": "Littérature et BD",
+    "en": "Literature and comics"
+  },
+  {
+    "id": "technology",
+    "fr": "Technologie et informatique",
+    "en": "Technology"
+  },
+  {
+    "id": "myths",
+    "fr": "Mythes et légendes",
+    "en": "Myths and legends"
+  },
+  {
+    "id": "people",
+    "fr": "People et célébrités",
+    "en": "Celebrities"
+  }
+]

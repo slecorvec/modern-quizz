@@ -1,1 +1,7 @@
 megalinter-reports/
+node_modules/
+web/dist/
+data/
+test-results/
+playwright-report/
+.env

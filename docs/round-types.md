@@ -78,7 +78,8 @@ see [Tuning](spec.md#tuning).
 
 1. *Normalise* the answer and the expected ones: case, accents, punctuation, spaces, œ and æ,
    leading article (le, la, les, l', un, une, des, du, the, a, an).
-2. *Exact*: equal to the answer or an accepted variant: all the points.
+2. *Exact*: equal to the answer or an accepted variant: all the points. **[P]** A number is enough
+   when the answer is a number and its unit: "24" for "24 ans".
 3. *Close*: **[P]** 75 % of the points. An error is a letter missing, added, replaced or swapped
    with its neighbour: none allowed up to 3 letters, one from 4 to 6, two from 7. Digits must be
    exact: "Rocky 2" is not "Rocky 3".

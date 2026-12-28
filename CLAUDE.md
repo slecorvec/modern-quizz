@@ -36,11 +36,27 @@ installs it, adds generic rules; this file wins on conflict.
   `read-all`), never `pull_request_target`.
   Only allowlisted third-party actions run: adding one needs the owner to allow it first.
 
-## To do when the stack is chosen
+## Stack
 
-- Record here: the layout, the commands to run and test, the architecture decisions.
-- `ci.yml`: add the test job, switch the MegaLinter flavor. `codeql.yml`: add the
-  language. `dependabot.yml`: add the package ecosystem.
-- Ask the owner to make the new test job a required check and to allow the new actions.
+Node 24 runs the TypeScript directly (type stripping: only erasable syntax, `.ts` in imports).
+Fastify and `ws`, SQLite through `node:sqlite` (no native module), Svelte 5 and Vite.
+
+- `shared/`: rules (`rules.json`), scoring, typed answers, protocol, and `client.ts`, the network
+  client used by both the web app and the simulated players of the tests.
+- `server/`: `game.ts` is the engine (one state object, saved whole as JSON at each change),
+  `app.ts` the HTTP and WebSocket side, `store.ts` the database.
+- `web/`: the screens. Every text is in `web/src/lib/i18n.svelte.ts`, in French and English.
+- `packs/`: the questions and their JSON Schemas. `docs/install.md`: how it is deployed.
+
+The server sends each screen its complete view. A phone never receives which choice is right
+before the reveal, and the main screen never shows the choices of *choose your risk* before it.
+
+| Command | Role |
+| --- | --- |
+| `npm run check` | types, Svelte included |
+| `npm test` | engine with a fake clock, then real sockets on a simulated bad network |
+| `npm run build` | web app, needed before the next two |
+| `npm run test:e2e` | Chromium: a full game in both languages, no overflow at 320, 768, 1920 px |
+| `npm start` | server, needs `ADMIN_SECRET` |
 
 **Done criterion:** the pull request's CI run is green; report its URL.

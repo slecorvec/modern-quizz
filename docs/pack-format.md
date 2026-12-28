@@ -6,14 +6,14 @@ reference for machines.
 
 ```text
 my-pack/
-  pack.json            title, author, licence, attribution, version, languages
+  pack.json            title, author, licence, attribution, version
   questions.fr.json    { "questions": [ ... ] }
   questions.en.json    optional, same identifiers
   media/               optional, shared by all languages
 ```
 
-Packs of the repository are in `packs/`; the host's own packs, zipped or not, go in the `packs`
-folder of the data volume and are read at startup.
+Packs of the repository are in `packs/`; the host's own packs go in the `packs` folder
+of the data volume and are read at startup. Zipped packs are not read yet: unzip them.
 
 ## Common fields
 

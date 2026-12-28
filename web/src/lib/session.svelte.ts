@@ -1,0 +1,136 @@
+import { QuizClient, type Socket } from '../../../shared/client.ts'
+import type { AdminAction, ErrorCode, HostView, PlayerView } from '../../../shared/messages.ts'
+import type { Rules } from '../../../shared/rules.ts'
+import type { Answer } from '../../../shared/types.ts'
+import { i18n, recall, remember } from './i18n.svelte.ts'
+
+export interface PublicInfo {
+  publicUrl: string | null
+  themes: { id: string; fr: string; en: string }[]
+  rules: Rules
+}
+
+let info = $state.raw<PublicInfo | null>(null)
+export async function loadInfo() {
+  for (let wait = 500; !info; wait = Math.min(wait * 2, 4000)) {
+    try {
+      const reply = await fetch('/api/public')
+      if (reply.ok) info = (await reply.json()) as PublicInfo
+    } catch {
+      // Tried again below.
+    }
+    if (!info) await new Promise((resolve) => setTimeout(resolve, wait))
+  }
+}
+export const publicInfo = () => info
+export const themeName = (id: string) =>
+  info?.themes.find((theme) => theme.id === id)?.[i18n.lang] ?? id
+
+/** The connection of this screen to a game, readable by the components. */
+export class Session {
+  player = $state.raw<PlayerView | null>(null)
+  host = $state.raw<HostView | null>(null)
+  online = $state(false)
+  everOnline = $state(false)
+  welcome = $state.raw<{ code: string; started: boolean } | null>(null)
+  open = $state(false)
+  answered = $state.raw<Answer | null>(null)
+  error = $state<ErrorCode | null>(null)
+  /** Server time, refreshed ten times per second. */
+  now = $state(0)
+  readonly code: string
+  private readonly client: QuizClient
+  private readonly ticker: ReturnType<typeof setInterval>
+  private lock: WakeLockSentinel | null = null
+
+  constructor(code: string, token?: string) {
+    this.code = code
+    const name = `quiz.key.${code}`
+    let key = recall(name)
+    this.client = new QuizClient({
+      open: () => {
+        const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
+        return new WebSocket(`${scheme}://${location.host}/ws`) as unknown as Socket
+      },
+      hello: () =>
+        token !== undefined
+          ? { type: 'hello', role: 'host', code, token }
+          : { type: 'hello', role: 'player', code, ...(key && { key }) },
+      onChange: () => this.refresh(),
+      onError: (error) => {
+        this.error = error
+        this.refresh()
+      },
+      onKey: (value) => {
+        key = value
+        remember(name, value)
+      },
+    })
+    this.ticker = setInterval(() => (this.now = this.client.now()), 100)
+    document.addEventListener('visibilitychange', this.visibility)
+    void this.stayAwake()
+  }
+
+  private refresh() {
+    const { client } = this
+    const { view } = client
+    this.player = view?.role === 'player' ? view : null
+    this.host = view?.role === 'host' ? view : null
+    this.online = client.online
+    this.everOnline ||= client.online
+    this.welcome = client.welcome
+    this.open = client.open
+    this.answered = client.answered
+    this.now = client.now()
+  }
+
+  private readonly visibility = () => {
+    if (document.visibilityState === 'visible') {
+      this.client.wake()
+      void this.stayAwake()
+    } else {
+      this.client.send({ type: 'visible', visible: false })
+    }
+  }
+
+  /** Only offered by the browser over HTTPS. */
+  private async stayAwake() {
+    try {
+      this.lock = (await navigator.wakeLock?.request('screen')) ?? null
+    } catch {
+      this.lock = null
+    }
+  }
+
+  join(nick: string) {
+    this.error = null
+    this.client.send({ type: 'join', nick })
+  }
+  recover(recovery: string) {
+    this.error = null
+    this.client.send({ type: 'recover', recovery })
+  }
+  answer(answer: Answer) {
+    this.client.answer(answer)
+  }
+  chooseTheme(theme: string) {
+    this.client.send({ type: 'theme', theme })
+  }
+  claim() {
+    this.client.send({ type: 'claim' })
+  }
+  admin(action: AdminAction) {
+    this.error = null
+    this.client.send({ type: 'admin', action })
+  }
+  /** Seconds left before a server instant, never negative. */
+  until(at: number | null): number {
+    return at === null ? 0 : Math.max(0, (at - this.now) / 1000)
+  }
+  close() {
+    clearInterval(this.ticker)
+    document.removeEventListener('visibilitychange', this.visibility)
+    void this.lock?.release().catch(() => {})
+    this.client.stop()
+  }
+}
