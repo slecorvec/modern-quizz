@@ -187,7 +187,7 @@
     </section>
   {:else if view.paused?.resumeAt}
     <section class="center">
-      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt)) })}</h1>
+      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt, 'resume')) })}</h1>
     </section>
   {:else if view.phase === 'lobby'}
     <section class="center">

@@ -132,7 +132,7 @@
         <div class="big">
           <h1>{t('paused')}</h1>
           {#if view.paused.resumeAt}
-            <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt))}</p>
+            <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, 'resume'))}</p>
           {:else if view.paused.auto}
             <p class="soft">{t('pausedAuto')}</p>
           {/if}
@@ -273,7 +273,7 @@
         </span>
       {:else if (phase === 'reveal' || phase === 'ranking' || phase === 'intro') && !view.paused}
         {const total = $derived(publicInfo()?.rules.phases[phase] ?? 10)}
-        <Lamps left={session.until(view.endsAt)} {total} />
+        <Lamps left={session.until(view.endsAt, phase)} {total} />
       {/if}
     </div>
 

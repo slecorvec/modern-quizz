@@ -178,7 +178,7 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | SCREEN-02 | One player out of three has answered | The main screen shows 1/3. Nothing tells who answered, nor what, on any screen | G3 | e2e |
 | SCREEN-03 | Seven different typed answers, with "Danube" and "danube" among them | The reveal lists five at most, the most frequent first, spellings grouped with their count | G3 | unit |
 | SCREEN-04 | Close the main screen during a question, reopen it during the reveal | The game went on. The reopened screen shows the current phase | G6 | network |
-| SCREEN-05 | Watch the main screen during a reveal | The time left before the next question is shown, and goes down | G3 | e2e |
+| SCREEN-05 | Watch the main screen during a reveal, then during the countdown of *Resume*. The same when its idea of the server's time is 0.4 s late | The time left is shown, and goes down second by second. It never starts above the length of the phase | G3, G4 | e2e |
 
 ## Admin controls
 

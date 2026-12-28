@@ -109,8 +109,14 @@ test('[TF-01] a statement, two answers, one tap', async ({ browser }) => {
   const [ana, bob] = phones as [Page, Page]
   await begin(host)
   for (const [answers, counts] of [
-    [['Vrai', 'Faux'], ['1', '1']],
-    [['Faux', 'Faux'], ['0', '2']],
+    [
+      ['Vrai', 'Faux'],
+      ['1', '1'],
+    ],
+    [
+      ['Faux', 'Faux'],
+      ['0', '2'],
+    ],
   ] as const) {
     await unlock(host, phones)
     const statement = await host.locator('h1.question').innerText()
@@ -314,32 +320,55 @@ test('[FLOW-14] a late arrival plays from the next question', async ({ browser }
 })
 
 const reveal = 5
-withServer({
+const timed = withServer({
   library: smallLibrary(),
   rules: { phases: { ...stillPhases, reveal }, kinds: { truefalse: { questions: 2 } } },
-})('[SCREEN-05] the time left before the next question', async ({ browser }) => {
-  const { host, phones } = await lobby(browser, 'truefalse', 1, ['Ana'])
-  await begin(host)
-  await unlock(host, phones)
-  /** Each time shown during the reveal, then how long the reveal lasted. */
-  const watched = host.evaluate(async () => {
-    const frame = () => new Promise(requestAnimationFrame)
-    const revealed = () => document.querySelector('.solution') !== null
-    while (!revealed()) await frame()
-    const from = performance.now()
-    const shown: string[] = []
-    while (revealed()) {
-      const left = document.querySelector('[role=timer]')?.getAttribute('aria-label') ?? 'nothing'
-      if (shown.at(-1) !== left) shown.push(left)
-      await frame()
-    }
-    return { shown, seconds: (performance.now() - from) / 1000 }
-  })
-  await button(phones[0]!, w.pass).click()
-  await expect(host.locator('.solution')).toBeVisible()
-  await expect(host.getByRole('timer')).toBeInViewport({ ratio: 1 })
-  const { shown, seconds } = await watched
-  expect(shown.filter((left) => left !== '0 s')).toEqual(['5 s', '4 s', '3 s', '2 s', '1 s'])
-  expect(Math.abs(seconds - reveal)).toBeLessThan(1)
-  await expect(host.getByText('Question 2/2')).toBeVisible()
 })
+for (const late of [0, 400])
+  timed(`[SCREEN-05] the time left, on a clock ${late} ms late`, async ({ browser }) => {
+    const { host, phones } = await lobby(browser, 'truefalse', 1, ['Ana'])
+    await host.routeWebSocket('**/ws', (socket) => {
+      const server = socket.connectToServer()
+      server.onMessage((data) => {
+        const message = JSON.parse(String(data))
+        if (message.type === 'pong') message.now -= late
+        socket.send(JSON.stringify(message))
+      })
+    })
+    await host.reload()
+    await begin(host)
+    await unlock(host, phones)
+    /** Each time shown during the reveal, then how long the reveal lasted. */
+    const watched = host.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame)
+      const revealed = () => document.querySelector('.solution') !== null
+      while (!revealed()) await frame()
+      const from = performance.now()
+      const shown: string[] = []
+      while (revealed()) {
+        const left = document.querySelector('[role=timer]')?.getAttribute('aria-label') ?? 'nothing'
+        if (shown.at(-1) !== left) shown.push(left)
+        await frame()
+      }
+      return { shown, seconds: (performance.now() - from) / 1000 }
+    })
+    await button(phones[0]!, w.pass).click()
+    await expect(host.locator('.solution')).toBeVisible()
+    await expect(host.getByRole('timer')).toBeInViewport({ ratio: 1 })
+    const { shown, seconds } = await watched
+    expect(shown.filter((left) => left !== '0 s')).toEqual(['5 s', '4 s', '3 s', '2 s', '1 s'])
+    expect(Math.abs(seconds - reveal)).toBeLessThan(1)
+    await expect(host.getByText('Question 2/2')).toBeVisible()
+    await button(host, 'Pause').click()
+    const counted = host.evaluate(async () => {
+      const shown: string[] = []
+      while (shown.at(-1) !== '1') {
+        const left = document.querySelector('.huge.number')?.textContent
+        if (left && shown.at(-1) !== left) shown.push(left)
+        await new Promise(requestAnimationFrame)
+      }
+      return shown
+    })
+    await button(host, 'Reprendre').click()
+    expect(await counted).toEqual(['3', '2', '1'])
+  })

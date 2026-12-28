@@ -65,11 +65,11 @@ const temporary = () => mkdtempSync(join(tmpdir(), 'quiz-'))
 describe.concurrent('server', () => {
   it('[OPS-03] starts without any setting, not with a wrong address', async ({ expect }) => {
     const { state, url } = await start(temporary())
-    expect(state.code).toBeNull()
+    expect(state.code, state.log).toBeNull()
     expect((await fetch(`${url}/healthz`)).status).toBe(200)
 
     const { state: wrong } = await start(temporary(), { PUBLIC_URL: 'quiz.example.org' })
-    expect(wrong.code).toBeGreaterThan(0)
+    expect(wrong.code, wrong.log).toBeGreaterThan(0)
     expect(wrong.log).toMatch(/PUBLIC_URL.* https:/)
     // One line for a person, not a stack trace.
     expect(wrong.log.trim().split('\n')).toHaveLength(1)
