@@ -1,0 +1,30 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge for Dependabot's GitHub Actions updates (any version, SHA-pinned)
+# and minor and patch updates of npm and Docker dependencies: GitHub merges them once
+# the required checks pass (tests and container image included). Major npm and Docker
+# updates are left for the owner to review. A merge made by this workflow's token starts
+# no other workflow: ci.yml publishes the image with the next merge made by the owner.
+# Supply-chain guard: that delay, and the 3-day cooldown in dependabot.yml.
+on: pull_request
+
+permissions: {}
+
+jobs:
+  automerge:
+    name: Enable auto-merge
+    if: github.actor == 'dependabot[bot]' && github.repository == 'slecorvec/modern-quizz'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required by "gh pr merge --auto"
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - if: >-
+          steps.meta.outputs.package-ecosystem == 'github_actions' ||
+          steps.meta.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --auto --squash "$PR_URL" # the repository allows squash merges only
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}
