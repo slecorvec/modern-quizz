@@ -419,6 +419,7 @@ it('[PACK-05] a folder of packs next to the application', () => {
     const base = { type: 'truefalse', theme: 'cheese', difficulty: 1, text: 'T', answer: true }
     write(`${name}/questions.fr.json`, { questions: [{ ...base, id: 'a', status: 'validated' }] })
   }
+  mkdirSync(join(folder, '.git'))
   write('themes.json', [{ id: 'cheese', fr: 'Fromage', en: 'Cheese' }])
 
   const { library, problems } = loadLibrary(configWith('{}', { PACKS_DIR: folder }).packFolders)

@@ -206,31 +206,6 @@ export function orders(rows: Row[], kind: Kind): Both {
   return result
 }
 
-/** "These two countries touch": the false pairs have a neighbour in common. */
-export function borders(countries: Row[], touching: Set<string>, kind: Kind): Both {
-  const result: Both = { fr: [], en: [] }
-  const touch = (a: Row, b: Row) => touching.has(`${a.id}-${b.id}`) || touching.has(`${b.id}-${a.id}`)
-  for (const [i, country] of countries.slice(0, kind.count).entries()) {
-    const answer = i % 2 === 0
-    const next = countries.filter((row) => row !== country && touch(country, row))
-    const other = shuffled(countries, country.id, ({ id }) => id).find((row) =>
-      answer
-        ? next.includes(row)
-        : row !== country && !next.includes(row) && next.some((common) => touch(common, row)),
-    )
-    if (!other) continue
-    for (const lang of langs) {
-      result[lang].push({
-        ...base(kind, `${country.id}-${other.id}`, difficulty(countries, country), page(country.id)),
-        type: 'truefalse',
-        text: kind.text[lang](capital(country.name[lang]), capital(other.name[lang])),
-        answer,
-      })
-    }
-  }
-  return result
-}
-
 /** "Algiers" gives "Algeria" away, and an album may bear the name of its singer. */
 function givesAway(asked: string, answer: string): boolean {
   const [a, b] = [normalise(asked), normalise(answer)]
@@ -238,9 +213,11 @@ function givesAway(asked: string, answer: string): boolean {
 }
 
 const state = `?item wdt:P31 wd:Q3624078 MINUS { ?item wdt:P576 [] }`
+/** The dates Wikidata holds for best, exact to the year: "the 1940s" is written 1940 there. */
+const dated = (property: string) => `?item p:${property} [ a wikibase:BestRank; psv:${property} ?time ] .
+?time wikibase:timePrecision ?precision; wikibase:timeValue ?date FILTER(?precision >= 9)`
 const born = (occupation: string, links: number): Query => ({
-  where: `?item wdt:P106 wd:${occupation}; p:P569/psv:P569 ?birth.
-?birth wikibase:timePrecision ?precision; wikibase:timeValue ?date FILTER(?precision >= 9)`,
+  where: `?item wdt:P106 wd:${occupation} . ${dated('P569')}`,
   links,
   date: true,
 })
@@ -261,18 +238,19 @@ const tables = {
     value: true,
   },
   films: {
-    where: `?item wdt:P31 wd:Q11424; wdt:P57 ?value; wdt:P577 ?date`,
+    where: `?item wdt:P31 wd:Q11424; wdt:P57 ?value . ${dated('P577')}`,
     links: 60,
     value: true,
     date: true,
   },
   games: {
-    where: `?item wdt:P31 wd:Q7889; wdt:P178 ?value; wdt:P577 ?date`,
+    where: `?item wdt:P31 wd:Q7889; wdt:P178 ?value . ${dated('P577')}`,
     links: 35,
     value: true,
     date: true,
   },
   // By literary form (novel, play, short story, novella, poem): by class, the request is too slow.
+  // For the same reason its dates are not checked: no question shows them.
   books: {
     where: `VALUES ?form { wd:Q8261 wd:Q25379 wd:Q49084 wd:Q149537 wd:Q5185279 }
 ?item wdt:P7937 ?form; wdt:P50 ?value; wdt:P577 ?date`,
@@ -281,7 +259,7 @@ const tables = {
     date: true,
   },
   albums: {
-    where: `?item wdt:P31 wd:Q482994; wdt:P175 ?value; wdt:P577 ?date`,
+    where: `?item wdt:P31 wd:Q482994; wdt:P175 ?value . ${dated('P577')}`,
     links: 33,
     value: true,
     date: true,
@@ -292,7 +270,7 @@ const tables = {
   },
   events: {
     where: `VALUES ?type { wd:Q178561 wd:Q198 wd:Q131569 wd:Q10931 wd:Q13418847 wd:Q188055 }
-?item wdt:P31 ?type { ?item wdt:P585 ?date } UNION { ?item wdt:P580 ?date }`,
+?item wdt:P31 ?type { ${dated('P585')} } UNION { ${dated('P580')} }`,
     links: 60,
     date: true,
   },
@@ -316,7 +294,7 @@ export const wikidata: Source = {
   load: async (download) => build(await loadTables(download)),
 }
 
-type Tables = Record<keyof typeof tables, Row[]> & { borders: Set<string> }
+type Tables = Record<keyof typeof tables, Row[]>
 
 async function loadTables(download: Download): Promise<Tables> {
   const ask = (query: string) => download('https://query.wikidata.org/sparql', { query })
@@ -324,15 +302,7 @@ async function loadTables(download: Download): Promise<Tables> {
   for (const [name, query] of Object.entries(tables) as [keyof typeof tables, Query][]) {
     rows[name] = readRows(await ask(sparql(query)))
   }
-  const pairs = JSON.parse(
-    await ask(`SELECT (CONCAT(STRAFTER(STR(?item), "/Q"), "-", STRAFTER(STR(?other), "/Q")) AS ?pair)
-WHERE { ${state} ?item wdt:P47 ?other. ?other wdt:P31 wd:Q3624078 }`),
-  ) as { results: { bindings: Binding[] } }
-  const name = (pair = '') => pair.replace(/\d+/g, 'Q$&')
-  return {
-    ...rows,
-    borders: new Set(pairs.results.bindings.map(({ pair }) => name(pair?.value))),
-  }
+  return rows
 }
 
 const mythologies: Record<string, Text> = {
@@ -343,7 +313,11 @@ const mythologies: Record<string, Text> = {
   hindu: { fr: 'hindoue', en: 'Hindu' },
 }
 
-/** Every question of the pack. The counts keep any table from filling a whole evening. */
+/**
+ * The questions to add to the pack. The counts keep any table from filling a whole evening. Those
+ * about borders were checked by hand and stay in the pack, with no table here: Wikidata counts the
+ * borders at sea too.
+ */
 export function build(tables: Tables): Both {
   const { countries, films, games, books, albums, elements, events } = tables
   const gods = tables.gods.map((row) => ({
@@ -361,15 +335,6 @@ export function build(tables: Tables): Both {
         (name) => `Quel pays a pour capitale ${name} ?`,
         (name) => `Which country has ${name} as its capital?`,
       ),
-    }),
-    borders(countries, tables.borders, {
-      name: 'border',
-      theme: 'geography',
-      count: 60,
-      text: {
-        fr: (a, b) => `Ces deux pays ont une frontière terrestre commune : ${a} et ${b}.`,
-        en: (a, b) => `These two countries share a land border: ${a} and ${b}.`,
-      },
     }),
     choices(films, {
       name: 'director',

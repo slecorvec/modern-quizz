@@ -26,9 +26,13 @@ A pack replaces the one of the same name in the places before it. Any of these f
 ## Importing questions
 
 ```sh
-npm run import                              # every source, into data/packs
-npm run import -- wikidata --out my-packs   # one source, into a folder of your choice
+npm run import                              # every source, into data/packs: for `npm start`
+npm run import -- --out my-packs            # with Docker Compose, which does not read data/packs
+npm run import -- wikidata --out my-packs   # one source
 ```
+
+It takes a clone of the repository, Node 26 and `npm ci`. Restart the application to play the new
+questions.
 
 | Source | Language | Licence |
 | --- | --- | --- |
@@ -38,9 +42,9 @@ npm run import -- wikidata --out my-packs   # one source, into a folder of your 
 
 An import only adds: the questions already in the pack stay as they are, corrections included, and
 those of its `skip` list never come back. A new pack starts with the questions of the repository's
-pack, which it replaces. The answers of the sites are kept in `data/import`, so an
-interrupted import resumes; delete this folder to ask again. OpenQuizzDB takes about ten minutes, on
-purpose: one request at a time.
+pack, which it replaces: to get the repository's again, with its later corrections, delete the
+folder. The answers of the sites are kept in `data/import`, so an interrupted import resumes; delete
+this folder to ask again. OpenQuizzDB takes about ten minutes, on purpose: one request at a time.
 
 To add a source, write a module in `tools/sources/` that turns its data into questions, with the
 licence of the source, and name it in `tools/import.ts`.

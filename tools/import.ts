@@ -38,4 +38,4 @@ for (const name of names) {
     console.log(`  ${lang}: ${kept} kept, ${added} added; left out: ${reasons.join(', ') || 'none'}`)
   }
 }
-console.log(`Written in ${values.out}. Restart the server to play them.`)
+console.log(`Written in ${values.out}. Restart the server to play them, if it reads this folder.`)

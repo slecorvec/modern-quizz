@@ -66,7 +66,7 @@ see [Tuning](spec.md#tuning).
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
 - A question that makes no sense without its choices ("which of these…") offers no typed answer: the
-  pack says so (`typed`). About 40 of the 709 OpenQuizzDB questions are concerned.
+  pack says so (`typed`). About 140 of the 2,409 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
   lowers the value 3 seconds after it appears, so that someone who is typing is not caught out.
 - *Estimate*: **[D]** the gap to the right value counts, not the other players. A question can set
@@ -102,7 +102,7 @@ map from their phone. **[P]** To settle with its first version:
    with its neighbour: none allowed up to 3 letters, one from 4 to 6, two from 7. Digits must be
    exact: "Rocky 2" is not "Rocky 3".
 4. *Wrong choices win*: a typed answer nearer to one of the question's wrong choices than to the
-   right one, or as near, is wrong. Needed: in 28 of the 970 existing choice questions, a wrong
+   right one, or as near, is wrong. Needed: in about 60 of the 4,145 choice questions, a wrong
    choice is within that tolerance of the right one.
 5. *Refused by mistake*: the player taps ["I was right"](game-flow.md#5-questions-to-review).
 

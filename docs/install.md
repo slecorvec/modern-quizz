@@ -5,7 +5,8 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
 
 ## With Docker Compose
 
-1. Copy [`compose.yaml`](../compose.yaml) to the server, with a `.env` file next to it:
+1. Copy [`compose.yaml`](../compose.yaml) to the server, with an empty `my-packs` folder and a
+   `.env` file next to it:
 
    ```sh
    ADMIN_SECRET=a-long-password-for-the-hosts
@@ -54,7 +55,7 @@ server, nor the machines around it. It also limits the requests of each address,
 cookies of the domain away from it, such as the session of a single sign-on. It takes Docker 28 or
 later, and Traefik in a container of the same server.
 
-1. Copy both files, with this `.env` next to them:
+1. Copy both files, with an empty `my-packs` folder and this `.env` next to them:
 
    ```sh
    ADMIN_SECRET=a-long-password-for-the-hosts

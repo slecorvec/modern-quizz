@@ -36,8 +36,10 @@ export function loadLibrary(folders: string[]): LoadReport {
     let names: string[]
     try {
       names = readdirSync(folder).sort()
-    } catch {
-      continue // the host has no pack of their own
+    } catch (error) {
+      // No folder: the host has no pack of their own.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') problems.push((error as Error).message)
+      continue
     }
     if (names.includes('themes.json')) {
       for (const theme of read(join(folder, 'themes.json')) as Theme[]) themes.set(theme.id, theme)
@@ -45,7 +47,7 @@ export function loadLibrary(folders: string[]): LoadReport {
     for (const name of names) {
       const path = join(folder, name)
       if (name.endsWith('.zip')) problems.push(`${name}: unzip it, only folders are read`)
-      if (name === 'schema' || !statSync(path).isDirectory()) continue
+      if (name === 'schema' || name.startsWith('.') || !statSync(path).isDirectory()) continue
       try {
         const pack = loadPack(path, name, problems)
         if (packs.has(name)) problems.push(`${name}: replaced by the one in ${folder}`)

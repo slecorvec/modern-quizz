@@ -56,6 +56,13 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     await box.setChecked(!before)
     await box.setChecked(before)
   }
+
+  const shown = page.getByRole('group', { name: 'Packs de questions' })
+  for (const { title, licence, attribution } of packs) {
+    await expect(shown.locator('label', { hasText: title })).toContainText(licence)
+    if (attribution) await expect(page.getByText(attribution)).toBeVisible()
+  }
+  expect(packs.filter(({ attribution }) => attribution).length).toBeGreaterThanOrEqual(3)
 })
 
 test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }) => {

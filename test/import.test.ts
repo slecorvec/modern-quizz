@@ -1,4 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -6,7 +8,7 @@ import { loadLibrary } from '../server/packs.ts'
 import { normalise } from '../shared/typed.ts'
 import type { Question } from '../shared/types.ts'
 import { mergePack } from '../tools/pack.ts'
-import { shorten, type Download, type Draft, type Source } from '../tools/source.ts'
+import { downloader, shorten, type Download, type Draft, type Source } from '../tools/source.ts'
 import { openQuizzDb } from '../tools/sources/openquizzdb.ts'
 import { triviaApi } from '../tools/sources/trivia-api.ts'
 import { wikidata } from '../tools/sources/wikidata.ts'
@@ -90,27 +92,26 @@ const facts: Download = async (_, form) => {
   const query = form!['query']!
   const value = (text: string | number) => ({ value: String(text) })
   const uri = (n: number) => value(`http://www.wikidata.org/entity/Q${n}`)
-  // A chain: country 1 touches 2, 2 touches 3…
-  if (query.includes('?pair')) {
-    const pairs = Array.from({ length: 39 }, (_, i) => ({ pair: value(`${i + 1}-${i + 2}`) }))
-    return JSON.stringify({ results: { bindings: pairs } })
-  }
+  // The year of a book is never shown.
+  if (query.includes('?year') && !query.includes('?form')) expect(query).toContain('?precision >= 9')
   const words = query.includes('"greek"') ? ['greek', 'roman', 'norse', 'hindu', 'egyptian'] : []
+  const valued = query.includes('?value_fr')
   const rows = Array.from({ length: 40 }, (_, i) => {
     const n = i + 1
     return {
       item: uri(n),
-      item_fr: value(`${letters(n)} français`),
-      item_en: value(`${letters(n)} english`),
+      // The third item bears the name of its value: its question would hold the answer.
+      item_fr: value(n === 3 && valued ? `${letters(303)} fr` : `${letters(n)} français`),
+      item_en: value(n === 3 && valued ? `${letters(303)} en` : `${letters(n)} english`),
       links: value(200 - n),
-      ...(query.includes('?value_fr') && {
+      ...(valued && {
         value: uri(100 + n),
         value_fr: value(`${letters(n + 300)} fr`),
         value_en: value(`${letters(n + 300)} en`),
       }),
       // Events may be older than our era, films may not.
       ...(query.includes('?year') && {
-        year: value(n === 1 && !query.includes('?value_fr') ? -489 : 1900 + n * 2),
+        year: value(n === 1 && !valued ? -489 : 1900 + n * 2),
       }),
       ...(query.includes('?word') && { word: value(words[i % 5] ?? letters(n + 500)), words: value(1) }),
     }
@@ -164,11 +165,20 @@ describe('the import', () => {
     expect(new Set(questions.map(({ theme }) => theme))).toContain('video-games')
     expect(new Set(questions.map(({ difficulty }) => difficulty))).toEqual(new Set([2, 3, 4]))
     expect(questions.some(({ key }) => key.endsWith('-0'))).toBe(false)
+    const about = { history: 'history', film_and_tv: 'screen', food_and_drink: 'food' }
+    for (const [category, theme] of Object.entries(about)) {
+      const found = questions.filter(({ key }) => key.includes(`tta-${category}-`))
+      expect(new Set(found.map((question) => question.theme)), category).toEqual(new Set([theme]))
+    }
+    for (const question of questions) {
+      expect(question).toMatchObject({ answer: 'Danube', wrong: ['Rhine', 'Elbe', 'Oder'] })
+    }
   })
 
   it('[PACK-06] writes questions from the facts of Wikidata, in both languages', async () => {
     const { pack } = await play(wikidata, facts)
     expect(pack.licence).toBe('CC0-1.0')
+    expect(pack.attribution).toContain('https://www.wikidata.org')
     const { fr, en } = pack.questions as Record<'fr' | 'en', Question[]>
     expect(fr.map(({ key }) => key)).toEqual(en.map(({ key }) => key))
     expect(fr.length).toBeGreaterThan(200)
@@ -178,17 +188,44 @@ describe('the import', () => {
       expect(question.wrong).not.toContain(question.answer)
       expect(normalise(question.text)).not.toContain(normalise(question.answer))
     }
-    // The second item, with its two values, is in no question about a value.
-    expect(fr.filter(({ key }) => /-(author|director|capital|studio)-Q2$/.test(key))).toEqual([])
-    for (const type of ['films', 'border', 'written', 'myth']) {
+    // The second item has two values, the third gives its own away.
+    expect(fr.filter(({ key }) => /-(author|director|capital|studio)-Q[23]$/.test(key))).toEqual([])
+    const themeOf: Record<string, string> = {
+      ...{ capital: 'geography', director: 'screen', films: 'screen', studio: 'video-games' },
+      ...{ games: 'video-games', author: 'books', written: 'books', album: 'music' },
+      ...{ singers: 'music', element: 'science', symbol: 'science', physicists: 'science' },
+      ...{ year: 'history', events: 'history', myth: 'myths' },
+    }
+    const met = new Set<string>()
+    for (const { key, theme, text, answer } of en) {
+      const [, kind = '', item] = /wd-(\w+)-Q(\d+)/.exec(key)!
+      const n = Number(item)
+      met.add(kind)
+      expect(theme, key).toBe(themeOf[kind])
+      const said = (words: string) => text.toLowerCase().includes(words)
+      if (/^(director|studio|author|album)$/.test(kind)) {
+        expect(String(answer).toLowerCase(), key).toBe(`${letters(n + 300)} en`)
+      }
+      if (/^(capital|element)$/.test(kind)) {
+        expect(String(answer).toLowerCase(), key).toBe(`${letters(n)} english`)
+      }
+      if (kind === 'year') expect(answer, key).toBe(String(1900 + 2 * n))
+      if (kind === 'written') expect(answer, key).toBe(said(`written by ${letters(n + 300)} en`))
+      if (kind === 'symbol') expect(answer, key).toBe(said(`${letters(n + 500)} is the symbol`))
+      if (kind === 'myth') {
+        expect(answer, key).toBe(said(['greek', 'roman', 'norse', 'hindu', 'egyptian'][(n - 1) % 5]!))
+      }
+    }
+    expect(met).toEqual(new Set(Object.keys(themeOf)))
+    for (const type of ['films', 'written', 'myth']) {
       const statements = fr.filter(({ key }) => key.includes(`wd-${type}-`))
       expect(new Set(statements.map(({ answer }) => answer)), type).toEqual(new Set([true, false]))
     }
-    // Item n dates from 1900 + 2n, and touches its two neighbours.
+    // Item n dates from 1900 + 2n. Wikidata counts borders at sea: no question about borders.
+    expect(fr.filter(({ key }) => key.includes('border'))).toEqual([])
     for (const { key, answer } of fr) {
-      const [, type, a, b] = /wd-(films|games|border)-Q(\d+)-Q(\d+)/.exec(key) ?? []
-      if (type === 'border') expect(answer, key).toBe(Math.abs(Number(a) - Number(b)) === 1)
-      else if (type) expect(answer, key).toBe(Number(a) < Number(b))
+      const [, type, a, b] = /wd-(films|games)-Q(\d+)-Q(\d+)/.exec(key) ?? []
+      if (type) expect(answer, key).toBe(Number(a) < Number(b))
     }
   })
 })
@@ -217,7 +254,7 @@ describe('a second import', () => {
     mergePack(folder, about, { fr })
     const corrected = { ...draft('1'), text: 'Quel fleuve traverse Budapest ?', status: 'checked' }
     write(join(folder, 'questions.fr.json'), { questions: [corrected, draft('2')] })
-    write(join(folder, 'pack.json'), { ...about, title: 'Mine', skip: [fr[2]!.text, '5'] })
+    write(join(folder, 'pack.json'), { ...about, title: 'Mine', licence: 'Old', skip: [fr[2]!.text, '5'] })
     const { fr: report } = mergePack(folder, about, { fr: [...fr, draft('4'), draft('5')] })
     expect(read(folder)).toEqual([corrected, draft('2'), draft('4')])
     expect(report).toEqual({
@@ -226,7 +263,7 @@ describe('a second import', () => {
       left: { 'already there': 2, 'removed from the pack': 2 },
     })
     const pack = JSON.parse(readFileSync(join(folder, 'pack.json'), 'utf8'))
-    expect(pack).toMatchObject({ title: 'Mine', skip: [fr[2]!.text, '5'] })
+    expect(pack).toMatchObject({ title: 'Mine', licence: '0BSD', skip: [fr[2]!.text, '5'] })
   })
 
   it('[PACK-07] into another folder starts from the pack of the repository', () => {
@@ -249,6 +286,7 @@ it('[PACK-08] leaves out the questions that do not fit, with the reason', () => 
       draft('3', { wrong: ['Rhin', 'Elbe'] }),
       draft('4', { wrong: ['Rhin', 'rhin', 'Elbe'] }),
       draft('5', { wrong: ['Danubes', 'Rhin', 'Elbe'], accept: ['x'] } as Partial<Draft>),
+      draft('7', { wrong: ['Le Danube', 'Rhin', 'Elbe'] }),
       draft('6', { text: '  quel fleuve porte le numero 1' }),
     ],
   })
@@ -257,8 +295,34 @@ it('[PACK-08] leaves out the questions that do not fit, with the reason', () => 
     'not fit: text': 1,
     'not fit: wrong': 1,
     'same choice twice': 1,
+    'choices too close': 1,
     'same question': 1,
   })
+})
+
+it('[PACK-09] resumes, and stops when the site refuses or has changed', async () => {
+  const asked: string[] = []
+  const site = createServer(({ url }, reply) => {
+    asked.push(url!)
+    if (url === '/no') reply.statusCode = 404
+    if (url === '/busy' && asked.length === 1) reply.statusCode = 503
+    reply.end('content')
+  })
+  await new Promise<void>((ready) => site.listen(0, '127.0.0.1', ready))
+  try {
+    const at = `http://127.0.0.1:${(site.address() as AddressInfo).port}`
+    const cache = join(empty(), 'cache')
+    expect(await downloader(cache, 1)(`${at}/busy`)).toBe('content')
+    expect(await downloader(cache, 1)(`${at}/busy`)).toBe('content')
+    expect(asked).toEqual(['/busy', '/busy'])
+    await expect(downloader(cache, 1)(`${at}/no`)).rejects.toThrow(`${at}/no: 404`)
+    expect(asked).toEqual(['/busy', '/busy', '/no'])
+  } finally {
+    site.close()
+  }
+  await expect(openQuizzDb.load(async () => '<p>New site</p>')).rejects.toThrow('has changed')
+  const noFile: Download = async (url) => (url.endsWith('/listing') ? oqdb(url) : '<p>None</p>')
+  await expect(openQuizzDb.load(noFile)).rejects.toThrow('quiz 12 has no JSON file')
 })
 
 it('cuts a long explanation at the end of a sentence', () => {

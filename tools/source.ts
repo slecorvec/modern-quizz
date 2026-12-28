@@ -26,7 +26,7 @@ export interface About {
   licence: string
   attribution?: string
   version?: string
-  /** Texts of the questions removed or rewritten here: an import never brings them back. */
+  /** Identifiers or texts of questions removed or rewritten here: no import brings them back. */
   skip?: string[]
 }
 

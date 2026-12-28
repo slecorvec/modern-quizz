@@ -73,10 +73,13 @@ export const openQuizzDb: Source = {
 
   async load(download) {
     const fr: Draft[] = []
-    for (const { id, theme } of listQuizzes(await download(`${site}/listing`))) {
+    const quizzes = listQuizzes(await download(`${site}/listing`))
+    if (quizzes.length === 0) throw new Error(`${site}/listing: no quiz found, the page has changed`)
+    for (const { id, theme } of quizzes) {
       const page = await download(`${site}/download.php`, { id: String(id) })
       const file = /https:\/\/download\.openquizzdb\.org\/[^"]+\.json/.exec(page)?.[0]
-      if (file) fr.push(...readQuiz(id, theme, await download(file)))
+      if (!file) throw new Error(`${site}: quiz ${id} has no JSON file, the page has changed`)
+      fr.push(...readQuiz(id, theme, await download(file)))
     }
     return { fr }
   },
