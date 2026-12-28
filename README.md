@@ -12,6 +12,8 @@ clips, pictures and mini-games. Self-hosted, in French and English.
 
 - [Specification](docs/spec.md)
 - [Round types](docs/round-types.md)
+- [Game flow](docs/game-flow.md)
+- [Pack format](docs/pack-format.md)
 - [Existing projects](docs/prior-art.md)
 
 ## TODO

@@ -1,15 +1,18 @@
 # Specification
 
-**Status: 1.0, validated by the owner on 2026-12-27.** Nothing is implemented yet. Two
-marks keep the origin of each rule:
+**Status: 1.1, 2026-12-28.** It completes version 1.0, validated by the owner on 2026-12-27, with
+their decisions of the next day; it is validated when the owner merges it. Nothing is implemented
+yet. **V1** is the Live use, without music, pictures or clips. Two marks keep the origin of each
+rule:
 
 - **[D]** asked by the owner: only the owner changes it;
 - **[P]** proposed, then accepted with the whole: an adjustment found necessary while
   building or testing is possible, and is reported in the pull request.
 
-What is left to do outside the code is in [To prepare](#13-to-prepare). The catalogue of
-round types is in [round-types.md](round-types.md), the study of existing projects in
-[prior-art.md](prior-art.md).
+The details are in separate files: [game-flow.md](game-flow.md) (screens, phases, edge cases),
+[round-types.md](round-types.md) (rules and numbers of each round), and
+[pack-format.md](pack-format.md) (questions). What is left to do outside the code is in
+[To prepare](#13-to-prepare), the study of existing projects in [prior-art.md](prior-art.md).
 
 ## 1. Purpose
 
@@ -48,16 +51,16 @@ for fun: no commercial use, no prize, a high score at most.
 
 | Screen | Used by | Content |
 | --- | --- | --- |
-| Main screen | TV or projector | QR code, question, media, timer, answers, ranking |
+| Main screen | TV, projector, computer | QR code, question, timer, ranking, admin buttons |
 | Player | Phone | Join, answer, own score and rank, team actions |
-| Admin | Computer or phone | Prepare, start, pause, skip, correct, stop |
 
 - **[D]** The game runs by itself, and the admin can play too.
-- **[P]** The admin's phone is therefore a player screen with an extra menu, which never
-  shows an answer before the question closes.
-- **[P]** The menu allows to pause, skip a question, adjust a score, remove or rename a
-  player. After a question, a player whose typed answer was refused can tap "I was right";
-  the admin accepts in one tap and the score is corrected.
+- **[D]** The admin buttons are on the main screen, which never shows an answer before the
+  question closes. The admin plays on their phone like anybody else.
+- **[D]** The admin can pause on any question, and flag the previous question as "to review".
+  **[P]** They can also skip a question, adjust a score, remove or rename a player. A player whose
+  typed answer was refused can tap "I was right"; the admin accepts in one tap and the score is
+  corrected. Details: [game-flow.md](game-flow.md#4-admin-controls).
 - **[P]** The player screen shows the question too, so a player who cannot see the main
   screen can follow. In Live, sound and video play on the main screen only; in Open, they
   play on the phone.
@@ -65,7 +68,8 @@ for fun: no commercial use, no prize, a high score at most.
 ## 4. Joining, leaving, coming back
 
 - **[D]** A player can leave and come back without losing progress.
-- **[P]** Joining asks for a nickname only.
+- **[D]** Joining asks for a nickname, unique in the game. Before the start, the player can also
+  create or join a team.
 - **[P]** The phone stores a random player key: reopening the page resumes the game. A short
   recovery code, always visible in the player's menu, covers a changed phone, a private
   browsing window or a cleared browser.
@@ -73,8 +77,8 @@ for fun: no commercial use, no prize, a high score at most.
 - **[P]** Live: questions missed while away score zero.
 - **[P]** Open: the player resumes at the first unanswered question. Quitting shows their
   current rank; the game stays resumable until the admin closes the session.
-- **[P]** The server saves every accepted answer before acknowledging it: a server restart
-  loses nothing.
+- **[D]** Server restart: as simple as possible. **[P]** Live: scores are saved after each question,
+  and only the interrupted question is lost. Open: each answer is saved before it is acknowledged.
 
 ## 5. Fair response time on an uneven network
 
@@ -83,26 +87,31 @@ for fun: no commercial use, no prize, a high score at most.
 **[P]** The phone measures, the server checks:
 
 1. **Load first.** The next question and its media are sent ahead of time, without the
-   answer. In Live, the countdown starts once the phones are ready, or after a few seconds
-   at most: one slow phone never blocks the room.
+   answer. In Live, the countdown starts once the connected and awake phones are ready, or
+   after 3 seconds at most: one slow or sleeping phone never blocks the room.
 2. **Start together.** Each phone estimates its clock offset from the server with a few
    short exchanges; the server announces a start instant, and each phone displays the
    question at that instant.
-3. **Measure on the phone.** Response time is the time between the actual display and the
-   tap, both read on the phone. Network travel time is not in it.
-4. **Check on the server.** The server caps the claimed time to what is possible given when
-   it sent the start and received the answer, and refuses anything after the limit.
-5. **Grace period.** An answer given in time but delivered late is accepted for a few more
-   seconds; the phone resends until the server acknowledges.
+3. **Measure on the phone.** Response time is the time between the moment the answers unlock on
+   screen, after the reading phase, and the tap, both read on the phone. Network travel time is
+   not in it. When a sound or a clip is played by the main screen, the time starts with it.
+4. **Check on the server.** The server compares the claimed time with the time elapsed on its own
+   clock: never longer, and shorter by 3 seconds at most. Beyond that, it uses the nearest
+   possible value. It refuses anything after the limit.
+5. **Grace period.** An answer given in time but delivered late is accepted for 3 more seconds;
+   the phone resends until the server acknowledges.
 6. **Let speed matter less than knowledge**: see [Scoring](#6-scoring).
 
 Known limit: a player who modifies the page can lie about their time, within the bounds of
-step 4. Accepted, since there is no prize.
+step 4, or read the next question or hint ahead. Accepted, since there is no prize.
 
 ## 6. Scoring
 
+The points of each round type are in [round-types.md](round-types.md#numbers-for-each-round).
+
 - **[D]** A correct answer is worth 100 points, plus a speed bonus of up to 50. **[P]** The
   bonus is full during the first two seconds, then decreases steadily until the limit.
+  **[D]** No speed bonus in four hints, whose value already falls with time.
 - **[P]** *Choose your risk*: 50 points with two choices, 100 with four, 150 for a free
   answer; the speed bonus adds up to half of that value.
 - **[D]** A wrong answer costs a few points. **[P]** 25 points; not answering costs nothing;
@@ -111,23 +120,35 @@ step 4. Accepted, since there is no prize.
   break-even point is 33; above it, a player who knows nothing would be better off not
   playing, against the rule below.
 - **[D]** Everybody can score a little, even on an unknown theme. **[P]** How: the choice of
-  risk, partial points (closest estimate, partly ordered timeline, hints that lower the
+  risk, partial points (near estimate, partly ordered timeline, hints that lower the
   prize; no penalty there), and themes that never come twice in a row.
-- **[D]** The last round counts double: on or off, chosen by the admin.
+- **[D]** The last round counts double: on or off, chosen by the admin. **[P]** Gains and losses are
+  doubled, the price of actions is not.
+
+### Tuning
+
+- **[D]** Times and points will change after each game, with the players' feedback.
+- **[P]** They are therefore all in one rules file, checked at startup. The host can replace it in
+  the data folder, without rebuilding the application.
 
 ## 7. Teams (Live, optional)
 
-- **[D]** Teams are formed before the game starts. A player without a team plays alone.
+- **[D]** Players form the teams themselves in the lobby; they are frozen when the game starts. A
+  player without a team plays alone.
 - **[P]** Teams of 2 to 5. Teams and lone players share one ranking.
 - **[D]** After each question, the team scores its best answer, lowered according to the
   number of wrong answers in the team. **[P]** Minus a quarter for each wrong answer, with a
-  floor of one quarter. If nobody is right, the team loses 25 points once.
+  floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
+- **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
+  result as it is. In four hints and hidden picture, wrong answers lower the gain, without a loss.
 - Effect: four team-mates who tap four different choices get 25 to 37 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
 
 ### Actions
 
-Actions are bought between two questions and apply to the next one.
+Actions are bought between two questions, during the reveal, and apply to the next one,
+in the following round if need be. Nothing can be bought after the last question of the game.
+**[D]** Any member can buy, one action per team and per question: the first tap decides.
 
 | Action | Effect | Can be lost when |
 | --- | --- | --- |
@@ -140,10 +161,15 @@ Actions are bought between two questions and apply to the next one.
 - **[D]** The price depends on the rank: half price for the last team, full price for the
   first. Only a team ahead can be attacked, so the leader can only double.
 - **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last) × repetition (1, then
-  1.5, 2, 2.5…). The repetition count restarts at each round.
-- **[P]** The stake is never given back, even after a correct answer.
+  1.5, 2, 2.5…), rounded up to a multiple of 5. The repetition count restarts at each round. The
+  rank is counted among teams only, and a team that cannot pay cannot buy.
+- **[P]** The stake is never given back, even after a correct answer, unless the question is cancelled.
 - **[P]** A team suffers at most one attack per question. The price is shown before buying.
 - **[P]** Only teams can act or be attacked, not lone players.
+- **[P]** When actions cross, they apply in this order: each team's own gain; *double*; then *block*
+  and *steal*, computed on that own gain. Points won by stealing cannot be blocked or stolen in
+  turn. Example: a team doubles 100 into 200; another one steals 100 from it.
+- **[P]** The reveal shows who did what to whom. Nobody is told beforehand.
 
 These rules were compared in a rough simulation (four uneven teams, 8 rounds of 6
 questions, actions picked at random). The strongest team, acting on every question, wins
@@ -154,8 +180,9 @@ games.
 ### Keeping the teams close
 
 - **[D]** After each round, the last team gets an advantage. **[P]** It chooses the next
-  theme among three and gets one free action. Without an answer after ten seconds, the app
-  picks the theme.
+  theme, among up to three that have enough questions for the next kind of round, and gets one
+  free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku,
+  which has no theme, it only gets the free action.
 - **[P]** Without teams, the last player chooses the theme. Players who arrived after the
   start are not counted as last.
 - In the same simulation, this advantage is what brings the scores together; the actions
@@ -168,8 +195,15 @@ games.
   (for example a small sudoku in under a minute).
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, each
   theme, each kind of round (video, blind test, pictures, mini-games…).
-- **[P]** Also set: actions, difficulty, language, packs, number of rounds. By default 8
-  rounds of 6 questions, about 40 minutes.
+- **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default). **[D]**
+  The setup screen estimates the duration of the game.
+- **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5).
+- **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start,
+  and more often those whose questions cover many themes: at stage 1, every other round is *choose
+  your risk*, because four hints and true or false only have two themes. The last team or player
+  chooses the theme. The first theme is drawn, and a sudoku has none.
+- **[D]** A question already seen in an earlier game can come back: the more content, the rarer.
+  **[P]** Never twice in the same game.
 - **[P]** Only rounds that have enough content for the chosen settings are offered.
 - **[P]** Mini-games are generated by the app (nothing to write), identical for all players
   of a session, and score by progress, not only when finished.
@@ -177,6 +211,8 @@ games.
   cannot be played, the question is replaced and nobody loses points.
 
 ## 9. Question packs
+
+The fields are described in [pack-format.md](pack-format.md).
 
 - **[P]** A pack is a folder, or the same folder zipped: `pack.json` (title, author,
   licence), one question file per language (`questions.fr.json`, `questions.en.json`) with
@@ -212,9 +248,20 @@ games.
 - **[P]** One container image (amd64 and arm64), published on the GitHub registry; one port,
   one data folder, settings through environment variables. HTTPS comes from the host's reverse proxy;
   the documentation covers the usual ones, WebSocket included.
+- **GitHub Pages is not enough**: it serves fixed files only, while the game needs a program that
+  receives the answers, keeps the scores and holds the answers back. No separate database is needed
+  though: SQLite is a file in the data folder. Running the game inside the main screen's browser,
+  with direct links to the phones, was dropped: these links often fail on 4G without a relay
+  server, and closing the tab would end the game.
 - **[P]** Own code rather than a fork: see [prior-art.md](prior-art.md).
 - **[P]** TypeScript everywhere, real time over WebSocket, SQLite storage. No external
-  service.
+  service. Node.js (current LTS), Fastify and `ws` on the server; Svelte and Vite in the browser,
+  for light pages; Vitest and Playwright for the tests. Three folders: `server`, `web`, and
+  `shared` for the rules and the messages, used by both sides.
+- **[P]** Settings: public address (written in the QR code), admin secret, port, data folder. One
+  server can run several games; each has a four-letter code, part of the QR code address.
+- **[P]** Supported: the last two major versions of Chrome, Firefox, Edge, Safari and Samsung
+  Internet, and iOS from 16.4. HTTPS is needed to keep phone screens on.
 - **[D]** Target: 300 simultaneous players on a small home server (Intel N100 class).
   **[P]** The home connection's upload speed will limit before the processor does: media are
   compressed beforehand, never converted during a game, and loaded ahead of time.
@@ -223,31 +270,57 @@ games.
 
 ## 12. Delivery steps
 
-1. **Live, for 31 December 2026** (20 players), in this order, so that each stage leaves a
-   playable game:
-   1. joining, resuming, fair timing, settings, container image; *choose your risk* and
-      *four hints*, whose questions already exist;
-   2. simple teams;
-   3. music blind test, hidden picture, estimate, timeline;
-   4. **[D]** film clips and small sudoku;
-   5. actions (section 7), only used in Live: switched off that evening if not tested enough.
-2. **Open, for the end of January 2027**: own pace, high scores, load test with 300 players
+Each stage leaves a playable game, and is done when its criteria are met by an automated test or,
+where noted, by hand.
+
+1. **V1: Live, without media.** **[D]** Stages 1 and 2 are the target for 31 December 2026.
+   1. *Base*: setup, lobby, joining, resuming, fair timing, admin controls, flags, container image;
+      choose your risk, true or false, four hints.
+      - 20 simulated players finish a full game, with 300 ms of delay and 5 % of loss for some.
+      - The same tap time gives the same points at 20 and 800 ms of network delay, within 2 points.
+      - A phone reloaded or offline for 30 seconds finds its player and score again.
+      - The server restarted during a game: scores kept, game paused.
+      - No message sent to a phone holds the answer before the question closes.
+      - Main and player screens without overflow at 320, 768 and 1920 px, in both languages.
+      - By hand: one complete game with at least one iPhone and one Android phone.
+   2. *Simple teams*: the team score follows section 7, checked by unit tests.
+   3. *Estimate, timeline*, **[D]** *small sudoku*: one full game with every kind of round.
+   4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
+2. **Media rounds**, after a working V1: music blind test, hidden picture, **[D]** film clips. Their
+   content is prepared in a separate session.
+3. **Open, for the end of January 2027**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
-3. **Later**: other mini-games and round types, English packs.
+4. **Later**: other mini-games and round types, English packs.
 
 ## 13. To prepare
 
-- **[D]** Music and film clips: chosen and prepared in a separate session. Rounds that need
-  them can be built and tested with placeholder media.
-- **[D]** Other pools of questions to look for, each with its licence.
-- Questions of the "Opération Minuit" sources: their author agrees to any publication. They
-  are still to be converted into packs. About 700 come from OpenQuizzDB: that agreement does
-  not cover them, their licence (CC BY-SA 4.0, to confirm for the archive used) does.
-- Freely licensed pictures for the hidden picture round.
+- **[D]** Music, pictures and film clips: chosen and prepared in a separate session.
+- **Existing questions**, from the "Opération Minuit" sources, all in French, to convert into packs:
+
+  | Type | Validated | Unverified |
+  | --- | --- | --- |
+  | Choice | 80 | 180 video games, 709 from OpenQuizzDB in 13 themes |
+  | Four hints | 80 | 180 video games |
+  | True or false | 80 | 180 video games |
+
+  The validated ones are all in the general knowledge theme.
+- **[D]** Nobody proofreads them one by one: mistakes are corrected after the games, from the flags.
+  **[P]** Before that, an automatic check answers each question without seeing the expected answer,
+  then compares; disagreements are checked against the source, and left out when still in doubt. It
+  also proposes the missing accepted variants.
+- **[D]** More themes and questions, from free sources or given by the owner and converted.
+  Estimate and timeline have no question yet.
+- Licences: the author of these sources agrees to any publication. This does not cover the 709
+  questions from OpenQuizzDB, taken from a GDG Nantes archive on GitHub: the
+  [OpenQuizzDB site](https://www.openquizzdb.org/projet.html) offers its content under CC BY-SA
+  (4.0 per its download page, read on 2026-12-28). They go in their own pack, with attribution and
+  the same licence.
+- **[P]** For new questions: [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) (CC0) gives
+  dates, heights or populations, from which a script builds estimate and timeline questions.
 
 ## 14. Out of scope
 
 - **[P]** From the "Opération Minuit" sources: teams playing in turns, the race-style finale,
-  the 500-point entry threshold, power tokens, and answers judged aloud by a host. The rules
-  above replace them.
+  the 500-point entry threshold, power tokens, jokers and sabotages, duels, perfect round
+  bonus, and answers judged aloud by a host. The rules above replace them.
 - **[P]** Player accounts, native apps, a public marketplace of packs.
