@@ -409,6 +409,7 @@ right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, w
 | PACK-13 | Import timelines, then again when the source has regrouped their items, one of the new groups having only new items | Only the group with new items is added; the first ones stay | K | unit |
 | PACK-14 | Name a pack folder `sudoku` and play its questions | They are played like those of any other pack, not taken for grids | K, R | unit |
 | PACK-15 | Import into a new folder, then again without anything new, then with a new question, each time at another date | The date of the pack is that of the first import, still that one, then that of the third. The date given to an import is that of its newest download. A pack whose date does not exist is left out and named. The packs of the repository taken from another site have a date | S9, K | unit |
+| PACK-16 | Keep the *Pokémon* theme alone, in French, with the packs of the repository, and count the questions of *choose your risk* in easy, normal and hard | A full round at least in each. No Pokémon is the answer of two questions | S8, S13 | unit |
 
 ## Interface
 
