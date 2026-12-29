@@ -1426,7 +1426,8 @@ describe.concurrent('access', () => {
     // Those on the nickname form are still there.
     for (const { say, state, heard } of near) {
       expect(state.closed).toBe(false)
-      expect(heard).toEqual([{ type: 'welcome', code, started: false }])
+      const options = expect.any(Object)
+      expect(heard).toEqual([{ type: 'welcome', code, started: false, options }])
       say({ type: 'ping', at: 0 })
       await until(() => heard.length === 2, 'still answered')
     }

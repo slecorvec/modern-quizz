@@ -6,7 +6,7 @@ reference for machines.
 
 ```text
 my-pack/
-  pack.json            title, author, licence, attribution, version
+  pack.json            title, author, licence, attribution, version, extracted
   questions.fr.json    { "questions": [ ... ] }
   questions.en.json    optional, same identifiers
   media/               optional, shared by all languages
@@ -51,7 +51,9 @@ To add a source, write a module in `tools/sources/` that turns its data into que
 licence of the source, and name it in `tools/import.ts`.
 
 `pack.json` holds `title`, `author` and `licence`, then optionally `attribution` (shown at setup),
-`version` and `skip` (identifiers or texts of the questions that an import must leave out).
+`version`, `extracted` (date on which the questions were taken from their source, `2026-12-28`, shown
+at setup: an import that adds questions sets it) and `skip` (identifiers or texts of the questions that
+an import must leave out).
 
 ## Common fields
 

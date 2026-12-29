@@ -4,8 +4,10 @@ import type {
   BoughtView,
   CommonView,
   ErrorCode,
+  FlagReason,
   HostView,
   Offer,
+  Options,
   Phase,
   PlayerView,
   QuestionView,
@@ -95,7 +97,10 @@ interface Asked {
   /** By side. */
   gains: Record<string, Gain>
   participants: string[]
+  /** By the admin. */
   flagged: boolean
+  /** The number of each flag in the review file, by player; the admin's is `admin`. */
+  flags?: Record<string, number>
   /** Both absent from the games saved before the actions. */
   round?: number
   actions?: Played[]
@@ -154,8 +159,8 @@ export interface GameEvents {
   /** The next question can be loaded in advance. */
   prepare(question: QuestionView): void
   save(): void
-  /** `again`: only adds a reason to the last flag of that question. */
-  flagged(key: string, reason?: string, again?: boolean): void
+  /** Returns the number of the flag; with `row`, only changes the reason of that one. */
+  flagged(key: string, reason?: FlagReason, row?: number): number
   claimed(key: string, text: string): void
   asked(key: string, played: number, right: number): void
 }
@@ -755,7 +760,7 @@ export class Game {
   private score(side: Side, asked: Asked, question: Playable) {
     const answers = Object.values(asked.outcomes).filter((outcome) => outcome.side === side.id)
     if (answers.length === 0) return
-    const { points, seconds } = pointsOf(
+    const { points, bonus, seconds } = pointsOf(
       this.rules,
       question,
       answers,
@@ -764,7 +769,7 @@ export class Game {
     )
     const before = side.score
     side.score = Math.max(0, before + points)
-    asked.gains[side.id] = { points, seconds, delta: side.score - before }
+    asked.gains[side.id] = { points, bonus, seconds, delta: side.score - before }
     if (seconds !== null) {
       side.rightCount++
       side.rightSeconds += seconds
@@ -898,10 +903,7 @@ export class Game {
       case 'flag': {
         const last = state.history.at(-1)
         if (!last) return null
-        // A second tap only adds the reason.
-        if (!last.flagged || action.reason) {
-          this.events.flagged(last.key, action.reason, last.flagged)
-        }
+        this.note(last, 'admin', action.reason)
         last.flagged = true
         break
       }
@@ -1154,7 +1156,23 @@ export class Game {
     return { do: kind, target: this.teamView(target), price, free, by: name }
   }
 
-  // --- "I was right" ---------------------------------------------------------------------
+  // --- Flags and "I was right" -----------------------------------------------------------
+
+  /** A player flags the question whose result is on their screen. */
+  flag(id: string, reason?: FlagReason) {
+    const { state } = this
+    if (state.phase !== 'reveal' || !this.byId(id)) return
+    this.note(state.history.at(-1)!, id, reason)
+    this.events.save()
+    this.events.changed()
+  }
+
+  /** One flag per person and question: a second tap only adds the reason. */
+  private note(asked: Asked, by: string, reason?: FlagReason) {
+    const flags = (asked.flags ??= {})
+    if (by in flags && !reason) return
+    flags[by] = this.events.flagged(asked.key, reason, flags[by])
+  }
 
   /** Does not change the score: it tells the owner of the packs what they may lack. */
   claim(id: string) {
@@ -1258,6 +1276,11 @@ export class Game {
     return { ...right, ...(explanation && { explanation }) }
   }
 
+  options(): Options {
+    const { kinds, teams, actions, lastDouble } = this.state.settings
+    return { kinds, teams, actions, lastDouble }
+  }
+
   private common(): CommonView {
     const { state } = this
     const { round } = state
@@ -1281,6 +1304,7 @@ export class Game {
     return {
       code: state.code,
       lang: state.settings.lang,
+      options: this.options(),
       phase: state.phase,
       endsAt: state.endsAt,
       openAt: shown ? state.current!.openAt : null,
@@ -1337,6 +1361,10 @@ export class Game {
         verdict: outcome?.verdict ?? 'none',
         points:
           (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last) - this.stake(side.id, last),
+        // Absent from the gains saved by an older version.
+        bonus: last.gains[side.id]?.bonus ?? 0,
+        seconds: outcome && outcome.verdict !== 'none' ? outcome.seconds : null,
+        flagged: id in (last.flags ?? {}),
         mates: player.team
           ? this.members(player.team)
               .filter((mate) => mate.id !== id)

@@ -336,60 +336,135 @@ test('[ADMIN-09] stop asks for a confirmation', async ({ browser }) => {
   await expect(ana.getByRole('heading', { name: 'Tu finis 1er' })).toBeVisible()
 })
 
-/** Notes what a screen shows each time it plays a sound. */
+/** Notes what a screen shows each time it plays a sound, and the timbre of the sound. */
 function listen() {
-  const heard: string[] = []
+  const heard: { shown: string; timbre: string }[] = []
   Object.assign(window, { heard })
-  const note = () => {
+  const note = (timbre: string) => {
     const shows = (selector: string) => document.querySelector(selector) !== null
     const seconds = document.querySelector('[role=timer]')?.getAttribute('aria-label')
-    const now = shows('.podium') ? 'podium' : shows('.solution') ? 'reveal' : (seconds ?? 'other')
-    if (heard.at(-1) !== now) heard.push(now)
+    const shown = shows('.podium') ? 'podium' : shows('.solution') ? 'reveal' : (seconds ?? 'other')
+    heard.push({ shown, timbre })
   }
   const { start } = AudioScheduledSourceNode.prototype
   AudioScheduledSourceNode.prototype.start = function (...args) {
-    note()
+    note(this instanceof OscillatorNode ? this.type : 'other')
     return start.apply(this, args)
   }
-  HTMLMediaElement.prototype.play = async () => note()
+  HTMLMediaElement.prototype.play = async () => note('file')
 }
 const heard = (page: Page) =>
-  page.evaluate(() => (window as unknown as { heard: string[] }).heard.splice(0))
+  page.evaluate(() =>
+    (window as unknown as { heard: { shown: string; timbre: string }[] }).heard.splice(0),
+  )
+const sound = (page: Page) => page.getByRole('button', { name: /^Son / })
 
 test.describe(() => {
   test.use({ kinds: { truefalse: { questions: 1, limit: 8 } } })
-  test('[ADMIN-10] the sound: on the main screen only, once switched on', async ({ browser }) => {
+  test('[ADMIN-10] the sound: on by default, on the main screen only', async ({ browser }) => {
     const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
     const ana = await join(browser, 'fr', code, 'Ana', (page) => page.addInitScript(listen))
     await host.context().addInitScript(listen)
-    await host.reload()
+    await host.evaluate(listen)
+    await expect(sound(host)).toHaveText('Son activé')
+    await expect(sound(host)).toHaveAttribute('aria-pressed', 'true')
     const muted = await host.context().newPage()
     await muted.goto(`/host/${code}`)
-
-    const is = async (page: Page, on: boolean) => {
-      const sound = page.getByRole('button', { name: /^Son / })
-      await expect(sound).toHaveText(on ? 'Son activé' : 'Son coupé')
-      await expect(sound).toHaveAttribute('aria-pressed', String(on))
-    }
-    for (const page of [host, muted]) {
-      await is(page, false)
-      await button(page, 'Son coupé').click()
-      await is(page, true)
-    }
-    await button(muted, 'Son activé').click()
-    await is(muted, false)
-    for (const page of [host, muted]) await heard(page)
+    await expect(sound(muted)).toHaveText('Son coupé')
+    await sound(muted).click()
+    await expect(sound(muted)).toHaveText('Son activé')
+    await sound(muted).click()
+    await expect(sound(muted)).toHaveText('Son coupé')
+    await expect(sound(muted)).toHaveAttribute('aria-pressed', 'false')
+    await heard(muted)
 
     await start(host)
     await expect(revealed(host)).toBeVisible({ timeout: 12_000 })
     await button(host, 'Suivant').click()
     for (const page of [host, muted]) await expect(page.locator('.podium')).toBeVisible()
     await expect(ana.getByRole('heading', { name: 'Tu finis 1er' })).toBeVisible()
-    const last = ['5 s', '4 s', '3 s', '2 s', '1 s']
-    expect(await heard(host)).toEqual(['8 s', ...last, 'reveal', 'podium'])
+    // The intro, of 60 s, is another case.
+    const shown = (await heard(host)).map(({ shown }) => shown).filter((s) => !(parseInt(s) > 8))
+    const seconds = ['8 s', '7 s', '6 s', '5 s', '4 s', '3 s', '2 s', '1 s']
+    expect([...new Set(shown)]).toEqual([...seconds, 'reveal', 'podium'])
     expect(await heard(muted)).toEqual([])
     expect(await heard(ana)).toEqual([])
   })
+})
+
+test('[ADMIN-18] a countdown for the question, another one between two', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 2, risk)
+  await host.context().addInitScript(listen)
+  await host.reload()
+  await join(browser, 'fr', code, 'Ana')
+  /** The timbre of what is heard for a while, once the tune of the phase is over. */
+  const timbre = async () => {
+    await host.waitForTimeout(700)
+    await heard(host)
+    await host.waitForTimeout(2300)
+    return [...new Set((await heard(host)).map(({ timbre }) => timbre))]
+  }
+  await button(host, 'Lancer la partie').click()
+  await expect(host.getByText('Manche 1/2')).toBeVisible()
+  const [between, ...others] = await timbre()
+  expect([between, others]).toEqual([expect.any(String), []])
+  await button(host, 'Suivant').click()
+  await expect(asked(host)).toBeVisible()
+  await expect(host.getByRole('timer')).toBeVisible()
+  const question = await timbre()
+  expect(question).toHaveLength(1)
+  expect(question).not.toEqual([between])
+
+  const silent = async () => {
+    await button(host, 'Pause').click()
+    await expect(paused(host)).toBeVisible()
+    expect(await timbre()).toEqual([])
+    await button(host, 'Reprendre').click()
+    await expect(host.getByRole('timer')).toBeVisible()
+  }
+  await silent()
+  await button(host, 'Suivant').click()
+  await expect(revealed(host)).toBeVisible()
+  expect(await timbre()).toEqual([between])
+  await silent()
+  for (let n = 2; n <= 8; n++) {
+    await button(host, 'Suivant').click()
+    await expect(host.getByText(`Question ${n}/8`)).toBeVisible()
+    await expect(host.getByRole('timer')).toBeVisible()
+    await button(host, 'Suivant').click()
+    await expect(revealed(host)).toBeVisible()
+  }
+  await button(host, 'Suivant').click()
+  await expect(host.getByText('Prochaine manche')).toBeVisible()
+  expect(await timbre()).toEqual([between])
+})
+
+test('[ADMIN-19] a browser that plays nothing before a click', async ({
+  browser: usual,
+  baseURL,
+  launchOptions,
+}) => {
+  const browser = await usual.browserType().launch({
+    ...launchOptions,
+    args: ['--autoplay-policy=document-user-activation-required'],
+  })
+  const context = await browser.newContext({ locale: 'fr-FR', baseURL })
+  let page = await context.newPage()
+  await page.goto('/new')
+  await button(page, 'Créer la partie').click()
+  await page.waitForURL(/\/host\//)
+  const address = page.url()
+  for (const target of ['the button', 'elsewhere']) {
+    // Nobody has clicked in a new tab yet.
+    await page.close()
+    page = await context.newPage()
+    await page.goto(address)
+    await expect(sound(page)).toHaveText('Son : clique ici')
+    if (target === 'the button') await sound(page).click()
+    else await page.locator('main').click()
+    await expect(sound(page)).toHaveText('Son activé')
+  }
+  await browser.close()
 })
 
 test('[ADMIN-11] the main screen in a second tab', async ({ browser }) => {
@@ -397,7 +472,6 @@ test('[ADMIN-11] the main screen in a second tab', async ({ browser }) => {
   const ana = await join(browser, 'fr', code, 'Ana')
   await start(host)
   const { text } = await current(host)
-  await button(host, 'Son coupé').click()
 
   const second = await host.context().newPage()
   await second.goto(`/host/${code}`)
@@ -412,6 +486,13 @@ test('[ADMIN-11] the main screen in a second tab', async ({ browser }) => {
   await expect(button(second, 'Son coupé')).toBeVisible()
   await button(second, 'Son coupé').click()
   await expect(button(second, 'Son activé')).toBeVisible()
+  await expect(button(host, 'Son activé')).toBeVisible()
+
+  // A third one takes the sound from neither.
+  const third = await host.context().newPage()
+  await third.goto(`/host/${code}`)
+  await expect(button(third, 'Son coupé')).toBeVisible()
+  for (const page of [host, second]) await expect(button(page, 'Son activé')).toBeVisible()
 })
 
 for (const focus of ['nothing', 'the button Next, just clicked', 'a dialog, just closed']) {
@@ -500,6 +581,50 @@ test('[CLAIM-03] "I was right" leaves a trace, and no score changes', async ({ b
   await closePlayers(host)
   await expect(standings(host)).toHaveText(['1 Bob 50', '2 Ana 0'])
   await expect(header(ana)).toHaveText(/Ana\s*0 pts\s*2e/)
+})
+
+test('[CLAIM-15] each player flags the question on their phone', async ({ browser, folder }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
+  const ana = await join(browser, 'fr', code, 'Zorglub')
+  const bob = await join(browser, 'fr', code, 'Quetzalcoatl')
+  await start(host)
+  const { key } = await current(host)
+  const flag = (phone: Page) => phone.getByRole('button', { name: /Signaler|Signalée/ })
+  await expect(button(ana, 'Passer')).toBeEnabled()
+  await expect(flag(ana)).toHaveCount(0)
+  const question = await current(host)
+  await tap(ana, true, question)
+  await tap(bob, false, question)
+  const scores = await standings(host).allInnerTexts()
+  await expect(host.getByRole('button', { name: /^Signaler/ })).toHaveText(/^\s*⚑ Signaler\s*$/)
+
+  await expect(flag(ana)).toHaveText(/^\s*⚑ Signaler\s*$/)
+  await flag(ana).click()
+  await expect(flag(ana)).toHaveText(/Signalée/)
+  await expect(ana.locator('.reasons button')).toHaveText([
+    'Réponse fausse',
+    'Ambiguë',
+    'Mal écrite',
+    'Trop difficile',
+    'Autre',
+  ])
+  await button(ana, 'Mal écrite').click()
+  await expect(ana.locator('.reasons')).toHaveCount(0)
+  await flag(bob).click()
+  await expect(flag(bob)).toHaveText(/Signalée/)
+
+  await expect(host.getByRole('button', { name: /^Signaler/ })).toHaveText(/^\s*⚑ Signaler\s*$/)
+  expect(await standings(host).allInnerTexts()).toEqual(scores)
+  await button(host, 'Suivant').click()
+  await expect(button(ana, 'Passer')).toBeEnabled()
+  await expect(flag(ana)).toHaveCount(0)
+
+  const file = review(folder)
+  expect(JSON.parse(file).flags).toMatchObject([
+    { question: key, reason: 'wording' },
+    { question: key, reason: null },
+  ])
+  expect(file).not.toMatch(/Zorglub|Quetzalcoatl/i)
 })
 
 test.describe(() => {

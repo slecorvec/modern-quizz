@@ -31,6 +31,8 @@ export interface About {
   licence: string
   attribution?: string
   version?: string
+  /** Date on which the questions were taken from the source: 2026-12-28. */
+  extracted?: string
   /** Identifiers or texts of questions removed or rewritten here: no import brings them back. */
   skip?: string[]
 }

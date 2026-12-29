@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Game, type GameState } from '../server/game.ts'
 import type { Library } from '../server/library.ts'
+import { Store } from '../server/store.ts'
 import { defaultRules as rules } from '../shared/rules.ts'
 import {
   ask,
@@ -152,9 +153,41 @@ describe('admin', () => {
     expect(phase(table)).toBe('reveal')
     const { history } = table.state
     expect(history).toHaveLength(3)
-    expect(table.events.flagged.mock.calls).toEqual([[history[2]!.key, undefined, false]])
+    expect(table.events.flagged.mock.calls).toEqual([[history[2]!.key, undefined, undefined]])
     expect(history.map(({ flagged }) => flagged)).toEqual([false, false, true])
     expect(table.game.hostView().flag!.done).toBe(true)
+  })
+
+  it('[CLAIM-16] one flag per person and question, each with its own reason', () => {
+    const table = started({ nicks: duo })
+    const [ana, bob] = table.ids as [string, string]
+    const file = new Store(':memory:')
+    table.events.flagged.mockImplementation((key, reason, row) => file.flag(key, reason, row))
+    const reasons = () => file.review().flags.map(({ reason }) => reason)
+    until(table, 'question')
+    table.game.flag(ana)
+    expect(reasons()).toEqual([])
+
+    ask(table, [0, good, 1], [1, nothing, 1])
+    const { key } = table.state.history[0]!
+    const flagged = () => [0, 1].map((i) => view(table, i).result!.flagged)
+    expect(flagged()).toEqual([false, false])
+    table.game.flag(ana)
+    expect(flagged()).toEqual([true, false])
+    expect(table.game.hostView().flag!.done).toBe(false)
+    table.game.flag(bob)
+    admin(table, 'flag')
+    expect(reasons()).toEqual([null, null, null])
+    table.game.flag(ana, 'wrong')
+    table.game.flag(ana, 'hard')
+    table.game.flag(ana)
+    expect(reasons()).toEqual(['hard', null, null])
+
+    admin(table, 'skip')
+    until(table, 'question')
+    table.game.flag(bob, 'other')
+    expect(file.review().flags.map(({ question }) => question)).toEqual([key, key, key])
+    expect(reasons()).toEqual(['hard', null, null])
   })
 
   it('flags the previous question during the next one, once', () => {
@@ -164,7 +197,7 @@ describe('admin', () => {
     until(table, 'question')
     admin(table, 'flag')
     admin(table, 'flag')
-    expect(table.events.flagged.mock.calls).toEqual([[key, undefined, false]])
+    expect(table.events.flagged.mock.calls).toEqual([[key, undefined, undefined]])
   })
 
   it('adjusts, renames and removes a player', () => {

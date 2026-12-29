@@ -399,3 +399,21 @@ it('[PACK-13] timelines whose items are already in the pack are not added again'
   })
   expect(read(folder).map(({ id }) => id)).toEqual(['1', '2', '5'])
 })
+
+it('[PACK-15] the date is that of the last import that brought something', () => {
+  const folder = empty()
+  const day = (extracted: string, ...ids: string[]) => {
+    mergePack(folder, { ...about, extracted }, { fr: ids.map((id) => draft(id)) })
+    return JSON.parse(readFileSync(join(folder, 'pack.json'), 'utf8')).extracted
+  }
+  expect(day('2026-01-01', '1')).toBe('2026-01-01')
+  expect(day('2026-02-02', '1')).toBe('2026-01-01')
+  expect(day('2026-03-03', '1', '2')).toBe('2026-03-03')
+})
+
+it('[PACK-15] a pack without a date does not get one from an import that brings nothing', () => {
+  const folder = empty()
+  mergePack(folder, about, { fr: [draft('1')] })
+  mergePack(folder, { ...about, extracted: '2026-02-02' }, { fr: [draft('1')] })
+  expect(readFileSync(join(folder, 'pack.json'), 'utf8')).not.toContain('extracted')
+})

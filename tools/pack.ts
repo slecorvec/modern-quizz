@@ -75,11 +75,12 @@ export function mergePack(
     writeFileSync(join(folder, file), print(list))
     report[lang] = merged
   }
-  // The licence always follows the source; the rest belongs to the pack.
-  writeFileSync(
-    join(folder, 'pack.json'),
-    `${JSON.stringify({ ...about, ...present, licence: about.licence }, null, 2)}\n`,
-  )
+  // The licence always follows the source, and the date the last import that brought something; the
+  // rest belongs to the pack.
+  const { licence, extracted, ...rest } = about
+  const fresh = extracted && Object.values(report).some(({ added }) => added > 0)
+  const merged = { ...rest, ...present, licence, ...(fresh && { extracted }) }
+  writeFileSync(join(folder, 'pack.json'), `${JSON.stringify(merged, null, 2)}\n`)
   return report
 }
 

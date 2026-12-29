@@ -1,3 +1,4 @@
+import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -30,9 +31,13 @@ if (unknown.length > 0) {
 for (const name of names) {
   const source = sources[name]!
   console.log(`${name}: downloading, ${source.about.licence}`)
-  const questions = await source.load(downloader(join(data, 'import', name)))
+  const cache = join(data, 'import', name)
+  const questions = await source.load(downloader(cache))
+  // The answers of the site may have been kept from an earlier import.
+  const latest = Math.max(...readdirSync(cache).map((file) => statSync(join(cache, file)).mtimeMs))
+  const about = { ...source.about, extracted: new Date(latest).toISOString().slice(0, 10) }
   const model = join(root, 'packs', name)
-  const report = mergePack(join(values.out, name), source.about, questions, model)
+  const report = mergePack(join(values.out, name), about, questions, model)
   for (const [lang, { kept, added, left }] of Object.entries(report)) {
     const reasons = Object.entries(left).map(([reason, count]) => `${count} ${reason}`)
     console.log(`  ${lang}: ${kept} kept, ${added} added; left out: ${reasons.join(', ') || 'none'}`)

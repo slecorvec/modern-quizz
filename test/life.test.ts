@@ -150,7 +150,8 @@ it('[BACK-14] a player who no longer exists gets the nickname form', async () =>
   const { code } = await create()
   const { heard } = await talk({ type: 'hello', role: 'player', code, key: 'gone' })
   expect(heard).toContainEqual({ type: 'error', code: 'bad-key' })
-  expect(heard).toContainEqual({ type: 'welcome', code, started: false })
+  const options = expect.any(Object)
+  expect(heard).toContainEqual({ type: 'welcome', code, started: false, options })
 })
 
 it('[NET-03] a quiet connection is never cut', async () => {

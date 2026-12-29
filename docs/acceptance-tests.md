@@ -49,6 +49,8 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | SETUP-11 | Create a game with a browser that refuses to keep data | It says why it cannot; no game is created | G2 | e2e |
 | SETUP-12 | Choose French questions, then English ones, with the packs of the repository, and play a game with every kind | All the questions are in the language chosen, whatever the language of each device | S8, G3 | unit |
 | SETUP-13 | Keep *sudoku* alone, and switch off every theme and every pack | The game can be created and starts; the setup says that it needs no theme | S8 | e2e |
+| SETUP-14 | Open the setup with every pack of the repository, in a window of 1600 × 760, in French and in English | The whole page is visible without scrolling, the sources included | G2 | e2e |
+| SETUP-15 | Look at where the duration and the sources are, on a computer and on a phone | The duration is on the line of the number of rounds, at the top. The attribution of each source comes after everything else, with the date on which its questions were extracted; a pack without attribution has no line there | S9, G2 | e2e |
 
 ## Lobby
 
@@ -158,6 +160,7 @@ reveal, for the next question.
 | SCORE-05 | A player does nothing, another taps *Pass*, a third one picks a risk but never answers | 0 points for all three, no penalty | S6, G1 | unit |
 | SCORE-06 | Last round doubled, on then off: two choices right at 13.5 s, then a wrong answer. Then a game of one round, with it on | On: +125 (62.5 × 2, rounded once), then −50, in the last round only. Off: +63, then −25. One round: nothing is doubled | S6 | unit |
 | SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count. Somebody without any right answer is behind both, and the time of a skipped question does not count. In a team, the time is that of the answer that scored, the quickest one if several are worth the same. In an estimate, a quick answer worth a part of the points gives no time, one worth them all does | G6 | unit |
+| SCORE-08 | Read what the phone receives at the reveal: four choices right at 2, 13.5 and 25 s; the same doubled at 2 s; a wrong answer at 3 s; *Pass*; the first hint of *four hints* at 5 s; an estimate worth 75 at 2 s. In a team at 2 s, one right with four choices, one wrong; then an answer claimed at 2 s when the server has counted 8 s | A bonus of 50, 25, 0; 100; 0 with a time of 3 s; no time and no bonus; 5 s and no bonus; 38 (113 − 75). Then 38 for both members (113 − 75), each with their own time; then 5 s, the time kept by the server | S5, G3 | unit |
 
 ## Choose your risk
 
@@ -271,6 +274,8 @@ Five items. An order is worth 20 points for each item at its exact place.
 | SCREEN-03 | Seven different typed answers, with "Danube" and "danube" among them | The reveal lists five at most, the most frequent first, spellings grouped with their count | G3 | unit |
 | SCREEN-04 | Close the main screen during a question, reopen it during the reveal | The game went on. The reopened screen shows the current phase | G6 | network |
 | SCREEN-05 | Watch the main screen during a reveal, then during the countdown of *Resume*. The same when its idea of the server's time is 0.4 s late | The time left is shown, and goes down second by second. It never starts above the length of the phase | G3, G4 | e2e |
+| SCREEN-06 | Two lone players answer right and wrong, then two members of a team answer; look at the phones at the reveal | Each phone shows the time of its own answer, and the points that speed brought when there are some. A player who passed has neither | S5, G3 | e2e |
+| SCREEN-07 | A player leaves during the game; look at the rankings of the main screen | "Bob *(absent)*", with a space, in italics; in English, "Bob *(away)*" | G3 | e2e |
 
 ## Admin controls
 
@@ -285,26 +290,31 @@ Five items. An order is worth 20 points for each item at its exact place.
 | ADMIN-07 | *Players*: rename a player, then give them a nickname already taken, then their own with an accent more | The new name shows everywhere, the score is kept. The taken one is refused, their own is not | S3, G6 | e2e |
 | ADMIN-08 | *Players*: remove a player who had answered the running question, who then joins again with the QR code | Their phone leaves the game and they leave the ranking. The question goes on for the others. They come back as a new player, from zero | G4 | e2e |
 | ADMIN-09 | *Stop*, then cancel; *Stop*, then confirm | Nothing changes, then the podium is shown | G4 | e2e |
-| ADMIN-10 | *Sound*: switch it on, play a question to the reveal and go to the podium; then switch it off | The button shows the state. A sound at the start, in the last five seconds, at the reveal and at the podium, none once off. Phones never play a sound | G3, G4 | e2e |
-| ADMIN-11 | Open the main screen in a second tab of the browser that created the game; pause there | Both are paused. The sound is off in the second one until switched on there | G4 | e2e |
+| ADMIN-10 | Create a game, touch nothing about the sound, play a question to the reveal and go to the podium. The same on a main screen where the sound is switched off | The button says that the sound is on. A sound at the start, all along the question, at the reveal and at the podium; none on the other screen. Phones never play a sound | G3, G4 | e2e |
+| ADMIN-11 | Open the main screen in a second tab of the browser that created the game; pause there | Both are paused. The sound stays on in the first one, and is off in the second one until switched on there | G3, G4 | e2e |
 | ADMIN-12 | Close the game from the podium | Phones say the game is over, and nobody can join any more | S2, G1 | e2e |
 | ADMIN-13 | *Skip* during the reveal, after right and wrong answers | The points of the question are taken back, for teams too; the next question comes | G4 | unit |
 | ADMIN-14 | Open the address of the main screen in a browser that did not create the game | It says that the game was created elsewhere, and shows neither the game nor any admin button. The game goes on | S3, G4 | e2e |
 | ADMIN-15 | Press the space bar on the main screen during a question, twice. The same after a click on *Next*, and after closing *Players* with the mouse | The game is paused, then resumed | G4 | e2e |
 | ADMIN-16 | *Pause*, then *Next*; *Pause*, then *Stop* | The next phase runs, not paused; the podium is shown, not paused | G4 | unit |
+| ADMIN-17 | List the beats of the countdown for questions of 10, 25 and 60 s | One every 2 s above 10 s left, one per second down to 5 s, then two per second, none at 0. Each one is higher than the one before, from the same lowest note to the same highest one | G3 | unit |
+| ADMIN-18 | Listen to an intro, a question, its reveal and a round ranking; pause during the question and during the reveal | Beats during the four of them. Those of the question do not have the same sound as the three others. No beat during the pauses | G3 | e2e |
+| ADMIN-19 | Open the main screen in a browser that plays nothing before a click, then click on the sound button; do it again with a click elsewhere | The button says that a click is needed, then that the sound is on, both times | G3 | e2e |
 
 ## Flags and "I was right"
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| CLAIM-01 | *Flag previous* during question 3, choose a reason | Five reasons are offered: wrong answer, ambiguous, badly written, too hard, other. Question 2 is flagged. The screen confirms it and the game goes on | G4, G5 | e2e |
-| CLAIM-02 | *Flag previous* before the first reveal, then during the reveal of question 3, without a reason | Nothing is flagged and nothing breaks; then question 3 is, as the last one revealed | G4, G5 | unit |
+| CLAIM-01 | *Flag* during question 3, choose a reason | Five reasons are offered: wrong answer, ambiguous, badly written, too hard, other. Question 2 is flagged. The screen confirms it and the game goes on | G4, G5 | e2e |
+| CLAIM-02 | *Flag* before the first reveal, then during the reveal of question 3, without a reason | Nothing is flagged and nothing breaks; then question 3 is, as the last one revealed | G4, G5 | unit |
 | CLAIM-03 | A typed answer is refused; the player taps *I was right* | The phone says thank you, and that it serves to improve the questions; the button is gone. No score changes, and the main screen shows nothing to decide | S3, G5 | e2e |
 | CLAIM-04 | Look at the reveal after a right, a close, a wrong tapped and a refused typed answer | Only the refused typed answer has the *I was right* button | G5 | unit |
 | CLAIM-09 | After a game with a flag, an *I was right*, played questions and one skipped at the reveal, run the command that gives the review file | It holds the flags (identifier, pack, date, reason), the answers thought right (question, text, date) and the success rate of each question: *I was right* does not change it, the skipped question does not count. Several games add up, a close answer is a success, and an older flag of the same question keeps its reason. No nickname | S10, G5, I | e2e |
 | CLAIM-12 | A player taps *I was right* twice, two others who typed the same thing tap it once, and one who was right sends the request anyway; then the question is skipped | Three traces of this question, with what each one typed, none for the last player. They stay after the skip. No score changes | S3, G5 | unit |
 | CLAIM-13 | The data folder comes from the version where the admin accepted the answers | The answers accepted then are in the review file, with the new ones | G5 | unit |
 | CLAIM-14 | Estimate and timeline: one answer worth all the points, one worth a part, one worth nothing; then a sudoku, that the admin flags | One success out of three for each question. No success rate for the sudoku; its flag holds the grid | G5 | unit |
+| CLAIM-15 | At a reveal, a player who was right flags the question on their phone and gives a reason; another one only flags it. Look at the main screen, then at the next question, then at the review file | The button is named *Flag*, on the main screen too. The phone confirms, and offers the five reasons. The main screen shows nothing of it and no score changes. The button is not there during the question. Two flags in the file, one with its reason, without a nickname | S3, G5 | e2e |
+| CLAIM-16 | Two players, then the admin, flag the same question without a reason; the first player gives one, then another one, then taps *Flag* again. The question is skipped. A player sends the request during a question, and before the first reveal | Three flags, the first one with its last reason, the two others without any. They stay after the skip. Nothing for the last two requests | G5 | unit |
 
 ## Leaving and coming back
 
@@ -351,6 +361,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | PACK-12 | Import estimates and timelines from Wikidata, from saved answers | The value is the one of the source; five items in the right order, far enough apart; two timelines of the same theme with the same text are both kept | S9, K | unit |
 | PACK-13 | Import timelines, then again when the source has regrouped their items, one of the new groups having only new items | Only the group with new items is added; the first ones stay | K | unit |
 | PACK-14 | Name a pack folder `sudoku` and play its questions | They are played like those of any other pack, not taken for grids | K, R | unit |
+| PACK-15 | Import into a new folder, then again without anything new, then with a new question, each time at another date | The date of the pack is that of the first import, still that one, then that of the third. The packs of the repository taken from another site have a date | S9, K | unit |
 
 ## Interface
 
@@ -365,6 +376,8 @@ Five items. An order is worth 20 points for each item at its exact place.
 | UI-07 | Look at the choices without colours; then the system asks for reduced motion | Each choice has a letter and its own shape. No animation plays | G3 | e2e |
 | UI-08 | Play a full game in the last two versions of Chrome, Firefox, Edge, Safari and Samsung Internet, and on iOS 16.4 | Every phase works | S11 | manual |
 | UI-09 | In a browser that allows it, join a game | The page asks to keep the screen on, and asks again when it comes back to the front | G6 | e2e |
+| UI-10 | On a phone, read the page that asks for a nickname, then open *Rules* in the lobby, during a question, at the reveal and at the podium | The same rules everywhere: speed, price of a mistake and in which rounds, last round doubled, teams (best answer, mistakes, last team), actions (effect of each one, one per team, stake lost, price, team ahead). The game goes on behind | S3, G3 | e2e |
+| UI-11 | Read them in a game with only *four hints*, without teams nor double round; then with teams but without actions; then with another penalty in the rules file | Nothing about mistakes, teams, actions and last round; then the teams, without the actions nor the free one; then the value of the file | G3 | e2e |
 
 ## Safety and privacy
 
@@ -416,8 +429,8 @@ connected to the big screen. One phone on the wifi, the other on 4G.
    score does not change.
 7. Lock the iPhone for 30 seconds, then switch the Android phone to airplane mode for 30 seconds.
    Both must come back alone, with their team and score. Left alone, neither goes to sleep.
-8. Use *Pause*, *Resume*, *Next*, *Skip*, *Flag previous* and *Sound* once each. Listen to the
-   sound from the big screen.
+8. Use *Pause*, *Resume*, *Next*, *Skip*, *Flag* and *Sound* once each. Listen to the sound from the
+   big screen: with your eyes closed, can you tell how much time is left?
 9. Restart the container during a question. The phones must reconnect, the scores must be kept, and
    the game must wait for *Resume*.
 10. Choose the next theme from a phone of the last team, finish the game, and check the podium
