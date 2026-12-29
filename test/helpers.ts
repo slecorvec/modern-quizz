@@ -25,6 +25,24 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
           answer: 'Napoléon',
           hints: ['h1', 'h2', 'h3', 'h4'],
         },
+        {
+          ...base,
+          key: `t/${theme}-e${i}`,
+          type: 'estimate',
+          answer: 200,
+          unit: 'm',
+          clue: 'More than a cat',
+        },
+        {
+          ...base,
+          key: `t/${theme}-o${i}`,
+          type: 'order',
+          direction: 'From the smallest to the largest',
+          items: ['Ant', 'Bee', 'Cat', 'Dog', 'Elk'].map((label, n) => ({
+            label,
+            value: `${n + 1} kilos`,
+          })),
+        },
       )
     }
   }

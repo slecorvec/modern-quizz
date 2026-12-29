@@ -6,14 +6,19 @@ import type { Lang } from '../shared/types.ts'
 /** A question as written in a pack, before the schema has checked it. */
 export interface Draft {
   id: string
-  type: 'choice' | 'truefalse'
+  type: 'choice' | 'truefalse' | 'estimate' | 'order'
   theme: string
   subtheme?: string
   difficulty: number
   text: string
-  answer: string | boolean
+  /** Absent from a timeline. */
+  answer?: string | boolean | number
   wrong?: string[]
   typed?: boolean
+  unit?: string
+  tolerance?: number
+  direction?: string
+  items?: { label: string; value: string }[]
   explanation?: string
   source?: string
   status: 'unverified'

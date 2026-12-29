@@ -17,13 +17,17 @@ export class Store {
       CREATE TABLE IF NOT EXISTS flags (
         question TEXT NOT NULL, reason TEXT, at INTEGER NOT NULL
       ) STRICT;
-      CREATE TABLE IF NOT EXISTS accepted (
+      CREATE TABLE IF NOT EXISTS claims (
         question TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL
       ) STRICT;
       CREATE TABLE IF NOT EXISTS stats (
         question TEXT PRIMARY KEY, answered INTEGER NOT NULL, right INTEGER NOT NULL
       ) STRICT;
     `)
+    // The answers that the admin accepted by hand, in an older version.
+    if (this.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'accepted'").get()) {
+      this.db.exec('INSERT INTO claims SELECT * FROM accepted; DROP TABLE accepted')
+    }
   }
 
   save(state: GameState) {
@@ -67,8 +71,9 @@ export class Store {
     this.db.prepare('INSERT INTO flags VALUES (?, ?, ?)').run(question, reason ?? null, Date.now())
   }
 
-  accept(question: string, text: string) {
-    this.db.prepare('INSERT INTO accepted VALUES (?, ?, ?)').run(question, text, Date.now())
+  /** A refused answer that a player thinks right: perhaps a variant that the pack lacks. */
+  claim(question: string, text: string) {
+    this.db.prepare('INSERT INTO claims VALUES (?, ?, ?)').run(question, text, Date.now())
   }
 
   asked(question: string, answered: number, right: number) {
@@ -84,7 +89,7 @@ export class Store {
   review() {
     return {
       flags: this.db.prepare('SELECT question, reason, at FROM flags ORDER BY at').all(),
-      accepted: this.db.prepare('SELECT question, text, at FROM accepted ORDER BY at').all(),
+      claims: this.db.prepare('SELECT question, text, at FROM claims ORDER BY at').all(),
       stats: this.db
         .prepare('SELECT question, answered, right FROM stats WHERE answered > 0 ORDER BY question')
         .all(),

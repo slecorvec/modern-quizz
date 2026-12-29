@@ -16,7 +16,8 @@ export type Phase =
 export interface QuestionView {
   id: number
   kind: Kind
-  theme: string
+  /** Null for a sudoku. */
+  theme: string | null
   text: string
   limit: number
   choices?: string[]
@@ -24,6 +25,25 @@ export interface QuestionView {
   two?: number[]
   typed?: boolean
   hints?: string[]
+  /** Estimate. */
+  unit?: string
+  clue?: string
+  /** Timeline: the items, shuffled once for everybody. */
+  items?: string[]
+  direction?: string
+  /** Sudoku: zero in the cells to fill. */
+  givens?: number[]
+}
+
+/** What is right, once the question is closed. */
+export interface Solution {
+  /** Absent from a timeline and a sudoku. */
+  answer?: string | boolean | number
+  /** Timeline: in the right order. */
+  items?: { label: string; value: string }[]
+  /** Sudoku. */
+  grid?: number[]
+  explanation?: string
 }
 
 export interface TeamView {
@@ -95,11 +115,11 @@ export interface CommonView {
   players: number
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
-  round: { index: number; total: number; kind: Kind; theme: string; double: boolean } | null
+  round: { index: number; total: number; kind: Kind; theme: string | null; double: boolean } | null
   progress: { index: number; total: number } | null
   question: QuestionView | null
   /** Set only once the question is closed. */
-  solution: { answer: string | boolean; explanation?: string } | null
+  solution: Solution | null
   /** Set only at the reveal: nobody is told of an action before. */
   actions: ActionView[] | null
   nextKind: Kind | null
@@ -128,7 +148,8 @@ export interface PlayerView extends CommonView {
     verdict: Verdict
     /** What the score of the side changed by, actions included. */
     points: number
-    claim: 'possible' | 'sent' | 'accepted' | 'refused' | null
+    /** "I was right": a trace for the review file, never points. */
+    claim: 'possible' | 'sent' | null
     /** How each team-mate did; empty for a lone player. */
     mates: { nick: string; verdict: Verdict }[]
   } | null
@@ -143,15 +164,13 @@ export interface PlayerView extends CommonView {
 export interface Spread {
   choices: { label: string | boolean; count: number; right: boolean }[]
   typed: { text: string; count: number; right: boolean }[]
+  /** Estimate: the best answers, the closest first. */
+  closest: { nick: string; value: number }[]
+  /** Timeline: how many players put each item at its place, in the right order. */
+  placed: number[]
+  /** Sudoku: how many players solved it; null otherwise. */
+  finished: number | null
   silent: number
-}
-
-export interface Claim {
-  id: number
-  nick: string
-  text: string
-  question: string
-  answer: string
 }
 
 export interface HostView extends CommonView {
@@ -162,7 +181,6 @@ export interface HostView extends CommonView {
   answered: number
   expected: number
   spread: Spread | null
-  claims: Claim[]
   /** Text of the question that "Flag previous" targets, and whether it is done. */
   flag: { text: string; done: boolean } | null
 }
@@ -194,7 +212,6 @@ export type AdminAction =
   | { do: 'rename'; id: string; name: string }
   | { do: 'remove'; player: string }
   | { do: 'move'; player: string; team: string | null }
-  | { do: 'claim'; id: number; accept: boolean }
 
 export type ClientMessage =
   | { type: 'hello'; role: 'host'; code: string; key: string }

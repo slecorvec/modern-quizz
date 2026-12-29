@@ -20,7 +20,8 @@ import type {
   ServerMessage,
 } from '../shared/messages.ts'
 import { mergeRules, type Rules } from '../shared/rules.ts'
-import type { Answer, Settings } from '../shared/types.ts'
+import { solve } from '../shared/sudoku.ts'
+import { kinds as everyKind, type Answer, type Settings } from '../shared/types.ts'
 import { settings, testLibrary } from './helpers.ts'
 
 /** Real server, real sockets, real time, with short phases and a simulated network. */
@@ -110,6 +111,9 @@ const quick = mergeRules({
     risk: { questions: 2, limit: 4 },
     truefalse: { questions: 2, limit: 4 },
     hints: { questions: 1, limit: 4, margin: 0.3 },
+    estimate: { questions: 1, limit: 4 },
+    timeline: { questions: 1, limit: 4 },
+    sudoku: { questions: 1, limit: 4 },
   },
 })
 
@@ -257,6 +261,14 @@ const good = (view: PlayerView): Answer => {
   const { question } = view
   if (question?.kind === 'truefalse') return { mode: 'bool', value: true }
   if (question?.kind === 'hints') return { mode: 'typed', text: 'napoleon' }
+  if (question?.kind === 'estimate') return { mode: 'number', value: 200 }
+  if (question?.items) {
+    // In alphabetical order.
+    const order = question.items.map((_, i) => i)
+    const { items } = question
+    return { mode: 'order', order: order.sort((a, b) => (items[a]! < items[b]! ? -1 : 1)) }
+  }
+  if (question?.givens) return { mode: 'grid', cells: solve(question.givens)[0]! }
   return { mode: 'four', choice: question!.choices!.indexOf('Danube') }
 }
 
@@ -916,7 +928,7 @@ describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
   }) => {
-    const over = { rounds: 3, kinds: ['risk', 'truefalse', 'hints'] } satisfies Partial<Settings>
+    const over = { rounds: 6, kinds: [...everyKind] } satisfies Partial<Settings>
     const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
@@ -953,21 +965,25 @@ describe.concurrent('bad network', () => {
         points.set(name(question), result!.points)
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
-      // Two, two and one questions: all answered, all counted, none twice.
-      expect(acknowledged.size).toBe(5)
+      // Two, two, then one question of each other kind: all counted, none twice.
+      expect(acknowledged.size).toBe(8)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
       else expect(score).toBeGreaterThan(350)
     }
     const { stats } = review(folder)
-    expect(stats).toHaveLength(5)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 5)
+    // Without the sudoku.
+    expect(stats).toHaveLength(7)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 7)
 
     // What the phones and the main screen were told before each reveal.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
+    known.push('unit', 'clue', 'items', 'direction', 'givens')
     const harmless = (question: QuestionView | null) => {
       for (const key of Object.keys(question ?? {})) expect(known).toContain(key)
+      if (question?.items) expect(question.items).not.toEqual(question.items.toSorted())
+      if (question?.givens) expect(question.givens.filter((n) => n === 0)).toHaveLength(10)
     }
     const kinds = new Set<string>()
     for (const [i, text] of players.flatMap(({ heard }) => heard).entries()) {
@@ -981,9 +997,10 @@ describe.concurrent('bad network', () => {
         expect(view.solution, `message ${i}`).toBeNull()
         expect((view as PlayerView).result).toBeNull()
       }
-      expect(text).not.toMatch(/Duna"|Napoléon|Why|explanation|accept|wrong/)
+      expect(text).not.toMatch(/Duna"|Napoléon|Why|explanation|accept|wrong|kilos|solution":\{/)
+      expect(text).not.toMatch(/tolerance|sudoku\//)
     }
-    expect([...kinds].sort()).toEqual(['hints', 'risk', 'truefalse'])
+    expect([...kinds].sort()).toEqual([...everyKind].sort())
     let risky = 0
     for (const text of host.heard) {
       const message = JSON.parse(text) as ServerMessage
@@ -997,7 +1014,7 @@ describe.concurrent('bad network', () => {
         expect(view.question.choices).toBeUndefined()
         expect(view.question.two).toBeUndefined()
       }
-      expect(text).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|Why/)
+      expect(text).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|Why|kilos|sudoku\//)
     }
     expect(risky).toBeGreaterThan(0)
 
@@ -1244,7 +1261,6 @@ describe.concurrent('access', () => {
         { do: 'adjust', id: ana.player!.me.side, by: 500 },
         { do: 'rename', id, name: 'Hacked' },
         { do: 'move', player: id, team: null },
-        { do: 'claim', id: before.claims[0]?.id ?? 1, accept: true },
         { do: 'remove', player: id },
       ]
       for (const { say, settled, state } of intruders) {
@@ -1268,14 +1284,12 @@ describe.concurrent('access', () => {
     await attack()
     host.admin({ do: 'next' })
     await ana.phase('reveal')
-    ana.client.send({ type: 'claim' })
-    await until(() => host.host!.claims.length === 1, 'claimed')
     await attack()
     host.admin({ do: 'stop' })
     await host.phase('podium')
     await attack()
 
-    expect(review(folder)).toMatchObject({ flags: [], accepted: [] })
+    expect(review(folder)).toMatchObject({ flags: [], claims: [] })
   })
 
   it('[SEC-03] the database holds the game and no address', async ({ expect }) => {
@@ -1638,7 +1652,7 @@ describe.concurrent('access', () => {
     }
   })
 
-  it('[CLAIM-09] counts an accepted answer as right, a skipped question not at all', async ({
+  it('[CLAIM-09] keeps what players thought right, and does not count a skipped question', async ({
     expect,
   }) => {
     const slow = { phases: { reveal: 20 }, kinds: { risk: { questions: 3, limit: 15 } } }
@@ -1654,12 +1668,10 @@ describe.concurrent('access', () => {
     await answers({ mode: 'typed', text: 'Istros' }, { mode: 'typed', text: 'Volga' })
     expect(review(folder).stats).toMatchObject([{ answered: 2, right: 0 }])
     ana.client.send({ type: 'claim' })
-    await until(() => host.host!.claims.length === 1, 'claimed')
-    host.admin({ do: 'claim', id: host.host!.claims[0]!.id, accept: true })
-    await until(() => ana.player!.result?.claim === 'accepted', 'accepted')
-    const accepted = review(folder)
-    expect(accepted.stats).toMatchObject([{ answered: 2, right: 1 }])
-    expect(accepted.accepted).toMatchObject([{ text: 'Istros' }])
+    await until(() => ana.player!.result?.claim === 'sent', 'noted')
+    const first = review(folder)
+    expect(first.stats).toMatchObject([{ answered: 2, right: 0 }])
+    expect(first.claims).toMatchObject([{ text: 'Istros' }])
 
     host.admin({ do: 'next' })
     await answers(null, { mode: 'pass' })
@@ -1668,7 +1680,7 @@ describe.concurrent('access', () => {
     await answers(null, null)
     const counted = review(folder).stats.filter(({ answered }) => answered !== 0)
     expect(counted).toHaveLength(2)
-    expect(counted).toContainEqual(accepted.stats[0])
+    expect(counted).toContainEqual(first.stats[0])
     expect(counted).toContainEqual(expect.objectContaining({ answered: 2, right: 2 }))
   })
 

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadLibrary } from '../server/packs.ts'
+import rules from '../shared/rules.json' with { type: 'json' }
 import { judgeTyped, normalise } from '../shared/typed.ts'
 import type { Settings } from '../shared/types.ts'
 import { browse, lobby, phase } from './engine.ts'
@@ -46,7 +47,7 @@ describe('packs of the repository', () => {
 
   it('accept their own answers when typed, and refuse their wrong choices', () => {
     for (const question of questions) {
-      if (question.type === 'truefalse') continue
+      if (question.type !== 'choice' && question.type !== 'hints') continue
       expect(normalise(question.answer), question.key).not.toBe('')
       const accepted = [question.answer, ...(question.accept ?? [])]
       const wrong = question.type === 'choice' ? question.wrong : []
@@ -56,6 +57,23 @@ describe('packs of the repository', () => {
       }
     }
   })
+})
+
+it('[PACK-11] have a full round of estimates and of timelines in five themes, geek culture among them', () => {
+  const { library } = loadLibrary([own])
+  for (const lang of ['fr', 'en']) {
+    const questions = library.packs.flatMap((pack) => pack.questions[lang] ?? [])
+    for (const [type, count] of [
+      ['estimate', rules.kinds.estimate.questions],
+      ['order', rules.kinds.timeline.questions],
+    ] as const) {
+      const of = questions.filter((entry) => entry.type === type && entry.difficulty <= 3)
+      const themes = [...new Set(of.map(({ theme }) => theme))]
+      const full = themes.filter((id) => of.filter(({ theme }) => theme === id).length >= count)
+      expect(full.length, `${lang} ${type}`).toBeGreaterThanOrEqual(5)
+      expect(full, `${lang} ${type}`).toContain('geek')
+    }
+  }
 })
 
 describe('a broken pack', () => {
@@ -96,6 +114,8 @@ describe('a broken pack', () => {
 
 type Fields = Record<string, unknown>
 const base = { theme: 'one', difficulty: 1, text: 'T', status: 'unverified' }
+const five = ['1', '2', '3', '4', '5'].map((n) => ({ label: `Item ${n}`, value: `${n} m` }))
+const twice = (over: Fields) => five.map((item, i) => (i === 4 ? { ...item, ...over } : item))
 const make = {
   choice: (id: string, over: Fields = {}): Fields => ({
     ...base,
@@ -118,6 +138,15 @@ const make = {
     type: 'hints',
     answer: 'Napoléon',
     hints: ['1', '2', '3', '4'],
+    ...over,
+  }),
+  estimate: (over: Fields = {}): Fields => ({ ...base, id: 'a', type: 'estimate', answer: 8849, ...over }),
+  order: (over: Fields = {}): Fields => ({
+    ...base,
+    id: 'a',
+    type: 'order',
+    direction: 'Du plus petit au plus grand',
+    items: five,
     ...over,
   }),
 }
@@ -161,6 +190,25 @@ describe('a question of a pack', () => {
   })
 })
 
+describe('an estimate or a timeline of a pack', () => {
+  it.each<[string, Fields, boolean]>([
+    ['an estimate', make.estimate(), true],
+    ['an estimate with everything', make.estimate({ unit: 'm', tolerance: 5, clue: 'C' }), true],
+    ['an answer of 0', make.estimate({ answer: 0 }), false],
+    ['a text as answer', make.estimate({ answer: '8849' }), false],
+    ['a tolerance of 0', make.estimate({ tolerance: 0 }), false],
+    ['a timeline', make.order(), true],
+    ['four items', make.order({ items: five.slice(1) }), false],
+    ['the same value twice', make.order({ items: twice({ value: '1 m' }) }), false],
+    ['the same label twice', make.order({ items: twice({ label: 'Item 1' }) }), false],
+    ['no direction', make.order({ direction: undefined }), false],
+  ])('[PACK-10] %s: accepted or refused', (_, question, accepted) => {
+    const { library, problems } = load({ fr: [question] })
+    expect(library.packs[0]!.questions['fr']).toHaveLength(accepted ? 1 : 0)
+    expect(problems).toHaveLength(accepted ? 0 : 1)
+  })
+})
+
 describe('the questions of a game', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
@@ -180,7 +228,7 @@ describe('the questions of a game', () => {
     browse(table, () => {
       const { round, question, nextKind, themeChoice } = table.game.hostView()
       seen.kinds.add(round!.kind)
-      seen.themes.add(round!.theme)
+      seen.themes.add(round!.theme!)
       if (nextKind) seen.kinds.add(nextKind)
       for (const theme of themeChoice?.options ?? []) seen.themes.add(theme)
       if (phase(table) !== 'question') return

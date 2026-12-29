@@ -1,10 +1,11 @@
 import type { Rules } from './rules.ts'
-import type { Answer, Question, Verdict } from './types.ts'
+import type { Answer, Playable, Verdict } from './types.ts'
 import { judgeTyped } from './typed.ts'
 
-/** What the server remembers of the choices, shuffled once per question. */
+/** What the server remembers of the choices or of the items, shuffled once per question. */
 export interface Deal {
   choices: string[]
+  /** Empty without choices. */
   two: number[]
 }
 
@@ -25,8 +26,45 @@ export function hintValue(rules: Rules, seconds: number): number {
   return points[Math.min(index, points.length - 1)]!
 }
 
-export function judge(question: Question, answer: Answer, deal?: Deal): Verdict {
+/** For each item, in the right order: did the player put it at its place? */
+export const placed = (items: { label: string }[], order: number[], dealt: string[]) =>
+  items.map(({ label }, i) => dealt[order[i]!] === label)
+
+/**
+ * For the rounds where every answer scores a part: points before the speed bonus, and the most
+ * there is to win. Null for the others.
+ */
+function part(rules: Rules, question: Playable, answer: Answer, deal?: Deal) {
+  if (question.type === 'estimate') {
+    const { points, steps, tolerance, limit } = rules.kinds.estimate
+    const unit = question.tolerance ?? question.answer * tolerance
+    const gap = answer.mode === 'number' ? Math.abs(answer.value - question.answer) : Infinity
+    // A gap equal to a step is within it, whatever the noise of the subtraction.
+    const step = steps.findIndex((times) => gap <= times * unit + question.answer * 1e-9)
+    return { won: points[step] ?? 0, most: points[0]!, limit }
+  }
+  if (question.type === 'order') {
+    const { points, limit } = rules.kinds.timeline
+    const { items } = question
+    const right =
+      answer.mode === 'order' && deal ? placed(items, answer.order, deal.choices) : []
+    return { won: points * right.filter(Boolean).length, most: points * items.length, limit }
+  }
+  if (question.type === 'sudoku') {
+    const { points, limit } = rules.kinds.sudoku
+    const { givens, solution } = question
+    const asked = [...givens.keys()].filter((i) => givens[i] === 0)
+    const cells = answer.mode === 'grid' ? answer.cells : []
+    const right = asked.filter((i) => cells[i] === solution[i]).length
+    return { won: (points * right) / asked.length, most: points, limit }
+  }
+  return null
+}
+
+export function judge(rules: Rules, question: Playable, answer: Answer, deal?: Deal): Verdict {
   if (answer.mode === 'pass') return 'none'
+  const scored = part(rules, question, answer, deal)
+  if (scored) return scored.won === scored.most ? 'right' : scored.won > 0 ? 'partial' : 'wrong'
   switch (question.type) {
     case 'truefalse':
       return answer.mode === 'bool' && answer.value === question.answer ? 'right' : 'wrong'
@@ -38,23 +76,34 @@ export function judge(question: Question, answer: Answer, deal?: Deal): Verdict 
           question.wrong,
         )
       }
-      if (answer.mode === 'bool') return 'wrong'
+      if (answer.mode !== 'two' && answer.mode !== 'four') return 'wrong'
       return deal?.choices[answer.choice] === question.answer ? 'right' : 'wrong'
     case 'hints':
       if (answer.mode !== 'typed') return 'wrong'
       return judgeTyped(answer.text, [question.answer, ...(question.accept ?? [])])
+    default:
+      // The others have been judged above.
+      return 'wrong'
   }
 }
 
 /** Before rounding: the result of a question is rounded once. */
 function exactPoints(
   rules: Rules,
-  question: Question,
+  question: Playable,
   answer: Answer,
   verdict: Verdict,
   seconds: number,
+  deal?: Deal,
 ): number {
   if (verdict === 'none') return 0
+  const scored = part(rules, question, answer, deal)
+  if (scored) {
+    // Half of a sudoku filled at once is not a feat.
+    if (question.type === 'sudoku' && verdict !== 'right') return scored.won
+    const bonus = rules.speedBonus.share * speedFactor(rules, seconds, scored.limit)
+    return scored.won * (1 + bonus)
+  }
   if (verdict === 'wrong') return question.type === 'hints' ? 0 : -rules.penalty
   const share = verdict === 'close' ? rules.closeShare : 1
   if (question.type === 'hints') return hintValue(rules, seconds) * share
@@ -80,37 +129,44 @@ export interface Judged {
 }
 export interface SideResult {
   points: number
-  /** Time of the right answer that counted: it separates equal scores. */
+  /** Time of the right answer that counted: it separates equal scores. Null for a part. */
   seconds: number | null
 }
 
 /**
  * What the answers of one side, a team or a lone player, are worth together: the best right one,
  * lowered by each wrong one. Nobody right: the penalty, once. `factor`: 2 in a doubled round.
+ * In the rounds where every answer scores a part, no answer is wrong.
  */
 export function pointsOf(
   rules: Rules,
-  question: Question,
+  question: Playable,
   answers: Judged[],
   factor = 1,
+  deal?: Deal,
 ): SideResult {
-  let best: SideResult | null = null
+  let best: (Judged & { points: number }) | null = null
   let loss = 0
   let wrong = 0
-  for (const { answer, verdict, seconds } of answers) {
-    const points = exactPoints(rules, question, answer, verdict, seconds)
+  const penalised = !['estimate', 'order', 'sudoku'].includes(question.type)
+  for (const judged of answers) {
+    const { answer, verdict, seconds } = judged
+    const points = exactPoints(rules, question, answer, verdict, seconds, deal)
     if (verdict === 'wrong') {
-      wrong++
+      if (penalised) wrong++
       loss = Math.min(loss, points)
     } else if (
       verdict !== 'none' &&
-      (!best || points > best.points || (points === best.points && seconds < best.seconds!))
+      (!best || points > best.points || (points === best.points && seconds < best.seconds))
     ) {
-      best = { points, seconds }
+      best = { ...judged, points }
     }
   }
   if (!best) return { points: loss * factor, seconds: null }
   const { wrongCost, floor } = rules.teams
   const share = Math.max(floor, 1 - wrongCost * wrong)
-  return { points: Math.round(best.points * share * factor), seconds: best.seconds }
+  return {
+    points: Math.round(best.points * share * factor),
+    seconds: best.verdict === 'partial' ? null : best.seconds,
+  }
 }

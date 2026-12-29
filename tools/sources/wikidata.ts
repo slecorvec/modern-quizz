@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { normalise } from '../../shared/typed.ts'
 import type { Lang } from '../../shared/types.ts'
 import { shuffled, type Download, type Draft, type Source } from '../source.ts'
@@ -13,6 +14,8 @@ export interface Row {
   /** Author, capital, developer…: absent from the tables of dates. */
   value?: { id: string; name: Text }
   year?: number
+  /** A height, a length, a count… */
+  number?: number
   /** Rows of the same group make credible wrong choices for each other. */
   group?: string
 }
@@ -25,17 +28,20 @@ const bothNames = (item: string, name: string) =>
     .join('\n')
 
 interface Query {
-  /** What the item is, on `?item`; may bind `?value`, `?literal`, `?date` and `?group`. */
+  /** What the item is, on `?item`; may bind `?value`, `?literal`, `?date`, `?number` and `?group`. */
   where: string
   links: number
   value?: boolean
   date?: boolean
+  /** From the international unit to the one of the question: metres to km, seconds to minutes. */
+  per?: number
 }
 
 export function sparql({ where, links, value, date }: Query): string {
   const extra = [
     value && '?value ?value_fr ?value_en',
     date && '(MIN(YEAR(?date)) AS ?year)',
+    where.includes('?number') && '(MIN(?number) AS ?least) (MAX(?number) AS ?most)',
     where.includes('?group') && '(MIN(?group) AS ?set)',
     where.includes('?literal') && '(SAMPLE(?literal) AS ?word) (COUNT(DISTINCT ?literal) AS ?words)',
   ]
@@ -66,8 +72,10 @@ export function readRows(json: string): Row[] {
     const word = get('word')
     if (word) row.value = { id: word, name: { fr: word, en: word } }
     if (entry['year']) row.year = Number(get('year'))
+    if (entry['least']) row.number = Number(get('least'))
     if (entry['set']) row.group = id(get('set'))
-    rows.set(item, rows.has(item) || Number(get('words')) > 1 ? null : row)
+    const several = Number(get('words')) > 1 || get('least') !== get('most')
+    rows.set(item, rows.has(item) || several ? null : row)
   }
   return [...rows.values()]
     .filter((row): row is Row => row !== null)
@@ -206,6 +214,74 @@ export function orders(rows: Row[], kind: Kind): Both {
   return result
 }
 
+/** The value asked for: a year, unless the table gives numbers. */
+const measure = (row: Row) => row.number ?? row.year!
+const measured = (rows: Row[]) =>
+  rows.filter((row) =>
+    row.number === undefined
+      ? // "The 1973 oil crisis" and "Windows 95" give their year away.
+        row.year! > 0 && !/\d{2}/.test(row.name.fr + row.name.en)
+      : row.number > 0,
+  )
+
+/** "How high?", "in which year?": the older the year, the wider the tolerance. */
+export function estimates(rows: Row[], kind: Kind & { unit?: Text }): Both {
+  const result: Both = { fr: [], en: [] }
+  for (const row of measured(rows).slice(0, kind.count)) {
+    const answer = Math.round(measure(row))
+    for (const lang of langs) {
+      result[lang].push({
+        ...base(kind, row.id, difficulty(rows, row), page(row.id)),
+        type: 'estimate',
+        text: kind.text[lang](capital(row.name[lang])),
+        answer,
+        ...(kind.unit
+          ? { unit: kind.unit[lang] }
+          : { tolerance: Math.max(2, Math.round((new Date().getFullYear() - answer) / 50)) }),
+      })
+    }
+  }
+  return result
+}
+
+/** Five items to put in order, as well known as one another, and far enough apart. */
+export function lineups(rows: Row[], kind: Kind & { direction: Text; unit?: Text }): Both {
+  const result: Both = { fr: [], en: [] }
+  const short = measured(rows).filter(({ name }) => langs.every((lang) => name[lang].length <= 40))
+  const apart = (a: Row, b: Row) => {
+    const [low, high] = [measure(a), measure(b)].sort((x, y) => x - y) as [number, number]
+    return kind.unit ? high >= low * 1.15 : high - low >= 3
+  }
+  const tier = Math.max(10, Math.ceil(short.length / 3))
+  for (let start = 0; start < short.length; start += tier) {
+    const left = shuffled(short.slice(start, start + tier), kind.name, ({ id }) => id)
+    while (result.fr.length < kind.count) {
+      const five: Row[] = []
+      for (const row of left) {
+        if (five.length < 5 && five.every((other) => apart(row, other))) five.push(row)
+      }
+      if (five.length < 5) break
+      for (const row of five) left.splice(left.indexOf(row), 1)
+      five.sort((a, b) => measure(a) - measure(b))
+      const ids = createHash('sha256').update(five.map(({ id }) => id).join()).digest('hex')
+      for (const lang of langs) {
+        const value = (row: Row) =>
+          kind.unit
+            ? `${Math.round(measure(row)).toLocaleString(lang)} ${kind.unit[lang]}`
+            : String(measure(row))
+        result[lang].push({
+          ...base(kind, ids.slice(0, 10), 2 + start / tier, page(five[0]!.id)),
+          type: 'order',
+          text: kind.text[lang](),
+          direction: kind.direction[lang],
+          items: five.map((row) => ({ label: capital(row.name[lang]), value: value(row) })),
+        })
+      }
+    }
+  }
+  return result
+}
+
 /** "Algiers" gives "Algeria" away, and an album may bear the name of its singer. */
 function givesAway(asked: string, answer: string): boolean {
   const [a, b] = [normalise(asked), normalise(answer)]
@@ -216,6 +292,9 @@ const state = `?item wdt:P31 wd:Q3624078 MINUS { ?item wdt:P576 [] }`
 /** The dates Wikidata holds for best, exact to the year: "the 1940s" is written 1940 there. */
 const dated = (property: string) => `?item p:${property} [ a wikibase:BestRank; psv:${property} ?time ] .
 ?time wikibase:timePrecision ?precision; wikibase:timeValue ?date FILTER(?precision >= 9)`
+/** In the unit of the international system. */
+const amount = (property: string) =>
+  `?item p:${property} [ a wikibase:BestRank; psn:${property}/wikibase:quantityAmount ?number ]`
 const born = (occupation: string, links: number): Query => ({
   where: `?item wdt:P106 wd:${occupation} . ${dated('P569')}`,
   links,
@@ -281,6 +360,46 @@ const tables = {
   },
   singers: born('Q177220', 110),
   physicists: born('Q169470', 120),
+  mountains: { where: `?item wdt:P31 wd:Q8502 . ${amount('P2044')}`, links: 60 },
+  rivers: { where: `?item wdt:P31 wd:Q4022 . ${amount('P2043')}`, links: 70, per: 1000 },
+  durations: {
+    where: `?item wdt:P31 wd:Q11424 . ${amount('P2047')}`,
+    links: 60,
+    per: 60,
+  },
+  // Finished ones only: their number of episodes does not change any more.
+  series: {
+    where: `?item wdt:P31 wd:Q5398426; wdt:P1113 ?number; wdt:P582 []`,
+    links: 50,
+  },
+  anime: {
+    where: `?item wdt:P31 wd:Q63952888; wdt:P1113 ?number; wdt:P582 []`,
+    links: 12,
+  },
+  volumes: { where: `?item wdt:P31 wd:Q21198342; wdt:P2635 ?number; wdt:P582 []`, links: 18 },
+  manga: {
+    where: `?item wdt:P31 wd:Q21198342; wdt:P50 ?value . ${dated('P580')}`,
+    links: 18,
+    value: true,
+    date: true,
+  },
+  // By the date of the work where they first appear.
+  heroes: {
+    where: `?item wdt:P1080 []; wdt:P4584 ?first . ${dated('P577').replaceAll('?item', '?first')}`,
+    links: 38,
+    date: true,
+  },
+  scifi: {
+    where: `?item wdt:P31 wd:Q11424; wdt:P136 wd:Q471839 . ${dated('P577')}`,
+    links: 45,
+    date: true,
+  },
+  languages: {
+    where: `?item wdt:P31/wdt:P279* wd:Q9143 . ${dated('P571')}`,
+    links: 28,
+    date: true,
+  },
+  sites: { where: `?item wdt:P31 wd:Q35127 . ${dated('P571')}`, links: 60, date: true },
 } satisfies Record<string, Query>
 
 export const wikidata: Source = {
@@ -301,8 +420,48 @@ async function loadTables(download: Download): Promise<Tables> {
   const rows = {} as Record<keyof typeof tables, Row[]>
   for (const [name, query] of Object.entries(tables) as [keyof typeof tables, Query][]) {
     rows[name] = readRows(await ask(sparql(query)))
+      .filter(({ id }) => !excluded.has(id))
+      .map((row) => (row.number && query.per ? { ...row, number: row.number / query.per } : row))
   }
   return rows
+}
+
+/** Read by hand: Wikidata is wrong or doubtful about them, or their name is ambiguous. */
+const excluded = new Set([
+  // Dates of characters: Mickey Mouse, Bugs Bunny, Tarzan, Obelix, Darth Vader, Sirius Black.
+  ...['Q11934', 'Q183102', 'Q170241', 'Q715597', 'Q12206942', 'Q713701'],
+  // Not characters: Hogwarts, Order of the Phoenix, Dumbledore's Army, horcrux, Sith, Force,
+  // TARDIS, warp drive, Death Eater, lightsaber, Muggle, Death Star.
+  ...['Q174097', 'Q178453', 'Q190125', 'Q10298203', 'Q51771', 'Q1093766'],
+  ...['Q35684', 'Q81397', 'Q181291', 'Q19873', 'Q154224', 'Q19907'],
+  // Dates of works: Claymore, Mob Psycho 100, Edens Zero, Mario Bros., Saw, Passengers, and
+  // films too recent to be sure of: Spider-Man: Brand New Day, Avengers: Doomsday.
+  ...['Q476230', 'Q11344543', 'Q54667228', 'Q610968', 'Q486239', 'Q1145690', 'Q254470'],
+  ...['Q20962283', 'Q113244935', 'Q113244839'],
+  // No science fiction: Midnight in Paris, Groundhog Day, Looney Tunes: Back in Action. Wrong
+  // French title: Captain America: Brave New World. Number of episodes: Teletubbies, Calimero.
+  ...['Q206124', 'Q488655', 'Q834165', 'Q112322116', 'Q41403', 'Q128969'],
+  // American Revolution, Soviet–Afghan War, First Sino-Japanese War, battle of Tours.
+  ...['Q192769', 'Q83085', 'Q178687', 'Q201692', 'Q173077'],
+  // GNU Octave, Scratch. Not sites, or the date of something else: Netflix, Nupedia, Forbes,
+  // Guinness World Records, Time, ABS-CBN, St. Augustine, The Economist, Vogue, TED, RT, AFP.
+  ...['Q223679', 'Q275131', 'Q907311', 'Q17458', 'Q25161472', 'Q41675'],
+  ...['Q43297', 'Q287617', 'Q487988', 'Q180089', 'Q154008', 'Q189021', 'Q22868', 'Q40464'],
+])
+
+const oldest: Text = { fr: 'Du plus ancien au plus récent', en: 'From the oldest to the newest' }
+const episodes: Text = { fr: 'épisodes', en: 'episodes' }
+/** The two texts of a timeline of dates. */
+const ofDates = (fr: string, en: string) => ({
+  direction: oldest,
+  text: { fr: () => `Range ces ${fr} par date.`, en: () => `Put these ${en} in order of date.` },
+})
+const ofBirths = {
+  direction: oldest,
+  text: {
+    fr: () => 'Range ces personnes selon leur date de naissance.',
+    en: () => 'Put these people in order of birth.',
+  },
 }
 
 const mythologies: Record<string, Text> = {
@@ -320,6 +479,7 @@ const mythologies: Record<string, Text> = {
  */
 export function build(tables: Tables): Both {
   const { countries, films, games, books, albums, elements, events } = tables
+  const { manga, heroes, scifi, rivers, languages, sites } = tables
   const gods = tables.gods.map((row) => ({
     ...row,
     value: { id: row.value!.id, name: mythologies[row.value!.id]! },
@@ -441,6 +601,258 @@ export function build(tables: Tables): Both {
       why: only(
         (myth) => `C’est la mythologie ${myth}.`,
         (myth) => `It is ${myth} mythology.`,
+      ),
+    }),
+    choices(manga, {
+      name: 'mangaka',
+      theme: 'geek',
+      count: 50,
+      text: only(
+        (name) => `Qui a créé le manga « ${name} » ?`,
+        (name) => `Who created the manga “${name}”?`,
+      ),
+    }),
+    orders(manga, {
+      name: 'mangas',
+      theme: 'geek',
+      count: 30,
+      text: {
+        fr: (a, b) => `Le manga « ${a} » a commencé avant « ${b} ».`,
+        en: (a, b) => `The manga “${a}” started before “${b}”.`,
+      },
+    }),
+    orders(heroes, {
+      name: 'heroes',
+      theme: 'geek',
+      count: 40,
+      text: {
+        fr: (a, b) => `Première apparition dans une œuvre : ${a} avant ${b}.`,
+        en: (a, b) => `First appearance in a work: ${a} before ${b}.`,
+      },
+    }),
+    estimates(tables.anime, {
+      name: 'anime',
+      theme: 'geek',
+      count: 25,
+      unit: episodes,
+      text: only(
+        (name) => `Combien d’épisodes compte l’anime « ${name} » ?`,
+        (name) => `How many episodes does the anime “${name}” have?`,
+      ),
+    }),
+    estimates(tables.volumes, {
+      name: 'volumes',
+      theme: 'geek',
+      count: 25,
+      unit: { fr: 'tomes', en: 'volumes' },
+      text: only(
+        (name) => `Combien de tomes compte le manga « ${name} », dans l’édition japonaise d’origine ?`,
+        (name) => `How many volumes does the manga “${name}” have, in its first Japanese edition?`,
+      ),
+    }),
+    estimates(manga, {
+      name: 'manga-year',
+      theme: 'geek',
+      count: 25,
+      text: only(
+        (name) => `En quelle année a commencé le manga « ${name} » ?`,
+        (name) => `In which year did the manga “${name}” start?`,
+      ),
+    }),
+    estimates(heroes, {
+      name: 'hero-year',
+      theme: 'geek',
+      count: 30,
+      text: only(
+        (name) => `En quelle année ce personnage est-il apparu pour la première fois : ${name} ?`,
+        (name) => `In which year did this character first appear: ${name}?`,
+      ),
+    }),
+    lineups(manga, {
+      name: 'manga-line',
+      theme: 'geek',
+      count: 10,
+      ...ofDates('mangas', 'manga series'),
+    }),
+    lineups(heroes, {
+      name: 'hero-line',
+      theme: 'geek',
+      count: 12,
+      direction: oldest,
+      text: only(
+        () => 'Range ces personnages selon leur première apparition.',
+        () => 'Put these characters in order of their first appearance.',
+      ),
+    }),
+    lineups(scifi, {
+      name: 'scifi-line',
+      theme: 'geek',
+      count: 12,
+      ...ofDates('films de science-fiction', 'science fiction films'),
+    }),
+    lineups(tables.volumes, {
+      name: 'volume-line',
+      theme: 'geek',
+      count: 6,
+      unit: { fr: 'tomes', en: 'volumes' },
+      direction: { fr: 'Du plus court au plus long', en: 'From the shortest to the longest' },
+      text: only(
+        () => 'Range ces mangas selon leur nombre de tomes.',
+        () => 'Put these manga series in order of their number of volumes.',
+      ),
+    }),
+    estimates(games, {
+      name: 'game-year',
+      theme: 'video-games',
+      count: 40,
+      text: only(
+        (name) => `En quelle année est sorti le jeu « ${name} » ?`,
+        (name) => `In which year did the game “${name}” come out?`,
+      ),
+    }),
+    lineups(games, {
+      name: 'game-line',
+      theme: 'video-games',
+      count: 14,
+      ...ofDates('jeux vidéo', 'video games'),
+    }),
+    estimates(tables.durations, {
+      name: 'duration',
+      theme: 'screen',
+      count: 20,
+      unit: { fr: 'minutes', en: 'minutes' },
+      text: only(
+        (name) => `Combien de temps dure le film « ${name} » ?`,
+        (name) => `How long is the film “${name}”?`,
+      ),
+    }),
+    estimates(tables.series, {
+      name: 'episodes',
+      theme: 'screen',
+      count: 25,
+      unit: episodes,
+      text: only(
+        (name) => `Combien d’épisodes compte la série « ${name} » ?`,
+        (name) => `How many episodes does the series “${name}” have?`,
+      ),
+    }),
+    lineups(films, {
+      name: 'film-line',
+      theme: 'screen',
+      count: 14,
+      ...ofDates('films', 'films'),
+    }),
+    lineups(tables.series, {
+      name: 'episode-line',
+      theme: 'screen',
+      count: 6,
+      unit: episodes,
+      direction: { fr: 'De la plus courte à la plus longue', en: 'From the shortest to the longest' },
+      text: only(
+        () => 'Range ces séries selon leur nombre d’épisodes.',
+        () => 'Put these series in order of their number of episodes.',
+      ),
+    }),
+    estimates(tables.mountains, {
+      name: 'height',
+      theme: 'geography',
+      count: 25,
+      unit: { fr: 'm', en: 'm' },
+      text: only(
+        (name) => `Quelle est l’altitude de ce sommet : ${name} ?`,
+        (name) => `How high is this summit: ${name}?`,
+      ),
+    }),
+    estimates(rivers, {
+      name: 'length',
+      theme: 'geography',
+      count: 25,
+      unit: { fr: 'km', en: 'km' },
+      text: only(
+        (name) => `Quelle est la longueur de ce cours d’eau : ${name} ?`,
+        (name) => `How long is this river: ${name}?`,
+      ),
+    }),
+    lineups(tables.mountains, {
+      name: 'height-line',
+      theme: 'geography',
+      count: 8,
+      unit: { fr: 'm', en: 'm' },
+      direction: { fr: 'Du plus bas au plus haut', en: 'From the lowest to the highest' },
+      text: only(
+        () => 'Range ces sommets selon leur altitude.',
+        () => 'Put these summits in order of height.',
+      ),
+    }),
+    lineups(rivers, {
+      name: 'length-line',
+      theme: 'geography',
+      count: 10,
+      unit: { fr: 'km', en: 'km' },
+      direction: { fr: 'Du plus court au plus long', en: 'From the shortest to the longest' },
+      text: only(
+        () => 'Range ces cours d’eau selon leur longueur.',
+        () => 'Put these rivers in order of length.',
+      ),
+    }),
+    estimates(events, {
+      name: 'event-year',
+      theme: 'history',
+      count: 40,
+      text: only(
+        (name) => `En quelle année commence cet événement : ${name} ?`,
+        (name) => `In which year did this event start: ${name}?`,
+      ),
+    }),
+    lineups(events, {
+      name: 'event-line',
+      theme: 'history',
+      count: 14,
+      direction: oldest,
+      text: only(
+        () => 'Range ces événements dans l’ordre chronologique.',
+        () => 'Put these events in chronological order.',
+      ),
+    }),
+    estimates(albums, {
+      name: 'album-year',
+      theme: 'music',
+      count: 25,
+      text: only(
+        (name) => `En quelle année est sorti l’album « ${name} » ?`,
+        (name) => `In which year did the album “${name}” come out?`,
+      ),
+    }),
+    lineups(albums, {
+      name: 'album-line',
+      theme: 'music',
+      count: 8,
+      ...ofDates('albums', 'albums'),
+    }),
+    lineups(tables.singers, { name: 'singer-line', theme: 'music', count: 10, ...ofBirths }),
+    lineups(tables.physicists, { name: 'physicist-line', theme: 'science', count: 10, ...ofBirths }),
+    estimates(languages, {
+      name: 'language-year',
+      theme: 'technology',
+      count: 25,
+      text: only(
+        (name) => `En quelle année est apparu ce langage informatique : ${name} ?`,
+        (name) => `In which year did this computer language appear: ${name}?`,
+      ),
+    }),
+    lineups(languages, {
+      name: 'language-line',
+      theme: 'technology',
+      count: 8,
+      ...ofDates('langages informatiques', 'computer languages'),
+    }),
+    estimates(sites, {
+      name: 'site-year',
+      theme: 'technology',
+      count: 20,
+      text: only(
+        (name) => `En quelle année a été créé ce site ou ce service : ${name} ?`,
+        (name) => `In which year was this site or service created: ${name}?`,
       ),
     }),
   ]

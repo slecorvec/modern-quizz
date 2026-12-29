@@ -87,7 +87,7 @@ const trivia: Download = async (url) => {
   )
 }
 
-/** Forty items in each table: value, group and year follow the number of the item. */
+/** Forty items in each table: value, group, year and number follow the number of the item. */
 const facts: Download = async (_, form) => {
   const query = form!['query']!
   const value = (text: string | number) => ({ value: String(text) })
@@ -113,6 +113,7 @@ const facts: Download = async (_, form) => {
       ...(query.includes('?year') && {
         year: value(n === 1 && !valued ? -489 : 1900 + n * 2),
       }),
+      ...(query.includes('?number') && { least: value(60_000 * n), most: value(60_000 * n) }),
       ...(query.includes('?word') && { word: value(words[i % 5] ?? letters(n + 500)), words: value(1) }),
     }
   })
@@ -126,6 +127,7 @@ function letters(n: number) {
   return part(n) + part(Math.floor(n / 26) + 7) + part(n * 11 + 3)
 }
 
+const answerOf = (question: Question) => ('answer' in question ? question.answer : null)
 const all = (questions: Record<string, Question[]>) => Object.values(questions).flat()
 
 describe('the import', () => {
@@ -195,15 +197,27 @@ describe('the import', () => {
       ...{ games: 'video-games', author: 'books', written: 'books', album: 'music' },
       ...{ singers: 'music', element: 'science', symbol: 'science', physicists: 'science' },
       ...{ year: 'history', events: 'history', myth: 'myths' },
+      ...{ mangaka: 'geek', mangas: 'geek', heroes: 'geek', anime: 'geek', volumes: 'geek' },
+      ...{ 'manga-year': 'geek', 'hero-year': 'geek', 'manga-line': 'geek', 'hero-line': 'geek' },
+      ...{ 'scifi-line': 'geek', 'volume-line': 'geek' },
+      ...{ 'game-year': 'video-games', 'game-line': 'video-games' },
+      ...{ duration: 'screen', episodes: 'screen', 'film-line': 'screen', 'episode-line': 'screen' },
+      ...{ height: 'geography', length: 'geography' },
+      ...{ 'height-line': 'geography', 'length-line': 'geography' },
+      ...{ 'event-line': 'history', 'album-year': 'music', 'album-line': 'music' },
+      ...{ 'singer-line': 'music', 'physicist-line': 'science' },
+      ...{ 'language-year': 'technology', 'language-line': 'technology', 'site-year': 'technology' },
     }
     const met = new Set<string>()
-    for (const { key, theme, text, answer } of en) {
-      const [, kind = '', item] = /wd-(\w+)-Q(\d+)/.exec(key)!
+    for (const question of en) {
+      const { key, theme, text } = question
+      const answer = answerOf(question)
+      const [, kind = '', item] = /wd-([a-z-]+)-(?:Q(\d+)|[0-9a-f]{10}$)/.exec(key)!
       const n = Number(item)
       met.add(kind)
       expect(theme, key).toBe(themeOf[kind])
       const said = (words: string) => text.toLowerCase().includes(words)
-      if (/^(director|studio|author|album)$/.test(kind)) {
+      if (/^(director|studio|author|album|mangaka)$/.test(kind)) {
         expect(String(answer).toLowerCase(), key).toBe(`${letters(n + 300)} en`)
       }
       if (/^(capital|element)$/.test(kind)) {
@@ -219,14 +233,50 @@ describe('the import', () => {
     expect(met).toEqual(new Set(Object.keys(themeOf)))
     for (const type of ['films', 'written', 'myth']) {
       const statements = fr.filter(({ key }) => key.includes(`wd-${type}-`))
-      expect(new Set(statements.map(({ answer }) => answer)), type).toEqual(new Set([true, false]))
+      expect(new Set(statements.map(answerOf)), type).toEqual(new Set([true, false]))
     }
     // Item n dates from 1900 + 2n. Wikidata counts borders at sea: no question about borders.
     expect(fr.filter(({ key }) => key.includes('border'))).toEqual([])
-    for (const { key, answer } of fr) {
-      const [, type, a, b] = /wd-(films|games)-Q(\d+)-Q(\d+)/.exec(key) ?? []
-      if (type) expect(answer, key).toBe(Number(a) < Number(b))
+    for (const question of fr) {
+      const { key } = question
+      const [, type, a, b] = /wd-(films|games|mangas|heroes)-Q(\d+)-Q(\d+)/.exec(key) ?? []
+      if (type) expect(answerOf(question), key).toBe(Number(a) < Number(b))
     }
+  })
+
+  it('[PACK-12] writes estimates and timelines from Wikidata', async () => {
+    const { pack } = await play(wikidata, facts)
+    const { fr, en } = pack.questions as Record<'fr' | 'en', Question[]>
+    // Rivers are in metres at the source, films in seconds, episodes counted one by one.
+    const per: Record<string, number> = { length: 60, height: 60_000, duration: 1000 }
+    const estimates = fr.filter((question) => question.type === 'estimate')
+    expect(estimates.length).toBeGreaterThan(100)
+    for (const { key, answer, unit, tolerance } of estimates) {
+      const [, kind = '', item] = /wd-([a-z-]+)-Q(\d+)/.exec(key)!
+      const n = Number(item)
+      if (kind.endsWith('-year')) {
+        expect([answer, unit], key).toEqual([1900 + 2 * n, undefined])
+        expect(tolerance, key).toBeGreaterThanOrEqual(2)
+      } else {
+        expect(answer, key).toBe((per[kind] ?? 60_000) * n)
+        expect(unit, key).toBeTruthy()
+      }
+    }
+    const lines = [...fr, ...en].filter((question) => question.type === 'order')
+    expect(lines.length).toBeGreaterThan(50)
+    for (const { key, items } of lines) {
+      const values = items.map(({ value }) => Number(value.replace(/\D/g, '')))
+      expect(values, key).toHaveLength(5)
+      for (const [i, value] of values.slice(1).entries()) {
+        const before = values[i]!
+        if (/^\d{4}$/.test(items[0]!.value)) expect(value - before, key).toBeGreaterThanOrEqual(3)
+        else expect(value / before, key).toBeGreaterThanOrEqual(1.149)
+      }
+    }
+    // They share their theme and their text: only their items tell them apart.
+    const mangas = fr.filter(({ key }) => key.includes('wd-manga-line-'))
+    expect(new Set(mangas.map(({ text }) => text)).size).toBe(1)
+    expect(mangas.length).toBeGreaterThan(1)
   })
 })
 
@@ -330,4 +380,22 @@ it('cuts a long explanation at the end of a sentence', () => {
   expect(shorten('')).toBeUndefined()
   expect(shorten(`${'a'.repeat(100)}. ${'b'.repeat(150)}.`)).toBe(`${'a'.repeat(100)}.`)
   expect(shorten('a'.repeat(201))).toBeUndefined()
+})
+
+it('[PACK-13] timelines whose items are already in the pack are not added again', () => {
+  const line = (id: string, letters: string): Draft => {
+    const { answer: _, wrong: __, ...rest } = draft(id, { type: 'order', text: 'Range ces mangas.' })
+    const items = [...letters].map((label, i) => ({ label, value: String(1990 + i * 4) }))
+    return { ...rest, direction: 'Du plus ancien au plus récent', items }
+  }
+  const folder = empty()
+  const first = [line('1', 'abcde'), line('2', 'fghij')]
+  expect(mergePack(folder, about, { fr: first })['fr']).toMatchObject({ added: 2, left: {} })
+  const again = [line('3', 'abcdf'), line('4', 'eghik'), line('5', 'lmnop')]
+  expect(mergePack(folder, about, { fr: again })['fr']).toEqual({
+    kept: 2,
+    added: 1,
+    left: { 'items already in a timeline': 2 },
+  })
+  expect(read(folder).map(({ id }) => id)).toEqual(['1', '2', '5'])
 })

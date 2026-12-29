@@ -1,0 +1,342 @@
+import { expect, type Browser, type Page } from '@playwright/test'
+import { Library } from '../server/library.ts'
+import type { Kind, Question } from '../shared/types.ts'
+import {
+  join,
+  kindNames,
+  openGame,
+  realLibrary,
+  smallItems,
+  smallLibrary,
+  stillPhases,
+  whole,
+  withServer,
+  words,
+} from './helpers.ts'
+
+const w = words.fr
+const next = (host: Page) => host.getByRole('button', { name: w.next, exact: true }).click()
+const button = (phone: Page, name: string) => phone.getByRole('button', { name, exact: true })
+const send = (phone: Page) => phone.getByRole('button', { name: /^Envoyer/ })
+
+/** One question in each round, and phases that wait for the admin. */
+const server = (limit: number) =>
+  withServer({
+    library: smallLibrary(),
+    rules: {
+      phases: stillPhases,
+      kinds: Object.fromEntries(
+        Object.keys(kindNames.fr).map((kind) => [kind, { questions: 1, limit }]),
+      ),
+    },
+  })
+const test = server(60)
+const short = server(12)
+
+async function begin(browser: Browser, kind: Kind, nicks: string[]) {
+  const { host, code } = await openGame(browser, 'fr', 1, [], [kind])
+  const phones: Page[] = []
+  for (const nick of nicks) phones.push(await join(browser, 'fr', code, nick))
+  await host.getByRole('button', { name: w.start }).click()
+  await expect(host.locator('.big h1')).toHaveText(kindNames.fr[kind])
+  await next(host)
+  await unlock(host, phones)
+  return { host, phones }
+}
+/** From the reading of a question to its answers. */
+async function unlock(host: Page, phones: Page[]) {
+  await expect(host.locator('h1.question')).toBeVisible()
+  await next(host)
+  for (const phone of phones) await expect(button(phone, w.pass)).toBeEnabled()
+}
+
+short('[EST-06] a number sent, a number only typed, and nothing', async ({ browser }) => {
+  const { host, phones } = await begin(browser, 'estimate', ['Ana', 'Bob', 'Cleo'])
+  const [ana, bob, cleo] = phones as [Page, Page, Page]
+  for (const page of [host, ...phones]) {
+    await expect(page.getByText('Plus haut que la tour Eiffel')).toBeVisible()
+    await expect(page.locator('main')).toContainText('mètres')
+    await expect(page.locator('main')).not.toContainText(/1\s?250/)
+  }
+  await expect(send(ana)).toBeDisabled()
+  await ana.getByRole('textbox').fill('beaucoup')
+  await expect(ana.getByRole('status')).toHaveText('Tape un nombre')
+  await expect(send(ana)).toBeDisabled()
+  await ana.getByRole('textbox').fill('1 300')
+  await expect(ana.getByRole('status')).toHaveText(/^Compris : 1\s?300 mètres$/)
+  await send(ana).click()
+  await expect(ana.getByText(w.sent)).toBeVisible()
+  await bob.getByRole('textbox').fill('12345,6')
+  await expect(bob.getByRole('status')).toHaveText(/^Compris : 12\s345,6 mètres$/)
+  await bob.reload()
+  await expect(bob.getByRole('status')).toHaveText(/^Compris : 12\s345,6 mètres$/)
+
+  await expect(host.locator('.solution')).toContainText(/1\s?250 mètres/, { timeout: 15_000 })
+  await expect(host.locator('.closest li')).toHaveText([/^Ana\s+1\s?300 mètres$/, /^Bob\s+12\s345,6 mètres$/])
+  await expect(ana.locator('.verdict')).toContainText('Bonne réponse')
+  await expect(bob.locator('.reveal')).toContainText(/Ta réponse : 12\s345,6 mètres/)
+  await expect(cleo.locator('.verdict')).toContainText('Pas de réponse')
+})
+
+const lines = (phone: Page) => phone.locator('.order li')
+const names = (phone: Page) => phone.locator('.order li span').allInnerTexts()
+/** Drags a line onto another one, step by step as a finger does. */
+async function drag(phone: Page, from: number, to: number) {
+  const middle = async (place: number) => {
+    const { x, y, width, height } = (await lines(phone).nth(place).boundingBox())!
+    return [x + width / 2, y + height / 2] as const
+  }
+  const [start, end] = [await middle(from), await middle(to)]
+  await phone.mouse.move(...start)
+  await phone.mouse.down()
+  await phone.mouse.move(...end, { steps: 12 })
+  await phone.mouse.up()
+}
+
+short('[LINE-05] drag, or tap then tap, then send', async ({ browser }) => {
+  const { host, phones } = await begin(browser, 'timeline', ['Ana', 'Bob', 'Cleo'])
+  const [ana, bob, cleo] = phones as [Page, Page, Page]
+  const dealt = await names(ana)
+  expect(dealt.toSorted()).toEqual(smallItems.toSorted())
+  expect(dealt).not.toEqual(smallItems)
+  expect(await host.locator('.items li').allInnerTexts()).toEqual(dealt)
+  await expect(send(ana)).toBeDisabled()
+
+  await drag(ana, 0, 2)
+  const [a, b, c, d, e] = dealt as [string, string, string, string, string]
+  await expect(lines(ana).locator('span')).toHaveText([b, c, a, d, e])
+  // The end of a drag is no tap: nothing waits for its place.
+  await expect(ana.locator('.order [aria-pressed=true]')).toHaveCount(0)
+  await lines(ana).nth(4).getByRole('button').click()
+  await expect(ana.locator('.order [aria-pressed=true]')).toHaveCount(1)
+  await lines(ana).nth(0).getByRole('button').click()
+  await expect(lines(ana).locator('span')).toHaveText([e, b, c, a, d])
+  await send(ana).click()
+  await expect(ana.getByText(w.sent)).toBeVisible()
+
+  await lines(bob).nth(0).getByRole('button').click()
+  await lines(bob).nth(1).getByRole('button').click()
+  await expect(lines(bob).locator('span')).toHaveText([b, a, c, d, e])
+  await bob.reload()
+  await expect(lines(bob).locator('span')).toHaveText([b, a, c, d, e])
+
+  await expect(host.locator('.solution')).toBeVisible({ timeout: 15_000 })
+  const placed = (order: string[]) => order.filter((name, i) => name === smallItems[i]).length
+  await expect(ana.locator('.solution')).toContainText(`${placed([e, b, c, a, d])}/5 bien placés`)
+  await expect(bob.locator('.solution')).toContainText(`${placed([b, a, c, d, e])}/5 bien placés`)
+  await expect(cleo.locator('.verdict')).toContainText('Pas de réponse')
+  await expect(cleo.locator('.solution')).not.toContainText('bien placés')
+})
+
+/** Puts the items in this order, by taps. */
+async function arrange(phone: Page, order: string[]) {
+  // The order dealt may be this one: it can only be sent once an item has moved.
+  if ((await names(phone)).join() === order.join()) await arrange(phone, order.toReversed())
+  for (const [place, name] of order.entries()) {
+    const at = (await names(phone)).indexOf(name)
+    if (at === place) continue
+    await lines(phone).nth(at).getByRole('button').click()
+    await lines(phone).nth(place).getByRole('button').click()
+    await expect(lines(phone).nth(place)).toContainText(name)
+  }
+}
+
+test('[LINE-06] the reveal of a timeline', async ({ browser }) => {
+  const { host, phones } = await begin(browser, 'timeline', ['Ana', 'Bob'])
+  const [ana, bob] = phones as [Page, Page]
+  await arrange(ana, smallItems)
+  await send(ana).click()
+  const [one, two, three, four, five] = smallItems as [string, string, string, string, string]
+  await arrange(bob, [two, one, three, four, five])
+  await send(bob).click()
+
+  await expect(host.locator('.ordered li')).toHaveText(
+    smallItems.map((name, i) => new RegExp(`${i + 1} kg\\s*${name}\\s*bien placé par ${i < 2 ? 1 : 2}$`)),
+  )
+  await expect(ana.locator('.verdict')).toContainText('Bonne réponse')
+  await expect(ana.locator('.solution')).toContainText('5/5 bien placés')
+  await expect(bob.locator('.verdict')).toContainText('En partie juste')
+  await expect(bob.locator('.solution')).toContainText('3/5 bien placés')
+  await expect(bob.locator('.ordered li')).toHaveText(
+    smallItems.map((name, i) => new RegExp(`^${i < 2 ? '✗' : '✓'}\\s*${name}\\s*${i + 1} kg$`)),
+  )
+})
+
+/** The only grid of digits that respects these givens; 4 × 4. */
+function solved(givens: number[]): number[] {
+  const at = givens.indexOf(0)
+  if (at < 0) return givens
+  const near = (i: number) =>
+    Math.floor(i / 4) === Math.floor(at / 4) ||
+    i % 4 === at % 4 ||
+    (Math.floor(i / 8) === Math.floor(at / 8) && Math.floor((i % 4) / 2) === Math.floor((at % 4) / 2))
+  for (const digit of [1, 2, 3, 4]) {
+    if (givens.some((value, i) => value === digit && near(i))) continue
+    const found = solved(givens.with(at, digit))
+    if (found.length > 0) return found
+  }
+  return []
+}
+const digits = async (page: Page) =>
+  (await page.locator('.grid > *').allTextContents()).map((text) => Number(text.trim()))
+const put = async (phone: Page, cell: number, digit: number) => {
+  await phone.locator('.grid button').nth(cell).click()
+  await phone.locator('.pad').getByRole('button', { name: String(digit), exact: true }).click()
+}
+
+short('[SUDOKU-05] a grid begun, kept by a reload, and one finished', async ({ browser }) => {
+  const { host, phones } = await begin(browser, 'sudoku', ['Ana', 'Bob'])
+  const [ana, bob] = phones as [Page, Page]
+  const givens = await digits(ana)
+  expect(await digits(host)).toEqual(givens)
+  const solution = solved(givens)
+  const empty = givens.flatMap((value, i) => (value ? [] : [i]))
+  expect(empty).toHaveLength(10)
+  for (const page of [host, ana]) await expect(page.locator('.theme')).toHaveCount(0)
+
+  await expect(send(ana)).toBeDisabled()
+  const [first, second, third] = empty as [number, number, number]
+  for (const cell of [first, second, third]) await put(ana, cell, solution[cell]!)
+  await button(ana, 'Effacer').click()
+  const begun = givens.with(first, solution[first]!).with(second, solution[second]!)
+  expect(await digits(ana)).toEqual(begun)
+  await ana.reload()
+  await expect(ana.locator('.grid')).toBeVisible()
+  expect(await digits(ana)).toEqual(begun)
+
+  for (const cell of empty) await put(bob, cell, solution[cell]!)
+  await send(bob).click()
+  await expect(bob.getByText(w.sent).or(bob.locator('.solution'))).toBeVisible()
+
+  await expect(host.locator('.solved')).toContainText('1 grille terminée', { timeout: 15_000 })
+  expect(await digits(host)).toEqual(solution)
+  await expect(ana.locator('.solution')).toContainText('2/10 cases justes')
+  await expect(ana.locator('.grid .right')).toHaveCount(2)
+  await expect(bob.locator('.solution')).toContainText('10/10 cases justes')
+  await expect(bob.locator('.verdict')).toContainText('Bonne réponse')
+})
+
+test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const all = Object.keys(kindNames.fr) as Kind[]
+  const { host, code } = await openGame(browser, 'fr', 6, ['Jouer en équipes'], all)
+  const ana = await join(browser, 'fr', code, 'Ana')
+  const bob = await join(browser, 'fr', code, 'Bob')
+  await host.getByRole('button', { name: w.start }).click()
+  const look = async (name: string) => {
+    await whole(host, `six-${name}-host`)
+    await whole(ana, `six-${name}`)
+  }
+  const played = new Set<Kind>()
+  for (let round = 1; round <= 6; round++) {
+    await expect(ana.getByText(`Manche ${round}/6`)).toBeVisible()
+    const name = await host.locator('.big h1').innerText()
+    const kind = all.find((kind) => kindNames.fr[kind] === name)!
+    played.add(kind)
+    await look(`${kind}-intro`)
+    await next(host)
+    await expect(host.locator('h1.question')).toBeVisible()
+    await look(`${kind}-reading`)
+    await unlock(host, [ana, bob])
+    await look(kind)
+    if (kind === 'risk') {
+      await ana.getByRole('button', { name: '4 choix' }).click()
+      await button(ana, 'Danube').click()
+    }
+    if (kind === 'truefalse') await button(ana, 'Vrai').click()
+    if (kind === 'hints') {
+      await ana.getByRole('textbox').fill('Napoléon')
+      await ana.getByRole('textbox').press('Enter')
+    }
+    if (kind === 'estimate') {
+      await ana.getByRole('textbox').fill('1250')
+      await look('estimate-typed')
+      await ana.getByRole('textbox').press('Enter')
+    }
+    if (kind === 'timeline') {
+      await arrange(ana, smallItems)
+      await send(ana).click()
+    }
+    if (kind === 'sudoku') {
+      const givens = await digits(ana)
+      const solution = solved(givens)
+      for (const [i, value] of givens.entries()) if (!value) await put(ana, i, solution[i]!)
+      await look('sudoku-full')
+      await send(ana).click()
+    }
+    await expect(ana.getByText(w.sent)).toBeVisible()
+    await button(bob, w.pass).click()
+    await expect(ana.locator('.verdict')).toContainText('Bonne réponse')
+    await expect(bob.locator('.solution')).toBeVisible()
+    await look(`${kind}-reveal`)
+    await next(host)
+    if (round === 6) break
+    await expect(host.locator('.choice')).toBeVisible()
+    await look(`ranking-${round}`)
+    await next(host)
+  }
+  expect([...played].toSorted()).toEqual(all.toSorted())
+  await expect(host.locator('.podium li').first()).toContainText('Ana')
+  await look('podium')
+})
+
+/** The estimate and the timeline of the packs that take the most room, in each language. */
+function longest(): Library {
+  const { themes, packs } = realLibrary()
+  const [first] = packs
+  const size = (q: Question) =>
+    q.type === 'order' ? q.items.map(({ label, value }) => label + value).join().length : q.text.length
+  const pick = (lang: string) =>
+    (['estimate', 'order'] as const).map((type) =>
+      packs
+        .flatMap(({ questions }) => questions[lang] ?? [])
+        .filter((q) => q.type === type && q.difficulty <= 3)
+        .reduce((a, b) => (size(b) > size(a) ? b : a)),
+    )
+  return new Library(themes, [{ ...first!, questions: { fr: pick('fr'), en: pick('en') } }])
+}
+const real = withServer({
+  library: longest(),
+  rules: {
+    phases: stillPhases,
+    kinds: Object.fromEntries(
+      ['estimate', 'timeline', 'sudoku'].map((kind) => [kind, { questions: 1, limit: 60 }]),
+    ),
+  },
+})
+for (const lang of ['fr', 'en'] as const) {
+  real(`[UI-01] the longest texts of the three rounds, in ${lang}`, async ({ browser }) => {
+    real.setTimeout(90_000)
+    const own = words[lang]
+    const all = ['estimate', 'timeline', 'sudoku'] as Kind[]
+    const { host, code } = await openGame(browser, lang, 3, [], all)
+    const ana = await join(browser, lang, code, 'Ana')
+    const go = () => host.getByRole('button', { name: own.next, exact: true }).click()
+    const look = async (name: string) => {
+      await whole(host, `long-${name}-${lang}-host`)
+      await whole(ana, `long-${name}-${lang}`)
+    }
+    await host.getByRole('button', { name: own.start }).click()
+    const played = new Set<Kind>()
+    for (let round = 1; round <= 3; round++) {
+      await expect(host.locator('.big h1')).toBeVisible()
+      const name = await host.locator('.big h1').innerText()
+      const kind = all.find((kind) => kindNames[lang][kind] === name)!
+      played.add(kind)
+      await look(`${kind}-intro`)
+      await go()
+      await expect(host.locator('h1.question')).toBeVisible()
+      await go()
+      await expect(button(ana, own.pass)).toBeEnabled()
+      await look(kind)
+      await button(ana, own.pass).click()
+      await expect(ana.locator('.solution')).toBeVisible()
+      await look(`${kind}-reveal`)
+      if (round === 3) break
+      await go()
+      await expect(host.locator('.choice')).toBeVisible()
+      await go()
+    }
+    expect(played.size).toBe(3)
+  })
+}

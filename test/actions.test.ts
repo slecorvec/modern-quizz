@@ -19,7 +19,6 @@ import {
   started,
   toRound,
   two,
-  typed,
   until,
   view,
   type Table,
@@ -690,36 +689,6 @@ describe('server restart', () => {
     expect(scores(table)).toEqual({ Reds: 300, Blues: 300, Greens: 100 })
     until(table, 'ranking')
     expect(freeActions(table)).toEqual(nicks.map(() => false))
-  })
-})
-
-describe('"I was right"', () => {
-  const accept = (table: Table, i: number) => {
-    table.game.claim(table.ids[i]!)
-    const [claim] = table.game.hostView().claims
-    expect(claim).toMatchObject({ nick: nicks[i] })
-    table.game.admin({ do: 'claim', id: claim!.id, accept: true })
-  }
-
-  it('[ACTION-22] does not play double again', () => {
-    const table = revealed()
-    bought(table, gus, 25, 'double')
-    ask(table, [gus, typed('Istros'), 25])
-    expect(scores(table)).toEqual({ Reds: 300, Blues: 200, Greens: 50 })
-    accept(table, gus)
-    // 100 - 25 + 150: the penalty is given back, not the stake.
-    expect(scores(table)).toEqual({ Reds: 300, Blues: 200, Greens: 225 })
-  })
-
-  it('[ACTION-23] does not change what was stolen', () => {
-    const table = revealed()
-    bought(table, bob, 40, 'steal', 'Reds')
-    ask(table, right(ana), [abe, typed('Istros'), 25], right(bob))
-    expect(scores(table)).toEqual({ Reds: 337, Blues: 298, Greens: 100 })
-    accept(table, abe)
-    // The own gain of Reds goes from 75 to 150.
-    expect(scores(table)).toEqual({ Reds: 412, Blues: 298, Greens: 100 })
-    expect(told(table)).toEqual([['Blues', 'steal', 'Reds', 40, 38]])
   })
 })
 

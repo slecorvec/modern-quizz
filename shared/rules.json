@@ -30,6 +30,15 @@
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
     "truefalse": { "questions": 10, "limit": 10, "points": 50 },
-    "hints": { "questions": 4, "limit": 40, "points": [100, 75, 50, 25], "margin": 3 }
+    "hints": { "questions": 4, "limit": 40, "points": [100, 75, 50, 25], "margin": 3 },
+    "estimate": {
+      "questions": 5,
+      "limit": 25,
+      "points": [100, 75, 50, 25],
+      "steps": [1, 2, 4, 8],
+      "tolerance": 0.05
+    },
+    "timeline": { "questions": 4, "limit": 45, "points": 20 },
+    "sudoku": { "questions": 3, "limit": 60, "points": 100 }
   }
 }

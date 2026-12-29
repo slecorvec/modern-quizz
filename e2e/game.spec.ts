@@ -2,6 +2,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import {
   distinctLibrary,
   join,
+  kindNames,
   openGame,
   sign,
   stillPhases,
@@ -13,7 +14,9 @@ import {
 
 const library = distinctLibrary()
 const rightAnswers = new Map(
-  library.packs.flatMap(({ questions }) => questions['fr'] ?? []).map((q) => [sign(q), q.answer]),
+  library.packs
+    .flatMap(({ questions }) => questions['fr'] ?? [])
+    .flatMap((q) => (q.type === 'order' ? [] : [[sign(q), q.answer] as const])),
 )
 const journey = withServer({
   library,
@@ -100,7 +103,9 @@ async function play(host: Page, lang: Lang, sides: Side[]) {
     for (const phone of phones) {
       for (const text of intro) await expect(phone.getByText(text, { exact: true })).toBeVisible()
     }
-    const kind = ['risk', 'truefalse', 'hints'].find((_, i) => intro[0] === kindNames[lang][i])!
+    const kind = (['risk', 'truefalse', 'hints'] as const).find(
+      (kind) => intro[0] === kindNames[lang][kind],
+    )!
     await look(`${kind}-intro`)
     await next()
 
@@ -156,7 +161,7 @@ async function play(host: Page, lang: Lang, sides: Side[]) {
       }
 
       // Reveal: the right answer everywhere, and the points of each side.
-      const answer = typeof right === 'boolean' ? bools[right ? 0 : 1]! : right
+      const answer = typeof right === 'boolean' ? bools[right ? 0 : 1]! : String(right)
       await expect(host.locator('.solution')).toContainText(answer)
       for (const side of sides) {
         for (const phone of side.phones) {
@@ -193,10 +198,6 @@ async function play(host: Page, lang: Lang, sides: Side[]) {
   }
   expect(sides[0]!.sum).toBeGreaterThan(0)
   await look('podium')
-}
-const kindNames = {
-  fr: ['Tout le monde veut prendre sa place', 'Vrai ou faux', 'Questions pour un champion'],
-  en: ['Choose your risk', 'True or false', 'Going for Gold'],
 }
 
 /** The main screen during a question. */

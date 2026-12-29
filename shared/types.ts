@@ -1,10 +1,15 @@
-export const kinds = ['risk', 'truefalse', 'hints'] as const
+import type { Sudoku } from './sudoku.ts'
+
+export const kinds = ['risk', 'truefalse', 'hints', 'estimate', 'timeline', 'sudoku'] as const
 export type Kind = (typeof kinds)[number]
-export type Engine = 'choice' | 'reveal'
+export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'game'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
   truefalse: 'choice',
   hints: 'reveal',
+  estimate: 'estimate',
+  timeline: 'arrange',
+  sudoku: 'game',
 }
 
 export const langs = ['fr', 'en'] as const
@@ -43,11 +48,43 @@ export interface HintsQuestion extends Common {
   accept?: string[]
   hints: string[]
 }
-export type Question = ChoiceQuestion | TrueFalseQuestion | HintsQuestion
-export const typeOf: Record<Kind, Question['type']> = {
+export interface EstimateQuestion extends Common {
+  type: 'estimate'
+  answer: number
+  unit?: string
+  /** Gap worth all the points, in the unit; a share of the answer by default. */
+  tolerance?: number
+  clue?: string
+}
+export interface OrderQuestion extends Common {
+  type: 'order'
+  /** From what to what: "from the oldest to the newest". */
+  direction: string
+  /** In the right order. */
+  items: { label: string; value: string }[]
+}
+/** What a pack holds. */
+export type Question =
+  | ChoiceQuestion
+  | TrueFalseQuestion
+  | HintsQuestion
+  | EstimateQuestion
+  | OrderQuestion
+/** Drawn by the server: in no pack, and without a theme. */
+export interface SudokuQuestion extends Sudoku {
+  type: 'sudoku'
+  key: string
+  text: string
+  explanation?: undefined
+}
+export type Playable = Question | SudokuQuestion
+export const typeOf: Record<Kind, Playable['type']> = {
   risk: 'choice',
   truefalse: 'truefalse',
   hints: 'hints',
+  estimate: 'estimate',
+  timeline: 'order',
+  sudoku: 'sudoku',
 }
 
 export interface Settings {
@@ -67,6 +104,11 @@ export type Answer =
   | { mode: 'two' | 'four'; choice: number }
   | { mode: 'typed'; text: string }
   | { mode: 'bool'; value: boolean }
+  | { mode: 'number'; value: number }
+  /** Positions of the items as they were dealt, in the player's order. */
+  | { mode: 'order'; order: number[] }
+  /** The whole grid, zero in the cells left empty. */
+  | { mode: 'grid'; cells: number[] }
   | { mode: 'pass' }
 
 export const attacks = ['steal', 'block'] as const
@@ -76,4 +118,5 @@ export type Purchase =
   | { do: (typeof attacks)[number]; target: string; price: number }
 export type Action = Purchase['do']
 
-export type Verdict = 'right' | 'close' | 'wrong' | 'none'
+/** `partial`: a part of the points, in the rounds where every answer scores a little. */
+export type Verdict = 'right' | 'close' | 'partial' | 'wrong' | 'none'

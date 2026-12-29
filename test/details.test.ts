@@ -4,6 +4,7 @@ import { Game } from '../server/game.ts'
 import { Library } from '../server/library.ts'
 import { clientMessage } from '../server/protocol.ts'
 import { Store } from '../server/store.ts'
+import { defaultRules } from '../shared/rules.ts'
 import { judge } from '../shared/scoring.ts'
 import {
   ask,
@@ -223,22 +224,6 @@ it('[ADMIN-08] the question goes on without the removed player', () => {
   expect(phase(t)).toBe('reveal')
 })
 
-it('[ADMIN-08] the request of a removed player is gone', () => {
-  const t = started({ nicks: duo })
-  ask(t, [0, typed('xyz'), 1], [1, nothing, 1])
-  t.game.claim(t.ids[0]!)
-  t.game.admin({ do: 'remove', player: t.ids[0]! })
-  expect(host(t).claims).toEqual([])
-})
-
-it('[ADMIN-13] the requests about a skipped question are gone', () => {
-  const t = started({ nicks: duo })
-  ask(t, [0, typed('xyz'), 1], [1, nothing, 1])
-  t.game.claim(t.ids[0]!)
-  t.game.admin({ do: 'skip' })
-  expect(host(t).claims).toEqual([])
-})
-
 it('[CLAIM-09] a close answer is a success', () => {
   const t = started({ nicks: duo })
   ask(t, [0, typed('Danub'), 1], [1, nothing, 1])
@@ -262,7 +247,7 @@ it('[SCORE-07] somebody without any right answer is behind', () => {
 
 it('[TYPED-01] variants are accepted in four hints', () => {
   const q = { ...testLibrary().get('fr', 't/one-h0')!, accept: ['Bonaparte'] } as never
-  expect(judge(q, { mode: 'typed', text: 'bonaparte' })).toBe('right')
+  expect(judge(defaultRules, q, { mode: 'typed', text: 'bonaparte' })).toBe('right')
 })
 
 it('[TYPED-06] an answer of 80 characters is taken', () => {

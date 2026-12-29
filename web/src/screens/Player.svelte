@@ -1,15 +1,18 @@
 <script lang="ts">
   import type { Offer } from '../../../shared/messages.ts'
   import type { Action, Answer } from '../../../shared/types.ts'
-  import { hintValue } from '../../../shared/scoring.ts'
+  import { readNumber } from '../../../shared/number.ts'
+  import { hintValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
+  import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
+  import Order from '../lib/Order.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { i18n, ordinal, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { i18n, number, ordinal, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
@@ -25,6 +28,11 @@
   let menu = $state<HTMLDialogElement>()
   let text = $state('')
   let mode = $state<'two' | 'four' | 'typed' | null>(null)
+  /** Timeline: positions of the items as dealt, in the player's order; empty until one moves. */
+  let order = $state.raw<number[]>([])
+  /** Sudoku: the whole grid; empty until a cell is filled. */
+  let cells = $state.raw<number[]>([])
+  let picked = $state<number | null>(null)
   /** The attack whose target is being chosen. */
   let attack = $state<'steal' | 'block' | null>(null)
 
@@ -54,9 +62,48 @@
       // The choice of risk is final, even after reloading the page.
       const [id, chosen] = (recall(`quiz.risk.${code}`) ?? '').split(' ')
       mode = Number(id) === question.id ? (chosen as typeof mode) : null
-      text = ''
+      picked = null
+      // So is an unfinished answer: it is still sent at the limit.
+      const kept = JSON.parse(recall(draftName) ?? '{}') as Partial<Kept>
+      const same = kept.id === question.id
+      text = (same && kept.text) || ''
+      order = (same && kept.order) || []
+      cells = (same && kept.cells) || []
     }
   })
+
+  /** What an unfinished answer is worth sending, in the rounds without a penalty. */
+  interface Kept {
+    id: number
+    text: string
+    order: number[]
+    cells: number[]
+  }
+  // svelte-ignore state_referenced_locally
+  const draftName = `quiz.draft.${code}`
+  const typedNumber = $derived(readNumber(text))
+  const draft = $derived.by((): Answer | null => {
+    if (question?.kind === 'estimate' && typedNumber !== null) {
+      return { mode: 'number', value: typedNumber }
+    }
+    if (question?.kind === 'timeline' && order.length > 0) return { mode: 'order', order }
+    const { givens } = question ?? {}
+    if (givens && cells.some((n, i) => n > 0 && !givens[i])) return { mode: 'grid', cells }
+    return null
+  })
+  $effect(() => {
+    session.keep(draft)
+    if (!question || !asking || !['estimate', 'timeline', 'sudoku'].includes(question.kind)) return
+    const kept: Kept = { id: question.id, text, order, cells }
+    remember(draftName, JSON.stringify(kept))
+  })
+  function sendDraft(event?: SubmitEvent) {
+    event?.preventDefault()
+    if (draft) session.answer(draft)
+  }
+  function fill(digit: number) {
+    if (picked !== null) cells = (cells.length > 0 ? cells : question!.givens!).with(picked, digit)
+  }
 
   /** What has just appeared under the finger cannot be tapped yet: an action is final. */
   let settled = $state(false)
@@ -113,6 +160,9 @@
     if (answer.mode === 'pass') return ''
     if (answer.mode === 'typed') return answer.text
     if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
+    if (answer.mode === 'number') return number(answer.value, question?.unit)
+    // Shown item by item, or cell by cell.
+    if (answer.mode === 'order' || answer.mode === 'grid') return ''
     return question?.choices?.[answer.choice] ?? ''
   }
 </script>
@@ -138,6 +188,58 @@
       {t('send')} <small class="number">{t('pointsShort', { n: value })}</small>
     </button>
   </form>
+{/snippet}
+
+{#snippet estimate(unit?: string)}
+  <form class="typed" onsubmit={sendDraft}>
+    <div class="amount">
+      <!-- svelte-ignore a11y_autofocus -->
+      <input
+        type="text"
+        inputmode="decimal"
+        aria-label={t('yourAnswer')}
+        placeholder={t('aNumber')}
+        bind:value={text}
+        maxlength="20"
+        autocomplete="off"
+        enterkeyhint="send"
+        autofocus={session.open}
+        readonly={!session.open}
+      />
+      {#if unit}<b>{unit}</b>{/if}
+    </div>
+    <button class="main" disabled={!session.open || !draft}>{t('send')}</button>
+    <p class="soft understood" role="status">
+      {#if typedNumber !== null}{t('understood', { value: number(typedNumber, unit) })}
+      {:else if text.trim()}{t('notNumber')}{/if}
+    </p>
+  </form>
+{/snippet}
+
+{#snippet pad(givens: number[])}
+  {const size = $derived(Math.sqrt(givens.length))}
+  {const total = $derived(givens.filter((n) => n === 0).length)}
+  {const filled = $derived(cells.filter((n, i) => n > 0 && !givens[i]).length)}
+  <Grid
+    {givens}
+    cells={cells.length > 0 ? cells : givens}
+    {picked}
+    disabled={!session.open}
+    onpick={(at) => (picked = at)}
+  />
+  <div class="pad" style:--size={size}>
+    {#each { length: size }, i (i)}
+      <button disabled={!session.open || picked === null} onclick={() => fill(i + 1)}>{i + 1}</button>
+    {/each}
+    <button
+      class="erase"
+      disabled={!session.open || picked === null || !cells[picked]}
+      onclick={() => fill(0)}>{t('erase')}</button
+    >
+    <button class="main" disabled={!session.open || !draft} onclick={() => sendDraft()}>
+      {t('send')} <small class="number">{filled}/{total}</small>
+    </button>
+  </div>
 {/snippet}
 
 {#snippet price(points: number, free: boolean)}
@@ -340,7 +442,7 @@
         {t('round', { n: view.round.index + 1, total: view.round.total })}
       </p>
       <h1>{i18n.names.kinds[view.round.kind].name}</h1>
-      <p class="theme">{themeName(view.round.theme)}</p>
+      {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
       <p>{i18n.names.kinds[view.round.kind].rule}</p>
       {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
       {@render bought()}
@@ -348,13 +450,16 @@
   {:else if view.phase === 'loading'}
     <section class="center"><h1>{t('getReady')}</h1></section>
   {:else if question && asking}
-    <section class="question">
+    <section class={['question', { sudoku: question.kind === 'sudoku' }]} aria-label={question.text}>
       {#if !started}
         <p class="soft">{t('getReady')}</p>
       {:else}
         <Lamps {left} total={question.limit} />
       {/if}
-      <h1>{question.text}</h1>
+      <!-- A sudoku takes all the room, and its rule was given at the intro. -->
+      {#if question.kind !== 'sudoku'}<h1>{question.text}</h1>{/if}
+      {#if question.clue}<p class="soft">{question.clue}</p>{/if}
+      {#if question.direction}<p><b>{question.direction}</b></p>{/if}
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
@@ -392,6 +497,22 @@
           </ol>
           {@render field(hintValue(rules, seconds))}
         {/if}
+      {:else if question.kind === 'estimate'}
+        {@render estimate(question.unit)}
+      {:else if question.kind === 'timeline'}
+        <div class="arrange">
+          <Order
+            items={question.items!}
+            order={order.length > 0 ? order : question.items!.map((_, i) => i)}
+            disabled={!session.open}
+            onmove={(next) => (order = next)}
+          />
+          <button class="main" disabled={!session.open || !draft} onclick={() => sendDraft()}>
+            {t('send')}
+          </button>
+        </div>
+      {:else if question.kind === 'sudoku'}
+        {@render pad(question.givens!)}
       {:else if mode === null}
         <div class="risks">
           <button disabled={!session.open} onclick={() => risk('two')}>
@@ -439,7 +560,7 @@
     <section class="question reveal">
       {#if view.playing}
         <div class="verdict pop {verdict}" role="status">
-          <h1>{claim === 'accepted' ? t('claimAccepted') : t(verdict === 'close' ? 'close_' : verdict)}</h1>
+          <h1>{t(verdict === 'close' ? 'close_' : verdict)}</h1>
           {#if !view.me.team}<p class="number">{points > 0 ? `+${points}` : points}</p>{/if}
         </div>
         {#if view.me.team}
@@ -463,12 +584,47 @@
       {#if view.offer}{@render offer(view.offer)}{/if}
       <p class="soft">{question.text}</p>
       <div class="card stack solution">
-        <p class="soft">{t('goodAnswer')}</p>
-        <h2>
-          {typeof view.solution.answer === 'boolean'
-            ? t(view.solution.answer ? 'true' : 'false')
-            : view.solution.answer}
-        </h2>
+        <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'goodAnswer')}</p>
+        {#if view.solution.items}
+          {const items = $derived(view.solution.items)}
+          {const own = $derived(
+            view.answer?.mode === 'order' ? placed(items, view.answer.order, question.items!) : null,
+          )}
+          {#if own}
+            <p><b>{t('wellPlaced', { n: own.filter(Boolean).length, total: own.length })}</b></p>
+          {/if}
+          <ol class="ordered">
+            {#each items as { label, value }, i (i)}
+              <li>
+                {#if own}<b class={own[i] ? 'good' : 'bad'}>{own[i] ? '✓' : '✗'}</b>{/if}
+                <span>{label}</span> <b class="number">{value}</b>
+              </li>
+            {/each}
+          </ol>
+        {:else if view.solution.grid}
+          {const own = $derived(view.answer?.mode === 'grid' ? view.answer.cells : undefined)}
+          {const grid = $derived(view.solution.grid)}
+          {const asked = $derived(grid.map((_, i) => i).filter((i) => !question.givens![i]))}
+          {#if own}
+            <p>
+              <b>
+                {t('cellsRight', {
+                  n: asked.filter((i) => own[i] === grid[i]).length,
+                  total: asked.length,
+                })}
+              </b>
+            </p>
+          {/if}
+          <Grid givens={question.givens!} cells={own} solution={grid} />
+        {:else}
+          <h2>
+            {typeof view.solution.answer === 'boolean'
+              ? t(view.solution.answer ? 'true' : 'false')
+              : typeof view.solution.answer === 'number'
+                ? number(view.solution.answer, question.unit)
+                : view.solution.answer}
+          </h2>
+        {/if}
         {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
       </div>
       {#if view.answer && given(view.answer)}
@@ -478,8 +634,6 @@
         <button onclick={() => session.claim()}>{t('iWasRight')}</button>
       {:else if claim === 'sent'}
         <p class="soft" role="status">{t('claimSent')}</p>
-      {:else if claim === 'refused'}
-        <p class="soft" role="status">{t('claimRefused')}</p>
       {/if}
     </section>
   {:else if view.phase === 'ranking'}
@@ -738,6 +892,71 @@
   .typed small {
     font-weight: 650;
   }
+  .amount {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.15rem;
+  }
+  .amount input {
+    flex: 1;
+    min-width: 0;
+  }
+  .amount b {
+    max-width: 50%;
+  }
+  .understood {
+    min-height: 1.35em;
+  }
+  .arrange {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: auto;
+  }
+  .question.sudoku {
+    gap: 0.5rem;
+  }
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(var(--size), minmax(48px, 1fr));
+    gap: 0.4rem 0;
+    width: min(100%, 24rem);
+    margin: 0 auto;
+  }
+  .pad button {
+    padding: 0;
+    font-size: 1.25rem;
+  }
+  .pad .erase {
+    grid-column: 1 / span calc(var(--size) / 2);
+    font-size: 1rem;
+  }
+  .pad .main {
+    grid-column: auto / span calc(var(--size) / 2);
+    font-size: 1.1rem;
+  }
+  .ordered {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .ordered li {
+    display: flex;
+    gap: 0.6rem;
+    line-height: 1.2;
+  }
+  .ordered span {
+    flex: 1;
+    min-width: 0;
+  }
+  .solution :global(.grid) {
+    --cell: min(48px, calc((100vw - 5rem) / 6));
+  }
+  .good {
+    color: var(--right);
+  }
+  .bad {
+    color: var(--wrong);
+  }
   .hints {
     display: grid;
     gap: 0.4rem;
@@ -777,6 +996,7 @@
   .verdict p {
     font-size: 2rem;
     font-weight: 800;
+    white-space: nowrap;
   }
   .verdict.right,
   .verdict.close {
@@ -831,6 +1051,48 @@
     }
     .question > h1 {
       font-size: 1.2rem;
+    }
+    /* The button takes the sixth place, after the five items. */
+    .arrange {
+      grid-template: repeat(3, auto) / 1fr 1fr;
+      gap: 0.4rem;
+    }
+    .arrange > :global(.order) {
+      grid-area: 1 / 1 / -1 / -1;
+    }
+    .arrange > button {
+      grid-area: 3 / 2;
+      z-index: 1;
+    }
+    /* The grid is as high as the screen: everything else goes beside it. */
+    main:has(> .question.sudoku > :global(.grid)) {
+      grid-template: auto auto 1fr / auto minmax(0, 1fr);
+      gap: 0 0.75rem;
+    }
+    main:has(> .question.sudoku > :global(.grid)) > header {
+      grid-area: 1 / 2;
+    }
+    .question.sudoku:has(> :global(.grid)) {
+      display: contents;
+    }
+    .question.sudoku > :global(.grid) {
+      grid-area: 1 / 1 / -1 / 2;
+      align-self: center;
+    }
+    .question.sudoku > .pad {
+      grid-area: 3 / 2;
+      align-self: start;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 0.4rem;
+    }
+    .question.sudoku > .pad .erase {
+      grid-column: auto;
+    }
+    .question.sudoku > .pad .main {
+      grid-column: auto / span 2;
+    }
+    .question.sudoku > .pass {
+      grid-area: 4 / 2;
     }
   }
 </style>
