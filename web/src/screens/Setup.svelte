@@ -380,5 +380,7 @@
   }
   .credit {
     font-size: 0.85rem;
+    /* A long address must not widen the page. */
+    overflow-wrap: anywhere;
   }
 </style>

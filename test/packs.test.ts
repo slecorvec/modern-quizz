@@ -22,7 +22,7 @@ describe('packs of the repository', () => {
     const read = (path: string) => JSON.parse(readFileSync(join(own, path), 'utf8'))
     const themes = new Set(read('themes.json').map(({ id }: { id: string }) => id))
     const names = library.packs.map(({ name }) => name)
-    expect(names).toEqual(expect.arrayContaining(['openquizzdb', 'trivia-api', 'wikidata']))
+    expect(names).toEqual(expect.arrayContaining(['openquizzdb', 'trivia-api', 'wikidata', 'wwtbm']))
     for (const name of names) {
       const about = read(`${name}/pack.json`)
       if (name === 'openquizzdb') {
@@ -33,6 +33,10 @@ describe('packs of the repository', () => {
         expect(about.licence).toMatch(/^CC-BY-NC/)
         expect(about.attribution).toContain('The Trivia API')
       }
+      if (name === 'wwtbm') {
+        expect(about.licence).toBe('no licence stated')
+        expect(about.attribution).toContain('https://huggingface.co/datasets/WWTBM/wwtbm')
+      }
       for (const file of readdirSync(join(own, name)).filter((entry) => entry !== 'pack.json')) {
         const questions: { id: string; theme: string }[] = read(`${name}/${file}`).questions
         expect(new Set(questions.map(({ id }) => id)).size, file).toBe(questions.length)
@@ -41,6 +45,8 @@ describe('packs of the repository', () => {
         expect(foreign).toHaveLength(name === 'openquizzdb' ? questions.length : 0)
         const trivia = questions.filter(({ id }) => id.startsWith('tta-'))
         expect(trivia).toHaveLength(name === 'trivia-api' ? questions.length : 0)
+        const show = questions.filter(({ id }) => id.startsWith('wwtbm-'))
+        expect(show).toHaveLength(name === 'wwtbm' ? questions.length : 0)
       }
     }
   })

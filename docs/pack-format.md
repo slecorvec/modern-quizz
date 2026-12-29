@@ -39,6 +39,7 @@ questions.
 | `openquizzdb` | French | CC BY-SA 4.0 |
 | `trivia-api` | English | CC BY-NC 4.0: no commercial use |
 | `wikidata` | French and English | CC0 |
+| `wwtbm` | French | None stated by the authors of the dataset |
 
 An import only adds: the questions already in the pack stay as they are, corrections included, and
 those of its `skip` list never come back. A new timeline only holds items that no timeline of the

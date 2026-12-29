@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Game } from '../server/game.ts'
-import { drawLadder, newClimb } from '../server/ladder.ts'
+import { drawLadder } from '../server/ladder.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
 import type { Kind, Lang, Use } from '../shared/types.ts'
@@ -10,7 +10,6 @@ import {
   four,
   gain,
   give,
-  lobby,
   nothing,
   pass,
   phase,
@@ -37,12 +36,31 @@ const ladder = (nicks: string[], over: Options = {}) =>
 const team = (over: Options = {}) =>
   ladder(['Ana', 'Bob', 'Cleo', 'Dan'], { teams: { Reds: [0, 1, 2] }, ...over })
 
+/** Ana and Bob against Cleo and Dan, with actions. */
+const twoTeams = (rounds: number) =>
+  started({
+    nicks: ['Ana', 'Bob', 'Cleo', 'Dan'],
+    teams: { Reds: [0, 1], Blues: [2, 3] },
+    settings: { kinds: ['truefalse', 'ladder'], rounds, actions: true },
+  })
+
 const climbOf = (table: Table, i: number) => view(table, i).climb!
 const indexOf = ({ state }: Table, label: string) => state.current!.deal!.choices.indexOf(label)
 const useIt = (table: Table, i: number, use: Use) =>
   table.game.useLifeline(table.ids[i]!, table.state.current!.id, use)
 const peekAt = (table: Table, i: number, target: number) =>
   useIt(table, i, { do: 'peek', target: view(table, target).me.side })
+/** Draws games until one begins with this kind of round, then sets the plan. */
+function planned(make: () => Table, ...plan: Kind[]): Table {
+  for (;;) {
+    const table = make()
+    if (table.state.round!.kind === plan[0]) {
+      table.state.plan = plan
+      return table
+    }
+    table.game.dispose()
+  }
+}
 /** Everybody named climbs, `times` questions in a row. */
 const climb = (table: Table, times: number, ...who: number[]) => {
   for (let n = 0; n < times; n++) {
@@ -148,14 +166,9 @@ describe('climbing', () => {
   })
 
   it('[LADDER-07] a doubled ladder', () => {
-    const table = ladder(['Ana', 'Bob', 'Cleo'], {
-      settings: { kinds: ['ladder', 'truefalse'], rounds: 2, lastDouble: true },
-    })
-    // At the last place, whatever the draw.
-    table.state.plan = ['truefalse', 'ladder']
-    if (table.state.round!.kind === 'ladder') {
-      table.state.round = { kind: 'truefalse', theme: 'one', keys: ['t/one-b0'], index: 0 }
-    }
+    const over = { kinds: ['ladder', 'truefalse'] as Kind[], rounds: 2, lastDouble: true }
+    const make = () => ladder(['Ana', 'Bob', 'Cleo'], { settings: over })
+    const table = planned(make, 'truefalse', 'ladder')
     toRound(table, 1)
     climb(table, 3, 0, 1, 2)
     until(table, 'question')
@@ -595,16 +608,7 @@ describe('in teams', () => {
   })
 
   it('[LADDER-25] no action before nor during the ladder, and the free one is kept', () => {
-    const table = lobby({
-      nicks: ['Ana', 'Bob', 'Cleo', 'Dan'],
-      teams: { Reds: [0, 1], Blues: [2, 3] },
-      settings: { kinds: ['truefalse', 'ladder'], rounds: 4, actions: true },
-    })
-    table.game.admin({ do: 'start' })
-    table.state.plan = ['truefalse', 'truefalse', 'ladder', 'truefalse']
-    if (table.state.round!.kind === 'ladder') {
-      table.state.round = { kind: 'truefalse', theme: 'one', keys: ['t/one-b0'], index: 0 }
-    }
+    const table = planned(() => twoTeams(4), 'truefalse', 'truefalse', 'ladder', 'truefalse')
     toRound(table, 1)
     for (const i of [0, 1, 2, 3]) setScore(table, i, i < 2 ? 300 : 200)
     while (table.state.round!.index < 9 || phase(table) !== 'reveal') {
@@ -763,18 +767,7 @@ describe('around the ladder', () => {
   })
 
   it('[LADDER-35] an action bought at the last reveal, then the question is cancelled', () => {
-    const table = lobby({
-      nicks: ['Ana', 'Bob', 'Cleo', 'Dan'],
-      teams: { Reds: [0, 1], Blues: [2, 3] },
-      settings: { kinds: ['truefalse', 'ladder'], rounds: 2, actions: true },
-    })
-    table.game.admin({ do: 'start' })
-    table.state.plan = ['ladder', 'truefalse']
-    if (table.state.round!.kind !== 'ladder') {
-      const { round } = ladder(['Ana']).state
-      const climbs = Object.fromEntries(table.state.teams.map(({ id }) => [id, newClimb()]))
-      table.state.round = { ...round!, climbs }
-    }
+    const table = planned(() => twoTeams(2), 'ladder', 'truefalse')
     for (const [i, points] of [[0, 1000], [2, 500]] as const) setScore(table, i, points)
     climb(table, 1, 0, 2)
     ask(table, [1, nothing, 5], [3, nothing, 5])

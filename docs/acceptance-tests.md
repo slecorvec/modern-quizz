@@ -381,7 +381,7 @@ right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, w
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The questions of OpenQuizzDB and of The Trivia API are in their own packs, with attribution and the licence of the source, CC BY-SA and CC BY-NC | S9, S13, K | unit |
+| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The questions of OpenQuizzDB, of The Trivia API and of the WWTBM dataset are in their own packs, with attribution and the licence of the source: CC BY-SA, CC BY-NC, and none stated | S9, S13, K | unit |
 | PACK-02 | Check questions with 140 or 141 characters of text, 200 or 201 of explanation, difficulty 0, 1, 5 or 6, an unknown status, no identifier, two wrong choices, three hints, a text as the answer of a `truefalse` | 140, 200, 1 and 5 are accepted; every other one is refused | K | unit |
 | PACK-03 | Put a valid pack folder, an invalid one and a zipped one in `packs` of the data folder, then restart | The valid one can be chosen and played. No invalid question is ever played, and the log names the faulty pack | K, I | network |
 | PACK-04 | A pack has French and English questions with the same identifiers, and the three statuses | The game uses only the language chosen at setup; all statuses can be drawn | S9, G3, K | unit |

@@ -382,17 +382,13 @@ where noted, by hand.
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
+  | `wwtbm` | fr | none stated | 930: choice |
   | `wikidata` | fr, en | CC0 | 1,316 in each language: choice, true or false, estimate, timeline |
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*. *Estimate*
   and *timeline* only come from `wikidata`, in both languages.
-- The *rising ladder* uses the `choice` questions. In French, every level has some, 112 at level 5; in
-  English, only levels 2 to 4. **No official set of questions of the show was found.** The
-  [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm) has 1,000 questions in French, but
-  neither its page nor its files give a licence (checked on 2026-12-29; the CC BY-NC-SA of
-  [its article](https://arxiv.org/abs/2506.05991) covers the article), and the article takes its
-  Romanian questions from episodes that were broadcast. It stays out of the repository, unless its
-  authors give a licence.
+- The *rising ladder* uses the `choice` questions. In French, every level has some, 124 at level 5; in
+  English, only levels 2 to 4.
 - **[D]** *Geek culture* needs more questions, in every kind of round: it comes first when questions
   are added.
 
@@ -409,6 +405,13 @@ where noted, by hand.
     commercial event, switch this pack off or delete its folder.
   - Wikidata is under CC0. Its facts also give the estimate and timeline questions, and will give the
     places of *Where is it?*.
+  - **[D]** The French questions of the
+    [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm) are used on the owner's decision,
+    with attribution. Read on 2026-12-29: neither its page nor its files name a licence;
+    [its article](https://arxiv.org/abs/2506.05991) calls it "an open-source resource" and does not
+    say where the French questions come from. The pack says that no licence is stated. If its authors
+    or the producers of the show object, delete its folder. The automatic check corrected 26 answers
+    and left out the questions that were wrong, doubtful, or true only on the day of the show.
   - The author of the first two packs agrees to any publication.
 
 ## 14. Out of scope
