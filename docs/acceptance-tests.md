@@ -199,7 +199,7 @@ The right value is 200 metres, unless the case says otherwise: full points up to
 | EST-04 | In a team: 200, 220 and 1000 at the limit. Then 1000 alone | 100: the far one does not lower the best. Then 0, no loss | S7 | unit |
 | EST-05 | On a phone, type "1 234,5", "1,234", "12.5", "0,125", "abc", "-5", then nothing | Understood as 1234.5, 1234, 12.5, 0.125, then not a number three times: nothing can be sent | R | unit |
 | EST-06 | A question with a unit and a clue; one player sends a number, another one types a number without sending it and reloads the page, a third one types nothing | The unit is next to the field, the clue below the question, on the main screen too. The phone shows the number it understood. At the limit the second number is sent, the third player passes | G1, G3, R | e2e |
-| EST-07 | Seven players answer; look at the reveal | The right value with its unit, and the five closest answers with their nicknames, the closest first, the quickest first when equal. Before the reveal, no screen has the value | G3, S10 | unit |
+| EST-07 | Seven players answer; look at the reveal | The right value with its unit, and the five closest answers with their nicknames, the closest first, the quickest first when equal, even if its answer was received later. Before the reveal, no screen has the value | G3, S10 | unit |
 
 ## Timeline
 

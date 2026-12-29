@@ -23,6 +23,7 @@ import {
   inOrder,
   lobby,
   nothing,
+  pass,
   phase,
   score,
   setScore,
@@ -149,6 +150,18 @@ describe('estimate', () => {
       { nick: 'P4', value: 300 },
     ])
     expect(view(table, 0).solution).toEqual({ answer: 200 })
+  })
+
+  it('[EST-07] the quickest is the first to have answered, not the first received', () => {
+    const table = played('estimate', 3)
+    until(table, 'question')
+    pass(table, 4)
+    give(table, 0, guess(210), 4)
+    pass(table, 1)
+    give(table, 1, guess(190), 3)
+    give(table, 2, nothing, 5)
+    until(table, 'reveal')
+    expect(table.game.hostView().spread!.closest.map(({ nick }) => nick)).toEqual(['P1', 'P0'])
   })
 })
 
