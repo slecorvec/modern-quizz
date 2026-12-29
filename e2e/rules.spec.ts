@@ -233,7 +233,7 @@ test('[ADMIN-20] who is there, during a pause', async ({ browser }) => {
   const players = host.locator('.crowd li')
   const shows = async (...expected: string[]) => {
     await expect(players).toHaveText(
-      expected.map((text) => new RegExp(`^\\s*${text.replace(/[()]/g, '\\$&')}\\s*$`)),
+      expected.map((text) => new RegExp(`^\\s*${RegExp.escape(text)}\\s*$`)),
       { timeout: 10_000 },
     )
     for (const [i, text] of expected.entries()) {
