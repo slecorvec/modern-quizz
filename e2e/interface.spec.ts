@@ -162,6 +162,14 @@ for (const [kind, difficulty] of [
     if (kind === 'timeline') {
       await ana.locator('.order button').first().click()
       await ana.locator('.order button').last().click()
+      // The order dealt is random: the worst has a long item on each of the three rows of landscape.
+      const labels = longest.flatMap((q) => (q.type === 'order' ? q.items.map((i) => i.label) : []))
+      const long = labels.sort((a, b) => b.length - a.length).slice(0, 3)
+      for (const [place, label] of long.entries()) {
+        await ana.locator('.order button', { hasText: label }).click()
+        await ana.locator('.order button').nth(place).click()
+        await expect(ana.locator('.order button').nth(place)).toContainText(label)
+      }
     }
     if (kind === 'sudoku') {
       await ana.locator('.grid button:enabled').first().click()
