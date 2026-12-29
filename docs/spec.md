@@ -1,10 +1,11 @@
 # Specification
 
-**Status: 1.4, 2026-12-29.** Version 1.0 was validated by the owner on 2026-12-27; 1.1 and 1.2 add
+**Status: 1.5, 2026-12-29.** Version 1.0 was validated by the owner on 2026-12-27; 1.1 and 1.2 add
 their decisions of the next day, the last one being that there is no password; 1.3 fills in the
 details of the actions; 1.4 those of estimate, timeline and sudoku, and "I was right" no longer
-changes a score. Stage 1 of section 12 is implemented. **V1** is the Live use, without music,
-pictures or clips. Two marks keep the origin of each rule:
+changes a score; 1.5 adds the [rising ladder](round-types.md#rising-ladder). Stage 1 of section 12
+is implemented. **V1** is the Live use, without music, pictures or clips. Two marks keep the origin
+of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
 - **[P]** proposed, then accepted with the whole: an adjustment found necessary while
@@ -121,11 +122,14 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 
 - **[D]** A correct answer is worth 100 points, plus a speed bonus of up to 50. **[P]** The
   bonus is full during the first two seconds, then decreases steadily until the limit.
-  **[D]** No speed bonus in four hints, whose value already falls with time.
+  **[D]** No speed bonus in four hints, whose value already falls with time, nor in the rising
+  ladder, where one takes the time to think.
 - **[P]** *Choose your risk*: 50 points with two choices, 100 with four, 150 for a free
   answer; the speed bonus adds up to half of the points earned.
 - **[D]** A wrong answer costs a few points. **[P]** 25 points; not answering costs nothing;
   a score never goes below zero.
+- **[D]** The *rising ladder* has its own points: they are won when a side leaves the ladder, and a
+  wrong answer brings it down to its last safe level.
 - **[P]** Why 25: tapping at random among four choices still gains a little on average. The
   break-even point is 33; above it, a player who knows nothing would be better off not
   playing, against the rule below.
@@ -152,6 +156,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
 - **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
   result as it is, even when another member scores nothing. In four hints and hidden picture, wrong answers lower the gain, without a loss.
+- **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
+  question, helped by the others. The two rules above do not apply there.
 - Effect: four team-mates who tap four different choices get 25 to 38 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
 
@@ -161,6 +167,9 @@ Actions are bought between two questions, during the reveal, and apply to the ne
 in the following round if need be. Nothing can be bought after the last question of the game.
 **[D]** Any member can buy, one action per team and per question: the first tap decides, and
 **[P]** cannot be undone.
+
+**[D]** There are no actions in the *rising ladder*, which has its own lifelines. **[P]** Nothing can be
+bought for it, and the free action of a team that was last before it is kept for the round after.
 
 | Action | Effect | Can be lost when |
 | --- | --- | --- |
@@ -209,12 +218,12 @@ games.
 
 - **[D]** After each round, the last team gets an advantage. **[P]** It chooses the next
   theme, among up to three that have enough questions for the next kind of round, and gets one
-  free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku,
-  which has no theme, it only gets the free action.
+  free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku or a
+  rising ladder, which have no theme, it only gets the free action.
 - **[P]** The free action is the next one that the team buys, until the end of the next round: it
   costs nothing and does not count as a repetition. The other rules apply to it. Unused, it is lost
-  when the next ranking comes; given back with a cancelled question, it can be used again, but a
-  team never holds more than one.
+  when the next ranking comes, unless a rising ladder has just been played; given back with a
+  cancelled question, it can be used again, but a team never holds more than one.
 - **[P]** Without teams, the last player chooses the theme; with teams, the last team, even when a
   player who plays alone is behind it. Players who arrived after the start are not counted as last,
   nor is a player or team with nobody connected at that moment: the next one above chooses.
@@ -237,6 +246,10 @@ games.
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
   two themes, and than *sudoku*. The last team or player chooses the theme.
   The first theme is drawn, and a sudoku has none.
+- **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
+  drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
+  off by default. It ignores the difficulty of the game, since its own rises. It is offered only when
+  there are enough questions for a whole one. As the only kind switched on, it is a game of its own.
 - **[P]** A sudoku needs no question, but never fills a game alone unless it is the only kind
   switched on: when none of the other kinds has a question left to offer, the game cannot start.
   Alone, it needs neither a theme nor a pack.
@@ -349,6 +362,8 @@ where noted, by hand.
    2. *Simple teams*: the team score follows section 7, checked by unit tests.
    3. *Estimate, timeline*, **[D]** *small sudoku*: one full game with every kind of round.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
+   5. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
+      screen.
 2. **Media rounds**, after a working V1: music blind test, hidden picture, **[D]** film clips. Their
    content is prepared in a separate session.
 3. **Open**: own pace, high scores, load test with 300 players
@@ -371,6 +386,13 @@ where noted, by hand.
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*. *Estimate*
   and *timeline* only come from `wikidata`, in both languages.
+- The *rising ladder* uses the `choice` questions. In French, every level has some, 112 at level 5; in
+  English, only levels 2 to 4. **No official set of questions of the show was found.** The
+  [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm) has 1,000 questions in French, but
+  neither its page nor its files give a licence (checked on 2026-12-29; the CC BY-NC-SA of
+  [its article](https://arxiv.org/abs/2506.05991) covers the article), and the article takes its
+  Romanian questions from episodes that were broadcast. It stays out of the repository, unless its
+  authors give a licence.
 - **[D]** *Geek culture* needs more questions, in every kind of round: it comes first when questions
   are added.
 
@@ -392,6 +414,7 @@ where noted, by hand.
 ## 14. Out of scope
 
 - **[P]** From the owner's design notes: teams playing in turns, the race-style finale,
-  the 500-point entry threshold, power tokens, jokers and sabotages, duels, perfect round
+  the 500-point entry threshold, power tokens, jokers (the lifelines of the rising ladder aside) and
+  sabotages, duels, perfect round
   bonus, and answers judged aloud by a host. The rules above replace them.
 - **[P]** Player accounts, native apps, a public marketplace of packs.

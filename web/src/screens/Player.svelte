@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Offer } from '../../../shared/messages.ts'
-  import type { Action, Answer } from '../../../shared/types.ts'
+  import type { ClimbView, Offer } from '../../../shared/messages.ts'
+  import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
   import { readNumber } from '../../../shared/number.ts'
   import { hintValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
@@ -8,6 +8,7 @@
   import Badge from '../lib/Badge.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
+  import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
   import Order from '../lib/Order.svelte'
@@ -36,6 +37,10 @@
   /** The attack whose target is being chosen. */
   let attack = $state<'steal' | 'block' | null>(null)
 
+  /** Rising ladder: stopping is final, so it takes two taps. */
+  let stopping = $state(false)
+  let peeking = $state<HTMLDialogElement>()
+
   const view = $derived(session.player)
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
   const question = $derived(view?.question ?? null)
@@ -63,6 +68,7 @@
       const [id, chosen] = (recall(`quiz.risk.${code}`) ?? '').split(' ')
       mode = Number(id) === question.id ? (chosen as typeof mode) : null
       picked = null
+      stopping = false
       // So is an unfinished answer: it is still sent at the limit.
       const kept = JSON.parse(recall(draftName) ?? '{}') as Partial<Kept>
       const same = kept.id === question.id
@@ -136,6 +142,24 @@
     session.buy(kind === 'double' ? { do: kind, price } : { do: kind, target, price })
     attack = null
   }
+
+  function lifeline(kind: Lifeline) {
+    if (kind === 'peek') peeking?.showModal()
+    else session.useLifeline({ do: kind })
+  }
+  function sawOf({ name, saw }: NonNullable<ClimbView['peek']>) {
+    if (typeof saw === 'number') return t('peekSaw', { name, choice: 'ABCD'[saw]! })
+    const keys = { waiting: 'peekWaiting', stops: 'peekStops', silent: 'peekSilent' } as const
+    return t(keys[saw], { name })
+  }
+  function peekAt(target: string) {
+    session.useLifeline({ do: 'peek', target })
+    peeking?.close()
+  }
+  // Nothing is left to choose once the question is over.
+  $effect(() => {
+    if (!session.open) peeking?.close()
+  })
 
   function risk(chosen: 'two' | 'four' | 'typed') {
     mode = chosen
@@ -214,6 +238,68 @@
       {:else if text.trim()}{t('notNumber')}{/if}
     </p>
   </form>
+{/snippet}
+
+{#snippet climbing(climb: ClimbView)}
+  {const up = $derived(climb.left === null)}
+  <p class="stakes number">
+    {#if up}
+      {#if climb.candidate}
+        <b>{climb.mine ? t('yourTurn') : t('turnOf', { nick: climb.candidate })}</b>
+      {/if}
+      <span>{t('stakes', { right: climb.ifRight, wrong: climb.ifWrong })}</span>
+    {:else}
+      {t('audience', { n: view?.ladder?.audience ?? 0 })}
+      {#if climb.candidate && !climb.mine}{t('turnOf', { nick: climb.candidate })}{/if}
+    {/if}
+  </p>
+  <!-- One line for all: the choices must stay on a small screen. -->
+  {#if climb.advice.length > 0 || climb.room || climb.peek}
+    <p class="seen" role="status">
+      {#each climb.advice as { nick, choice } (nick)}
+        <span>{nick} : <b>{choice === null ? '?' : 'ABCD'[choice]}</b></span>
+      {/each}
+      {#if climb.room}
+        <span>
+          {t('roomCount', {
+            n: climb.room.counts.reduce((a, b) => a + b, 0),
+            total: climb.room.total,
+          })}
+        </span>
+      {/if}
+      {#if climb.peek}<span>{sawOf(climb.peek)}</span>{/if}
+    </p>
+  {/if}
+  <div class="choices">
+    {#each question!.choices! as choice, i (i)}
+      {const out = $derived(climb.two !== null && !climb.two.includes(i))}
+      {const all = $derived(climb.room?.counts.reduce((a, b) => a + b, 0) ?? 0)}
+      <button
+        class={['choice', 'abcd'[i], { out }]}
+        disabled={!session.open || out}
+        onclick={() => session.answer({ mode: 'four', choice: i })}
+      >
+        <Mark index={i} /><span>{choice}</span>
+        {#if climb.room}
+          <b class="share number">{all ? Math.round((100 * climb.room.counts[i]!) / all) : 0} %</b>
+        {/if}
+      </button>
+    {/each}
+  </div>
+  {#if up && climb.mine}
+    <div class="lifelines">
+      {#each climb.lifelines as { do: kind, used, possible } (kind)}
+        <button
+          class={{ used }}
+          disabled={!session.open || !possible}
+          onclick={() => lifeline(kind)}>{t(kind)}</button
+        >
+      {/each}
+    </div>
+    {#if session.error}
+      <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
+    {/if}
+  {/if}
 {/snippet}
 
 {#snippet pad(givens: number[])}
@@ -450,7 +536,10 @@
   {:else if view.phase === 'loading'}
     <section class="center"><h1>{t('getReady')}</h1></section>
   {:else if question && asking}
-    <section class={['question', { sudoku: question.kind === 'sudoku' }]} aria-label={question.text}>
+    <section
+      class={['question', { sudoku: question.kind === 'sudoku', climb: view.climb && !session.answered }]}
+      aria-label={question.text}
+    >
       {#if !started}
         <p class="soft">{t('getReady')}</p>
       {:else}
@@ -465,12 +554,20 @@
         <p class="soft">{t('nextOne')}</p>
       {:else if session.answered}
         <div class="done pop" role="status">
-          <h2>{session.answered.mode === 'pass' ? t('passed') : t('sent')}</h2>
+          <h2>
+            {session.answered.mode !== 'pass'
+              ? t('sent')
+              : view.climb?.mine && !view.climb.left
+                ? t('stopped')
+                : t('passed')}
+          </h2>
           {#if given(session.answered)}
             <p>{t('yourAnswer')} : <b>{given(session.answered)}</b></p>
           {/if}
           <p class="soft">{t('waitOthers')}</p>
         </div>
+      {:else if view.climb}
+        {@render climbing(view.climb)}
       {:else if question.kind === 'truefalse'}
         <div class="choices two">
           <button
@@ -545,13 +642,21 @@
         </div>
       {/if}
 
-      {#if view.playing && !session.answered && started}
+      {#if view.playing && !session.answered && started && view.climb?.mine && !view.climb.left}
+        <button
+          class={['pass', { main: stopping, quiet: !stopping }]}
+          disabled={!session.open}
+          onclick={() => (stopping ? session.answer({ mode: 'pass' }) : (stopping = true))}
+        >
+          {t(stopping ? 'stopConfirm' : 'stopAt', { n: view.climb.now })}
+        </button>
+      {:else if view.playing && !session.answered && started}
         <button
           class="quiet pass"
           disabled={!session.open}
           onclick={() => session.answer({ mode: 'pass' })}
         >
-          {t('pass')}
+          {t(view.climb && !view.climb.left ? 'dontKnow' : 'pass')}
         </button>
       {/if}
     </section>
@@ -560,9 +665,18 @@
     <section class="question reveal">
       {#if view.playing}
         <div class="verdict pop {verdict}" role="status">
-          <h1>{t(verdict === 'close' ? 'close_' : verdict)}</h1>
+          <h1>
+            {verdict === 'none' && view.climb?.leftNow
+              ? t('stopped')
+              : t(verdict === 'close' ? 'close_' : verdict)}
+          </h1>
           {#if !view.me.team}<p class="number">{points > 0 ? `+${points}` : points}</p>{/if}
         </div>
+        {#if view.climb?.leftNow}
+          <p role="status"><b>{t('leftWith', { n: view.climb.now })}</b></p>
+        {:else if view.climb && !view.climb.left}
+          <p role="status"><b>{t('climbs', { n: view.climb.now })}</b></p>
+        {/if}
         {#if view.me.team}
           <div class="card mates">
             <b class="number">
@@ -580,6 +694,7 @@
           </div>
         {/if}
       {/if}
+      {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
       {@render bought()}
       {#if view.offer}{@render offer(view.offer)}{/if}
       <p class="soft">{question.text}</p>
@@ -640,7 +755,9 @@
     <section class="center">
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
-      {#if view.freeAction}<p><b>{t('freeAction')}</b></p>{/if}
+      {#if view.freeAction}
+        <p><b>{t(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}</b></p>
+      {/if}
       {@render bought()}
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
@@ -658,6 +775,22 @@
     </section>
   {/if}
 </main>
+
+{#if view?.climb}
+  <dialog bind:this={peeking} aria-label={t('peekWhom')}>
+    <div class="stack">
+      <h2>{t('peekWhom')}</h2>
+      <p class="soft">{t('peekHelp')}</p>
+      {#each view.climb.targets as { id, name, badge } (id)}
+        <button onclick={() => peekAt(id)}>
+          {#if badge !== null}<Badge {badge} />{/if}
+          {name}
+        </button>
+      {/each}
+      <button class="quiet" onclick={() => peeking?.close()}>{t('back')}</button>
+    </div>
+  </dialog>
+{/if}
 
 {#if view}
   <dialog bind:this={menu} aria-label={t('menu')}>
@@ -861,6 +994,53 @@
   .d {
     background: var(--d);
   }
+  .choice .share {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .choice.out {
+    visibility: hidden;
+  }
+  .stakes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.8rem;
+    line-height: 1.2;
+  }
+  .seen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.9rem;
+    background: var(--sunken);
+    border-radius: 8px;
+    padding: 0.2rem 0.6rem;
+    line-height: 1.2;
+  }
+  /* Four choices and the lifelines, whatever the question. */
+  .question.climb {
+    gap: 0.45rem;
+  }
+  .climb > .choices {
+    gap: 0.4rem;
+  }
+  .climb .choice {
+    min-height: 48px;
+    padding-block: 0.2rem;
+  }
+  .lifelines {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .lifelines button {
+    padding: 0.25rem;
+    border-color: var(--lamp);
+    line-height: 1.1;
+  }
+  .lifelines .used {
+    text-decoration: line-through;
+    border-color: var(--line);
+  }
   .two {
     grid-template-columns: 1fr 1fr;
   }
@@ -1051,6 +1231,27 @@
     }
     .question > h1 {
       font-size: 1.2rem;
+    }
+    /* The choices on the right, everything else on the left. */
+    .question.climb {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-auto-rows: auto;
+      align-content: start;
+      gap: 0.35rem 0.75rem;
+    }
+    .climb > :global(.lamps) {
+      grid-column: 1 / -1;
+    }
+    .climb > .choices {
+      grid-area: 2 / 2 / span 6;
+      grid-template-columns: 1fr;
+      align-self: start;
+      gap: 0.25rem;
+      margin-top: 0;
+    }
+    .climb > :not(.choices) {
+      grid-column-start: 1;
     }
     /* The button takes the sixth place, after the five items. */
     .arrange {

@@ -3,7 +3,7 @@
 [![CI](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/slecorvec/modern-quizz/badge)](https://scorecard.dev/viewer/?uri=github.com/slecorvec/modern-quizz)
 
-> **Work in progress.** Games are playable, alone or in teams, with six kinds of rounds and team
+> **Work in progress.** Games are playable, alone or in teams, with seven kinds of rounds and team
 > actions. Media come next, and the name is temporary.
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on

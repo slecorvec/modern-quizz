@@ -1,4 +1,14 @@
-import type { Action, Answer, Kind, Lang, Purchase, Settings, Verdict } from './types.ts'
+import type {
+  Action,
+  Answer,
+  Kind,
+  Lang,
+  Lifeline,
+  Purchase,
+  Settings,
+  Use,
+  Verdict,
+} from './types.ts'
 
 export type Phase =
   | 'lobby'
@@ -103,6 +113,50 @@ export interface BoughtView {
   by: string
 }
 
+/** How a side left the rising ladder. */
+export type Left = 'stopped' | 'wrong' | 'top'
+
+/** Rising ladder: what everybody may know. */
+export interface LadderView {
+  /** Points of each question, doubled in a doubled round. */
+  points: number[]
+  safe: number[]
+  /** Position of the running or revealed question. */
+  step: number
+  /** How many sides are still climbing. */
+  climbing: number
+  /** For a right answer in the audience. */
+  audience: number
+}
+
+/** Rising ladder: what a side knows of its own climb. */
+export interface ClimbView {
+  /** `audience`: arrived after the start of the round. */
+  left: Left | 'audience' | null
+  /** It has just left, at the revealed question. */
+  leftNow: boolean
+  /** Points it would keep by stopping now, or has kept. */
+  now: number
+  /** Points it would have after a right answer, then after a wrong one. */
+  ifRight: number
+  ifWrong: number
+  /** Who decides at this question; null for a player alone. */
+  candidate: string | null
+  /** This phone decides. */
+  mine: boolean
+  lifelines: { do: Lifeline; used: boolean; possible: boolean }[]
+  /** Whom to peek at; only for who can. */
+  targets: { id: string; name: string; badge: number | null }[]
+  /** 50:50: the two choices left. */
+  two: number[] | null
+  /** Ask the room: answers by choice, out of how many players. */
+  room: { counts: number[]; total: number } | null
+  /** A choice, a stop, silence, or not known yet. */
+  peek: { name: string; saw: number | 'stops' | 'silent' | 'waiting' } | null
+  /** What the other members of the team think; null for "I don't know". */
+  advice: { nick: string; choice: number | null }[]
+}
+
 export interface CommonView {
   code: string
   lang: Lang
@@ -122,6 +176,7 @@ export interface CommonView {
   solution: Solution | null
   /** Set only at the reveal: nobody is told of an action before. */
   actions: ActionView[] | null
+  ladder: LadderView | null
   nextKind: Kind | null
   themeChoice: ThemeChoice | null
 }
@@ -158,6 +213,7 @@ export interface PlayerView extends CommonView {
   bought: BoughtView | null
   /** The next action of the team costs nothing. */
   freeAction: boolean
+  climb: ClimbView | null
   podium: Standing[] | null
 }
 
@@ -181,6 +237,8 @@ export interface HostView extends CommonView {
   answered: number
   expected: number
   spread: Spread | null
+  /** Rising ladder: who left it at the revealed question. */
+  fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Text of the question that "Flag previous" targets, and whether it is done. */
   flag: { text: string; done: boolean } | null
 }
@@ -200,6 +258,7 @@ export type ErrorCode =
   | 'team-full'
   | 'action-refused'
   | 'target-taken'
+  | 'lifeline-refused'
   | 'removed'
 
 export type FlagReason = 'wrong' | 'ambiguous' | 'wording' | 'hard' | 'other'
@@ -228,6 +287,7 @@ export type ClientMessage =
   | { type: 'team'; do: 'leave' }
   | { type: 'claim' }
   | ({ type: 'action' } & Purchase)
+  | ({ type: 'lifeline'; question: number } & Use)
   | { type: 'admin'; action: AdminAction }
 
 export type ServerMessage =

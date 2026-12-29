@@ -39,6 +39,14 @@
       "tolerance": 0.05
     },
     "timeline": { "questions": 4, "limit": 45, "points": 20 },
-    "sudoku": { "questions": 3, "limit": 60, "points": 100 }
+    "sudoku": { "questions": 3, "limit": 60, "points": 100 },
+    "ladder": {
+      "questions": 15,
+      "limit": 40,
+      "points": [50, 100, 150, 200, 300, 380, 460, 550, 650, 800, 950, 1100, 1300, 1600, 2000],
+      "safe": [5, 10],
+      "extra": 15,
+      "audience": 10
+    }
   }
 }

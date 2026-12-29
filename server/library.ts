@@ -37,14 +37,16 @@ export class Library {
   }
 
   available(settings: Settings, kind: Kind, used: ReadonlySet<string>): Question[] {
-    const levels: readonly number[] = difficulties[settings.difficulty]
+    // The rising ladder has its own difficulty.
+    const levels: readonly number[] | null =
+      kind === 'ladder' ? null : difficulties[settings.difficulty]
     return this.packs
       .filter((pack) => settings.packs.includes(pack.name))
       .flatMap((pack) => pack.questions[settings.lang] ?? [])
       .filter(
         (question) =>
           question.type === typeOf[kind] &&
-          levels.includes(question.difficulty) &&
+          (!levels || levels.includes(question.difficulty)) &&
           settings.themes.includes(question.theme) &&
           !used.has(question.key),
       )

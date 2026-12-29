@@ -43,6 +43,8 @@ export class QuizClient {
   /** True while the running question can be answered on this screen. */
   open = false
   pending: Pending | null = null
+  /** The pending answer was sent by the clock, not by the player. */
+  private timedOut = false
   /** What is on the screen but not sent: it goes at the limit, instead of nothing. */
   private draft: { question: number; answer: Answer } | null = null
 
@@ -205,8 +207,17 @@ export class QuizClient {
   /** Opens and closes the answers of this screen at the right instants. */
   private settle() {
     clearTimeout(this.gate)
-    const { view, pending } = this
-    if (pending && (view?.question?.id !== pending.question || this.sent())) {
+    const { view } = this
+    if (this.pending && this.timedOut && (view?.question?.limit ?? 0) > this.pending.seconds) {
+      // A lifeline has just given more time.
+      this.pending = null
+      clearInterval(this.resender)
+    }
+    const { pending } = this
+    // Tapped just as the 50:50 removed it: the server has refused it.
+    const two = view?.role === 'player' ? view.climb?.two : null
+    const removed = pending?.answer.mode === 'four' && two && !two.includes(pending.answer.choice)
+    if (pending && (view?.question?.id !== pending.question || this.sent() || removed)) {
       this.pending = null
       clearInterval(this.resender)
     }
@@ -230,7 +241,7 @@ export class QuizClient {
     } else if (!this.answered) {
       // Nothing more to wait for from this phone.
       const answer: Answer = this.draft?.question === id ? this.draft.answer : { mode: 'pass' }
-      this.push({ question: id, answer, seconds: limit })
+      this.push({ question: id, answer, seconds: limit }, true)
     }
   }
 
@@ -264,8 +275,9 @@ export class QuizClient {
     this.draft = answer && id !== undefined ? { question: id, answer } : null
   }
 
-  private push(pending: Pending) {
+  private push(pending: Pending, timedOut = false) {
     this.pending = pending
+    this.timedOut = timedOut
     const send = () => this.send({ type: 'answer', ...pending })
     send()
     clearInterval(this.resender)

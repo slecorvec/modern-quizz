@@ -88,6 +88,9 @@ question, its possible answers in a small size, the running timer and the admin 
   order with its values, and how many players placed each item. Sudoku: the solved grid and how many
   finished it. On the phones, each player sees what was right in their own answer.
 - **[P]** Choose your risk: the four choices with their counts, then the typed answers.
+- **[P]** Rising ladder: the four choices with their counts, and who left the ladder at this question,
+  with their points. During the question, the main screen shows the ladder and how many are still
+  climbing. It never tells that a lifeline was used, except for the extra time, without a name.
 - **[P]** The actions of the question: who did what to whom, and the points moved, or that the action
   is lost. The phones of a team show those it bought or suffered, and what its score has
   changed by, stake included.
@@ -162,12 +165,15 @@ question, its possible answers in a small size, the running timer and the admin 
 | Whole team disconnected | **[P]** Scores zero; keeps its place in the ranking |
 | Main screen closed | **[P]** The game goes on; reopening shows the current phase |
 | **[D]** Server restart, as simple as possible | See below |
+| **[P]** Candidate of a team disconnected or removed during a question of the rising ladder | The advice of the others counts at the end of the question; the turn then goes to the next member connected |
+| **[P]** Player joins during a rising ladder | In the audience until the end of the round |
 | Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
 | None left for a kind of round | **[P]** Another kind switched on takes its place, sudoku last; without any, the game goes to the podium early |
 | Connection lost | **[P]** The phone or the main screen says so within 10 seconds, even when the network vanishes without a word, and reconnects alone |
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
-changes, an action is bought or the admin corrects a score, lobby included. When the server comes
-back, phones reconnect alone, the interrupted question is cancelled as by *Skip*, and the game
-waits, paused, for the admin. A saved game that cannot be read is left out, and the others come back.
+changes, an action is bought, a lifeline is used or the admin corrects a score, lobby included. When
+the server comes back, phones reconnect alone, the interrupted question is cancelled as by *Skip*,
+and the game waits, paused, for the admin. A saved game that cannot be read is left out, and the
+others come back.

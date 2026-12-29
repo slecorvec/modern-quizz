@@ -2,9 +2,11 @@ import type {
   ActionView,
   AdminAction,
   BoughtView,
+  ClimbView,
   CommonView,
   ErrorCode,
   HostView,
+  LadderView,
   Offer,
   Phase,
   PlayerView,
@@ -19,11 +21,35 @@ import type { Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
 import { normalise } from '../shared/typed.ts'
-import type { Action, Answer, Kind, Playable, Purchase, Settings, Verdict } from '../shared/types.ts'
+import {
+  lifelines,
+  themeless,
+  type Action,
+  type Answer,
+  type ChoiceQuestion,
+  type Kind,
+  type Playable,
+  type Purchase,
+  type Settings,
+  type Use,
+  type Verdict,
+} from '../shared/types.ts'
+import {
+  drawLadder,
+  held,
+  majority,
+  newClimb,
+  replacement,
+  safe,
+  type Climb,
+  type Used,
+} from './ladder.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 
 export const maxPlayers = 300
+/** Rising ladder: the most sides that a phone is offered to peek at. */
+const maxTargets = 30
 
 /** What is ranked: a team, or a player who plays alone. */
 interface Side {
@@ -74,6 +100,8 @@ interface Played extends Bought {
 interface Given {
   answer: Answer
   seconds: number
+  /** Sent by the phone at the limit, for a player who has said nothing. */
+  silent?: boolean
 }
 
 interface Outcome extends Given {
@@ -99,14 +127,19 @@ interface Asked {
   /** Both absent from the games saved before the actions. */
   round?: number
   actions?: Played[]
+  /** Rising ladder: what each side decided, null for silence, and the climbs before that question. */
+  finals?: Record<string, Answer | null>
+  before?: Record<string, Climb>
 }
 
 interface Round {
   kind: Kind
-  /** Null for a sudoku. */
+  /** Null for a sudoku and a rising ladder. */
   theme: string | null
   keys: string[]
   index: number
+  /** Rising ladder: by side. Whoever arrived since has none, and is in the audience. */
+  climbs?: Record<string, Climb>
 }
 
 interface Current {
@@ -116,6 +149,9 @@ interface Current {
   openAt: number
   participants: string[]
   answers: Record<string, Given>
+  /** Rising ladder: the lifelines of this question, and the climbs before it. */
+  uses?: Used[]
+  before?: Record<string, Climb>
 }
 
 /** Everything that survives a restart: plain JSON. */
@@ -234,7 +270,10 @@ export class Game {
     const { state } = this
     if (!running.includes(state.phase)) return
     state.paused = null
-    if (asking.includes(state.phase)) this.giveBack()
+    if (asking.includes(state.phase)) {
+      this.giveBack()
+      this.redo(state.current?.before)
+    }
     if (this.forgetMissing() || asking.includes(state.phase)) this.nextQuestion()
     else if (state.phase === 'ranking') this.enterRanking()
     else this.enter(state.phase, this.rules.phases[state.phase as 'intro' | 'reveal'])
@@ -440,7 +479,7 @@ export class Game {
       case 'reading':
         return this.enterUntil('question', this.state.current!.openAt + this.limit() * 1000)
       case 'question':
-        return this.closeQuestion()
+        return this.extend() || this.closeQuestion()
       case 'holding':
         return this.reveal()
       case 'reveal':
@@ -497,9 +536,15 @@ export class Game {
 
   /** Participants who have not answered. */
   private silent(): string[] {
-    const { current } = this.state
+    const { current, round } = this.state
     if (!current) return []
-    return current.participants.filter((id) => !current.answers[id] && this.byId(id))
+    return current.participants.filter((id) => {
+      const player = this.byId(id)
+      if (!player || current.answers[id]) return false
+      // On the ladder, nobody waits for the advice of a team that has decided.
+      const given = round?.climbs && this.decision(this.sideOf(player).id)
+      return !given || !!given.silent
+    })
   }
 
   // --- Rounds ----------------------------------------------------------------------------
@@ -535,9 +580,14 @@ export class Game {
     return all
   }
 
-  /** What the plan of the game weighs: a sudoku needs no question. */
+  /** What the plan of the game weighs: a sudoku needs no question, a ladder a whole set of them. */
   private stockOf(kind: Kind): number {
-    return kind === 'sudoku' ? 1 : this.themesFor(kind).length
+    if (kind === 'sudoku') return 1
+    if (kind === 'ladder') {
+      const { length } = this.library.available(this.state.settings, kind, this.used())
+      return length >= this.rules.kinds.ladder.questions ? 1 : 0
+    }
+    return this.themesFor(kind).length
   }
 
   /** The planned kind, or another one when its questions have run out. */
@@ -546,7 +596,7 @@ export class Game {
     const planned = plan[index]
     if (!planned) return null
     // A sudoku can always be drawn: it only fills in for the others when they are all empty.
-    const others = settings.kinds.filter((kind) => kind !== planned && kind !== 'sudoku')
+    const others = settings.kinds.filter((kind) => kind !== planned && !themeless(kind))
     const candidates = [planned, ...others, ...settings.kinds.filter((kind) => kind === 'sudoku')]
     return candidates.find((kind) => this.stockOf(kind) > 0) ?? null
   }
@@ -556,15 +606,22 @@ export class Game {
     if (state.themeChoice && !state.themeChoice.chosen) this.settleTheme()
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
-    const theme =
-      kind === 'sudoku'
-        ? null
-        : (state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.lastTheme))[0]!)
-    const keys = theme === null ? this.drawGrids() : this.drawQuestions(kind, theme)
+    const theme = themeless(kind)
+      ? null
+      : (state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.lastTheme))[0]!)
+    const keys =
+      theme !== null
+        ? this.drawQuestions(kind, theme)
+        : kind === 'ladder'
+          ? this.drawSteps()
+          : this.drawGrids()
     state.roundIndex++
     state.themeChoice = null
     state.lastTheme = theme ?? state.lastTheme
     state.round = { kind, theme, keys, index: 0 }
+    if (kind === 'ladder') {
+      state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
+    }
     this.deal()
     this.enter('intro', rules.phases.intro)
     this.events.prepare(this.questionView()!)
@@ -577,6 +634,11 @@ export class Game {
     const questions = shuffle(pool).slice(0, this.rules.kinds[kind].questions)
     if (kind === 'risk') questions.sort((a, b) => a.difficulty - b.difficulty)
     return questions.map(({ key }) => key)
+  }
+
+  private drawSteps(): string[] {
+    const pool = shuffle(this.library.available(this.state.settings, 'ladder', this.used()))
+    return drawLadder(pool, this.rules.kinds.ladder.questions).map(({ key }) => key)
   }
 
   private drawGrids(): string[] {
@@ -635,6 +697,7 @@ export class Game {
   private enterReading() {
     const { state } = this
     state.current!.participants = state.players.map(({ id }) => id)
+    this.nextCandidates()
     state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
     this.enterUntil('reading', state.current!.openAt)
     this.events.save()
@@ -652,18 +715,28 @@ export class Game {
       return false
     }
     const seconds = Math.max(0, Math.min(Math.max(claimed, elapsed - rules.network.grace), elapsed))
-    if (claimed < 0 || seconds > this.limit()) return true
-    if (!this.fits(answer)) return true
-    current.answers[id] = { answer, seconds }
-    this.events.progressed()
+    const limit = this.limitOf(id)
+    if (claimed < 0 || seconds > limit) return true
+    if (!this.fits(id, answer)) return true
+    // The phone gave up before it knew that a lifeline had given it more time.
+    if (answer.mode === 'pass' && claimed === this.limit() && limit > claimed) return true
+    const silent = answer.mode === 'pass' && claimed >= limit
+    current.answers[id] = { answer, seconds, ...(silent && { silent }) }
+    if (this.watched(id)) this.events.changed()
+    else this.events.progressed()
     this.checkProgress()
     return true
   }
 
   /** Is this kind of answer offered by the running question? */
-  private fits(answer: Answer): boolean {
+  private fits(id: string, answer: Answer): boolean {
     const question = this.question()
     const deal = this.state.current!.deal
+    if (this.state.round!.climbs) {
+      if (answer.mode === 'pass') return true
+      if (answer.mode !== 'four' || deal!.choices[answer.choice] === undefined) return false
+      return this.choicesOf(this.sideOf(this.byId(id)!).id)?.includes(answer.choice) ?? true
+    }
     switch (answer.mode) {
       case 'pass':
         return true
@@ -735,13 +808,14 @@ export class Game {
     state.bought = []
     state.history.push(asked)
     this.pay(asked)
-    for (const side of this.sides()) this.score(side, asked, question)
+    if (round!.climbs) this.climb(asked, question as ChoiceQuestion)
+    else for (const side of this.sides()) this.score(side, asked, question)
     this.play(asked)
     const answered = Object.values(outcomes)
     this.count(current!.key, answered)
     state.current = null
 
-    if (round!.index + 1 < round!.keys.length) {
+    if (this.goesOn()) {
       round!.index++
       this.deal()
       this.events.prepare(this.questionView()!)
@@ -749,6 +823,12 @@ export class Game {
     }
     this.enter('reveal', rules.phases.reveal)
     this.events.save()
+  }
+
+  /** Is there another question in this round? A ladder that nobody climbs any more is over. */
+  private goesOn(): boolean {
+    const { keys, index, climbs } = this.state.round!
+    return index + 1 < keys.length && (!climbs || this.climbing() > 0)
   }
 
   /** Gives a side what its answers are worth. */
@@ -797,7 +877,7 @@ export class Game {
   private nextQuestion() {
     const { state } = this
     const round = state.round!
-    if (round.index + 1 >= round.keys.length) return this.enterRanking()
+    if (!this.goesOn()) return this.enterRanking()
     round.index++
     // The next question is usually dealt during the reveal; not after a skip.
     if (state.current?.key !== round.keys[round.index]) {
@@ -809,11 +889,12 @@ export class Game {
 
   private enterRanking() {
     const { state, rules } = this
+    this.settleClimbs()
     state.current = null
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
     const options =
-      kind === 'sudoku' ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
+      themeless(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
     const present = this.ranked().filter(
       (side) => !this.byId(side.id)?.late && this.sideHere(side),
     )
@@ -830,7 +911,9 @@ export class Game {
           }
     // Nobody is there just after a restart: the free action already given is kept.
     if (last) {
-      for (const team of state.teams) team.free = team.id === last.id
+      // Nothing could be bought during a ladder: the action given before it is not lost.
+      const unused = (team: Team) => state.round?.kind === 'ladder' && !!team.free
+      for (const team of state.teams) team.free = team.id === last.id || unused(team)
     }
     this.enter('ranking', rules.phases.ranking)
     this.events.save()
@@ -852,6 +935,7 @@ export class Game {
   }
 
   private finish() {
+    this.settleClimbs()
     this.state.bought = []
     this.state.current = null
     this.state.themeChoice = null
@@ -991,6 +1075,7 @@ export class Game {
     if (asking.includes(state.phase)) {
       this.unpause()
       this.giveBack()
+      this.redo(state.current?.before)
       this.nextQuestion()
     } else if (state.phase === 'reveal') {
       // The admin sees at the reveal that the question was bad: its points are taken back.
@@ -1000,6 +1085,8 @@ export class Game {
       for (const side of this.sides()) this.cancel(side, last)
       this.count(last.key, Object.values(last.outcomes), -1)
       last.outcomes = {}
+      if (state.round!.climbs) this.giveBack()
+      this.redo(last.before)
       this.nextQuestion()
       this.events.save()
     }
@@ -1014,8 +1101,8 @@ export class Game {
 
   /** The round of the next question, if there is one. */
   private nextRound(): number | null {
-    const { round, roundIndex } = this.state
-    if (round!.index + 1 < round!.keys.length) return roundIndex
+    const { roundIndex } = this.state
+    if (this.goesOn()) return roundIndex
     return this.kindOfRound(roundIndex + 1) ? roundIndex + 1 : null
   }
 
@@ -1026,6 +1113,9 @@ export class Game {
     if (state.phase !== 'reveal' || !this.withActions()) return offers
     const next = this.nextRound()
     if (next === null) return offers
+    const kind = next === state.roundIndex ? state.round!.kind : this.kindOfRound(next)
+    // The ladder has its lifelines instead.
+    if (kind === 'ladder') return offers
     const paid = state.history
       .filter(({ round }) => round === next)
       .flatMap(({ actions = [] }) => actions.filter(({ free }) => !free))
@@ -1154,6 +1244,292 @@ export class Game {
     return { do: kind, target: this.teamView(target), price, free, by: name }
   }
 
+  // --- Rising ladder -----------------------------------------------------------------------
+
+  private climbing(): number {
+    const { climbs } = this.state.round!
+    return this.sides().filter(({ id }) => climbs?.[id]?.left === null).length
+  }
+
+  /** Points a side would keep by stopping now, or has kept. */
+  private kept({ level, left }: Climb): number {
+    const points = left === 'wrong' ? safe(this.rules, level) : held(this.rules, level)
+    return points * (this.isDouble() ? 2 : 1)
+  }
+
+  /** In a team, the turn goes to the next member who is connected. */
+  private nextCandidates() {
+    const { current, round } = this.state
+    if (!round?.climbs) return
+    current!.before = structuredClone(round.climbs)
+    current!.uses = []
+    for (const [side, climb] of Object.entries(round.climbs)) {
+      const members = this.members(side).map(({ id }) => id)
+      const last = members.indexOf(climb.candidate ?? '')
+      // Once the candidate is removed, the next member has taken their place in the list.
+      const after = last < 0 ? climb.turn : last + 1
+      const order = [...members.slice(after), ...members.slice(0, after)]
+      climb.candidate = order.find((id) => this.here(id)) ?? order[0] ?? side
+      climb.turn = Math.max(0, members.indexOf(climb.candidate))
+    }
+  }
+
+  /** Who decides for a side at this question; null once removed from the game. */
+  private candidateOf(side: string): string | null {
+    const candidate = this.state.round!.climbs![side]?.candidate ?? side
+    return this.byId(candidate) ? candidate : null
+  }
+
+  /** The two choices left to a side by its 50:50. */
+  private choicesOf(side: string): number[] | undefined {
+    const { uses, deal } = this.state.current!
+    return uses?.some((use) => use.side === side && use.do === 'fifty') ? deal!.two : undefined
+  }
+
+  /** What the candidate of a side has decided, if anything yet. */
+  private decision(side: string): Given | undefined {
+    const candidate = this.candidateOf(side)
+    return candidate === null ? undefined : this.state.current!.answers[candidate]
+  }
+
+  /** What a side says once the time is up: its candidate, else the advice of the others. */
+  private final(side: string): Answer | null {
+    const given = this.decision(side)
+    if (given && !given.silent) return given.answer
+    const { answers } = this.state.current!
+    const advice = this.members(side).flatMap(({ id }) => answers[id] ?? [])
+    const choice = majority(advice, this.choicesOf(side))
+    return choice === null ? null : { mode: 'four', choice }
+  }
+
+  /** The time of a player: longer once their side waits for the answers of others. */
+  private limitOf(id: string): number {
+    const side = this.sideOf(this.byId(id)!).id
+    const waits = this.state.current?.uses?.some((use) => use.side === side && use.do !== 'fifty')
+    return this.limit() + (waits ? this.rules.kinds.ladder.extra : 0)
+  }
+
+  /** At the limit, goes on for those who have more time. */
+  private extend(): boolean {
+    const { current } = this.state
+    const limit = Math.max(this.limit(), ...this.silent().map((id) => this.limitOf(id)))
+    const endsAt = current!.openAt + limit * 1000
+    if (endsAt <= this.state.endsAt!) return false
+    this.enterUntil('question', endsAt)
+    return true
+  }
+
+  /** Is the answer of this player on another phone too? */
+  private watched(id: string): boolean {
+    const { round, current } = this.state
+    if (!round!.climbs) return false
+    return !!this.byId(id)!.team || current!.uses!.some((use) => use.do !== 'fifty')
+  }
+
+  useLifeline(id: string, questionId: number, use: Use): ErrorCode | null {
+    const { state } = this
+    const { current, round, phase } = state
+    const player = this.byId(id)
+    if (!player || !round?.climbs || current?.id !== questionId) return 'lifeline-refused'
+    const side = this.sideOf(player).id
+    const climb = round.climbs[side]
+    // Tapped twice: the phone shows its result.
+    if (climb?.used.includes(use.do)) return null
+    const seconds = (Date.now() - current.openAt) / 1000
+    // As for an answer, the phone's clock can run a little ahead.
+    const open = phase === 'question' || (phase === 'reading' && seconds >= -1)
+    if (!open || state.paused || seconds > this.limitOf(id)) return 'lifeline-refused'
+    if (!climb || !this.canUse(player, use.do)) return 'lifeline-refused'
+    if (use.do === 'peek' && !this.targets(side).some((other) => other.id === use.target)) {
+      return 'lifeline-refused'
+    }
+    climb.used.push(use.do)
+    current.uses!.push(
+      use.do === 'peek' ? { side, do: use.do, target: use.target } : { side, do: use.do },
+    )
+    this.events.save()
+    this.events.changed()
+    return null
+  }
+
+  private canUse(player: Player, lifeline: Use['do']): boolean {
+    const { round, current } = this.state
+    const side = this.sideOf(player).id
+    const climb = round!.climbs![side]
+    if (!climb || climb.left || climb.used.includes(lifeline)) return false
+    if (!current?.uses || current.answers[player.id]) return false
+    return this.candidateOf(side) === player.id && (lifeline === 'fifty' || this.sides().length > 1)
+  }
+
+  /** Whom a side can peek at: those still climbing first, then the best ranked. */
+  private targets(side: string): Side[] {
+    const { climbs } = this.state.round!
+    const others = this.ranked().filter(({ id }) => id !== side)
+    const climbing = ({ id }: Side) => climbs![id]?.left === null
+    return [...others.filter(climbing), ...others.filter((other) => !climbing(other))].slice(
+      0,
+      maxTargets,
+    )
+  }
+
+  /** Each side goes up, stops or falls; the audience scores a little. */
+  private climb(asked: Asked, question: ChoiceQuestion) {
+    const { state, rules } = this
+    const { climbs, index, keys } = state.round!
+    const correct = asked.deal!.choices.indexOf(question.answer)
+    asked.before = state.current!.before!
+    asked.finals = {}
+    for (const side of this.sides()) {
+      const final = this.final(side.id)
+      asked.finals[side.id] = final
+      const right = final?.mode === 'four' && final.choice === correct
+      const climb = climbs![side.id]
+      let points = 0
+      if (!climb || climb.left) {
+        points = right ? rules.kinds.ladder.audience * (asked.double ? 2 : 1) : 0
+      } else {
+        if (right) climb.level++
+        if (final?.mode !== 'four') climb.left = 'stopped'
+        else if (!right) climb.left = 'wrong'
+        else if (index + 1 === keys.length) climb.left = 'top'
+        if (climb.left) points = this.kept(climb)
+      }
+      side.score += points
+      asked.gains[side.id] = { points, seconds: null, delta: points }
+    }
+  }
+
+  /** The round ends early: those who are still climbing keep what they have reached. */
+  private settleClimbs() {
+    const { round } = this.state
+    if (!round?.climbs) return
+    for (const side of this.sides()) {
+      const climb = round.climbs[side.id]
+      if (!climb || climb.left) continue
+      climb.left = 'stopped'
+      side.score += this.kept(climb)
+    }
+  }
+
+  /** A question of the ladder is cancelled: another one of the same level takes its place. */
+  private redo(before: Record<string, Climb> | undefined) {
+    const { state } = this
+    const round = state.round!
+    if (!round.climbs) return
+    if (before) round.climbs = before
+    const level = this.library.get(state.settings.lang, round.keys[round.index]!)?.difficulty ?? 1
+    const pool = shuffle(this.library.available(state.settings, 'ladder', this.used())).filter(
+      ({ key }) => !round.keys.includes(key),
+    )
+    const other = replacement(pool, level)
+    round.keys.splice(round.index, 1, ...(other ? [other.key] : []))
+    round.index--
+  }
+
+  private ladderView(): LadderView | null {
+    const { round, phase } = this.state
+    if (!round?.climbs || phase === 'ranking' || !running.includes(phase)) return null
+    const { points, safe: steps, questions, audience } = this.rules.kinds.ladder
+    const factor = this.isDouble() ? 2 : 1
+    return {
+      points: points.slice(0, questions).map((value) => value * factor),
+      safe: steps,
+      step: round.index,
+      climbing: this.climbing(),
+      audience: audience * factor,
+    }
+  }
+
+  private climbView(player: Player): ClimbView | null {
+    const { state, rules } = this
+    if (!this.ladderView()) return null
+    const side = this.sideOf(player).id
+    const climb = state.round!.climbs![side] ?? null
+    const { left, level, used } = climb ?? { ...newClimb(), left: 'audience' as const }
+    const factor = this.isDouble() ? 2 : 1
+    const last = state.phase === 'reveal' ? state.history.at(-1) : null
+    // The next question is dealt during the reveal: nothing is known of it yet.
+    const current = asking.includes(state.phase) ? state.current : null
+    const uses = current?.uses?.filter((use) => use.side === side) ?? []
+    const candidate = this.candidateOf(side)
+    const mates = this.members(side).filter(({ id }) => id !== player.id)
+    const peeked = uses.find((use) => use.do === 'peek')
+    return {
+      left,
+      leftNow: !!left && last?.before?.[side]?.left === null,
+      now: climb ? this.kept(climb) : 0,
+      ifRight: held(rules, level + 1) * factor,
+      ifWrong: safe(rules, level) * factor,
+      candidate: player.team && candidate ? this.byId(candidate)!.nick : null,
+      mine: candidate === player.id,
+      lifelines: lifelines.map((name) => ({
+        do: name,
+        used: used.includes(name),
+        possible: this.canUse(player, name),
+      })),
+      targets:
+        current && this.canUse(player, 'peek')
+          ? this.targets(side).map(({ id }) => {
+              const team = this.teamView(id)
+              return { id, name: team?.name ?? this.byId(id)!.nick, badge: team?.badge ?? null }
+            })
+          : [],
+      two: current ? (this.choicesOf(side) ?? null) : null,
+      room: uses.some((use) => use.do === 'room') ? this.roomView(side) : null,
+      peek: peeked ? this.peekView(peeked.target) : null,
+      advice: mates.flatMap(({ id, nick }) => {
+        const given = current?.answers[id]
+        if (!given || given.silent) return []
+        return [{ nick, choice: given.answer.mode === 'four' ? given.answer.choice : null }]
+      }),
+    }
+  }
+
+  /** The answers of all the players of the other sides. */
+  private roomView(side: string): ClimbView['room'] {
+    const { answers, participants, deal } = this.state.current!
+    const others = participants.flatMap((id) => {
+      const player = this.byId(id)
+      return player && this.sideOf(player).id !== side ? [id] : []
+    })
+    const given = others.map((id) => answers[id]?.answer)
+    return {
+      counts: deal!.choices.map(
+        (_, i) => given.filter((answer) => answer?.mode === 'four' && answer.choice === i).length,
+      ),
+      total: others.length,
+    }
+  }
+
+  private peekView(target: string): ClimbView['peek'] {
+    const side = this.sides().find(({ id }) => id === target)
+    if (!side) return null
+    const name = this.teamView(target)?.name ?? this.byId(target)!.nick
+    const given = this.decision(target)
+    const mates = this.members(target).map(({ id }) => id)
+    // The advice may still be on its way when the candidate has said nothing.
+    if (!given || (given.silent && this.silent().some((id) => mates.includes(id)))) {
+      return { name, saw: 'waiting' }
+    }
+    const answer = this.final(target)
+    if (answer?.mode === 'four') return { name, saw: answer.choice }
+    const climbs = this.state.round!.climbs![target]?.left === null
+    return { name, saw: answer && climbs ? 'stops' : 'silent' }
+  }
+
+  /** Who left the ladder at the revealed question. */
+  private fallen(asked: Asked): HostView['fallen'] {
+    const { climbs } = this.state.round!
+    if (!climbs || !asked.before) return []
+    return this.ranked().flatMap(({ id }) => {
+      const climb = climbs[id]
+      if (!climb?.left || asked.before![id]?.left) return []
+      const team = this.teamView(id)
+      const name = team?.name ?? this.byId(id)!.nick
+      return [{ name, badge: team?.badge ?? null, left: climb.left, points: this.kept(climb) }]
+    })
+  }
+
   // --- "I was right" ---------------------------------------------------------------------
 
   /** Does not change the score: it tells the owner of the packs what they may lack. */
@@ -1224,7 +1600,11 @@ export class Game {
       theme,
       text: question.text,
       limit: this.limit(),
-      ...(question.type === 'choice' && { ...deal!, typed: question.typed !== false }),
+      ...(question.type === 'choice' &&
+        // On the ladder, the two choices of the 50:50 are only for who uses it.
+        (kind === 'ladder'
+          ? { choices: deal!.choices }
+          : { ...deal!, typed: question.typed !== false })),
       ...this.shown(question, deal),
     }
   }
@@ -1298,6 +1678,7 @@ export class Game {
       question,
       solution,
       actions: revealed && this.actionViews(revealed),
+      ladder: this.ladderView(),
       nextKind: state.phase === 'ranking' ? this.kindOfRound(state.roundIndex + 1) : null,
       themeChoice: state.themeChoice,
     }
@@ -1318,8 +1699,17 @@ export class Game {
     const participants = last ? last.participants : (state.current?.participants ?? [])
     const side = this.sideOf(player)
     const over = state.phase === 'podium' || state.phase === 'closed'
+    const final = last?.finals?.[side.id]
+    const climb = this.climbView(player)
+    let { question } = common
+    if (climb && question && !last) question = { ...question, limit: this.limitOf(id) }
+    let verdict = outcome?.verdict ?? 'none'
+    if (last?.finals) {
+      verdict = final ? judge(this.rules, this.find(last.key)!, final, last.deal!) : 'none'
+    }
     return {
       ...common,
+      question,
       teams: state.phase === 'lobby' ? common.teams : null,
       role: 'player',
       me: {
@@ -1332,9 +1722,9 @@ export class Game {
         recovery: player.recovery,
       },
       playing: participants.includes(id),
-      answer: outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
+      answer: final ?? outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
       result: last && {
-        verdict: outcome?.verdict ?? 'none',
+        verdict,
         points:
           (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last) - this.stake(side.id, last),
         mates: player.team
@@ -1351,6 +1741,7 @@ export class Game {
       bought: this.boughtView(player.team),
       freeAction:
         this.withActions() && state.teams.some(({ id, free }) => id === player.team && !!free),
+      climb,
       podium: over ? standings.slice(0, 3) : null,
     }
   }
@@ -1367,6 +1758,18 @@ export class Game {
     const last = state.history.at(-1)
     const { current } = state
     const present = current?.participants.filter((id) => this.byId(id)) ?? []
+    let answered = present.filter((id) => current!.answers[id]).length
+    let expected = present.length
+    if (common.ladder && question && state.phase !== 'reveal') {
+      const sides = new Set(present.map((id) => this.sideOf(this.byId(id)!).id))
+      expected = sides.size
+      answered = [...sides].filter((side) => this.decision(side)).length
+      // Longer when a lifeline has given more time to somebody.
+      if (state.phase === 'question') {
+        const limit = Math.round((state.endsAt! - current!.openAt) / 1000)
+        question = { ...question, limit }
+      }
+    }
     return {
       ...common,
       question,
@@ -1379,9 +1782,10 @@ export class Game {
         team,
         here: this.here(id),
       })),
-      answered: present.filter((id) => current!.answers[id]).length,
-      expected: present.length,
+      answered,
+      expected,
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
+      fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
       flag: last
         ? {
             text: this.find(last.key)?.text ?? last.key,

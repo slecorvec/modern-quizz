@@ -114,6 +114,7 @@ const quick = mergeRules({
     estimate: { questions: 1, limit: 4 },
     timeline: { questions: 1, limit: 4 },
     sudoku: { questions: 1, limit: 4 },
+    ladder: { questions: 3, limit: 4, extra: 3 },
   },
 })
 
@@ -928,7 +929,7 @@ describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
   }) => {
-    const over = { rounds: 6, kinds: [...everyKind] } satisfies Partial<Settings>
+    const over = { rounds: 7, kinds: [...everyKind] } satisfies Partial<Settings>
     const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
@@ -965,8 +966,8 @@ describe.concurrent('bad network', () => {
         points.set(name(question), result!.points)
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
-      // Two, two, then one question of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(8)
+      // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
+      expect(acknowledged.size).toBe(11)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
@@ -974,8 +975,8 @@ describe.concurrent('bad network', () => {
     }
     const { stats } = review(folder)
     // Without the sudoku.
-    expect(stats).toHaveLength(7)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 7)
+    expect(stats).toHaveLength(10)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 10)
 
     // What the phones and the main screen were told before each reveal.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
@@ -1014,7 +1015,9 @@ describe.concurrent('bad network', () => {
         expect(view.question.choices).toBeUndefined()
         expect(view.question.two).toBeUndefined()
       }
-      expect(text).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|Why|kilos|sudoku\//)
+      // Everybody sees the four choices of the ladder.
+      const shown = view.question?.kind === 'ladder' ? text.replace(/"choices":\[.*?\]/, '') : text
+      expect(shown).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|Why|kilos|sudoku\//)
     }
     expect(risky).toBeGreaterThan(0)
 
@@ -1069,6 +1072,85 @@ describe.concurrent('bad network', () => {
     host.admin({ do: 'resume' })
     await host.phase('reveal')
     expect(scoresOf(host)).toEqual({ Ana: 150 })
+  })
+})
+
+describe.concurrent('rising ladder', () => {
+  const ladder = { kinds: ['ladder'] } satisfies Partial<Settings>
+
+  it('[LADDER-13] nobody is told of a lifeline', async ({ expect }) => {
+    const { host, phones } = await gather(['Ana', 'Bob'], ladder)
+    const [ana, bob] = phones
+    host.admin({ do: 'start' })
+    await ana.opened()
+    const { id } = ana.player!.question!
+    const target = bob.player!.me.side
+    ana.client.send({ type: 'lifeline', question: id, do: 'peek', target })
+    await until(() => ana.player!.climb!.peek !== null, 'Ana peeks')
+    ana.client.send({ type: 'lifeline', question: id, do: 'room' })
+    ana.client.send({ type: 'lifeline', question: id, do: 'fifty' })
+    await until(() => ana.player!.climb!.two !== null, 'Ana uses the others')
+    bob.client.answer(good(bob.player!))
+    await until(() => typeof ana.player!.climb!.peek!.saw === 'number', 'Ana sees it')
+    ana.client.answer(good(ana.player!))
+    for (const phone of phones) phone.autoplay(good, () => 20)
+    await host.phase('podium')
+    await bob.phase('podium')
+
+    const told = /"used":true|"peek":\{|"room":\{|"two":\[|"targets":\[\{.*"Bob"/
+    expect(ana.heard.join('\n')).toMatch(told)
+    for (const text of [...bob.heard, ...host.heard]) expect(text).not.toMatch(told)
+    for (const message of bob.messages()) {
+      if (message.type !== 'view') continue
+      const { climb, question } = message.view as PlayerView
+      expect(climb?.lifelines.filter(({ used }) => used) ?? []).toEqual([])
+      expect(question?.limit ?? 4).toBe(4)
+    }
+    for (const message of host.messages()) {
+      if (message.type === 'view') expect(JSON.stringify(message.view)).not.toMatch(/lifeline|"used"/)
+    }
+  })
+
+  it('[LADDER-32] a lifeline tapped just before the limit', async ({ expect }) => {
+    const { host, port, code, phones } = await gather(['Bob'], ladder)
+    const ana = new Screen(port, code, { delay: 500 })
+    await ana.join('Ana')
+    host.admin({ do: 'start' })
+    await ana.opened()
+    const { id } = ana.player!.question!
+    phones[0].client.answer(good(phones[0].player!))
+    // Accepted at 3.75 s; the phone gives up at 4 s, just before it is told, at 4.25 s.
+    await wait(3250)
+    ana.client.send({ type: 'lifeline', question: id, do: 'peek', target: phones[0].player!.me.side })
+    await until(() => ana.client.pending !== null, 'the phone has given up')
+    await until(() => ana.player!.climb!.peek !== null, 'the lifeline is there')
+    expect(ana.player!.question!.limit).toBe(7)
+    await until(() => ana.client.open, 'answers open again')
+    await wait(800)
+    expect(host.host!.phase).toBe('question')
+    ana.client.answer(good(ana.player!))
+    await host.phase('reveal')
+    await ana.phase('reveal')
+    expect(ana.player!.climb).toMatchObject({ left: null, now: 50 })
+  })
+})
+
+describe.concurrent('a removed choice', () => {
+  it('[LADDER-36] is not kept by the phone', async ({ expect }) => {
+    const { host, port, code } = await gather(['Bob'], { kinds: ['ladder'] })
+    const ana = new Screen(port, code, { delay: 300 })
+    await ana.join('Ana')
+    host.admin({ do: 'start' })
+    await ana.opened()
+    const { id, choices } = ana.player!.question!
+    ana.client.send({ type: 'lifeline', question: id, do: 'fifty' })
+    ana.client.answer({ mode: 'four', choice: choices!.indexOf('Elbe') })
+    expect(ana.client.answered).not.toBeNull()
+    await until(() => ana.player!.climb!.two !== null, 'the choices are removed')
+    expect(ana.client.answered).toBeNull()
+    ana.client.answer(good(ana.player!))
+    await ana.phase('reveal')
+    expect(ana.player!.climb).toMatchObject({ left: null, now: 50 })
   })
 })
 

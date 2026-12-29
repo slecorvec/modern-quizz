@@ -65,6 +65,8 @@ export const clientMessage = {
     object({ type: word('claim') }),
     object({ type: word('action'), do: word('double'), price: integer }),
     object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
+    object({ type: word('lifeline'), question: integer, do: { enum: ['fifty', 'room'] } }),
+    object({ type: word('lifeline'), question: integer, do: word('peek'), target: text(40) }),
     object({ type: word('admin'), action }),
   ],
 }

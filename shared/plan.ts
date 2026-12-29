@@ -2,14 +2,29 @@ import type { Rules } from './rules.ts'
 import { engineOf, type Kind } from './types.ts'
 
 /**
- * Order of the kinds of rounds. A kind never comes twice in a row unless it is alone. Each kind
- * comes once if there are enough rounds; then those that cover many themes come more often.
- * Sudoku, which needs no question, does not make up for a game without any: no plan then.
+ * The rising ladder comes once, anywhere, when it is possible; the others share the other rounds.
  */
 export function planKinds(
   rounds: number,
   available: { kind: Kind; themes: number }[],
   random: () => number = Math.random,
+): Kind[] {
+  const ladder = available.some(({ kind, themes }) => kind === 'ladder' && themes > 0)
+  const others = available.filter(({ kind }) => kind !== 'ladder')
+  const plan = planOthers(ladder ? rounds - 1 : rounds, others, random)
+  if (ladder) plan.splice(Math.floor(random() * (plan.length + 1)), 0, 'ladder')
+  return plan
+}
+
+/**
+ * Order of the kinds of rounds. A kind never comes twice in a row unless it is alone. Each kind
+ * comes once if there are enough rounds; then those that cover many themes come more often.
+ * Sudoku, which needs no question, does not make up for a game without any: no plan then.
+ */
+function planOthers(
+  rounds: number,
+  available: { kind: Kind; themes: number }[],
+  random: () => number,
 ): Kind[] {
   const pool = available
     .filter(({ themes }) => themes > 0)

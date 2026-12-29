@@ -12,6 +12,10 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
     }
     if (limit < 1) throw new Error(`rules.kinds.${kind}.limit: one second or more is expected`)
   }
+  const { questions, points } = rules.kinds.ladder
+  if (questions > points.length) {
+    throw new Error(`rules.kinds.ladder.questions: ${points.length} at most, one per value`)
+  }
   if (!Number.isInteger(rules.teams.size) || rules.teams.size < 2) {
     throw new Error('rules.teams.size: a whole number, two or more, is expected')
   }
