@@ -58,7 +58,7 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /L’équipe dernière choisit le prochain thème et gagne une action gratuite/,
     /pendant les résultats, pour la question suivante\. Une par équipe : le premier qui touche décide/,
     /Doubler : votre gain × 2/,
-    /Voler : 50 % du gain d’une équipe devant, si vous avez juste/,
+    /Voler : 50 % du gain d’une équipe devant, si vous marquez/,
     /Bloquer : annule le gain d’une équipe devant/,
     /La mise est perdue dans tous les cas\. Elle monte à chaque usage, et coûte moins cher aux équipes de derrière/,
   ]) {
@@ -197,6 +197,11 @@ test('[SCREEN-07] an absent player and an absent team in the rankings', async ({
   }
   await button(host, 'Arrêter').click()
   await host.getByRole('dialog').getByRole('button').first().click()
-  await expect(host.locator('.podium')).toContainText('Bob')
-  await expect(host.locator('.podium')).not.toContainText('absent')
+  const podium = host.locator('.podium li')
+  for (const name of ['Bob', 'Les Bleus']) {
+    const shown = podium.filter({ hasText: name }).locator('span')
+    await expect(shown).toHaveText(new RegExp(`${name} \\(absent\\)\\s*$`))
+    await expect(shown.getByText('(absent)')).toHaveCSS('font-style', 'italic')
+  }
+  await expect(podium.filter({ hasText: 'Ana' })).not.toContainText('absent')
 })

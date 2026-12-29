@@ -474,17 +474,21 @@ test('[ADMIN-19] a browser that plays nothing before a click', async ({
     else await sound(page).press(' ', { delay: 300 })
     await expect(sound(page)).toHaveText('Son activé')
   }
-  // A tab that is still silent takes the sound from no other.
+  // Tabs that are still silent take the sound from no other.
   await page.reload()
-  await expect(sound(page)).toHaveText('Son : clique ici')
+  const third = await context.newPage()
+  await third.goto(address)
+  for (const tab of [page, third]) await expect(sound(tab)).toHaveText('Son : clique ici')
   const second = await context.newPage()
   await second.goto(address)
   await expect(sound(second)).toHaveText('Son : clique ici')
   await sound(second).click()
   await expect(sound(second)).toHaveText('Son activé')
-  // Nor does it play over another one, once woken.
+  // One of them gives way once woken, unless its own button was used.
   await page.locator('main').click()
   await expect(sound(page)).toHaveText('Son coupé')
+  await sound(third).click()
+  await expect(sound(third)).toHaveText('Son activé')
   await expect(sound(second)).toHaveText('Son activé')
   await browser.close()
 })

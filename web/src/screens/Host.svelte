@@ -308,9 +308,12 @@
         <div class="columns"><Standings list={view.standings} /></div>
       {:else if phase === 'podium' || phase === 'closed'}
         <ol class="podium">
-          {#each view.standings.slice(0, 3) as { id, name, team, score, rank } (id)}
+          {#each view.standings.slice(0, 3) as { id, name, team, score, rank, here } (id)}
             <li class="place{rank} pop">
-              <span>{#if team}<Badge badge={team.badge} />{/if} {name}</span>
+              <span>
+                {#if team}<Badge badge={team.badge} />{/if}
+                {name}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
+              </span>
               {#if team}<small>{team.members.join(', ')}</small>{/if}
               <b class="number">{score}</b>
               <i>{rank}</i>
@@ -792,7 +795,7 @@
     font-weight: 800;
     line-height: 1.1;
   }
-  .podium i {
+  .podium li > i {
     width: 100%;
     margin-top: 0.3em;
     display: grid;
@@ -814,10 +817,10 @@
   .place3 {
     order: 3;
   }
-  .podium .place1 i {
+  .podium .place1 > i {
     height: 3.4em;
   }
-  .podium .place2 i {
+  .podium .place2 > i {
     height: 2.4em;
   }
   button[aria-pressed='true'] {

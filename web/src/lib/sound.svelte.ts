@@ -41,9 +41,9 @@ class Sound {
 
   toggle() {
     // The button says that a click is needed: this one gives the sound, it does not remove it.
+    this.chosen = true
     if (this.on && this.blocked) return
     this.on = !this.on
-    this.chosen = true
     this.notes([660], 0.08)
   }
 

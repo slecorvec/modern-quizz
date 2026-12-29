@@ -276,7 +276,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | SCREEN-04 | Close the main screen during a question, reopen it during the reveal | The game went on. The reopened screen shows the current phase | G6 | network |
 | SCREEN-05 | Watch the main screen during a reveal, then during the countdown of *Resume*. The same when its idea of the server's time is 0.4 s late | The time left is shown, and goes down second by second. It never starts above the length of the phase | G3, G4 | e2e |
 | SCREEN-06 | Two lone players answer right and wrong, then two members of a team answer; look at the phones at the reveal | Each phone shows the time of its own answer, and the points that speed brought when there are some. A player who passed has neither | S5, G3 | e2e |
-| SCREEN-07 | A player and both members of a team leave during the game; look at the rankings of the main screen, beside a question and between two rounds, then at the podium | "Bob *(absent)*", with a space, in italics; in English, "Bob *(away)*". The same after the name of the team. Nothing on the first three of the podium | G3 | e2e |
+| SCREEN-07 | A player and both members of a team leave during the game; look at the rankings of the main screen, beside a question and between two rounds, then at the podium | "Bob *(absent)*", with a space, in italics; in English, "Bob *(away)*". The same after the name of the team, and on the podium | G3 | e2e |
 
 ## Admin controls
 
@@ -300,7 +300,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | ADMIN-16 | *Pause*, then *Next*; *Pause*, then *Stop* | The next phase runs, not paused; the podium is shown, not paused | G4 | unit |
 | ADMIN-17 | List the beats of the countdown for questions of 10, 25 and 60 s | One every 2 s above 10 s left, one per second down to 5 s, then two per second, none at 0. Each one is higher than the one before, from the same lowest note to the same highest one | G3 | unit |
 | ADMIN-18 | Listen to an intro, a question, its reveal and a round ranking; pause during the question and during the reveal | Beats during the four of them. Those of the question do not have the same sound as the three others. No beat during the pauses | G3 | e2e |
-| ADMIN-19 | Open the main screen in a browser that plays nothing before a click, then click on the sound button; do it again with a click elsewhere, then with the space bar on the button. Open a second tab while the first one is still silent | The button says that a click is needed, then that the sound is on, each time. The second tab does not start switched off | G3 | e2e |
+| ADMIN-19 | Open the main screen in a browser that plays nothing before a click, then click on the sound button; do it again with a click elsewhere, then with the space bar on the button. Open a second tab while the first one is still silent, and give it the sound; then click in the first one, elsewhere than on its button, and in a third one on its button | The button says that a click is needed, then that the sound is on, each time. The second tab does not start switched off. The first one is then switched off; the third one has the sound | G3 | e2e |
 
 ## Flags and "I was right"
 
@@ -377,7 +377,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | UI-07 | Look at the choices without colours; then the system asks for reduced motion | Each choice has a letter and its own shape. No animation plays | G3 | e2e |
 | UI-08 | Play a full game in the last two versions of Chrome, Firefox, Edge, Safari and Samsung Internet, and on iOS 16.4 | Every phase works | S11 | manual |
 | UI-09 | In a browser that allows it, join a game | The page asks to keep the screen on, and asks again when it comes back to the front | G6 | e2e |
-| UI-10 | On a phone, read the page that asks for a nickname, then in a game of two rounds with *four hints* among them, open *Rules* in the lobby, during a question, at the reveal and at the podium | The same rules everywhere: speed, except in *four hints*, price of a mistake and in which rounds, last round doubled, teams (best answer, mistakes, last team), actions (effect of each one, a thief must be right, one per team, stake lost, price, team ahead). The game goes on behind | S3, G3 | e2e |
+| UI-10 | On a phone, read the page that asks for a nickname, then in a game of two rounds with *four hints* among them, open *Rules* in the lobby, during a question, at the reveal and at the podium | The same rules everywhere: speed, except in *four hints*, price of a mistake and in which rounds, last round doubled, teams (best answer, mistakes, last team), actions (effect of each one, a thief must score, one per team, stake lost, price, team ahead). The game goes on behind | S3, G3 | e2e |
 | UI-11 | Read them in a game with only *four hints*, without teams nor double round; then with teams but without actions; then in a game of one round, with the last one doubled; then with another penalty and another share stolen in the rules file | Only that the points fall with time; then the teams, without the actions nor the free one; then nothing about the last round; then the values of the file | G3 | e2e |
 
 ## Safety and privacy

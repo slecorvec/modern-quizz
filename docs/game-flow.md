@@ -108,7 +108,7 @@ question, its possible answers in a small size, the running timer and the admin 
 ### Absent players
 
 - **[D]** In the rankings, an absent player or team is followed by *(absent)*, in italics and between
-  brackets, separated from the name by a space. **[P]** Except the first three of the podium.
+  brackets, separated from the name by a space.
 
 ### Rules on the phones
 
@@ -123,7 +123,7 @@ switched on, with the values of the rules file:
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
   right; the last team chooses the next theme, and gets a free action;
-- **[D]** the actions: what each one does, and that a thief must be right; they are bought during the reveal for the next question, one
+- **[D]** the actions: what each one does, and that a thief must score; they are bought during the reveal for the next question, one
   per team, by the first member who taps; the stake is never given back; its price rises at each use
   and is lower for the teams behind; only a team ahead can be attacked.
 
@@ -132,7 +132,8 @@ switched on, with the values of the rules file:
 - **[D]** The main screen alone plays sounds, and they are on by default. **[P]** A browser may keep a
   page silent until the first click or key on it: the button says so meanwhile. In a tab opened while
   another one already plays the sounds of the game, they start switched off; a tab that is still
-  silent takes them from no other.
+  silent takes them from no other, and gives them up when it wakes while another one plays, unless by
+  its own button.
 - **[D]** A countdown is heard during the whole time of each question, and another one, with a
   different sound, between two questions: round intro, reveal, round ranking. It tells roughly how
   much time is left without looking at the screen. **[P]** One beat every two seconds, then every
