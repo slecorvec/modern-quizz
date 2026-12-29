@@ -138,5 +138,9 @@
       grid-template: repeat(3, minmax(48px, auto)) / 1fr 1fr;
       grid-auto-flow: column;
     }
+    /* Two lines of text fit in the 48px of a row: three taller rows overflow the screen. */
+    button {
+      padding-block: 0.2rem;
+    }
   }
 </style>
