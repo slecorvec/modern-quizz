@@ -764,10 +764,11 @@ describe('tools', () => {
         const { artist, title } = wanted[Number(i)]!
         return { artists: [artist], title, length: 200 }
       }
-      const report = await prepare(files, tagsOf, cut, { out: '/none', titles: wanted, lang })
+      const out = temporary()
+      const report = await prepare(files, tagsOf, cut, { out, titles: wanted, lang })
       expect(report).toMatchObject({ made: wanted.length, missing: [] })
       const read = (cut.mock.calls as unknown as [string, number, string][]).map(([, , to]) =>
-        readTrack(to.replace('/none/', '')),
+        readTrack(to.replace(`${out}/`, '')),
       )
       const same = (text: string) => normalise(text)
       for (const { theme, answer, artist, song } of wanted) {
