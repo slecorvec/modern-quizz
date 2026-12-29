@@ -112,7 +112,7 @@ The volume `/data` holds:
   [`shared/rules.json`](../shared/rules.json), for example
   `{ "phases": { "reveal": 15 } }`, read at startup.
 
-The review file, with the flagged questions, the answers accepted by hand and the success rates, comes
+The review file, with the flagged questions, the answers players thought right and the success rates, comes
 out of it with:
 
 ```sh

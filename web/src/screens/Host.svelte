@@ -2,12 +2,13 @@
   import type { AdminAction, FlagReason } from '../../../shared/messages.ts'
   import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
+  import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
   import Qr from '../lib/Qr.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { adminKey, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
   import { sound } from '../lib/sound.svelte.ts'
 
@@ -114,7 +115,7 @@
       {#if view.round && playing}
         <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
         <span>{i18n.names.kinds[view.round.kind].name}</span>
-        <span class="theme">{themeName(view.round.theme)}</span>
+        {#if view.round.theme}<span class="theme">{themeName(view.round.theme)}</span>{/if}
         {#if view.round.double}<b class="double">{t('double')}</b>{/if}
         {#if view.progress}
           <span class="number">
@@ -164,13 +165,15 @@
       {:else if phase === 'intro' && view.round}
         <div class="big">
           <h1 class="pop">{i18n.names.kinds[view.round.kind].name}</h1>
-          <p class="theme">{themeName(view.round.theme)}</p>
+          {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
           <p>{i18n.names.kinds[view.round.kind].rule}</p>
         </div>
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
       {:else if question}
         <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
+        {#if question.clue}<p class="where">{question.clue}</p>{/if}
+        {#if question.direction}<p><b>{question.direction}</b></p>{/if}
         {#if question.hints}
           <ol class="hints">
             {#each question.hints.slice(0, hintsShown) as hint, i (i)}
@@ -179,15 +182,53 @@
           </ol>
         {/if}
         {#if phase === 'reveal' && view.solution && view.spread}
-          <div class="solution pop">
-            <span>{t('goodAnswer')}</span>
-            <strong>
-              {typeof view.solution.answer === 'boolean'
-                ? t(view.solution.answer ? 'true' : 'false')
-                : view.solution.answer}
-            </strong>
-            {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
-          </div>
+          {#if view.solution.grid}
+            <div class="solved">
+              <Grid givens={question.givens!} solution={view.solution.grid} />
+              <p>
+                {t('solvedGrid')}<br />
+                <strong class="number">
+                  {view.spread.finished
+                    ? t(view.spread.finished === 1 ? 'finished1' : 'finished', {
+                        n: view.spread.finished,
+                      })
+                    : t('finished0')}
+                </strong>
+              </p>
+            </div>
+          {:else}
+            <div class="solution pop">
+              <span>{t('goodAnswer')}</span>
+              {#if view.solution.items}
+                <ol class="ordered">
+                  {#each view.solution.items as { label, value }, i (i)}
+                    <li>
+                      <b class="number">{value}</b>
+                      <span>{label}</span>
+                      <small class="number">{t('placedBy', { n: view.spread.placed[i]! })}</small>
+                    </li>
+                  {/each}
+                </ol>
+              {:else}
+                <strong>
+                  {typeof view.solution.answer === 'boolean'
+                    ? t(view.solution.answer ? 'true' : 'false')
+                    : typeof view.solution.answer === 'number'
+                      ? number(view.solution.answer, question.unit)
+                      : view.solution.answer}
+                </strong>
+              {/if}
+              {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
+            </div>
+          {/if}
+          {#if view.spread.closest.length > 0}
+            <p class="soft">{t('closest')}</p>
+            <ol class="closest">
+              {#each view.spread.closest as { nick, value } (nick)}
+                <li><b>{nick}</b> <span class="number">{number(value, question.unit)}</span></li>
+              {/each}
+            </ol>
+          {/if}
           {const most = $derived(Math.max(1, ...view.spread.choices.map(({ count }) => count)))}
           {#if view.spread.choices.length > 0}
             <ul class="spread">
@@ -221,6 +262,14 @@
           <p class="where">
             {t('two')} · {t('four')}{question.typed ? ` · ${t('typed')}` : ''} — {t('onPhones')}
           </p>
+        {:else if question.items}
+          <ul class="items">
+            {#each question.items as item (item)}<li>{item}</li>{/each}
+          </ul>
+        {:else if question.givens}
+          <Grid givens={question.givens} />
+        {:else if question.unit}
+          <p class="where">{t('aNumber')} ({question.unit})</p>
         {/if}
       {:else if phase === 'ranking'}
         <div class="choice">
@@ -319,7 +368,6 @@
       </button>
       <button onclick={() => people?.showModal()}>
         {t('managePlayers')}
-        {#if view.claims.length > 0}<b class="double number">{view.claims.length}</b>{/if}
       </button>
       {#if playing}
         <button onclick={() => confirm(t('stopSure'), { do: 'stop' })}>{t('stop')}</button>
@@ -365,21 +413,6 @@
 
   <dialog bind:this={people} aria-label={t('managePlayers')}>
     <div class="stack">
-      {#if view.claims.length > 0}
-        <h2>{t('claims')}</h2>
-        <ul class="claims">
-          {#each view.claims as { id, nick, text, question: asked, answer } (id)}
-            <li class="card">
-              <p class="soft">{asked}</p>
-              <p><b>{nick}</b> : « {text} » — {t('goodAnswer')} : <b>{answer}</b></p>
-              <button class="main" onclick={() => act({ do: 'claim', id, accept: true })}>
-                {t('accept')}
-              </button>
-              <button onclick={() => act({ do: 'claim', id, accept: false })}>{t('refuse')}</button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
       <h2>{t('managePlayers')}</h2>
       {#if session.error}<p class="problem">{i18n.names.errors[session.error]}</p>{/if}
       <ul class="people">
@@ -614,6 +647,53 @@
     font-size: 1.6em;
     line-height: 1.15;
   }
+  .ordered {
+    display: grid;
+    gap: 0.2em;
+    font-size: 1.1em;
+  }
+  .ordered li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.7em;
+  }
+  .ordered b {
+    min-width: 4ch;
+  }
+  .ordered small {
+    margin-left: auto;
+    font-size: 0.75em;
+  }
+  .items,
+  .closest {
+    display: grid;
+    gap: 0.35em;
+  }
+  .items li,
+  .closest li {
+    background: var(--sunken);
+    border-radius: var(--radius);
+    padding: 0.3em 0.8em;
+  }
+  .closest {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+  }
+  .closest li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8em;
+  }
+  .solved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em 2em;
+  }
+  main :global(.grid) {
+    --cell: clamp(34px, min(3.4em, 8.5vh, 11vw), 180px);
+  }
   .spread {
     display: grid;
     gap: 0.35em;
@@ -763,13 +843,9 @@
   dialog::backdrop {
     background: rgb(8 14 32 / 0.6);
   }
-  .claims,
   .people {
     display: grid;
     gap: 0.5rem;
-  }
-  .claims .card {
-    background: var(--sunken);
   }
   .people li {
     display: flex;

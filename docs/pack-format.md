@@ -41,7 +41,8 @@ questions.
 | `wikidata` | French and English | CC0 |
 
 An import only adds: the questions already in the pack stay as they are, corrections included, and
-those of its `skip` list never come back. A new pack starts with the questions of the repository's
+those of its `skip` list never come back. A new timeline only holds items that no timeline of the
+pack asks to put in order already. A new pack starts with the questions of the repository's
 pack, which it replaces: to get the repository's again, with its later corrections, delete the
 folder. The answers of the sites are kept in `data/import`, so an interrupted import resumes; delete
 this folder to ask again. OpenQuizzDB takes about ten minutes, on purpose: one request at a time.
@@ -76,8 +77,8 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `choice` | Choose your risk | `answer`, `accept`, `wrong` (three; the first is the decoy with two choices), `typed` (optional) |
 | `truefalse` | True or false | `answer` (boolean) |
 | `hints` | Four hints | `hints` (four, hardest first), `answer`, `accept` |
-| `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (optional) |
-| `order` | Timeline | `direction` (sentence), `items`: five `label` + `value`, in the right order |
+| `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (all three optional) |
+| `order` | Timeline | `direction` (sentence, 60 characters at most), `items`: five `label` (40) + `value` (20), in the right order |
 | `audio` | Music blind test | `media`, `start`, `artist`, `title`, `accept` for each, `wrong` (three, optional) |
 | `picture` | Hidden picture | `media`, `reveal` (`tiles` or `blur`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |
@@ -89,7 +90,8 @@ All statuses are played. A question found wrong is corrected or removed from the
 - `typed`: `false` when the question cannot be answered without seeing its choices.
 - `tolerance` is the gap, in the unit, worth full points. Default: 5 % of the answer. A date needs
   its own, for example 2 (years), because 5 % of 1789 is 89 years.
-- `items` must have five different values, shown at the reveal.
+- `unit` follows the number on every screen; a year has none.
+- `items` must have five different labels and values, shown at the reveal.
 
 ```json
 {

@@ -121,7 +121,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       },
       save: () => store.save(state),
       flagged: (key, reason, again) => store.flag(key, reason as never, again),
-      accepted: (key, text) => store.accept(key, text),
+      claimed: (key, text) => store.claim(key, text),
       asked: (key, answered, right) => store.asked(key, answered, right),
     })
     games.set(code, game)

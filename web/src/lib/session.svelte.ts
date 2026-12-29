@@ -125,6 +125,10 @@ export class Session {
   answer(answer: Answer) {
     this.client.answer(answer)
   }
+  /** What to send at the limit if the player does not. */
+  keep(answer: Answer | null) {
+    this.client.keep(answer)
+  }
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })
   }

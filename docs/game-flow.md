@@ -28,6 +28,9 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   make the others wait.
 - **[P]** An answer is final once sent. There is no trial question: the round intro gives the
   rule.
+- **[P]** In estimate, timeline and sudoku, which have no penalty, the phone sends at the limit what
+  is on its screen: the number typed, the order if an item was moved, the cells filled. A page
+  reloaded before that finds them again.
 
 ## 2. Setup and lobby
 
@@ -71,6 +74,8 @@ question, its possible answers in a small size, the running timer and the admin 
 
 - **[D]** Exception: in *choose your risk* and *music blind test*, the choices are not shown on
   the main screen before the reveal, otherwise the free answer is given away.
+- **[P]** Estimate shows the unit, and the clue if there is one; timeline the five items, in the same
+  shuffled order as the phones; sudoku the grid to solve.
 - **[D]** While a question runs, nothing tells who answered what; **[P]** only how many did.
 
 ### Reveal
@@ -79,8 +84,9 @@ question, its possible answers in a small size, the running timer and the admin 
   answers are spread, and the time left before the next question.
 - **[D]** For typed answers, only the most frequent ones are listed, **[P]** five at most,
   grouped after normalisation, with their count.
-- **[P]** Estimate: the right value and the closest five. Timeline: the right order, with how
-  many players placed each item. Sudoku: the solved grid and how many finished it.
+- **[P]** Estimate: the right value and the closest five, with their nicknames. Timeline: the right
+  order with its values, and how many players placed each item. Sudoku: the solved grid and how many
+  finished it. On the phones, each player sees what was right in their own answer.
 - **[P]** Choose your risk: the four choices with their counts, then the typed answers.
 - **[P]** The actions of the question: who did what to whom, and the points moved, or that the action
   is lost. The phones of a team show those it bought or suffered, and what its score has
@@ -113,7 +119,7 @@ question, its possible answers in a small size, the running timer and the admin 
 | Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
 | Flag previous | Marks the last revealed question as "to review" |
 | Sound | Mutes the main screen |
-| Players | Adjust a score, rename, remove; list of "I was right" requests |
+| Players | Adjust a score, rename, remove |
 | Stop | Goes to the podium, after a confirmation |
 
 - **[D]** Pause works on any question: the timer freezes and the game does not go further until
@@ -129,15 +135,16 @@ question, its possible answers in a small size, the running timer and the admin 
 
 - **[D]** A flagged question is stored on the server. **[P]** With the question's identifier, its
   pack, the date and an optional reason: wrong answer, ambiguous, badly written, too hard, other.
-- **[P]** "I was right": the button appears during the reveal, on a refused typed answer. The
-  request waits in the admin's list until the game is closed, podium included. Accepting it
-  corrects every player who typed the same thing, and their team's own gain; actions already
-  resolved are not replayed. The admin can also refuse it: nothing changes, and the player is told
-  while the question is still on screen.
-- **[P]** There is one review file per server, which its owner gets with a command: flags, accepted
-  answers (candidate variants) and each question's success rate. An answer accepted afterwards is a
-  success, and a question skipped at the reveal does not count. The file holds no nickname. It is
-  the input for correcting the packs.
+- **[D]** "I was right" serves to improve the questions, not to contest a score. **[P]** The button
+  appears during the reveal, on a refused typed answer. A tap writes the question and what was typed
+  in the review file, once per player and question; the phone says thank you, no score changes and
+  the admin has nothing to do. The trace stays when the question is then skipped.
+- **[P]** There is one review file per server, which its owner gets with a command: flags, answers
+  that players thought right (candidate variants) and each question's success rate. In estimate and
+  timeline, a success is an answer worth all the points. A question skipped at the reveal does not
+  count, nor does a sudoku, which has nothing to correct; a sudoku flagged by the admin is written with its
+  whole grid. The file holds no nickname. It is the
+  input for correcting the packs.
 
 ## 6. Edge cases
 
@@ -145,7 +152,7 @@ question, its possible answers in a small size, the running timer and the admin 
 | --- | --- |
 | **[D]** Nickname already taken | Refused, ignoring case and accents. **[P]** Same for teams |
 | Known phone comes back | Same player, same score, without typing anything |
-| Equal scores | **[P]** The shortest average time on right answers is ahead |
+| Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
 | Team that disappears, its last member removed, after an action was bought by it or against it | **[P]** The action is cancelled, its stake or free action given back |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
@@ -156,7 +163,7 @@ question, its possible answers in a small size, the running timer and the admin 
 | Main screen closed | **[P]** The game goes on; reopening shows the current phase |
 | **[D]** Server restart, as simple as possible | See below |
 | Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
-| None left for a kind of round | **[P]** Another kind switched on takes its place; without any, the game goes to the podium early |
+| None left for a kind of round | **[P]** Another kind switched on takes its place, sudoku last; without any, the game goes to the podium early |
 | Connection lost | **[P]** The phone or the main screen says so within 10 seconds, even when the network vanishes without a word, and reconnects alone |
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 

@@ -30,8 +30,6 @@ const bad = four('Rhin')
 const admin = (table: Table, action: 'pause' | 'resume' | 'next' | 'skip' | 'flag') =>
   table.game.admin({ do: action })
 const lastAnswer = (table: Table, i: number) => table.state.history.at(-1)!.outcomes[table.ids[i]!]
-const settle = (table: Table, claim: number, accept: boolean) =>
-  table.game.admin({ do: 'claim', id: table.game.hostView().claims[claim]!.id, accept })
 const ranking = (table: Table) =>
   table.game.hostView().standings.map(({ name, score }) => [name, score])
 
@@ -205,92 +203,44 @@ describe('"I was right"', () => {
       ['none', null],
     ])
     for (const id of table.ids) table.game.claim(id)
-    expect(table.game.hostView().claims.map(({ nick }) => nick)).toEqual(['E'])
+    expect(table.events.claimed.mock.calls).toEqual([[expect.any(String), 'Volga']])
   })
 
-  it.each([
-    [100, 75, 325],
-    [10, 0, 235],
-  ])('[CLAIM-05] %d points, %d once refused, %d once accepted', (before, refused, accepted) => {
-    const table = started({ nicks: duo })
+  it('[CLAIM-12] leaves one trace per player, and changes no score', () => {
+    const table = started({ nicks: ['A', 'B', 'C', 'D'] })
     until(table, 'question')
-    setScore(table, 0, before)
-    ask(table, [0, typed('Istros'), 2], [1, nothing, 2])
-    expect(score(table, 0)).toBe(refused)
-    table.game.claim(table.ids[0]!)
-    settle(table, 0, true)
-    expect(score(table, 0)).toBe(accepted)
-    expect(view(table, 0).result).toMatchObject({ claim: 'accepted', verdict: 'right' })
-  })
-
-  it('[CLAIM-06] accepting an answer corrects everybody who typed it', () => {
-    const strict = withQuestions(library, (all) =>
-      all.map((question) => (question.type === 'choice' ? { ...question, accept: [] } : question)),
-    )
-    const table = started({ nicks: ['A', 'B', 'C', 'D'], library: strict })
+    table.ids.forEach((_, i) => setScore(table, i, 100))
+    const { key } = table.state.current!
     ask(
       table,
-      [0, typed('Duna'), 2],
-      [1, typed('duna'), 13.5],
-      [2, typed('DUNA'), 25],
-      [3, typed('Volga'), 2],
+      [0, typed('Istros'), 1],
+      [1, typed('istros'), 1],
+      [2, typed('Volga'), 1],
+      [3, typed('Danube'), 1],
     )
-    expect(everyone(table, score)).toEqual([0, 0, 0, 0])
-    table.game.claim(table.ids[1]!)
-    settle(table, 0, true)
-    expect(everyone(table, score)).toEqual([225, 188, 150, 0])
-    expect(table.events.accepted).toHaveBeenCalledOnce()
-  })
-
-  it('is asked once, and changes nothing when refused', () => {
-    const table = started({ nicks: duo })
-    ask(table, [0, typed('Volga'), 1], [1, nothing, 1])
+    const before = everyone(table, score)
     table.game.claim(table.ids[0]!)
-    table.game.claim(table.ids[0]!)
-    expect(table.game.hostView().claims).toHaveLength(1)
-    settle(table, 0, false)
-    expect(table.game.hostView().claims).toEqual([])
-    expect(score(table, 0)).toBe(0)
-    expect(table.events.accepted).not.toHaveBeenCalled()
-  })
+    for (const id of table.ids) table.game.claim(id)
+    const traces = [
+      [key, 'Istros'],
+      [key, 'istros'],
+      [key, 'Volga'],
+    ]
+    expect(table.events.claimed.mock.calls).toEqual(traces)
+    expect(everyone(table, view).map(({ result }) => result!.claim)).toEqual([
+      'sent',
+      'sent',
+      'sent',
+      null,
+    ])
+    expect(everyone(table, score)).toEqual(before)
+    expect(table.events.asked).toHaveBeenLastCalledWith(key, 4, 1)
 
-  it('[CLAIM-07] the gain of the team is computed again', () => {
-    const table = started({ nicks: duo, teams: { Reds: [0, 1] } })
-    ask(table, [0, typed('Istros'), 25], [1, good, 25])
-    expect(everyone(table, score)).toEqual([75, 75])
-    table.game.claim(table.ids[0]!)
-    settle(table, 0, true)
-    expect(everyone(table, score)).toEqual([150, 150])
-  })
-
-  it('[CLAIM-10] a late correction forgives none of the points lost since', () => {
-    const table = started({ nicks: duo, teams: { Reds: [0, 1] } })
-    ask(table, [0, typed('Istros'), 25], [1, good, 25])
-    table.game.claim(table.ids[0]!)
-    ask(table, [0, bad, 5], [1, nothing, 5])
-    expect(score(table, 0)).toBe(50)
-    settle(table, 0, true)
-    expect(score(table, 0)).toBe(125)
-  })
-
-  it('[CLAIM-08] a request of the last question can wait for the podium', () => {
-    const table = started({ nicks: trio, settings: { rounds: 1 } })
-    while (table.state.round!.index < 7) admin(table, 'next')
-    ask(table, [0, typed('Istros'), 2], [1, typed('Volga'), 2], [2, good, 13.5])
-    for (const i of [0, 1]) table.game.claim(table.ids[i]!)
-    pass(table, 10)
-    expect(phase(table)).toBe('podium')
-    expect(ranking(table)[0]).toEqual(['Cleo', 125])
-    settle(table, 0, true)
-    expect(ranking(table)).toEqual([['Ana', 225], ['Cleo', 125], ['Bob', 0]])
-    for (const { podium } of everyone(table, view)) {
-      expect(podium!.map(({ name }) => name)).toEqual(['Ana', 'Cleo', 'Bob'])
-    }
-    expect(table.game.hostView().claims.map(({ nick }) => nick)).toEqual(['Bob'])
-    pass(table, 60)
-    table.game.admin({ do: 'close' })
-    expect(phase(table)).toBe('closed')
-    expect(score(table, 1)).toBe(0)
+    admin(table, 'skip')
+    expect(table.events.claimed.mock.calls).toEqual(traces)
+    // The next question starts afresh.
+    ask(table, [0, typed('Volga'), 1], [1, nothing, 1], [2, nothing, 1], [3, nothing, 1])
+    expect(view(table, 0).result!.claim).toBe('possible')
   })
 })
 

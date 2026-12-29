@@ -77,7 +77,7 @@ describe('typed answers', () => {
       ...over,
     }
     const given = { mode: 'typed', text } as const
-    const verdict = judge(question, given)
+    const verdict = judge(rules, question, given)
     return [verdict, pointsOf(rules, question, [{ answer: given, verdict, seconds: 25 }]).points]
   }
   const exact = ['right', 150]
@@ -350,6 +350,9 @@ describe('plan', () => {
     expect(estimateSeconds(rules, ['risk'])).toBe(277)
     expect(estimateSeconds(rules, ['truefalse'])).toBe(228)
     expect(estimateSeconds(rules, ['hints'])).toBe(195)
+    expect(estimateSeconds(rules, ['estimate'])).toBe(181.75)
+    expect(estimateSeconds(rules, ['timeline'])).toBe(210)
+    expect(estimateSeconds(rules, ['sudoku'])).toBe(197)
     const half = ['risk', 'hints', 'risk', 'truefalse'] as const
     expect(estimateSeconds(rules, [...half, ...half])).toBe(1954)
   })

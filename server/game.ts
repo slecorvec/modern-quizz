@@ -2,7 +2,6 @@ import type {
   ActionView,
   AdminAction,
   BoughtView,
-  Claim,
   CommonView,
   ErrorCode,
   HostView,
@@ -10,15 +9,17 @@ import type {
   Phase,
   PlayerView,
   QuestionView,
+  Solution,
   Spread,
   Standing,
   TeamView,
 } from '../shared/messages.ts'
 import { planKinds } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
-import { judge, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
+import { judge, placed, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
+import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
 import { normalise } from '../shared/typed.ts'
-import type { Action, Answer, Kind, Purchase, Question, Settings, Verdict } from '../shared/types.ts'
+import type { Action, Answer, Kind, Playable, Purchase, Settings, Verdict } from '../shared/types.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 
@@ -100,17 +101,10 @@ interface Asked {
   actions?: Played[]
 }
 
-interface Request {
-  id: number
-  player: string
-  asked: number
-  text: string
-  status: 'sent' | 'accepted' | 'refused'
-}
-
 interface Round {
   kind: Kind
-  theme: string
+  /** Null for a sudoku. */
+  theme: string | null
   keys: string[]
   index: number
 }
@@ -139,13 +133,16 @@ export interface GameState {
   plan: Kind[]
   roundIndex: number
   round: Round | null
+  /** The one that must not come twice in a row, a sudoku in between or not. */
+  lastTheme: string | null
   current: Current | null
   nextId: number
   used: string[]
   history: Asked[]
   /** For the question to come. */
   bought: Bought[]
-  claims: Request[]
+  /** Who tapped "I was right", and about which question of `history`. */
+  claims: { player: string; asked: number }[]
   themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
 }
 
@@ -159,7 +156,7 @@ export interface GameEvents {
   save(): void
   /** `again`: only adds a reason to the last flag of that question. */
   flagged(key: string, reason?: string, again?: boolean): void
-  accepted(key: string, text: string): void
+  claimed(key: string, text: string): void
   asked(key: string, played: number, right: number): void
 }
 
@@ -196,6 +193,8 @@ export class Game {
     // Absent from the games saved before the actions.
     state.bought ??= []
     state.settings.actions ??= false
+    // Absent from the games saved before the sudoku.
+    state.lastTheme ??= state.round?.theme ?? null
     this.heartbeat = setInterval(() => this.beat(), 500)
     this.heartbeat.unref()
   }
@@ -214,6 +213,7 @@ export class Game {
       plan: [],
       roundIndex: -1,
       round: null,
+      lastTheme: null,
       current: null,
       nextId: 1,
       used: [],
@@ -247,7 +247,7 @@ export class Game {
     const { round } = state
     if (!round) return false
     const exists = (key: string | undefined) =>
-      key !== undefined && this.library.get(state.settings.lang, key) !== undefined
+      key !== undefined && this.find(key) !== undefined
     const done = state.phase === 'intro' ? 0 : round.index + 1
     round.keys = round.keys.filter((key, i) => i < done || exists(key))
     if (state.current && !exists(state.current.key)) {
@@ -509,7 +509,7 @@ export class Game {
     if (state.phase !== 'lobby' || state.players.length === 0) return
     state.plan = planKinds(
       state.settings.rounds,
-      state.settings.kinds.map((kind) => ({ kind, themes: this.themesFor(kind).length })),
+      state.settings.kinds.map((kind) => ({ kind, themes: this.stockOf(kind) })),
     )
     if (state.plan.length === 0) return
     this.freezeTeams()
@@ -521,7 +521,7 @@ export class Game {
   }
 
   /** Themes with a full round left, else those with at least one question. */
-  private themesFor(kind: Kind, except?: string): string[] {
+  private themesFor(kind: Kind, except?: string | null): string[] {
     const counts = new Map<string, number>()
     for (const { theme } of this.library.available(this.state.settings, kind, this.used())) {
       counts.set(theme, (counts.get(theme) ?? 0) + 1)
@@ -535,13 +535,20 @@ export class Game {
     return all
   }
 
+  /** What the plan of the game weighs: a sudoku needs no question. */
+  private stockOf(kind: Kind): number {
+    return kind === 'sudoku' ? 1 : this.themesFor(kind).length
+  }
+
   /** The planned kind, or another one when its questions have run out. */
   private kindOfRound(index: number): Kind | null {
     const { plan, settings } = this.state
     const planned = plan[index]
     if (!planned) return null
-    const candidates = [planned, ...settings.kinds.filter((kind) => kind !== planned)]
-    return candidates.find((kind) => this.themesFor(kind).length > 0) ?? null
+    // A sudoku can always be drawn: it only fills in for the others when they are all empty.
+    const others = settings.kinds.filter((kind) => kind !== planned && kind !== 'sudoku')
+    const candidates = [planned, ...others, ...settings.kinds.filter((kind) => kind === 'sudoku')]
+    return candidates.find((kind) => this.stockOf(kind) > 0) ?? null
   }
 
   private beginRound() {
@@ -550,40 +557,64 @@ export class Game {
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
     const theme =
-      state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.round?.theme))[0]!
-    const pool = shuffle(
-      this.library
-        .available(state.settings, kind, this.used())
-        .filter((question) => question.theme === theme),
-    )
-    const questions = pool.slice(0, rules.kinds[kind].questions)
-    if (kind === 'risk') questions.sort((a, b) => a.difficulty - b.difficulty)
+      kind === 'sudoku'
+        ? null
+        : (state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.lastTheme))[0]!)
+    const keys = theme === null ? this.drawGrids() : this.drawQuestions(kind, theme)
     state.roundIndex++
     state.themeChoice = null
-    state.round = { kind, theme, keys: questions.map(({ key }) => key), index: 0 }
+    state.lastTheme = theme ?? state.lastTheme
+    state.round = { kind, theme, keys, index: 0 }
     this.deal()
     this.enter('intro', rules.phases.intro)
     this.events.prepare(this.questionView()!)
   }
 
-  private question(): Question {
-    return this.library.get(this.state.settings.lang, this.state.current!.key)!
+  private drawQuestions(kind: Kind, theme: string): string[] {
+    const pool = this.library
+      .available(this.state.settings, kind, this.used())
+      .filter((question) => question.theme === theme)
+    const questions = shuffle(pool).slice(0, this.rules.kinds[kind].questions)
+    if (kind === 'risk') questions.sort((a, b) => a.difficulty - b.difficulty)
+    return questions.map(({ key }) => key)
+  }
+
+  private drawGrids(): string[] {
+    const { difficulty } = this.state.settings
+    return Array.from({ length: this.rules.kinds.sudoku.questions }, () =>
+      sudokuKey(makeSudoku(difficulty, shuffle)),
+    )
+  }
+
+  private find(key: string): Playable | undefined {
+    const sudoku = readSudoku(key)
+    if (sudoku) return { type: 'sudoku', key, text: 'Sudoku', ...sudoku }
+    return this.library.get(this.state.settings.lang, key)
+  }
+
+  private question(): Playable {
+    return this.find(this.state.current!.key)!
   }
 
   private limit() {
     return this.rules.kinds[this.state.round!.kind].limit
   }
 
-  /** Draws the order of the choices, once: every screen shows the same letters. */
+  /** Draws the order of the choices or of the items, once: every screen shows the same one. */
   private deal() {
     const { state } = this
     const key = state.round!.keys[state.round!.index]!
-    const question = this.library.get(state.settings.lang, key)!
+    const question = this.find(key)!
     let deal: Deal | null = null
     if (question.type === 'choice') {
       const choices = shuffle([question.answer, ...question.wrong])
       const two = [choices.indexOf(question.answer), choices.indexOf(question.wrong[0]!)]
       deal = { choices, two: two.sort((a, b) => a - b) }
+    } else if (question.type === 'order') {
+      const labels = question.items.map(({ label }) => label)
+      let choices = labels
+      while (choices.every((label, i) => label === labels[i])) choices = shuffle(labels)
+      deal = { choices, two: [] }
     }
     state.used.push(key)
     state.current = {
@@ -645,6 +676,24 @@ export class Game {
       case 'typed':
         if (!answer.text.trim()) return false
         return question.type === 'hints' || (question.type === 'choice' && question.typed !== false)
+      case 'number':
+        return question.type === 'estimate'
+      case 'order':
+        return (
+          question.type === 'order' &&
+          answer.order.length === question.items.length &&
+          question.items.every((_, i) => answer.order.includes(i))
+        )
+      case 'grid': {
+        if (question.type !== 'sudoku') return false
+        const { givens } = question
+        const { cells } = answer
+        return (
+          cells.length === givens.length &&
+          cells.every((n, i) => n <= Math.sqrt(givens.length) && (!givens[i] || n === givens[i])) &&
+          cells.some((n, i) => n > 0 && !givens[i])
+        )
+      }
     }
   }
 
@@ -668,7 +717,7 @@ export class Game {
     for (const [id, given] of Object.entries(current!.answers)) {
       const player = this.byId(id)
       if (!player) continue
-      const verdict = judge(question, given.answer, current!.deal ?? undefined)
+      const verdict = judge(rules, question, given.answer, current!.deal ?? undefined)
       outcomes[id] = { ...given, verdict, side: this.sideOf(player).id }
     }
     const asked: Asked = {
@@ -702,14 +751,18 @@ export class Game {
     this.events.save()
   }
 
-  /** Gives a side what its answers are worth, in place of what it had got for this question. */
-  private score(side: Side, asked: Asked, question: Question) {
-    // Below zero when points were lost since: only the final score has a floor.
-    const before = side.score - (asked.gains[side.id]?.delta ?? 0)
-    this.cancel(side, asked)
+  /** Gives a side what its answers are worth. */
+  private score(side: Side, asked: Asked, question: Playable) {
     const answers = Object.values(asked.outcomes).filter((outcome) => outcome.side === side.id)
     if (answers.length === 0) return
-    const { points, seconds } = pointsOf(this.rules, question, answers, asked.double ? 2 : 1)
+    const { points, seconds } = pointsOf(
+      this.rules,
+      question,
+      answers,
+      asked.double ? 2 : 1,
+      asked.deal ?? undefined,
+    )
+    const before = side.score
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, seconds, delta: side.score - before }
     if (seconds !== null) {
@@ -718,8 +771,9 @@ export class Game {
     }
   }
 
-  /** The success rate of a question, in the review file. */
+  /** The success rate of a question, in the review file. A sudoku has nothing to correct. */
   private count(key: string, outcomes: Outcome[], times: 1 | -1 = 1) {
+    if (readSudoku(key)) return
     const right = outcomes.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
     this.events.asked(key, times * outcomes.length, times * right.length)
   }
@@ -758,18 +812,22 @@ export class Game {
     state.current = null
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
-    const options = shuffle(this.themesFor(kind, state.round?.theme)).slice(0, 3)
+    const options =
+      kind === 'sudoku' ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
     const present = this.ranked().filter(
       (side) => !this.byId(side.id)?.late && this.sideHere(side),
     )
     // The last team, even when somebody who plays alone is behind it.
     const last = present.filter(({ id }) => !this.byId(id)).at(-1) ?? present.at(-1)
-    state.themeChoice = {
-      chooser: options.length > 1 ? (last?.id ?? null) : null,
-      options,
-      chosen: options.length > 1 && last ? null : options[0]!,
-      endsAt: Date.now() + rules.phases.themeChoice * 1000,
-    }
+    state.themeChoice =
+      options.length === 0
+        ? null
+        : {
+            chooser: options.length > 1 ? (last?.id ?? null) : null,
+            options,
+            chosen: options.length > 1 && last ? null : options[0]!,
+            endsAt: Date.now() + rules.phases.themeChoice * 1000,
+          }
     // Nobody is there just after a restart: the free action already given is kept.
     if (last) {
       for (const team of state.teams) team.free = team.id === last.id
@@ -877,9 +935,6 @@ export class Game {
         this.forgetTeams()
         this.checkProgress()
         break
-      case 'claim':
-        this.settleClaim(action.id, action.accept)
-        break
     }
     this.events.save()
     this.events.changed()
@@ -945,7 +1000,6 @@ export class Game {
       for (const side of this.sides()) this.cancel(side, last)
       this.count(last.key, Object.values(last.outcomes), -1)
       last.outcomes = {}
-      state.claims = state.claims.filter(({ asked }) => asked !== state.history.length - 1)
       this.nextQuestion()
       this.events.save()
     }
@@ -1102,19 +1156,16 @@ export class Game {
 
   // --- "I was right" ---------------------------------------------------------------------
 
+  /** Does not change the score: it tells the owner of the packs what they may lack. */
   claim(id: string) {
     const { state } = this
     if (state.phase !== 'reveal' || !this.claimable(id)) return
     const asked = state.history.length - 1
-    const { answer } = state.history[asked]!.outcomes[id]!
+    const { key, outcomes } = state.history[asked]!
+    const { answer } = outcomes[id]!
     if (answer.mode !== 'typed') return
-    state.claims.push({
-      id: state.nextId++,
-      player: id,
-      asked,
-      text: answer.text,
-      status: 'sent',
-    })
+    state.claims.push({ player: id, asked })
+    this.events.claimed(key, answer.text)
     this.events.save()
     this.events.changed()
   }
@@ -1127,36 +1178,6 @@ export class Game {
       outcome.verdict === 'wrong' &&
       !claims.some((claim) => claim.player === id && claim.asked === history.length - 1)
     )
-  }
-
-  private settleClaim(id: number, accept: boolean) {
-    const { state } = this
-    const claim = state.claims.find((entry) => entry.id === id && entry.status === 'sent')
-    if (!claim) return
-    const asked = state.history[claim.asked]!
-    const same = normalise(claim.text)
-    for (const other of state.claims) {
-      if (other.asked === claim.asked && normalise(other.text) === same) {
-        other.status = accept ? 'accepted' : 'refused'
-      }
-    }
-    if (!accept) return
-    const question = this.library.get(state.settings.lang, asked.key)
-    if (!question) return
-    this.events.accepted(asked.key, claim.text)
-    const corrected = new Set<string>()
-    this.count(asked.key, Object.values(asked.outcomes), -1)
-    for (const outcome of Object.values(asked.outcomes)) {
-      const { answer } = outcome
-      if (answer.mode !== 'typed' || outcome.verdict !== 'wrong') continue
-      if (normalise(answer.text) !== same) continue
-      outcome.verdict = 'right'
-      corrected.add(outcome.side)
-    }
-    this.count(asked.key, Object.values(asked.outcomes))
-    for (const side of this.sides()) {
-      if (corrected.has(side.id)) this.score(side, asked, question)
-    }
   }
 
   // --- Views -----------------------------------------------------------------------------
@@ -1203,10 +1224,38 @@ export class Game {
       theme,
       text: question.text,
       limit: this.limit(),
-      ...(deal && { choices: deal.choices, two: deal.two }),
-      ...(question.type === 'choice' && { typed: question.typed !== false }),
-      ...(question.type === 'hints' && { hints: question.hints }),
+      ...(question.type === 'choice' && { ...deal!, typed: question.typed !== false }),
+      ...this.shown(question, deal),
     }
+  }
+
+  /** What the screens show of a question from its start to its reveal, choices aside. */
+  private shown(question: Playable, deal: Deal | null): Partial<QuestionView> {
+    switch (question.type) {
+      case 'hints':
+        return { hints: question.hints }
+      case 'estimate': {
+        const { unit, clue } = question
+        return { ...(unit && { unit }), ...(clue && { clue }) }
+      }
+      case 'order':
+        return { items: deal!.choices, direction: question.direction }
+      case 'sudoku':
+        return { givens: question.givens }
+      default:
+        return {}
+    }
+  }
+
+  private solution(question: Playable): Solution {
+    const { explanation } = question
+    const right =
+      question.type === 'order'
+        ? { items: question.items }
+        : question.type === 'sudoku'
+          ? { grid: question.solution }
+          : { answer: question.answer }
+    return { ...right, ...(explanation && { explanation }) }
   }
 
   private common(): CommonView {
@@ -1217,20 +1266,17 @@ export class Game {
     let question = shown ? this.questionView() : null
     let solution: CommonView['solution'] = null
     if (revealed) {
-      const source = this.library.get(state.settings.lang, revealed.key)!
+      const source = this.find(revealed.key)!
       question = {
         id: 0,
         kind: revealed.kind,
         theme: round!.theme,
         text: source.text,
         limit: this.limit(),
-        ...(revealed.deal && { choices: revealed.deal.choices }),
-        ...(source.type === 'hints' && { hints: source.hints }),
+        ...(source.type === 'choice' && { choices: revealed.deal!.choices }),
+        ...this.shown(source, revealed.deal),
       }
-      solution = {
-        answer: source.answer,
-        ...(source.explanation && { explanation: source.explanation }),
-      }
+      solution = this.solution(source)
     }
     return {
       code: state.code,
@@ -1268,7 +1314,7 @@ export class Game {
     if (!player) return null
     const last = state.phase === 'reveal' ? state.history.at(-1)! : null
     const outcome = last?.outcomes[id]
-    const claim = state.claims.find((c) => c.player === id && c.asked === state.history.length - 1)
+    const claimed = state.claims.some((c) => c.player === id && c.asked === state.history.length - 1)
     const participants = last ? last.participants : (state.current?.participants ?? [])
     const side = this.sideOf(player)
     const over = state.phase === 'podium' || state.phase === 'closed'
@@ -1299,7 +1345,7 @@ export class Game {
                 verdict: last.outcomes[mate.id]?.verdict ?? 'none',
               }))
           : [],
-        claim: claim?.status ?? (this.claimable(id) ? 'possible' : null),
+        claim: claimed ? 'sent' : this.claimable(id) ? 'possible' : null,
       },
       offer: offers.get(side.id) ?? null,
       bought: this.boughtView(player.team),
@@ -1336,32 +1382,21 @@ export class Game {
       answered: present.filter((id) => current!.answers[id]).length,
       expected: present.length,
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
-      claims: state.claims.filter(({ status }) => status === 'sent').map((c) => this.claimView(c)),
       flag: last
         ? {
-            text: this.library.get(state.settings.lang, last.key)?.text ?? last.key,
+            text: this.find(last.key)?.text ?? last.key,
             done: last.flagged,
           }
         : null,
     }
   }
 
-  private claimView({ id, player, asked, text }: Request): Claim {
-    const question = this.library.get(this.state.settings.lang, this.state.history[asked]!.key)
-    return {
-      id,
-      nick: this.byId(player)?.nick ?? '',
-      text,
-      question: question?.text ?? '',
-      answer: String(question?.answer ?? ''),
-    }
-  }
-
   private spread(asked: Asked): Spread {
-    const question = this.library.get(this.state.settings.lang, asked.key)!
+    const question = this.find(asked.key)!
     const outcomes = Object.values(asked.outcomes)
     const count = (test: (answer: Answer) => boolean) =>
       outcomes.filter(({ answer }) => test(answer)).length
+    const dealt = asked.deal?.choices ?? []
     const typed = new Map<string, Spread['typed'][number]>()
     for (const { answer, verdict } of outcomes) {
       if (answer.mode !== 'typed') continue
@@ -1378,8 +1413,8 @@ export class Game {
         count: count((answer) => answer.mode === 'bool' && answer.value === value),
         right: value === question.answer,
       }))
-    } else if (asked.deal) {
-      choices = asked.deal.choices.map((label, i) => ({
+    } else if (question.type === 'choice') {
+      choices = asked.deal!.choices.map((label, i) => ({
         label,
         count: count((a) => (a.mode === 'two' || a.mode === 'four') && a.choice === i),
         right: label === question.answer,
@@ -1389,8 +1424,32 @@ export class Game {
     return {
       choices,
       typed: [...typed.values()].sort((a, b) => b.count - a.count).slice(0, 5),
+      closest: question.type === 'estimate' ? this.closest(asked, question.answer) : [],
+      placed:
+        question.type === 'order'
+          ? question.items.map((_, i) =>
+              count((a) => a.mode === 'order' && placed(question.items, a.order, dealt)[i]!),
+            )
+          : [],
+      finished:
+        question.type === 'sudoku'
+          ? outcomes.filter(({ verdict }) => verdict === 'right').length
+          : null,
       silent: asked.participants.length - spoken,
     }
+  }
+
+  /** The best estimates, the quickest first when equal. */
+  private closest(asked: Asked, right: number): Spread['closest'] {
+    return Object.entries(asked.outcomes)
+      .flatMap(([id, { answer, seconds }]) => {
+        const nick = this.byId(id)?.nick
+        if (answer.mode !== 'number' || nick === undefined) return []
+        return [{ nick, value: answer.value, gap: Math.abs(answer.value - right), seconds }]
+      })
+      .sort((a, b) => a.gap - b.gap || a.seconds - b.seconds)
+      .slice(0, 5)
+      .map(({ nick, value }) => ({ nick, value }))
   }
 
   /** Every view at once, sharing what they have in common. */

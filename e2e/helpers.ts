@@ -9,7 +9,7 @@ import { Library, type Pack } from '../server/library.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { mergeRules } from '../shared/rules.ts'
-import type { Question } from '../shared/types.ts'
+import type { Kind, Question } from '../shared/types.ts'
 
 export type Lang = 'fr' | 'en'
 export const words = {
@@ -50,6 +50,25 @@ export const words = {
     rounds: '−1',
   },
 }
+/** The names of the kinds of rounds, as the screens show them. */
+export const kindNames: Record<Lang, Record<Kind, string>> = {
+  fr: {
+    risk: 'Tout le monde veut prendre sa place',
+    truefalse: 'Vrai ou faux',
+    hints: 'Questions pour un champion',
+    estimate: 'Le Juste Prix',
+    timeline: 'Dans l’ordre',
+    sudoku: 'Mini-sudoku',
+  },
+  en: {
+    risk: 'Choose your risk',
+    truefalse: 'True or false',
+    hints: 'Going for Gold',
+    estimate: 'The Price Is Right',
+    timeline: 'Timeline',
+    sudoku: 'Mini sudoku',
+  },
+}
 const locale = { fr: 'fr-FR', en: 'en-GB' }
 const shots = process.env['SHOTS']
 const sizes = [
@@ -83,7 +102,16 @@ export async function fits(page: Page, name: string) {
   if (name.includes('host')) await expect(page.locator('nav')).toBeInViewport({ ratio: 1 })
 }
 
-export async function openGame(browser: Browser, lang: Lang, rounds: number, without: string[] = []) {
+export async function openGame(
+  browser: Browser,
+  lang: Lang,
+  rounds: number,
+  /** Boxes to uncheck. */
+  without: string[] = [],
+  /** The kinds of rounds that may be played. */
+  kinds: Kind[] = ['risk', 'truefalse', 'hints'],
+  difficulty?: string,
+) {
   const w = words[lang]
   const host = await (
     await browser.newContext({ locale: locale[lang], viewport: { width: 1280, height: 720 } })
@@ -92,6 +120,10 @@ export async function openGame(browser: Browser, lang: Lang, rounds: number, wit
   await host.getByRole('link', { name: w.newGame }).click()
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
+  for (const [kind, name] of Object.entries(kindNames[lang])) {
+    if (!kinds.includes(kind as Kind)) await host.getByLabel(name).uncheck()
+  }
+  if (difficulty) await host.getByRole('radio', { name: difficulty }).check()
   for (const kind of without) await host.getByLabel(kind).uncheck()
   if (rounds === 3) await fits(host, `setup-${lang}`)
   await host.getByRole('button', { name: w.create }).click()
@@ -183,7 +215,12 @@ export interface Own {
 export const realLibrary = () => loadLibrary([path(import.meta.dirname, '..', 'packs')]).library
 
 /** What tells a question from the others: many of "four hints" have the same text. */
-export const sign = (q: Question) => (q.type === 'hints' ? q.hints[0]! : q.text)
+export const sign = (q: Question) =>
+  q.type === 'hints'
+    ? q.hints[0]!
+    : q.type === 'order'
+      ? q.items.map(({ label }) => label).join()
+      : q.text
 /** The real French questions, without those that a test could take for one another. */
 export function distinctLibrary() {
   const { themes, packs } = realLibrary()
@@ -215,6 +252,9 @@ export const stillPhases = { intro: 60, reading: 60, reveal: 60, ranking: 60, th
 
 export const smallThemes = ['Fleuves', 'Lacs', 'Mers', 'Monts', 'Villes']
 
+/** In the right order. */
+export const smallItems = ['Fourmi', 'Abeille', 'Chat', 'Chien', 'Élan']
+
 /** Questions with known answers: two per kind and per theme, one of them with an explanation. */
 export function smallLibrary(langs = ['fr']): Library {
   const questions = smallThemes.flatMap((theme) =>
@@ -240,6 +280,19 @@ export function smallLibrary(langs = ['fr']): Library {
           type: 'hints',
           answer: 'Napoléon',
           hints: ['le plus dur', 'encore dur', 'plus facile', 'évident'],
+        },
+        {
+          ...common('mesure'),
+          type: 'estimate',
+          answer: 1250,
+          unit: 'mètres',
+          clue: 'Plus haut que la tour Eiffel',
+        },
+        {
+          ...common('ordre'),
+          type: 'order',
+          direction: 'Du plus petit au plus grand',
+          items: smallItems.map((label, i) => ({ label, value: `${i + 1} kg` })),
         },
       ]
     }),

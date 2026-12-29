@@ -49,13 +49,27 @@ const fr = {
   nextOne: 'Tu joues dès la prochaine question.',
   right: 'Bonne réponse',
   close_: 'Presque parfait',
+  partial: 'En partie juste',
   wrong: 'Raté',
   none: 'Pas de réponse',
   goodAnswer: 'La bonne réponse',
+  aNumber: 'Un nombre',
+  notNumber: 'Tape un nombre',
+  understood: 'Compris : {value}',
+  howToOrder: 'Glisse, ou touche une ligne puis sa place.',
+  wellPlaced: '{n}/{total} bien placés',
+  cellsRight: '{n}/{total} cases justes',
+  cell: 'Ligne {row}, colonne {column} : {value}',
+  empty: 'vide',
+  erase: 'Effacer',
+  solvedGrid: 'La grille résolue',
+  closest: 'Les plus proches',
+  finished: '{n} grilles terminées',
+  finished1: '1 grille terminée',
+  finished0: 'Aucune grille terminée',
+  placedBy: 'bien placé par {n}',
   iWasRight: 'J’avais raison',
-  claimSent: 'Demande envoyée',
-  claimRefused: 'Demande refusée',
-  claimAccepted: 'Réponse acceptée après coup',
+  claimSent: 'Merci, c’est noté : ça servira à améliorer les questions.',
   rank: '{n}e',
   rank1: '1er',
   yourScore: 'Ton score',
@@ -135,9 +149,6 @@ const fr = {
   closeSure: 'Fermer la partie ? Les téléphones seront déconnectés.',
   confirm: 'Oui',
   cancel: 'Non',
-  claims: 'Demandes « j’avais raison »',
-  accept: 'Accepter',
-  refuse: 'Refuser',
   rename: 'Renommer',
   remove: 'Retirer',
   away: 'absent',
@@ -159,6 +170,7 @@ const fr = {
   notEnough: 'Pas assez de questions pour ces réglages.',
   fewThemes: '{n} thèmes',
   oneTheme: '1 thème',
+  noTheme: 'sans thème',
   questionsCount: '{n} questions',
   failed: 'Le serveur ne répond pas. Réessaie.',
 }
@@ -212,13 +224,27 @@ const en: Record<Key, string> = {
   nextOne: 'You play from the next question.',
   right: 'Right answer',
   close_: 'Nearly perfect',
+  partial: 'Partly right',
   wrong: 'Wrong',
   none: 'No answer',
   goodAnswer: 'The right answer',
+  aNumber: 'A number',
+  notNumber: 'Type a number',
+  understood: 'Understood: {value}',
+  howToOrder: 'Drag, or tap a line, then its place.',
+  wellPlaced: '{n}/{total} well placed',
+  cellsRight: '{n}/{total} right cells',
+  cell: 'Row {row}, column {column}: {value}',
+  empty: 'empty',
+  erase: 'Erase',
+  solvedGrid: 'The solved grid',
+  closest: 'The closest',
+  finished: '{n} finished grids',
+  finished1: '1 finished grid',
+  finished0: 'No finished grid',
+  placedBy: 'well placed by {n}',
   iWasRight: 'I was right',
-  claimSent: 'Request sent',
-  claimRefused: 'Request declined',
-  claimAccepted: 'Accepted afterwards',
+  claimSent: 'Thank you, it is noted: it will help improve the questions.',
   rank: 'No. {n}',
   rank1: 'No. 1',
   yourScore: 'Your score',
@@ -297,9 +323,6 @@ const en: Record<Key, string> = {
   closeSure: 'Close the game? The phones will be disconnected.',
   confirm: 'Yes',
   cancel: 'No',
-  claims: '“I was right” requests',
-  accept: 'Accept',
-  refuse: 'Refuse',
   rename: 'Rename',
   remove: 'Remove',
   away: 'away',
@@ -320,6 +343,7 @@ const en: Record<Key, string> = {
   notEnough: 'Not enough questions for these settings.',
   fewThemes: '{n} themes',
   oneTheme: '1 theme',
+  noTheme: 'no theme',
   questionsCount: '{n} questions',
   failed: 'The server does not answer. Try again.',
 }
@@ -343,6 +367,18 @@ const named: Record<Lang, Named> = {
       hints: {
         name: 'Questions pour un champion',
         rule: 'Quatre indices, un seul essai. Plus tu réponds tôt, plus tu gagnes.',
+      },
+      estimate: {
+        name: 'Le Juste Prix',
+        rule: 'Un nombre à deviner : plus tu es proche, plus tu gagnes. Rien à perdre.',
+      },
+      timeline: {
+        name: 'Dans l’ordre',
+        rule: 'Cinq éléments à ranger : 20 points pour chacun à sa place.',
+      },
+      sudoku: {
+        name: 'Mini-sudoku',
+        rule: 'Chaque chiffre une seule fois par ligne, par colonne et par bloc. Chaque case juste rapporte.',
       },
     },
     difficulties: { easy: 'Facile', normal: 'Normale', hard: 'Difficile' },
@@ -380,6 +416,18 @@ const named: Record<Lang, Named> = {
       hints: {
         name: 'Going for Gold',
         rule: 'Four hints, a single try. The sooner you answer, the more you win.',
+      },
+      estimate: {
+        name: 'The Price Is Right',
+        rule: 'A number to guess: the closer you are, the more you win. Nothing to lose.',
+      },
+      timeline: {
+        name: 'Timeline',
+        rule: 'Five items to put in order: 20 points for each one at its place.',
+      },
+      sudoku: {
+        name: 'Mini sudoku',
+        rule: 'Each digit once per row, per column and per block. Every right cell scores.',
       },
     },
     difficulties: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
@@ -458,5 +506,11 @@ export const i18n = new I18n()
 
 export function t(key: Key, values: Record<string, string | number> = {}): string {
   return texts[i18n.lang][key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]))
+}
+/** 1789 stays a year; 12 345 is easier to read. */
+export const number = (value: number, unit?: string): string => {
+  const options = { useGrouping: 'min2', maximumFractionDigits: 6 } as const
+  const text = new Intl.NumberFormat(i18n.lang, options).format(value)
+  return unit ? `${text} ${unit}` : text
 }
 export const ordinal = (n: number) => (n === 1 ? t('rank1') : t('rank', { n }))

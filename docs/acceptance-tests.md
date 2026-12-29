@@ -22,11 +22,11 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `ci` | The container job of the CI |
 | `manual` | A person, with real devices |
 
-**In scope:** stages 1.1, 1.2 and 1.4 of the [delivery steps](spec.md#12-delivery-steps): the Live
-game without media, with *choose your risk*, *true or false* and *four hints*, simple teams, and
-their actions.
+**In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps): the Live game without media,
+with *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline* and *small sudoku*,
+simple teams, and their actions.
 
-**Out of scope:** estimate, timeline, sudoku, media, Open mode.
+**Out of scope:** media, Open mode.
 
 Unless a case says otherwise, the values are those of the default rules, the last round is not
 doubled, and a time is counted from the moment the answers unlock. "At the limit" means an answer
@@ -38,15 +38,17 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
 | SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
-| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s. Four, two and two of them: 1,954 s, about 33 minutes | G2 | unit |
+| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s. Four, two and two of the first three: 1,954 s, about 33 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
-| SETUP-07 | Switch off every kind, or every theme, or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why | S8 | e2e |
+| SETUP-07 | Switch off every kind, or every theme, or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why, although a sudoku needs no question | S8 | e2e |
 | SETUP-08 | Create two games on the same server and play both | Two different four-letter codes. Players, questions and scores never mix | S11 | network |
 | SETUP-09 | Arrive on the site for the first time | Two choices only: create a game, or join one | S1, G2 | e2e |
 | SETUP-10 | Ask the server for a game of 20 rounds, then of 21 | Created, then refused | S8 | network |
 | SETUP-11 | Create a game with a browser that refuses to keep data | It says why it cannot; no game is created | G2 | e2e |
+| SETUP-12 | Choose French questions, then English ones, with the packs of the repository, and play a game with every kind | All the questions are in the language chosen, whatever the language of each device | S8, G3 | unit |
+| SETUP-13 | Keep *sudoku* alone, and switch off every theme and every pack | The game can be created and starts; the setup says that it needs no theme | S8 | e2e |
 
 ## Lobby
 
@@ -118,8 +120,6 @@ reveal, for the next question.
 | ACTION-19 | *Skip* at the reveal, after actions were bought for the next question | These still apply to the next question | S7, G4 | unit |
 | ACTION-20 | *Stop* during a question for which an action was bought | The podium shows the scores before the stake, and no phone announces the action any more | S7 | unit |
 | ACTION-21 | Restart the server during a reveal, after an action was bought; then during a question for which one was bought; then during a ranking | The action is saved as soon as it is bought: it is kept, applies to the next question, and cannot be bought twice. Then it is cancelled and the stake is not paid. The free action of the last team is kept | S7, G6 | unit |
-| ACTION-22 | Greens bought *double* and typed an answer that is refused, then accepted by the admin | Their own gain is added, *double* is not replayed: the stake stays lost | G5, S7 | unit |
-| ACTION-23 | Blues steal from Reds, both right, with a typed answer of another Reds member refused. The admin accepts it | Only the own gain of Reds is corrected. What was stolen does not change | G5, S7 | unit |
 | ACTION-24 | A round ends. With teams, the last one, whose phones are connected; then with a lone player behind it; then with all the phones of the last team disconnected | The last team gets a free action, and only it; the lone player none; then the team just above | S7 | unit |
 | ACTION-25 | The team with a free action, at 0 points, buys at the second reveal of the round, then again at the third | The first costs nothing. The second is at the price of a first action of the round. An attack on a team behind is refused, as without it | S7 | unit |
 | ACTION-26 | A free action is not used before the next ranking, where another team is last. Another one is used on a question that is skipped. A third one is used at the last reveal of a round, the team gets a new one at the ranking, then the question is skipped | It is lost, and the other team has one. Then it can be used again. Then the team has one, not two | S7 | unit |
@@ -157,7 +157,7 @@ reveal, for the next question.
 | SCORE-04 | A wrong answer with two choices, four choices, typed, and in *true or false*, with 100 points. Then with 10 points, then with 0 | 75 each time, whatever the answer time. Then 0 and 0: a score is never negative | S6, R | unit |
 | SCORE-05 | A player does nothing, another taps *Pass*, a third one picks a risk but never answers | 0 points for all three, no penalty | S6, G1 | unit |
 | SCORE-06 | Last round doubled, on then off: two choices right at 13.5 s, then a wrong answer. Then a game of one round, with it on | On: +125 (62.5 × 2, rounded once), then −50, in the last round only. Off: +63, then −25. One round: nothing is doubled | S6 | unit |
-| SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count. Somebody without any right answer is behind both, and the time of a skipped question does not count. In a team, the time is that of the answer that scored, the quickest one if several are worth the same | G6 | unit |
+| SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count. Somebody without any right answer is behind both, and the time of a skipped question does not count. In a team, the time is that of the answer that scored, the quickest one if several are worth the same. In an estimate, a quick answer worth a part of the points gives no time, one worth them all does | G6 | unit |
 
 ## Choose your risk
 
@@ -186,6 +186,47 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | HINT-02 | Exact answer at 1, 9.9, 12.9, 13.1, 22.9, 23.1, 32.9, 33.1 and 40 s | 100, 100, 100, 75, 75, 50, 50, 25, 25. No speed bonus | S6, R | unit |
 | HINT-03 | Close answer while the value is 100, 75, 50, then 25 | 75, 56, 38, 19 | R | unit |
 | HINT-04 | A wrong answer, then a second try | 0 points, no penalty; the second try is refused | R | unit |
+
+## Estimate
+
+The right value is 200 metres, unless the case says otherwise: full points up to a gap of 10.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| EST-01 | At the limit, answer 200, 210, 190, 210.1, 220, 240, 280, 280.1, then 0 | 100, 100, 100, 75, 75, 50, 25, 0, 0. No penalty for the last two, even with 100 points before | S6, R | unit |
+| EST-02 | At 2 s, then 13.5 s: a gap of 0, then of 20 | 150, 125, then 113 (112.5), 94 (93.75) | S6, R | unit |
+| EST-03 | The answer is the year 1789 with a tolerance of 2: answer 1791, 1792, 1793, 1797, 1805, 1806 at the limit | 100, 75, 75, 50, 25, 0 | R, K | unit |
+| EST-04 | In a team: 200, 220 and 1000 at the limit. Then 1000 alone | 100: the far one does not lower the best. Then 0, no loss | S7 | unit |
+| EST-05 | On a phone, type "1 234,5", "1,234", "12.5", "0,125", "abc", "-5", then nothing | Understood as 1234.5, 1234, 12.5, 0.125, then not a number three times: nothing can be sent | R | unit |
+| EST-06 | A question with a unit and a clue; one player sends a number, another one types a number without sending it and reloads the page, a third one types nothing | The unit is next to the field, the clue below the question, on the main screen too. The phone shows the number it understood. At the limit the second number is sent, the third player passes | G1, G3, R | e2e |
+| EST-07 | Seven players answer; look at the reveal | The right value with its unit, and the five closest answers with their nicknames, the closest first, the quickest first when equal, even if its answer was received later. Before the reveal, no screen has the value | G3, S10 | unit |
+
+## Timeline
+
+Five items. An order is worth 20 points for each item at its exact place.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| LINE-01 | At the limit: the right order, two neighbours swapped, the first item moved to the end, the reverse order | 100, 60, 0, 20 (the middle one). No penalty, even with 100 points before | S6, R | unit |
+| LINE-02 | The right order at 2 s and at 23.5 s; two items swapped at 2 s | 150, 125, 90 | R | unit |
+| LINE-03 | Look at the first order of 100 questions, on the phones and on the main screen | The same on all screens, never the right one | G3, R | unit |
+| LINE-04 | Send an order with an item twice, with four items, with six, with a place that does not exist | Refused; the player can still answer | R | unit |
+| LINE-05 | Drag an item, then tap another one and its new place, then send. A second player moves an item, reloads the page and waits. A third one touches nothing | The order follows. *Send* is only possible once an item has moved. At the limit, the order of the second one is sent, the third one passes | G1, R | e2e |
+| LINE-06 | Look at the reveal | The right order with its values, and how many players placed each item; on the phone, which of its items were well placed, and how many | G3 | e2e |
+| LINE-07 | In a team: three items placed, then the five, both at the limit | 100 | S7 | unit |
+
+## Small sudoku
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| SUDOKU-01 | Draw 200 grids in easy or normal, then 50 in hard | 4 × 4 with 10 cells to fill, then 6 × 6 with 20. Rows, columns and blocks (2 × 2, then 3 wide and 2 high) hold each number once, and there is a single solution | R | unit |
+| SUDOKU-02 | 4 × 4, at 2 s: all right; one cell wrong; three right and the others empty; everything wrong | 150, 90, 30, 0. No bonus without a complete right grid, no penalty | R | unit |
+| SUDOKU-03 | 6 × 6 at the limit: 7 right cells out of 20 | 35 | R | unit |
+| SUDOKU-04 | Send a grid with a given cell changed, with a 5 in a 4 × 4, of another size, or empty | Refused; the player can still answer | R | unit |
+| SUDOKU-05 | Fill cells and erase one on a phone, reload the page, then wait for the limit. Another player fills the whole grid and sends it | The cells are still there after the reload. At the limit the unfinished grid is sent. The reveal shows the solved grid and how many finished it; the phone shows how many cells were right | G1, G3 | e2e |
+| SUDOKU-06 | Play a game with sudoku rounds between others, up to the podium | A sudoku has no theme; no theme is chosen before it, but the last team gets its free action. The theme after it differs from the one before it | S6, S7, S8 | unit |
+| SUDOKU-07 | Restart the server during the reveal of a sudoku, then during the next one | The same solved grid is shown again. The running one is cancelled, and the round goes on with its last grid | G6 | unit |
+| SUDOKU-08 | In a team, at 2 s: a grid all right, and one with every cell wrong | 150: the wrong one does not lower it | S7 | unit |
 
 ## Typed answers
 
@@ -217,6 +258,9 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s; or the admin taps *Next* before that | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
 | FLOW-13 | Look at the themes offered; then when a single one is possible, or when nobody is connected | Each one is switched on, differs from the last theme, and has enough questions for the next kind. Then the theme is settled at once, and nobody is waited for | S7 | unit |
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
+| FLOW-16 | Draw many games of 6, 8 and 12 rounds with the six kinds; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
+| FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
+| FLOW-18 | One full game with the six kinds, two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 
 ## Main screen and reveal
 
@@ -239,12 +283,12 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | ADMIN-05 | *Skip* a question after right and wrong answers | All scores are what they were before the question; the next question comes | G4 | e2e |
 | ADMIN-06 | *Players*: add 50 points to a player, then take 1,000 away | The new score and rank show on the main screen and on the phone: +50, then 0, never below | S3, S6 | e2e |
 | ADMIN-07 | *Players*: rename a player, then give them a nickname already taken, then their own with an accent more | The new name shows everywhere, the score is kept. The taken one is refused, their own is not | S3, G6 | e2e |
-| ADMIN-08 | *Players*: remove a player who had answered the running question and had sent an *I was right* request, who then joins again with the QR code | Their phone leaves the game and they leave the ranking. Their request is gone and the question goes on for the others. They come back as a new player, from zero | G4 | e2e |
+| ADMIN-08 | *Players*: remove a player who had answered the running question, who then joins again with the QR code | Their phone leaves the game and they leave the ranking. The question goes on for the others. They come back as a new player, from zero | G4 | e2e |
 | ADMIN-09 | *Stop*, then cancel; *Stop*, then confirm | Nothing changes, then the podium is shown | G4 | e2e |
 | ADMIN-10 | *Sound*: switch it on, play a question to the reveal and go to the podium; then switch it off | The button shows the state. A sound at the start, in the last five seconds, at the reveal and at the podium, none once off. Phones never play a sound | G3, G4 | e2e |
 | ADMIN-11 | Open the main screen in a second tab of the browser that created the game; pause there | Both are paused. The sound is off in the second one until switched on there | G4 | e2e |
 | ADMIN-12 | Close the game from the podium | Phones say the game is over, and nobody can join any more | S2, G1 | e2e |
-| ADMIN-13 | *Skip* during the reveal, after right and wrong answers | The points of the question are taken back, for teams too, and the requests about it are gone; the next question comes | G4 | unit |
+| ADMIN-13 | *Skip* during the reveal, after right and wrong answers | The points of the question are taken back, for teams too; the next question comes | G4 | unit |
 | ADMIN-14 | Open the address of the main screen in a browser that did not create the game | It says that the game was created elsewhere, and shows neither the game nor any admin button. The game goes on | S3, G4 | e2e |
 | ADMIN-15 | Press the space bar on the main screen during a question, twice. The same after a click on *Next*, and after closing *Players* with the mouse | The game is paused, then resumed | G4 | e2e |
 | ADMIN-16 | *Pause*, then *Next*; *Pause*, then *Stop* | The next phase runs, not paused; the podium is shown, not paused | G4 | unit |
@@ -255,15 +299,12 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | --- | --- | --- | --- | --- |
 | CLAIM-01 | *Flag previous* during question 3, choose a reason | Five reasons are offered: wrong answer, ambiguous, badly written, too hard, other. Question 2 is flagged. The screen confirms it and the game goes on | G4, G5 | e2e |
 | CLAIM-02 | *Flag previous* before the first reveal, then during the reveal of question 3, without a reason | Nothing is flagged and nothing breaks; then question 3 is, as the last one revealed | G4, G5 | unit |
-| CLAIM-03 | A typed answer is refused; the player taps *I was right*; the admin accepts in one tap | The request appears in *Players*. The score is corrected on the phone and on the main screen | G5 | e2e |
+| CLAIM-03 | A typed answer is refused; the player taps *I was right* | The phone says thank you, and that it serves to improve the questions; the button is gone. No score changes, and the main screen shows nothing to decide | S3, G5 | e2e |
 | CLAIM-04 | Look at the reveal after a right, a close, a wrong tapped and a refused typed answer | Only the refused typed answer has the *I was right* button | G5 | unit |
-| CLAIM-05 | A typed answer at 2 s is refused, then accepted by the admin, for a player who had 100 points and one who had 10 | 75, then 325. 0, then 235: the points really lost are given back and the 225 points added | G5, S6 | unit |
-| CLAIM-06 | Three players typed "Duna", "duna" and "DUNA"; one of them asks; the admin accepts | All three are corrected, each with their own time | G5 | unit |
-| CLAIM-07 | In a team, one typed answer refused at the limit, one of four choices right at the limit; the admin accepts | The team had 75; it now has 150 for this question | G5, S7 | unit |
-| CLAIM-10 | As CLAIM-07, but the admin accepts after the next question, where the team lost 25 points | 125, as if accepted at once: 150 − 25 | G5, S7 | unit |
-| CLAIM-08 | Of two requests made at the last question, one is accepted during the podium, the other left alone | The podium shows the corrected score and order. The other score does not change, and nothing is held up | G5 | unit |
-| CLAIM-09 | After a game with a flag, an accepted answer, played questions and one skipped at the reveal, run the command that gives the review file | It holds the flags (identifier, pack, date, reason), the accepted answers and the success rate of each question: the accepted answer is a success, the skipped question does not count. Several games add up, a close answer is a success, and an older flag of the same question keeps its reason. No nickname | S10, G5, I | e2e |
-| CLAIM-11 | The player taps *I was right*; the admin refuses | The request leaves *Players*, no score changes, and the phone says that it was refused | G5 | e2e |
+| CLAIM-09 | After a game with a flag, an *I was right*, played questions and one skipped at the reveal, run the command that gives the review file | It holds the flags (identifier, pack, date, reason), the answers thought right (question, text, date) and the success rate of each question: *I was right* does not change it, the skipped question does not count. Several games add up, a close answer is a success, and an older flag of the same question keeps its reason. No nickname | S10, G5, I | e2e |
+| CLAIM-12 | A player taps *I was right* twice, two others who typed the same thing tap it once, and one who was right sends the request anyway; then the question is skipped | Three traces of this question, with what each one typed, none for the last player. They stay after the skip. No score changes | S3, G5 | unit |
+| CLAIM-13 | The data folder comes from the version where the admin accepted the answers | The answers accepted then are in the review file, with the new ones | G5 | unit |
+| CLAIM-14 | Estimate and timeline: one answer worth all the points, one worth a part, one worth nothing; then a sudoku, that the admin flags | One success out of three for each question. No success rate for the sudoku; its flag holds the grid | G5 | unit |
 
 ## Leaving and coming back
 
@@ -305,6 +346,11 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 | PACK-07 | Correct one imported question, remove two others and add the text of one and the identifier of the other to `skip`, then import again | The correction stays, the removed questions do not come back, no question comes twice. The licence is the one of the source | S9, K | unit |
 | PACK-08 | Import questions that are too long, without three wrong choices, with the same choice twice, with a wrong choice that would pass for the right answer when typed, or that the pack holds under another identifier | They are left out and counted, with the reason | S9, K | unit |
 | PACK-09 | Import twice from a site that fails once, then answers. Import from a site whose page has changed | The first import tries again, the second asks the site nothing. A refusal or a changed page stops the import with the address, and writes nothing | S9, K | unit |
+| PACK-10 | Check an estimate with an answer of 0, a text as answer, a tolerance of 0; a timeline with four items, with the same value twice, with the same label twice, without `direction` | Every one is refused, and a correct one of each is accepted | K | unit |
+| PACK-11 | Count the estimate and timeline questions of the repository's packs, in each language and in normal difficulty | A full round of each in five themes at least, *geek culture* among them | S9, S13 | unit |
+| PACK-12 | Import estimates and timelines from Wikidata, from saved answers | The value is the one of the source; five items in the right order, far enough apart; two timelines of the same theme with the same text are both kept | S9, K | unit |
+| PACK-13 | Import timelines, then again when the source has regrouped their items, one of the new groups having only new items | Only the group with new items is added; the first ones stay | K | unit |
+| PACK-14 | Name a pack folder `sudoku` and play its questions | They are played like those of any other pack, not taken for grids | K, R | unit |
 
 ## Interface
 
@@ -324,7 +370,7 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with the three kinds | Before the reveal, no phone is told which choice is right (it does hold the choices of *choose your risk*, and the place or order of the right one says nothing), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
+| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with the six kinds | Before the reveal, no screen is sent the value of an estimate, the values or the right order of a timeline, or the solution of a sudoku. No phone is told which choice is right (it does hold the choices of *choose your risk*, and the place or order of the right one says nothing), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
 | SEC-02 | Without the key of the game, with a wrong one, with the key of another game, then from a player's connection: send each admin command | All refused, and the game does not change | S3, S10 | network |
 | SEC-03 | Read the database after a game | Nicknames, teams, answers and times; no IP address | S10 | network |
 | SEC-04 | Record the requests of the pages in a full game | All go to the game's own server | S10 | e2e |
@@ -357,7 +403,7 @@ A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it
 To do before a real game, on the real server, with one iPhone, one Android phone and a computer
 connected to the big screen. One phone on the wifi, the other on 4G.
 
-1. Open the site on the computer and create a game: nothing else is asked. Three rounds, one of each
+1. Open the site on the computer and create a game: nothing else is asked. Six rounds, one of each
    kind, with teams on. Check that the estimated duration is believable.
 2. Scan the QR code with the camera of each phone, from where the players will sit. Join with
    a nickname; try the nickname of the other one first, which must be refused.
@@ -366,8 +412,8 @@ connected to the big screen. One phone on the wifi, the other on 4G.
    that the main screen does not show the choices of *choose your risk*.
 5. Type an answer on each phone. The field and the send button must stay above the keyboard. Type
    one mistake on purpose: it must still score, a little less.
-6. Give an answer that will be refused, tap *I was right*, and accept it on the main screen.
-   The score must change on the phone.
+6. Give an answer that will be refused, and tap *I was right*. The phone says thank you, and the
+   score does not change.
 7. Lock the iPhone for 30 seconds, then switch the Android phone to airplane mode for 30 seconds.
    Both must come back alone, with their team and score. Left alone, neither goes to sleep.
 8. Use *Pause*, *Resume*, *Next*, *Skip*, *Flag previous* and *Sound* once each. Listen to the
@@ -375,4 +421,4 @@ connected to the big screen. One phone on the wifi, the other on 4G.
 9. Restart the container during a question. The phones must reconnect, the scores must be kept, and
    the game must wait for *Resume*.
 10. Choose the next theme from a phone of the last team, finish the game, and check the podium
-    against the phones. Get the review file and find your flag and the accepted answer in it.
+    against the phones. Get the review file and find your flag and the answer of step 6 in it.

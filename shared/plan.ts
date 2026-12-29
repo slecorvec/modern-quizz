@@ -4,6 +4,7 @@ import { engineOf, type Kind } from './types.ts'
 /**
  * Order of the kinds of rounds. A kind never comes twice in a row unless it is alone. Each kind
  * comes once if there are enough rounds; then those that cover many themes come more often.
+ * Sudoku, which needs no question, does not make up for a game without any: no plan then.
  */
 export function planKinds(
   rounds: number,
@@ -15,6 +16,8 @@ export function planKinds(
     .map((entry) => ({ ...entry, used: 0, draw: random() }))
     .sort((a, b) => a.draw - b.draw)
   const plan: Kind[] = []
+  const asks = ({ kind }: { kind: Kind }) => kind !== 'sudoku'
+  if (available.some(asks) && !pool.some(asks)) return plan
   while (plan.length < rounds && pool.length > 0) {
     const last = plan.at(-1)
     let allowed = pool.filter(({ kind }) => kind !== last)
@@ -24,7 +27,13 @@ export function planKinds(
     }
     if (allowed.length === 0) allowed = pool
     const fresh = allowed.filter(({ used }) => used === 0)
-    if (fresh.length > 0) allowed = fresh
+    // Two kinds left with the same engine would have to follow each other: one of them comes now.
+    const pressing = fresh.filter(({ kind }) => {
+      const others = pool.filter((entry) => entry.used === 0 && entry.kind !== kind)
+      return others.length <= 2 && others.some((entry) => engineOf[entry.kind] === engineOf[kind])
+    })
+    if (pool.length >= 4 && pressing.length > 0) allowed = pressing
+    else if (fresh.length > 0) allowed = fresh
     const next = allowed.reduce((best, entry) =>
       entry.themes / (entry.used + 1) > best.themes / (best.used + 1) ? entry : best,
     )

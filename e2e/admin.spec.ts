@@ -7,11 +7,13 @@ import { createApp } from '../server/app.ts'
 import { readConfig } from '../server/config.ts'
 import { Store } from '../server/store.ts'
 import { mergeRules } from '../shared/rules.ts'
-import type { Question } from '../shared/types.ts'
 import { distinctLibrary, join, openGame } from './helpers.ts'
 
 const library = distinctLibrary()
-const questions = library.packs.flatMap((pack) => pack.questions['fr'] ?? [])
+type Asked = (typeof questions)[number]
+const questions = library.packs
+  .flatMap((pack) => pack.questions['fr'] ?? [])
+  .filter((question) => question.type !== 'order')
 
 /** A server for each test: phases that only end on demand, and a review file with one game. */
 const test = base.extend<{ kinds: Record<string, object>; folder: string; baseURL: string }>({
@@ -53,7 +55,7 @@ async function skipIntro(host: Page) {
   await button(host, 'Suivant').click()
   await expect(asked(host)).toBeVisible()
 }
-async function current(host: Page): Promise<Question> {
+async function current(host: Page): Promise<Asked> {
   await expect(asked(host)).toBeVisible()
   const text = await asked(host).textContent()
   const found = questions.filter((question) => question.text === text)
@@ -65,7 +67,7 @@ async function current(host: Page): Promise<Question> {
 /** The last answer brings the reveal at once. */
 const sent = (phone: Page) =>
   expect(phone.getByText('Réponse envoyée').or(revealed(phone))).toBeVisible()
-async function tap(phone: Page, right: boolean, question: Question) {
+async function tap(phone: Page, right: boolean, question: Asked) {
   await button(phone, (question.answer === true) === right ? 'Vrai' : 'Faux').click()
   await sent(phone)
 }
@@ -477,7 +479,7 @@ test('[ADMIN-12] closing the game from the podium', async ({ browser }) => {
 
 // --- Flags and "I was right" ---------------------------------------------------------------
 
-test('[CLAIM-03] a refused answer is accepted in one tap', async ({ browser }) => {
+test('[CLAIM-03] "I was right" leaves a trace, and no score changes', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 1, hints)
   const ana = await join(browser, 'fr', code, 'Ana')
   const bob = await join(browser, 'fr', code, 'Bob')
@@ -486,47 +488,18 @@ test('[CLAIM-03] a refused answer is accepted in one tap', async ({ browser }) =
   await type(ana, 'xyzzy')
   await button(bob, 'Passer').click()
   await expect(ana.getByRole('heading', { name: 'Raté' })).toBeVisible()
-  await expect(standings(host)).toHaveText(['1 Bob 50', '2 Ana 0'])
   await expect(button(bob, 'J’avais raison')).toBeHidden()
   await button(ana, 'J’avais raison').click()
-  await expect(ana.getByText('Demande envoyée')).toBeVisible()
-
-  await expect(host.getByRole('button', { name: /^Joueurs/ })).toHaveText(/Joueurs\s*1/)
-  await openPlayers(host)
-  const request = players(host).getByRole('listitem').filter({ hasText: 'xyzzy' })
-  await expect(request).toContainText('Ana')
-  await button(host, 'Accepter').click()
-  await expect(request).toBeHidden()
-  // The first hint is worth 100 points.
-  await expect(standings(host)).toHaveText(['1 Ana 100', '2 Bob 50'])
-  await expect(header(ana)).toHaveText(/Ana\s*100 pts\s*1er/)
-  await expect(header(bob)).toHaveText(/Bob\s*50 pts\s*2e/)
-})
-
-test('[CLAIM-11] a refused answer that the admin refuses too', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 1, hints)
-  const ana = await join(browser, 'fr', code, 'Ana')
-  await join(browser, 'fr', code, 'Bob')
-  await start(host)
-  await adjust(host, 'Bob', 50)
-  await adjust(host, 'Ana', 25)
-  await type(ana, 'xyzzy')
-  await button(host, 'Suivant').click()
-  await button(ana, 'J’avais raison').click()
-
-  const people = host.getByRole('button', { name: /^Joueurs/ })
-  await expect(people).toHaveText(/Joueurs\s*1/)
-  await openPlayers(host)
-  const request = players(host).getByRole('listitem').filter({ hasText: 'xyzzy' })
-  await expect(request).toContainText('Ana')
-  await button(host, 'Refuser').click()
-  await expect(request).toBeHidden()
-  await expect(ana.getByText('Demande refusée')).toBeVisible()
+  await expect(ana.getByText('Merci, c’est noté')).toBeVisible()
   await expect(button(ana, 'J’avais raison')).toBeHidden()
+
+  await expect(host.getByRole('button', { name: /^Joueurs/ })).toHaveText(/^\s*Joueurs\s*$/)
+  await openPlayers(host)
+  await expect(players(host).getByRole('listitem')).toHaveCount(2)
+  await expect(players(host)).not.toContainText('xyzzy')
   await closePlayers(host)
-  await expect(people).toHaveText(/^\s*Joueurs\s*$/)
-  await expect(standings(host)).toHaveText(['1 Bob 50', '2 Ana 25'])
-  await expect(header(ana)).toHaveText(/Ana\s*25 pts\s*2e/)
+  await expect(standings(host)).toHaveText(['1 Bob 50', '2 Ana 0'])
+  await expect(header(ana)).toHaveText(/Ana\s*0 pts\s*2e/)
 })
 
 test.describe(() => {
@@ -548,9 +521,7 @@ test.describe(() => {
     await type(ana, 'plugh')
     await type(bob, String(second.answer))
     await button(ana, 'J’avais raison').click()
-    await openPlayers(host)
-    await button(host, 'Accepter').click()
-    await closePlayers(host)
+    await expect(ana.getByText('Merci, c’est noté')).toBeVisible()
     await button(host, 'Suivant').click()
     await expect(host.getByText('Question 3/3')).toBeVisible()
     const third = await current(host)
@@ -561,17 +532,17 @@ test.describe(() => {
     await expect(host.locator('.podium')).toBeVisible()
 
     const file = review(folder)
-    const { flags, accepted, stats } = JSON.parse(file)
+    const { flags, claims, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
     expect(first.key).toMatch(/^(general-knowledge|openquizzdb|video-games|wikidata)\/./)
     expect(flags).toEqual([{ question: first.key, reason: 'wording', ...dated }])
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())
-    expect(accepted).toEqual([{ question: second.key, text: 'plugh', ...dated }])
+    expect(claims).toEqual([{ question: second.key, text: 'plugh', ...dated }])
     // Without the last one, skipped at the reveal.
     expect(stats).toHaveLength(2)
     expect(stats).toContainEqual({ question: first.key, answered: 2, right: 1 })
-    expect(stats).toContainEqual({ question: second.key, answered: 2, right: 2 })
+    expect(stats).toContainEqual({ question: second.key, answered: 2, right: 1 })
     expect(file).not.toMatch(/Zorglub|Quetzalcoatl/i)
   })
 })

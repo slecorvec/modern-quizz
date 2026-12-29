@@ -89,8 +89,11 @@
   const allThemes = $derived(publicInfo()?.themes ?? [])
   const inTheme = (theme: string) =>
     kinds.reduce((sum, kind) => sum + (stock.get(kind)!.get(theme) ?? 0), 0)
+  /** A sudoku is drawn by the server: it needs neither a question nor a theme. */
   const themesOf = (kind: Kind) =>
-    settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
+    kind === 'sudoku'
+      ? 1
+      : settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
   const minutes = $derived.by(() => {
     const rules = publicInfo()?.rules
     if (!rules) return 0
@@ -137,6 +140,18 @@
     <section class="card stack">
       <h2>{t('newGame')}</h2>
 
+      {#if languages.length > 1}
+        <fieldset>
+          <legend>{t('questionLang')}</legend>
+          {#each languages as lang (lang)}
+            <label class="chip">
+              <input type="radio" value={lang} bind:group={settings.lang} />
+              {i18n.names.langs[lang]}
+            </label>
+          {/each}
+        </fieldset>
+      {/if}
+
       <div class="line">
         <label for="rounds">{t('rounds')}</label>
         <span class="stepper">
@@ -163,7 +178,10 @@
               onchange={() => (settings.kinds = toggle(settings.kinds, kind))}
             />
             {i18n.names.kinds[kind].name}
-            <small>{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}</small>
+            <small>
+              {#if kind === 'sudoku'}{t('noTheme')}
+              {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
+            </small>
           </label>
         {/each}
       </fieldset>
@@ -198,18 +216,6 @@
           </label>
         {/each}
       </fieldset>
-
-      {#if languages.length > 1}
-        <fieldset>
-          <legend>{t('questionLang')}</legend>
-          {#each languages as lang (lang)}
-            <label class="chip">
-              <input type="radio" value={lang} bind:group={settings.lang} />
-              {i18n.names.langs[lang]}
-            </label>
-          {/each}
-        </fieldset>
-      {/if}
 
       <fieldset>
         <legend>{t('packs')}</legend>

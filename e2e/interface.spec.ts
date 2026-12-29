@@ -8,8 +8,8 @@ import { Library } from '../server/library.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { mergeRules } from '../shared/rules.ts'
-import type { Question } from '../shared/types.ts'
-import { join, openGame, show } from './helpers.ts'
+import type { Kind, Question } from '../shared/types.ts'
+import { join, kindNames, openGame, show } from './helpers.ts'
 
 const packs = loadLibrary([path(import.meta.dirname, '..', 'packs')]).library
 const french = packs.packs.flatMap((pack) => pack.questions['fr'] ?? [])
@@ -20,8 +20,10 @@ const length = (question: Question) =>
     ? [question.text, question.answer, ...question.wrong].join().length
     : question.type === 'hints'
       ? [question.text, ...question.hints].join().length
-      : question.text.length
-const longest = (['choice', 'truefalse', 'hints'] as const).map((type) =>
+      : question.type === 'order'
+        ? [question.text, ...question.items.map(({ label }) => label)].join().length
+        : question.text.length
+const longest = (['choice', 'truefalse', 'hints', 'estimate', 'order'] as const).map((type) =>
   french
     .filter((question) => question.type === type)
     .filter((question) => !('typed' in question) || question.typed)
@@ -44,6 +46,9 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
         risk: { questions: 1, limit: 60 },
         truefalse: { questions: 1, limit: 60 },
         hints: { questions: 1, limit: limits.hints ?? 60 },
+        estimate: { questions: 1, limit: 60 },
+        timeline: { questions: 1, limit: 60 },
+        sudoku: { questions: 1, limit: 60 },
       },
     })
     const [pack] = packs.packs
@@ -74,7 +79,7 @@ const only = (kind: string) => all.filter((name) => name !== kind)
 
 /** From the lobby or a ranking to the next question. */
 async function play(host: Page, phone: Page) {
-  await expect(phone.locator('section .theme')).toBeVisible()
+  await expect(phone.getByText(/^Manche \d/)).toBeVisible()
   await next(host)
   await expect(button(phone, 'Passer')).toBeEnabled()
 }
@@ -138,6 +143,33 @@ for (const kind of all) {
       }
       expect(found).toEqual([])
     })
+  })
+}
+
+for (const [kind, difficulty] of [
+  ['estimate', 'Normale'],
+  ['timeline', 'Normale'],
+  ['sudoku', 'Normale'],
+  ['sudoku', 'Difficile'],
+] as const) {
+  test(`[UI-02] every answer in reach on a small phone: ${kind}, ${difficulty}`, async ({ browser }) => {
+    const { host, code } = await openGame(browser, 'fr', 1, [], [kind], difficulty)
+    const ana = await join(browser, 'fr', code, 'Ana')
+    await button(host, 'Lancer la partie').click()
+    await play(host, ana)
+    const found = await outOfReach(ana)
+    if (kind === 'estimate') await ana.getByRole('textbox').fill('123456')
+    if (kind === 'timeline') {
+      await ana.locator('.order button').first().click()
+      await ana.locator('.order button').last().click()
+    }
+    if (kind === 'sudoku') {
+      await ana.locator('.grid button:enabled').first().click()
+      await ana.locator('.pad button').first().click()
+    }
+    await expect(ana.getByRole('button', { name: /^Envoyer/ })).toBeEnabled()
+    found.push(...(await outOfReach(ana)))
+    expect(found).toEqual([])
   })
 }
 
@@ -398,6 +430,51 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   await expect(ana.getByText('Merci d’avoir joué !')).toBeVisible()
   await look('podium', host, ana)
   expect([...problems]).toEqual([])
+})
+
+test('[UI-06] light and dark, in the rounds with a number, an order or a grid', async ({ browser }) => {
+  const problems: string[] = []
+  const kinds: Kind[] = ['estimate', 'timeline', 'sudoku']
+  const { host, code } = await openGame(browser, 'fr', 3, [], kinds)
+  const ana = await join(browser, 'fr', code, 'Ana')
+  const look = async (phase: string) => {
+    for (const page of [host, ana]) {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+        for (const text of await page.evaluate(lowContrast)) {
+          problems.push(`${phase}, ${page === host ? 'main screen' : 'phone'}, ${colorScheme}: ${text}`)
+        }
+      }
+    }
+  }
+  await button(host, 'Lancer la partie').click()
+  for (let round = 1; round <= 3; round++) {
+    await expect(ana.getByText(`Manche ${round}/3`)).toBeVisible()
+    await play(host, ana)
+    const name = (await host.locator('header span').first().textContent())!
+    const kind = kinds.find((kind) => kindNames.fr[kind] === name)!
+    await look(kind)
+    if (kind === 'estimate') await ana.getByRole('textbox').fill('12')
+    if (kind === 'timeline') {
+      await ana.locator('.order button').first().click()
+      await look('timeline, item picked')
+      await ana.locator('.order button').last().click()
+    }
+    if (kind === 'sudoku') {
+      for (const cell of [0, 1]) {
+        await ana.locator('.grid button:enabled').nth(cell).click()
+        await ana.locator('.pad button').first().click()
+      }
+    }
+    await look(`${kind}, begun`)
+    await ana.getByRole('button', { name: /^Envoyer/ }).click()
+    await expect(ana.locator('.verdict')).toBeVisible()
+    await look(`${kind}, reveal`)
+    await next(host)
+    if (round < 3) await next(host)
+  }
+  await expect(host.locator('.podium')).toBeVisible()
+  expect(problems).toEqual([])
 })
 
 // --- Shapes and motion -----------------------------------------------------------------------

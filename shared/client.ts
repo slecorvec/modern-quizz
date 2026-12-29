@@ -43,6 +43,8 @@ export class QuizClient {
   /** True while the running question can be answered on this screen. */
   open = false
   pending: Pending | null = null
+  /** What is on the screen but not sent: it goes at the limit, instead of nothing. */
+  private draft: { question: number; answer: Answer } | null = null
 
   private readonly options: ClientOptions
   private socket: Socket | null = null
@@ -226,8 +228,9 @@ export class QuizClient {
       }
       this.gate = setTimeout(() => this.turn(), closesAt - now)
     } else if (!this.answered) {
-      // Nothing to wait for from this phone.
-      this.push({ question: id, answer: { mode: 'pass' }, seconds: limit })
+      // Nothing more to wait for from this phone.
+      const answer: Answer = this.draft?.question === id ? this.draft.answer : { mode: 'pass' }
+      this.push({ question: id, answer, seconds: limit })
     }
   }
 
@@ -253,6 +256,12 @@ export class QuizClient {
     const seconds = Math.max(0, (this.now() - view.openAt - by) / 1000)
     this.push({ question: view.question.id, answer, seconds })
     this.options.onChange()
+  }
+
+  /** Keeps an unfinished answer to the running question; null when there is nothing to send. */
+  keep(answer: Answer | null) {
+    const id = this.view?.question?.id
+    this.draft = answer && id !== undefined ? { question: id, answer } : null
   }
 
   private push(pending: Pending) {

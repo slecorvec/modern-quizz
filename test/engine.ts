@@ -1,6 +1,7 @@
 import { expect, vi } from 'vitest'
 import { Game } from '../server/game.ts'
 import { defaultRules, type Rules } from '../shared/rules.ts'
+import { readSudoku } from '../shared/sudoku.ts'
 import type { Answer, Settings } from '../shared/types.ts'
 import { settings, testLibrary } from './helpers.ts'
 
@@ -24,7 +25,7 @@ export function lobby(options: Options = {}) {
     prepare: vi.fn(),
     save: vi.fn(),
     flagged: vi.fn(),
-    accepted: vi.fn(),
+    claimed: vi.fn(),
     asked: vi.fn(),
   }
   const game = new Game(state, library, rules, events)
@@ -90,6 +91,19 @@ export const two = tap('two')
 export const four = tap('four')
 export const typed = (text: string): Choose => () => ({ mode: 'typed', text })
 export const bool = (value: boolean): Choose => () => ({ mode: 'bool', value })
+export const guess = (value: number): Choose => () => ({ mode: 'number', value })
+/** The five items by their label, in the player's order. */
+export const inOrder = (...labels: string[]): Choose => ({ state }) => ({
+  mode: 'order',
+  order: labels.map((label) => state.current!.deal!.choices.indexOf(label)),
+})
+/** The solution, changed cell by cell among those to fill. */
+export const cells = (change: (right: number, i: number) => number): Choose => ({ state }) => {
+  const { givens, solution } = readSudoku(state.current!.key)!
+  let i = 0
+  return { mode: 'grid', cells: givens.map((n, at) => n || change(solution[at]!, i++)) }
+}
+export const solved = cells((right) => right)
 export const nothing: Choose = () => ({ mode: 'pass' })
 
 export const give = (table: Table, i: number, pick: Choose, seconds: number) =>

@@ -1,10 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { join, openGame, realLibrary, smallLibrary, whole, withServer, words } from './helpers.ts'
+import { join, kindNames, openGame, realLibrary, smallLibrary, whole, withServer, words } from './helpers.ts'
 
 test.use({ locale: 'fr-FR' })
 
 const w = words.fr
-const kinds = ['Tout le monde veut prendre sa place', 'Vrai ou faux', 'Questions pour un champion']
+const kinds = Object.values(kindNames.fr)
 
 async function openSetup(page: Page) {
   await page.goto('/new')
@@ -161,11 +161,27 @@ twoPacks('[SETUP-07] English once its only pack is switched off', async ({ page 
   await refused(page)
 })
 
+test('[SETUP-13] sudoku alone, without a theme or a pack', async ({ page, browser }) => {
+  await openSetup(page)
+  const { sudoku } = kindNames.fr
+  for (const kind of kinds) if (kind !== sudoku) await page.getByLabel(kind).uncheck()
+  await expect(page.locator('label', { hasText: sudoku })).toContainText('sans thème')
+  await page.getByRole('button', { name: 'Aucun', exact: true }).click()
+  const packs = page.getByRole('group', { name: 'Packs' }).getByRole('checkbox')
+  await expect(packs).not.toHaveCount(0)
+  for (const pack of await packs.all()) await pack.uncheck()
+  await expect(page.getByText(/Environ \d+ min/)).toBeVisible()
+  await page.getByRole('button', { name: w.create }).click()
+  await page.waitForURL(/\/host\/[A-Z]{4}$/)
+  await join(browser, 'fr', page.url().slice(-4), 'Ana')
+  await page.getByRole('button', { name: w.start }).click()
+  await expect(page.locator('.big h1')).toHaveText(sudoku)
+})
+
 const usual = withServer({})
 usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) => {
   await openSetup(page)
-  await page.getByLabel(kinds[0]!).uncheck()
-  await page.getByLabel(kinds[2]!).uncheck()
+  for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await page.getByLabel(kind).uncheck()
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
   expect(Math.abs((await minutes()) - 30)).toBeLessThanOrEqual(1)

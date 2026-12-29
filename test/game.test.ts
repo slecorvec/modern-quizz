@@ -307,9 +307,13 @@ describe('phases', () => {
       const seconds = ((steps[i + 1]?.at ?? Infinity) - at) / 1000
       return seconds > 0 ? [[phase, seconds]] : []
     })
-    const content = { risk: [8, 25], truefalse: [10, 10], hints: [4, 40] } as const
+    const content: Partial<Record<Kind, [number, number]>> = {
+      risk: [8, 25],
+      truefalse: [10, 10],
+      hints: [4, 40],
+    }
     const expected = table.state.plan.flatMap((kind, i) => {
-      const [questions, limit] = content[kind]
+      const [questions, limit] = content[kind]!
       const question = [['reading', 3], ['question', limit], ['reveal', 10]]
       const ranking = i < 2 ? [['ranking', 15]] : []
       return [['intro', 8], ...Array.from({ length: questions }, () => question).flat(), ...ranking]
@@ -385,7 +389,7 @@ describe('rounds', () => {
   /** Plays a whole game: the kind, theme and questions really asked in each of its rounds. */
   function rounds(options: Parameters<typeof lobby>[0]) {
     const table = lobby(options)
-    const list: { kind: Kind; theme: string; keys: string[] }[] = []
+    const list: { kind: Kind; theme: string | null; keys: string[] }[] = []
     browse(table, ({ state }) => {
       const { kind, theme } = state.round!
       if (state.phase === 'intro') list.push({ kind, theme, keys: [] })
@@ -636,7 +640,7 @@ describe('the theme of the next round', () => {
     const themes = ['one', 'two', 'three', 'four', 'small']
     const kinds: Kind[] = ['risk', 'truefalse', 'hints']
     const all = library.packs[0]!.questions['fr']!
-    const seen = { risk: new Set(), truefalse: new Set(), hints: new Set() }
+    const seen = { risk: new Set<string>(), truefalse: new Set<string>(), hints: new Set<string>() }
     for (let i = 0; i < 20; i++) {
       const table = lobby({ library, settings: { rounds: 8, kinds, themes } })
       browse(table, ({ state, game }) => {
@@ -656,7 +660,7 @@ describe('the theme of the next round', () => {
               !asked.has(question.key),
           )
           expect(left.length).toBeGreaterThanOrEqual(rules.kinds[kind].questions)
-          seen[kind].add(theme)
+          seen[kind as keyof typeof seen].add(theme)
         }
       })
       table.game.dispose()

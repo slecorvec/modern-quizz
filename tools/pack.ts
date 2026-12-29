@@ -21,8 +21,12 @@ const read = (path: string): unknown => {
 }
 
 /** Same question, whatever its spelling, spaces and punctuation. */
-const signature = ({ text, answer }: { text: string; answer: unknown }) =>
-  `${normalise(text)}|${normalise(String(answer))}`
+const signature = ({ text, answer, items }: Draft) =>
+  `${normalise(text)}|${normalise(String(answer ?? items?.map(({ label }) => label)))}`
+
+/** The items of a timeline, told apart by what is asked of them. */
+const placedItems = ({ text, items = [] }: Draft) =>
+  items.map(({ label }) => `${normalise(text)}|${normalise(label)}`)
 
 /**
  * Adds the new questions of a source to a pack. What the pack already holds never changes, since
@@ -46,6 +50,8 @@ export function mergePack(
     const list = ((read(join(from, file)) as { questions: Draft[] } | undefined)?.questions ?? []).slice()
     const ids = new Set(list.map(({ id }) => id))
     const known = new Set(list.map(signature))
+    // One new fact regroups the items of a source: the same ones would come back in other fives.
+    const used = new Set(list.flatMap(placedItems))
     const merged: Merged = { kept: list.length, added: 0, left: {} }
     for (const draft of drafts) {
       const fault = ids.has(draft.id)
@@ -54,7 +60,9 @@ export function mergePack(
           ? 'removed from the pack'
           : known.has(signature(draft))
             ? 'same question'
-            : (schemaFault(draft) ?? choicesFault(draft))
+            : placedItems(draft).some((item) => used.has(item))
+              ? 'items already in a timeline'
+              : (schemaFault(draft) ?? choicesFault(draft))
       if (fault) {
         merged.left[fault] = (merged.left[fault] ?? 0) + 1
         continue
@@ -94,10 +102,14 @@ function choicesFault({ answer, wrong, typed }: Draft): string | undefined {
 const print = (questions: Draft[]) =>
   `{\n  "questions": [\n${questions.map((question) => `    ${line(question)}`).join(',\n')}\n  ]\n}\n`
 
-const line = (question: Draft) =>
-  `{${Object.entries(question)
+const line = (entry: object): string =>
+  `{${Object.entries(entry)
     .filter(([, value]) => value !== undefined)
     .map(([key, value]) => `"${key}": ${spaced(value)}`)
     .join(', ')}}`
 const spaced = (value: unknown): string =>
-  Array.isArray(value) ? `[${value.map(spaced).join(', ')}]` : JSON.stringify(value)
+  Array.isArray(value)
+    ? `[${value.map(spaced).join(', ')}]`
+    : typeof value === 'object'
+      ? line(value as object)
+      : JSON.stringify(value)

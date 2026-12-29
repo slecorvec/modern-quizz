@@ -15,6 +15,9 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Choose your risk | Tout le monde veut prendre sa place | Choose your risk |
 | True or false | Vrai ou faux | True or false |
 | Four hints | Questions pour un champion | Going for Gold |
+| Estimate | Le Juste Prix | The Price Is Right |
+| Timeline | Dans l'ordre | Timeline |
+| Small sudoku | Mini-sudoku | Mini sudoku |
 
 | Engine | Round types | Inspiration |
 | --- | --- | --- |
@@ -29,8 +32,7 @@ the neutral names below, and so does the app where no show fits, or none in that
 ## Adaptations
 
 - *Free answers.* The notes had a host judge them aloud. With everybody answering at once,
-  they are typed, compared with a tolerance for accents, case and small typing errors, and
-  the admin can accept a refused answer afterwards.
+  they are typed, and compared with a tolerance for accents, case and small typing errors.
 - *Time-based prizes* follow the fair timing rules of the [specification](spec.md).
 - *Impossible list* (name five things) and *Mission under constraints* are set aside: they
   need a human judge or much hand-written content.
@@ -71,9 +73,14 @@ see [Tuning](spec.md#tuning).
   lowers the value 3 seconds after it appears, so that someone who is typing is not caught out.
 - *Estimate*: **[D]** the gap to the right value counts, not the other players. A question can set
   its own tolerance, for dates in particular; the steps are then 1, 2, 4 and 8 times that value.
+  **[P]** A gap equal to a step is within it. A decimal comma or point is accepted, spaces and
+  thousands separators are ignored; the phone shows the number it understood, with its unit.
 - *Timeline*: the order on screen is sent at the limit if the player moved at least one item.
+  **[P]** The first order is the same for everybody and never the right one. An item is dragged, or
+  tapped, then tapped to its new place. It can be sent once an item has been moved.
 - *Small sudoku*: 4 × 4 with 10 cells to fill, 6 × 6 with 20 when hard. A wrong cell gives nothing.
-  The speed bonus needs a complete grid.
+  The speed bonus needs a complete grid, **[P]** all right. Each grid has a single solution. The
+  blocks are 2 × 2, or 3 wide and 2 high. An unfinished grid can be sent.
 - *Music blind test*: **[D]** both artist and title are asked; one of them alone still scores. An
   excerpt lasts 15 seconds at most, and answering is possible from its first second. The time
   starts with the **sound of the main screen**, not with the display on the phone.
@@ -105,7 +112,8 @@ map from their phone. **[P]** To settle with its first version:
 4. *Wrong choices win*: a typed answer nearer to one of the question's wrong choices than to the
    right one, or as near, is wrong. Needed: in about 60 of the 4,145 choice questions, a wrong
    choice is within that tolerance of the right one.
-5. *Refused by mistake*: the player taps ["I was right"](game-flow.md#5-questions-to-review).
+5. *Refused by mistake*: the player taps ["I was right"](game-flow.md#5-questions-to-review), for the
+   packs to be corrected.
 
 ## Rhythm
 

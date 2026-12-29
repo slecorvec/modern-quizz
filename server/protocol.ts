@@ -12,11 +12,21 @@ const object = (properties: Record<string, object>, optional: string[] = []) => 
 })
 const word = (value: string) => ({ const: value })
 
+/** The size and the meaning of the list are for the engine to check. */
+const digits = (maximum: number, maxItems: number) => ({
+  type: 'array',
+  items: { type: 'integer', minimum: 0, maximum },
+  maxItems,
+})
+
 const answer = {
   oneOf: [
     object({ mode: { enum: ['two', 'four'] }, choice: { type: 'integer', minimum: 0, maximum: 3 } }),
     object({ mode: word('typed'), text: text(80) }),
     object({ mode: word('bool'), value: { type: 'boolean' } }),
+    object({ mode: word('number'), value: { type: 'number', minimum: 0, maximum: 1e15 } }),
+    object({ mode: word('order'), order: digits(4, 5) }),
+    object({ mode: word('grid'), cells: digits(6, 36) }),
     object({ mode: word('pass') }),
   ],
 }
@@ -35,7 +45,6 @@ const action = {
     object({ do: word('rename'), id: text(40), name: text(64) }),
     object({ do: word('remove'), player: text(40) }),
     object({ do: word('move'), player: text(40), team: { type: ['string', 'null'], maxLength: 40 } }),
-    object({ do: word('claim'), id: integer, accept: { type: 'boolean' } }),
   ],
 }
 
@@ -60,10 +69,10 @@ export const clientMessage = {
   ],
 }
 
-const list = (items: object, maxItems: number) => ({
+const list = (items: object, maxItems: number, minItems = 0) => ({
   type: 'array',
   items,
-  minItems: 1,
+  minItems,
   maxItems,
   uniqueItems: true,
 })
@@ -72,7 +81,8 @@ export const gameSettings = object({
   lang: { enum: langs },
   difficulty: { enum: Object.keys(difficulties) },
   rounds: { type: 'integer', minimum: 1, maximum: 20 },
-  kinds: list({ enum: kinds }, kinds.length),
+  kinds: list({ enum: kinds }, kinds.length, 1),
+  // Sudoku needs neither; without any question for the other kinds, the engine does not start.
   themes: list(text(60), 100),
   packs: list(text(100), 100),
   lastDouble: { type: 'boolean' },

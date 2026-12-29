@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Ajv } from 'ajv'
-import type { Question } from '../shared/types.ts'
+import type { OrderQuestion, Question } from '../shared/types.ts'
 import { Library, type Pack, type Theme } from './library.ts'
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
@@ -12,14 +12,20 @@ const ajv = new Ajv({ allErrors: true, discriminator: true })
 const validPack = ajv.compile<Omit<Pack, 'name' | 'questions'>>(
   read(join(schemas, 'pack.schema.json')) as object,
 )
-const validQuestion = ajv.compile<Omit<Question, 'key'> & { id: string }>(
-  read(join(schemas, 'question.schema.json')) as object,
-)
+const validQuestion = ajv.compile(read(join(schemas, 'question.schema.json')) as object)
 const explain = (errors: typeof ajv.errors) =>
   (errors ?? []).map((error) => `${error.instancePath || '/'} ${error.message}`).join(', ')
-/** What the schema refuses in a question, if anything. */
-export const questionFault = (question: unknown) =>
-  validQuestion(question) ? undefined : explain(validQuestion.errors)
+/** What the format refuses in a question, if anything. */
+export function questionFault(question: unknown): string | undefined {
+  if (!validQuestion(question)) return explain(validQuestion.errors)
+  const { items = [] } = question as Partial<OrderQuestion>
+  for (const field of ['label', 'value'] as const) {
+    if (new Set(items.map((item) => item[field])).size < items.length) {
+      return `/items must have different ${field}s`
+    }
+  }
+  return
+}
 
 export interface LoadReport {
   library: Library
@@ -80,16 +86,18 @@ function loadPack(path: string, name: string, problems: string[]): Pack {
     if (!Array.isArray(content.questions)) throw new Error(`${file}: "questions" is missing`)
     const seen = new Set<string>()
     pack.questions[lang] = content.questions.flatMap((entry: unknown, i): Question[] => {
-      if (!validQuestion(entry)) {
-        problems.push(`${name}/${file}[${i}]: ${explain(validQuestion.errors)}`)
+      const fault = questionFault(entry)
+      if (fault) {
+        problems.push(`${name}/${file}[${i}]: ${fault}`)
         return []
       }
-      if (seen.has(entry.id)) {
-        problems.push(`${name}/${file}[${i}]: identifier "${entry.id}" used twice`)
+      const { id } = entry as { id: string }
+      if (seen.has(id)) {
+        problems.push(`${name}/${file}[${i}]: identifier "${id}" used twice`)
         return []
       }
-      seen.add(entry.id)
-      return [{ ...entry, key: `${name}/${entry.id}` } as unknown as Question]
+      seen.add(id)
+      return [{ ...(entry as Question), key: `${name}/${id}` }]
     })
   }
   return pack
