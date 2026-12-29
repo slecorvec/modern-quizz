@@ -1,4 +1,13 @@
-import { difficulties, typeOf, type Kind, type Question, type Settings } from '../shared/types.ts'
+import { join } from 'node:path'
+import { normalise } from '../shared/typed.ts'
+import {
+  difficulties,
+  typeOf,
+  type AudioQuestion,
+  type Kind,
+  type Question,
+  type Settings,
+} from '../shared/types.ts'
 
 export interface Theme {
   id: string
@@ -14,28 +23,57 @@ export interface Pack {
   attribution?: string
   /** Date on which the questions were taken from their source: 2026-12-28. */
   extracted?: string
+  /** Where the files of its blind test are. */
+  media?: string
   /** Questions by language. */
   questions: Record<string, Question[]>
 }
+
+const trackName = (lang: string, { theme, artist = '', answer }: AudioQuestion) =>
+  [lang, theme, normalise(artist), normalise(answer)].join('|')
 
 /** Every question of the server, and the ones a given game may still use. */
 export class Library {
   readonly themes: Theme[]
   readonly packs: Pack[]
   private readonly byKey = new Map<string, Question>()
+  /** The tracks that a pack describes, by each of their names. */
+  private readonly tracks = new Map<string, AudioQuestion>()
 
   constructor(themes: Theme[], packs: Pack[]) {
     this.themes = themes
     this.packs = packs
     for (const pack of packs) {
       for (const [lang, questions] of Object.entries(pack.questions)) {
-        for (const question of questions) this.byKey.set(`${lang}:${question.key}`, question)
+        for (const question of questions) {
+          this.byKey.set(`${lang}:${question.key}`, question)
+          if (question.type !== 'audio' || question.difficulty === 0) continue
+          for (const answer of [question.answer, ...(question.accept ?? [])]) {
+            this.tracks.set(trackName(lang, { ...question, answer }), question)
+          }
+        }
       }
     }
   }
 
   get(lang: string, key: string): Question | undefined {
     return this.byKey.get(`${lang}:${key}`)
+  }
+
+  /** The sound file of a question, when it is on the server. */
+  file(lang: string, key: string): string | null {
+    const question = this.get(lang, key)
+    if (question?.type !== 'audio' || !question.media) return null
+    const pack = this.packs.find(({ questions }) => questions[lang]?.includes(question))
+    return pack?.media ? join(pack.media, question.media) : null
+  }
+
+  /** The other names of a track known by its file only, when a pack describes the same one. */
+  withNames(lang: string, question: AudioQuestion): AudioQuestion {
+    const known = this.tracks.get(trackName(lang, question))
+    if (!known) return question
+    const { answer, accept = [], acceptArtist } = known
+    return { ...question, accept: [answer, ...accept], ...(acceptArtist && { acceptArtist }) }
   }
 
   available(settings: Settings, kind: Kind, used: ReadonlySet<string>): Question[] {
@@ -48,7 +86,8 @@ export class Library {
       .filter(
         (question) =>
           question.type === typeOf[kind] &&
-          (!levels || levels.includes(question.difficulty)) &&
+          // Zero: a track taken from a file name.
+          (!levels || !question.difficulty || levels.includes(question.difficulty)) &&
           settings.themes.includes(question.theme) &&
           !used.has(question.key),
       )

@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Ajv } from 'ajv'
-import type { OrderQuestion, Question } from '../shared/types.ts'
+import { readTrack, trackQuestion } from '../shared/tracks.ts'
+import { langs, type AudioQuestion, type OrderQuestion, type Question } from '../shared/types.ts'
 import { Library, type Pack, type Theme } from './library.ts'
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
@@ -29,6 +30,10 @@ export function questionFault(question: unknown): string | undefined {
       return `/items must have different ${field}s`
     }
   }
+  if ((question as { type: string }).type === 'audio') {
+    const { media, deezer } = question as Partial<AudioQuestion>
+    if ((media === undefined) === (deezer === undefined)) return '/ needs either media or deezer'
+  }
   return
 }
 
@@ -38,8 +43,11 @@ export interface LoadReport {
   problems: string[]
 }
 
-/** Loads every pack of the given folders. A bad question is left out, never fatal. */
-export function loadLibrary(folders: string[]): LoadReport {
+/**
+ * Loads every pack of the given folders, and the folder of music when there is one. A bad question is
+ * left out, never fatal.
+ */
+export function loadLibrary(folders: string[], music?: string): LoadReport {
   const problems: string[] = []
   const themes = new Map<string, Theme>()
   const packs = new Map<string, Pack>()
@@ -68,6 +76,8 @@ export function loadLibrary(folders: string[]): LoadReport {
       }
     }
   }
+  const own = music && loadMusic(music, problems)
+  if (own) packs.set(own.name, own)
   for (const pack of packs.values()) {
     for (const [lang, questions] of Object.entries(pack.questions)) {
       pack.questions[lang] = questions.filter(({ key, theme }) => {
@@ -77,13 +87,54 @@ export function loadLibrary(folders: string[]): LoadReport {
       })
     }
   }
-  return { library: new Library([...themes.values()], [...packs.values()]), problems }
+  const library = new Library([...themes.values()], [...packs.values()])
+  if (!own) return { library, problems }
+  for (const [lang, questions] of Object.entries(own.questions)) {
+    own.questions[lang] = questions.map((one) => library.withNames(lang, one as AudioQuestion))
+  }
+  return { library: new Library(library.themes, library.packs), problems }
+}
+
+/** Sound files simply put in a folder: their names say what they are. */
+function loadMusic(folder: string, problems: string[]): Pack | null {
+  let files: string[]
+  try {
+    files = readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => !entry.isDirectory() && !entry.name.startsWith('.'))
+      .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/'))
+      // The explanations, and what tools/music.ts did not find.
+      .filter((path) => !/\.(?:md|txt)$/.test(path))
+      .sort()
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') problems.push((error as Error).message)
+    return null
+  }
+  const name = 'my-music'
+  const known = files.map((path) => ({ path, track: readTrack(path) }))
+  const ignored = known.filter(({ track }) => !track)
+  if (ignored.length > 0) {
+    problems.push(`${name}: ${ignored.length} files left out, for example ${ignored[0]!.path}`)
+  }
+  if (ignored.length === known.length) return null
+  const questions = (lang: (typeof langs)[number]) =>
+    known.flatMap(({ path, track }) =>
+      track ? [{ ...trackQuestion(track, `${name}/${path}`, lang), media: path }] : [],
+    )
+  return {
+    name,
+    title: 'My music',
+    author: '',
+    licence: '',
+    media: folder,
+    questions: Object.fromEntries(langs.map((lang) => [lang, questions(lang)])),
+  }
 }
 
 function loadPack(path: string, name: string, problems: string[]): Pack {
   const about = read(join(path, 'pack.json'))
   if (!validPack(about)) throw new Error(`pack.json: ${explain(validPack.errors)}`)
-  const pack: Pack = { ...about, name, questions: {} }
+  const media = join(path, 'media')
+  const pack: Pack = { ...about, name, media, questions: {} }
   for (const file of readdirSync(path)) {
     const lang = /^questions\.([a-z]{2})\.json$/.exec(file)?.[1]
     if (!lang) continue
@@ -96,7 +147,11 @@ function loadPack(path: string, name: string, problems: string[]): Pack {
         problems.push(`${name}/${file}[${i}]: ${fault}`)
         return []
       }
-      const { id } = entry as { id: string }
+      const { id, media: sound } = entry as { id: string; media?: string }
+      if (sound && !statSync(join(media, sound), { throwIfNoEntry: false })?.isFile()) {
+        problems.push(`${name}/${file}[${i}]: ${sound} is not in the media folder`)
+        return []
+      }
       if (seen.has(id)) {
         problems.push(`${name}/${file}[${i}]: identifier "${id}" used twice`)
         return []

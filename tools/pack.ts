@@ -21,8 +21,8 @@ const read = (path: string): unknown => {
 }
 
 /** Same question, whatever its spelling, spaces and punctuation. */
-const signature = ({ text, answer, items }: Draft) =>
-  `${normalise(text)}|${normalise(String(answer ?? items?.map(({ label }) => label)))}`
+const signature = ({ text, answer, artist = '', items }: Draft) =>
+  `${normalise(text)}|${normalise(artist)}|${normalise(String(answer ?? items?.map(({ label }) => label)))}`
 
 /** The items of a timeline, told apart by what is asked of them. */
 const placedItems = ({ text, items = [] }: Draft) =>

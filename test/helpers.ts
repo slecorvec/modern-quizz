@@ -43,6 +43,14 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
             value: `${n + 1} kilos`,
           })),
         },
+        {
+          ...base,
+          key: `t/${theme}-m${i}`,
+          type: 'audio',
+          artist: `Band ${'abcdefghijklmnopqrstuvwxyz'[i % 26]!.repeat(4)}`,
+          answer: `Song ${i} ${theme}`,
+          deezer: 1000 + i,
+        },
       )
     }
   }

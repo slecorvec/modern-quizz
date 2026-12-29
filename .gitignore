@@ -4,6 +4,8 @@ web/dist/
 data/
 my-packs/*
 !my-packs/README.md
+my-music/*
+!my-music/README.md
 test-results/
 playwright-report/
 .env

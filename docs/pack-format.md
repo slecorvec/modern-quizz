@@ -82,14 +82,18 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `hints` | Four hints | `hints` (four, hardest first), `answer`, `accept` |
 | `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (all three optional) |
 | `order` | Timeline | `direction` (sentence, 60 characters at most), `items`: five `label` (40) + `value` (20), in the right order |
-| `audio` | Music blind test | `media`, `start`, `artist`, `title`, `accept` for each, `wrong` (three, optional) |
+| `audio` | Music blind test | `media` or `deezer`, `start` (optional), `answer`, `accept`, `artist` and `acceptArtist` (songs), `wrong` (three, optional) |
 | `picture` | Hidden picture | `media`, `reveal` (`tiles` or `blur`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |
 
 - `accept` lists other right answers (initials, usual name, surname alone, original title).
   Small typing errors are not listed: the [tolerance](round-types.md#typed-answers) covers them.
-- `wrong` in `audio` holds "Artist - Title" labels. When it is absent, as for sound files simply
-  dropped in a folder, the app takes them from the other tracks.
+- `answer` in `audio` is the title of the song, with its `artist`; without `artist`, it is what the
+  text asks for: a film, a series, a game, a country.
+- `media` is the name of a file of the `media` folder of the pack; `deezer`, the number of a track of
+  Deezer, whose excerpt is then played online. One of them, not both. `start` is in seconds.
+- `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app takes them
+  from the other tracks of the same theme.
 - `typed`: `false` when the question cannot be answered without seeing its choices.
 - `tolerance` is the gap, in the unit, worth full points. Default: 5 % of the answer. A date needs
   its own, for example 2 (years), because 5 % of 1789 is 89 years.
@@ -110,6 +114,28 @@ All statuses are played. A question found wrong is corrected or removed from the
   "status": "unverified"
 }
 ```
+
+## A folder of music
+
+Sound files simply put in a folder become questions, on the server (the `music` folder of the data
+folder, or that of the `MUSIC_DIR` variable; with Docker Compose it is `my-music`) as on the computer
+of the admin. The name of a folder, at any depth, says what is asked:
+
+| Folder | Theme | Name of the files |
+| --- | --- | --- |
+| `songs`, `chansons`, `musique`, or any other | Music | `Artist - Title.mp3` |
+| `films`, `movies`, `series` | Films and series | `Film - Anything.mp3` or `Film.mp3` |
+| `games`, `jeux`, `jeux-video` | Video games | `Game - Anything.mp3` or `Game.mp3` |
+| `anthems`, `hymnes` | Geography | `Country - Anything.mp3` or `Country.mp3` |
+
+- The formats are those that the browser of the main screen plays: `mp3`, `m4a`, `aac`, `ogg`, `oga`,
+  `opus`, `flac`, `wav`.
+- A number at the start (`01 - `, `01. `) and what is between brackets at the end (`(Remastered)`) are
+  left out. A song without ` - ` in its name is ignored, and counted as such.
+- On the computer of the admin, 500 files at most are used, drawn at random. On the server, the folder is
+  read at startup.
+
+[music.md](music.md) says where to find music, and which command cuts the excerpts.
 
 ## Themes
 

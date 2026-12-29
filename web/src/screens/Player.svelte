@@ -33,6 +33,8 @@
   /** Whether the rules are open. */
   let reading = $state(false)
   let text = $state('')
+  /** Blind test: the other field of a song. */
+  let artist = $state('')
   let mode = $state<'two' | 'four' | 'typed' | null>(null)
   /** Timeline: positions of the items as dealt, in the player's order; empty until one moves. */
   let order = $state.raw<number[]>([])
@@ -57,6 +59,8 @@
   )
   /** By this phone's clock: the server's word may be late. */
   const started = $derived(session.open || view?.phase === 'question' || view?.phase === 'holding')
+  /** Of the choice of risk. */
+  const worth = $derived(rules.kinds[question?.kind === 'music' ? 'music' : 'risk'].points)
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
   const hintsShown = $derived(
     question?.hints
@@ -78,6 +82,7 @@
       const kept = JSON.parse(recall(draftName) ?? '{}') as Partial<Kept>
       const same = kept.id === question.id
       text = (same && kept.text) || ''
+      artist = ''
       order = (same && kept.order) || []
       cells = (same && kept.cells) || []
     }
@@ -175,6 +180,11 @@
     event.preventDefault()
     if (text.trim()) session.answer({ mode: 'typed', text: text.trim() })
   }
+  function sendSong(event: SubmitEvent) {
+    event.preventDefault()
+    const song = { artist: artist.trim(), title: text.trim() }
+    if (song.artist || song.title) session.answer({ mode: 'song', ...song })
+  }
   function join(event: SubmitEvent) {
     event.preventDefault()
     if (recovering) session.recover(recovery)
@@ -188,6 +198,7 @@
   const given = (answer: Answer): string => {
     if (answer.mode === 'pass') return ''
     if (answer.mode === 'typed') return answer.text
+    if (answer.mode === 'song') return [answer.artist, answer.title].filter(Boolean).join(' – ')
     if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
     if (answer.mode === 'number') return number(answer.value, question?.unit)
     // Shown item by item, or cell by cell.
@@ -214,6 +225,42 @@
       readonly={!session.open}
     />
     <button class="main" disabled={!session.open || !text.trim()}>
+      {t('send')} <small class="number">{t('pointsShort', { n: value })}</small>
+    </button>
+  </form>
+{/snippet}
+
+{#snippet songField(value: number)}
+  <form class="typed" onsubmit={sendSong}>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input
+      type="text"
+      aria-label={t('artist')}
+      placeholder={t('artist')}
+      bind:value={artist}
+      maxlength="80"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="send"
+      autofocus={session.open}
+      readonly={!session.open}
+    />
+    <input
+      type="text"
+      aria-label={t('songTitle')}
+      placeholder={t('songTitle')}
+      bind:value={text}
+      maxlength="80"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="send"
+      readonly={!session.open}
+    />
+    <button class="main" disabled={!session.open || !(text.trim() || artist.trim())}>
       {t('send')} <small class="number">{t('pointsShort', { n: value })}</small>
     </button>
   </form>
@@ -475,7 +522,9 @@
   {:else if view.paused && !view.paused.resumeAt && view.phase !== 'reveal' && view.phase !== 'ranking'}
     <section class="center">
       <h1>{t('paused')}</h1>
-      {#if view.paused.auto}<p class="soft">{t('pausedAuto')}</p>{/if}
+      {#if view.paused.auto}
+        <p class="soft">{t(view.paused.music ? 'pausedMusic' : 'pausedAuto')}</p>
+      {/if}
     </section>
   {:else if view.paused?.resumeAt}
     <section class="center">
@@ -626,20 +675,24 @@
         {@render pad(question.givens!)}
       {:else if mode === null}
         <div class="risks">
-          <button disabled={!session.open} onclick={() => risk('two')}>
-            {t('two')} <b class="number">{rules.kinds.risk.points.two}</b>
-          </button>
+          {#if question.kind === 'risk'}
+            <button disabled={!session.open} onclick={() => risk('two')}>
+              {t('two')} <b class="number">{rules.kinds.risk.points.two}</b>
+            </button>
+          {/if}
           <button disabled={!session.open} onclick={() => risk('four')}>
-            {t('four')} <b class="number">{rules.kinds.risk.points.four}</b>
+            {t('four')} <b class="number">{worth.four}</b>
           </button>
-          {#if question.typed}
+          {#if question.typed || question.kind === 'music'}
             <button disabled={!session.open} onclick={() => risk('typed')}>
-              {t('typed')} <b class="number">{rules.kinds.risk.points.typed}</b>
+              {t('typed')} <b class="number">{worth.typed}</b>
             </button>
           {/if}
         </div>
+      {:else if mode === 'typed' && question.song}
+        {@render songField(worth.typed)}
       {:else if mode === 'typed'}
-        {@render field(rules.kinds.risk.points.typed)}
+        {@render field(worth.typed)}
       {:else}
         <div class="choices">
           {#each question.choices! as choice, i (i)}

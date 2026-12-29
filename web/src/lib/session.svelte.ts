@@ -46,12 +46,15 @@ export class Session {
   /** Server time, refreshed ten times per second. */
   now = $state(0)
   readonly code: string
+  /** Of the admin; empty on a phone. */
+  readonly key: string
   private readonly client: QuizClient
   private readonly ticker: ReturnType<typeof setInterval>
   private lock: WakeLockSentinel | null = null
 
   constructor(code: string, admin?: string) {
     this.code = code
+    this.key = admin ?? ''
     const name = `quiz.key.${code}`
     let key = recall(name)
     this.client = new QuizClient({
@@ -153,6 +156,10 @@ export class Session {
   }
   flag(reason?: FlagReason) {
     this.client.send({ type: 'flag', ...(reason && { reason }) })
+  }
+  /** Blind test: whether this screen can play the excerpt of a question. */
+  track(question: number, ok: boolean) {
+    this.client.send({ type: 'track', question, ok })
   }
   admin(action: AdminAction) {
     this.error = null

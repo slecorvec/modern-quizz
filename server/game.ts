@@ -17,21 +17,25 @@ import type {
   Spread,
   Standing,
   TeamView,
+  TrackView,
 } from '../shared/messages.ts'
 import { planKinds } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
+import { labelOf, readTrack, trackQuestion } from '../shared/tracks.ts'
 import { normalise } from '../shared/typed.ts'
 import {
   lifelines,
   themeless,
   type Action,
   type Answer,
+  type AudioQuestion,
   type ChoiceQuestion,
   type Kind,
   type Playable,
   type Purchase,
+  type Question,
   type Settings,
   type Use,
   type Verdict,
@@ -52,6 +56,11 @@ import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 export const maxPlayers = 300
 /** Rising ladder: the most sides that a phone is offered to peek at. */
 const maxTargets = 30
+
+/** Blind test: what a theme must have to offer four choices. */
+const leastTracks = 4
+/** Blind test: the round ends after that many excerpts in a row that cannot be played. */
+const maxFailures = 3
 
 /** What is ranked: a team, or a player who plays alone. */
 interface Side {
@@ -168,7 +177,8 @@ export interface GameState {
   settings: Settings
   phase: Phase
   endsAt: number | null
-  paused: { at: number; resumeAt: number | null; auto: boolean } | null
+  /** `music`: until the main screen can play the next excerpt. */
+  paused: { at: number; resumeAt: number | null; auto: boolean; music?: true } | null
   players: Player[]
   teams: Team[]
   plan: Kind[]
@@ -185,6 +195,8 @@ export interface GameState {
   /** Who tapped "I was right", and about which question of `history`. */
   claims: { player: string; asked: number }[]
   themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
+  /** Blind test: the paths of the files that the main screen has. */
+  tracks?: string[]
 }
 
 export interface GameEvents {
@@ -222,6 +234,15 @@ export class Game {
   private readonly presence = new Map<string, Presence>()
   private readonly ready = new Map<string, number>()
   private lastHere = ''
+  /** Blind test: the last question whose excerpt the main screen has, or cannot play. */
+  private track: { id: number; ok: boolean } | null = null
+  private failures = 0
+  private loadingSince = 0
+  /** The answers that can be offered as choices, by theme then by normalised name. */
+  private labelsByTheme: Map<string, Map<string, string>> | null = null
+  private ownTracks = new Map<string, AudioQuestion>()
+  /** Null until it is asked for. */
+  private startable: boolean | null = null
   private emptySince: number | null = null
   private timer: NodeJS.Timeout | undefined
   private readonly heartbeat: NodeJS.Timeout
@@ -236,6 +257,7 @@ export class Game {
     state.settings.actions ??= false
     // Absent from the games saved before the sudoku.
     state.lastTheme ??= state.round?.theme ?? null
+    this.readTracks()
     this.heartbeat = setInterval(() => this.beat(), 500)
     this.heartbeat.unref()
   }
@@ -480,7 +502,7 @@ export class Game {
       case 'intro':
         return this.enterLoading()
       case 'loading':
-        return this.enterReading()
+        return this.waitForTrack() || this.enterReading()
       case 'reading':
         return this.enterUntil('question', this.state.current!.openAt + this.limit() * 1000)
       case 'question':
@@ -527,7 +549,8 @@ export class Game {
     if (state.paused || !state.current) return
     if (state.phase === 'loading') {
       const waited = state.players.filter(({ id }) => this.here(id))
-      if (waited.every(({ id }) => (this.ready.get(id) ?? 0) >= state.current!.id)) {
+      const all = waited.every(({ id }) => (this.ready.get(id) ?? 0) >= state.current!.id)
+      if (all && !this.needsTrack()) {
         this.enterReading()
       }
     } else if (state.phase === 'question') {
@@ -557,10 +580,8 @@ export class Game {
   private start() {
     const { state } = this
     if (state.phase !== 'lobby' || state.players.length === 0) return
-    state.plan = planKinds(
-      state.settings.rounds,
-      state.settings.kinds.map((kind) => ({ kind, themes: this.stockOf(kind) })),
-    )
+    if (this.waitsForFolder()) return
+    state.plan = this.plan()
     if (state.plan.length === 0) return
     this.freezeTeams()
     this.beginRound()
@@ -573,7 +594,7 @@ export class Game {
   /** Themes with a full round left, else those with at least one question. */
   private themesFor(kind: Kind, except?: string | null): string[] {
     const counts = new Map<string, number>()
-    for (const { theme } of this.library.available(this.state.settings, kind, this.used())) {
+    for (const { theme } of this.available(kind)) {
       counts.set(theme, (counts.get(theme) ?? 0) + 1)
     }
     const all = [...counts.keys()]
@@ -583,6 +604,43 @@ export class Game {
       if (others.length > 0) return others
     }
     return all
+  }
+
+  private available(kind: Kind): Question[] {
+    const { settings } = this.state
+    const used = this.used()
+    const questions = this.library.available(settings, kind, used)
+    if (kind !== 'music') return questions
+    const own = [...this.ownTracks.values()].filter(
+      ({ key, theme }) => settings.themes.includes(theme) && !used.has(key),
+    )
+    const all = [...questions, ...own] as AudioQuestion[]
+    const enough = new Map<string, boolean>()
+    return all.filter((question) => {
+      const { theme } = question
+      if (!enough.has(theme)) enough.set(theme, this.labels(theme).length >= leastTracks)
+      return question.wrong !== undefined || enough.get(theme)
+    })
+  }
+
+  /** The different answers of a theme, those already played included. */
+  private labels(theme: string): string[] {
+    // Neither the settings nor the tracks change during a game: they are read once.
+    this.labelsByTheme ??= this.readLabels()
+    return [...(this.labelsByTheme.get(theme)?.values() ?? [])]
+  }
+
+  private readLabels() {
+    const known = this.library.available(this.state.settings, 'music', new Set())
+    const themes = new Map<string, Map<string, string>>()
+    for (const question of [...known, ...this.ownTracks.values()] as AudioQuestion[]) {
+      const labels = themes.get(question.theme) ?? new Map<string, string>()
+      themes.set(question.theme, labels)
+      const label = labelOf(question)
+      const name = normalise(label)
+      if (!labels.has(name)) labels.set(name, label)
+    }
+    return themes
   }
 
   /** What the plan of the game weighs: a sudoku needs no question, a ladder a whole set of them. */
@@ -633,9 +691,7 @@ export class Game {
   }
 
   private drawQuestions(kind: Kind, theme: string): string[] {
-    const pool = this.library
-      .available(this.state.settings, kind, this.used())
-      .filter((question) => question.theme === theme)
+    const pool = this.available(kind).filter((question) => question.theme === theme)
     const questions = shuffle(pool).slice(0, this.rules.kinds[kind].questions)
     if (kind === 'risk') questions.sort((a, b) => a.difficulty - b.difficulty)
     return questions.map(({ key }) => key)
@@ -656,6 +712,8 @@ export class Game {
   private find(key: string): Playable | undefined {
     const sudoku = readSudoku(key)
     if (sudoku) return { type: 'sudoku', key, text: 'Sudoku', ...sudoku }
+    const own = this.ownTracks.get(key)
+    if (own) return own
     return this.library.get(this.state.settings.lang, key)
   }
 
@@ -682,6 +740,8 @@ export class Game {
       let choices = labels
       while (choices.every((label, i) => label === labels[i])) choices = shuffle(labels)
       deal = { choices, two: [] }
+    } else if (question.type === 'audio') {
+      deal = { choices: this.trackChoices(question), two: [] }
     }
     state.used.push(key)
     state.current = {
@@ -694,13 +754,151 @@ export class Game {
     }
   }
 
+  private trackChoices(question: AudioQuestion): string[] {
+    const right = labelOf(question)
+    const accepted = [question.answer, ...(question.accept ?? [])].map(normalise)
+    const others = this.labels(question.theme).filter(
+      (label) => normalise(label) !== normalise(right) && !accepted.includes(normalise(label)),
+    )
+    return shuffle([right, ...(question.wrong ?? shuffle(others).slice(0, leastTracks - 1))])
+  }
+
+  // --- Blind test --------------------------------------------------------------------------
+
+  /** The files that the main screen can play: only before the start, so that the plan counts them. */
+  setTracks(paths: string[]): { themes: Record<string, number>; ignored: number } | null {
+    const { state } = this
+    if (state.phase !== 'lobby' || !state.settings.ownMusic) return null
+    state.tracks = paths.filter(readTrack)
+    this.readTracks()
+    const themes: Record<string, number> = {}
+    for (const { theme } of this.ownTracks.values()) themes[theme] = (themes[theme] ?? 0) + 1
+    this.events.save()
+    this.events.changed()
+    return { themes, ignored: paths.length - state.tracks.length }
+  }
+
+  private readTracks() {
+    const { settings, tracks = [] } = this.state
+    this.ownTracks = new Map(
+      tracks.map((path) => {
+        const key = `local/${path}`
+        const question = trackQuestion(readTrack(path)!, key, settings.lang)
+        return [key, { ...this.library.withNames(settings.lang, question), local: path }]
+      }),
+    )
+    this.labelsByTheme = null
+    this.startable = null
+  }
+
+  /** Whether the settings and the packs, or the folder of the admin, give a game to play. */
+  private canStart(): boolean {
+    return (this.startable ??= !this.waitsForFolder() && this.plan().length > 0)
+  }
+
+  /** The admin has said that the music is on their computer, and has not chosen its folder. */
+  private waitsForFolder(): boolean {
+    const { settings, tracks } = this.state
+    return !!settings.ownMusic && settings.kinds.includes('music') && !tracks?.length
+  }
+
+  private plan(): Kind[] {
+    const { rounds, kinds } = this.state.settings
+    return planKinds(rounds, kinds.map((kind) => ({ kind, themes: this.stockOf(kind) })))
+  }
+
+  private needsTrack(): boolean {
+    const { round, current } = this.state
+    if (round?.kind !== 'music' || !current) return false
+    return !(this.track?.id === current.id && this.track.ok)
+  }
+
+  /** The phones have had their time; the main screen has a little more, then the game pauses. */
+  private waitForTrack(): boolean {
+    if (!this.needsTrack()) return false
+    const { state, rules } = this
+    const { readyWait, trackWait } = rules.network
+    if (state.endsAt! < this.loadingSince + trackWait * 1000) {
+      this.enterUntil('loading', this.loadingSince + Math.max(readyWait, trackWait) * 1000)
+    } else {
+      this.pause(true)
+      state.paused!.music = true
+    }
+    return true
+  }
+
+  /** Said by the main screen, as early as the reveal before. */
+  markTrack(id: number, ok: boolean) {
+    const { state } = this
+    if (state.round?.kind !== 'music' || state.current?.id !== id) return
+    // Another main screen can play it.
+    if (!ok && !this.needsTrack()) return
+    this.track = { id, ok }
+    if (state.phase !== 'loading') return
+    if (state.paused?.music) this.resume()
+    else if (!ok && !state.paused) this.replaceTrack()
+    else this.checkProgress()
+  }
+
+  /** A main screen has just been opened, perhaps in the place of the one that had the excerpt. */
+  forgetTrack() {
+    this.track = null
+  }
+
+  /** Nobody has heard it: another one of the same theme takes its place. */
+  private replaceTrack() {
+    const { state } = this
+    const round = state.round!
+    const [other] =
+      ++this.failures < maxFailures
+        ? shuffle(this.available('music')).filter(
+            ({ key, theme }) => theme === round.theme && !round.keys.includes(key),
+          )
+        : []
+    if (other) round.keys[round.index] = other.key
+    else if (this.failures < maxFailures) round.keys.splice(round.index, 1)
+    else round.keys.length = round.index
+    if (!round.keys[round.index]) {
+      // For the screens, which count from the last question played.
+      round.index = Math.max(0, round.index - 1)
+      this.failures = 0
+      return this.enterRanking()
+    }
+    this.deal()
+    this.events.prepare(this.questionView()!)
+    this.enterLoading()
+  }
+
+  /** Where the main screen finds the excerpt of the running question, or of the next one. */
+  private trackView(): TrackView | null {
+    const { round, current, phase } = this.state
+    if (round?.kind !== 'music' || !current || !running.includes(phase)) return null
+    const { deezer, local, start = null } = this.question() as AudioQuestion
+    const { id } = current
+    if (deezer !== undefined) return { id, from: 'deezer', ref: String(deezer), start }
+    if (local !== undefined) return { id, from: 'local', ref: local, start }
+    return { id, from: 'server', ref: null, start }
+  }
+
+  /** The file of the running question, when it is on the server. */
+  trackFile(id: number): string | null {
+    const { current, settings } = this.state
+    return current?.id === id ? this.library.file(settings.lang, current.key) : null
+  }
+
   private enterLoading() {
+    this.loadingSince = Date.now()
+    if (this.state.round!.kind === 'music') {
+      const { current } = this.state
+      if (this.track?.id === current!.id && !this.track.ok) return this.replaceTrack()
+    }
     this.enter('loading', this.rules.network.readyWait)
     this.checkProgress()
   }
 
   private enterReading() {
     const { state } = this
+    this.failures = 0
     state.current!.participants = state.players.map(({ id }) => id)
     this.nextCandidates()
     state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
@@ -753,7 +951,14 @@ export class Game {
         return deal?.choices[answer.choice] !== undefined
       case 'typed':
         if (!answer.text.trim()) return false
+        if (question.type === 'audio') return !question.artist
         return question.type === 'hints' || (question.type === 'choice' && question.typed !== false)
+      case 'song':
+        return (
+          question.type === 'audio' &&
+          !!question.artist &&
+          !!(answer.artist.trim() || answer.title.trim())
+        )
       case 'number':
         return question.type === 'estimate'
       case 'order':
@@ -856,9 +1061,12 @@ export class Game {
     }
   }
 
-  /** The success rate of a question, in the review file. A sudoku has nothing to correct. */
+  /**
+   * The success rate of a question, in the review file. A sudoku has nothing to correct, nor has a file
+   * of the admin.
+   */
   private count(key: string, outcomes: Outcome[], times: 1 | -1 = 1) {
-    if (readSudoku(key)) return
+    if (readSudoku(key) || this.ownTracks.has(key)) return
     const right = outcomes.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
     this.events.asked(key, times * outcomes.length, times * right.length)
   }
@@ -965,6 +1173,11 @@ export class Game {
       case 'next':
         if (!running.includes(state.phase)) return null
         this.unpause()
+        // The admin does not want to wait for this excerpt.
+        if (state.phase === 'loading' && this.needsTrack()) {
+          this.replaceTrack()
+          return null
+        }
         if (state.phase === 'reading') state.current!.openAt = Date.now()
         if (state.phase === 'question') this.reveal()
         else this.advance()
@@ -1570,9 +1783,10 @@ export class Game {
     const asked = state.history.length - 1
     const { key, outcomes } = state.history[asked]!
     const { answer } = outcomes[id]!
-    if (answer.mode !== 'typed') return
+    const text = said(answer)
+    if (text === null) return
     state.claims.push({ player: id, asked })
-    this.events.claimed(key, answer.text)
+    this.events.claimed(key, text)
     this.events.save()
     this.events.changed()
   }
@@ -1581,8 +1795,11 @@ export class Game {
     const { history, claims } = this.state
     const outcome = history.at(-1)?.outcomes[id]
     return (
-      outcome?.answer.mode === 'typed' &&
-      outcome.verdict === 'wrong' &&
+      outcome !== undefined &&
+      // A song can be right for one half only.
+      (outcome.answer.mode === 'song'
+        ? ['wrong', 'partial'].includes(outcome.verdict)
+        : outcome.answer.mode === 'typed' && outcome.verdict === 'wrong') &&
       !claims.some((claim) => claim.player === id && claim.asked === history.length - 1)
     )
   }
@@ -1653,6 +1870,8 @@ export class Game {
         return { items: deal!.choices, direction: question.direction }
       case 'sudoku':
         return { givens: question.givens }
+      case 'audio':
+        return { choices: deal!.choices, song: !!question.artist }
       default:
         return {}
     }
@@ -1665,7 +1884,7 @@ export class Game {
         ? { items: question.items }
         : question.type === 'sudoku'
           ? { grid: question.solution }
-          : { answer: question.answer }
+          : { answer: question.type === 'audio' ? labelOf(question) : question.answer }
     return { ...right, ...(explanation && { explanation }) }
   }
 
@@ -1703,7 +1922,11 @@ export class Game {
       phase: state.phase,
       endsAt: state.endsAt,
       openAt: shown ? state.current!.openAt : null,
-      paused: state.paused && { resumeAt: state.paused.resumeAt, auto: state.paused.auto },
+      paused: state.paused && {
+        resumeAt: state.paused.resumeAt,
+        auto: state.paused.auto,
+        ...(state.paused.music && { music: true }),
+      },
       players: state.players.length,
       teams: state.settings.teams ? state.teams.map(({ id }) => this.teamView(id)!) : null,
       round: round && {
@@ -1713,7 +1936,7 @@ export class Game {
         theme: round.theme,
         double: this.isDouble(),
       },
-      progress: round && { index: round.index, total: round.keys.length },
+      progress: !round?.keys.length ? null : { index: round.index, total: round.keys.length },
       question,
       solution,
       actions: revealed && this.actionViews(revealed),
@@ -1791,9 +2014,9 @@ export class Game {
   hostView(common = this.common(), standings = this.standings()): HostView {
     const { state } = this
     let { question } = common
-    if (question?.kind === 'risk' && state.phase !== 'reveal') {
+    if (['risk', 'music'].includes(question?.kind ?? '') && state.phase !== 'reveal') {
       // Shown on the television, the choices would give the free answer away.
-      question = { ...question }
+      question = { ...question! }
       delete question.choices
       delete question.two
     }
@@ -1828,6 +2051,8 @@ export class Game {
       expected,
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
+      track: this.trackView(),
+      startable: state.phase !== 'lobby' || this.canStart(),
       flag: last
         ? {
             text: this.find(last.key)?.text ?? last.key,
@@ -1845,9 +2070,10 @@ export class Game {
     const dealt = asked.deal?.choices ?? []
     const typed = new Map<string, Spread['typed'][number]>()
     for (const { answer, verdict } of outcomes) {
-      if (answer.mode !== 'typed') continue
-      const same = normalise(answer.text)
-      const entry = typed.get(same) ?? { text: answer.text, count: 0, right: false }
+      const text = said(answer)
+      if (text === null) continue
+      const same = normalise(text)
+      const entry = typed.get(same) ?? { text, count: 0, right: false }
       entry.count++
       entry.right ||= verdict === 'right' || verdict === 'close'
       typed.set(same, entry)
@@ -1859,11 +2085,12 @@ export class Game {
         count: count((answer) => answer.mode === 'bool' && answer.value === value),
         right: value === question.answer,
       }))
-    } else if (question.type === 'choice') {
+    } else if (question.type === 'choice' || question.type === 'audio') {
+      const answer = question.type === 'audio' ? labelOf(question) : question.answer
       choices = asked.deal!.choices.map((label, i) => ({
         label,
         count: count((a) => (a.mode === 'two' || a.mode === 'four') && a.choice === i),
-        right: label === question.answer,
+        right: label === answer,
       }))
     }
     const spoken = count((answer) => answer.mode !== 'pass')
@@ -1913,6 +2140,13 @@ export class Game {
     this.ready.set(id, question)
     this.checkProgress()
   }
+}
+
+/** A typed answer, in one line; null for the others. */
+function said(answer: Answer): string | null {
+  if (answer.mode === 'typed') return answer.text
+  if (answer.mode !== 'song') return null
+  return `${answer.artist.trim() || '?'} – ${answer.title.trim() || '?'}`
 }
 
 function cleanNick(raw: string): string | null {

@@ -6,7 +6,7 @@ import type { Lang } from '../shared/types.ts'
 /** A question as written in a pack, before the schema has checked it. */
 export interface Draft {
   id: string
-  type: 'choice' | 'truefalse' | 'estimate' | 'order'
+  type: 'choice' | 'truefalse' | 'estimate' | 'order' | 'audio'
   theme: string
   subtheme?: string
   difficulty: number
@@ -14,6 +14,11 @@ export interface Draft {
   /** Absent from a timeline. */
   answer?: string | boolean | number
   wrong?: string[]
+  accept?: string[]
+  /** Blind test. */
+  artist?: string
+  acceptArtist?: string[]
+  deezer?: number
   typed?: boolean
   unit?: string
   tolerance?: number

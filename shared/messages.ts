@@ -43,6 +43,19 @@ export interface QuestionView {
   direction?: string
   /** Sudoku: zero in the cells to fill. */
   givens?: number[]
+  /** Blind test: the artist is asked too. */
+  song?: boolean
+}
+
+/** Blind test: where the main screen finds the next excerpt. It gives the answer away. */
+export interface TrackView {
+  /** Of its question. */
+  id: number
+  from: 'server' | 'deezer' | 'local'
+  /** The number at Deezer, or the path in the folder of the admin. */
+  ref: string | null
+  /** In seconds; null: for the main screen to choose. */
+  start: number | null
 }
 
 /** What is right, once the question is closed. */
@@ -169,7 +182,8 @@ export interface CommonView {
   endsAt: number | null
   /** Server time from which answers are open. */
   openAt: number | null
-  paused: { resumeAt: number | null; auto: boolean } | null
+  /** `music`: the main screen does not say whether it can play the next excerpt. */
+  paused: { resumeAt: number | null; auto: boolean; music?: true } | null
   players: number
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
@@ -249,6 +263,10 @@ export interface HostView extends CommonView {
   spread: Spread | null
   /** Rising ladder: who left it at the revealed question. */
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
+  /** Of the running question, or of the next one as soon as it is known. */
+  track: TrackView | null
+  /** False when nothing can be played with what the game has: a folder of music is missing. */
+  startable: boolean
   /** Text of the question that "Flag previous" targets, and whether it is done. */
   flag: { text: string; done: boolean } | null
 }
@@ -299,6 +317,8 @@ export type ClientMessage =
   | { type: 'flag'; reason?: FlagReason }
   | ({ type: 'action' } & Purchase)
   | ({ type: 'lifeline'; question: number } & Use)
+  /** The main screen has loaded the excerpt of a question, or cannot. */
+  | { type: 'track'; question: number; ok: boolean }
   | { type: 'admin'; action: AdminAction }
 
 export type ServerMessage =

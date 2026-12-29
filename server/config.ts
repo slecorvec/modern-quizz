@@ -10,6 +10,8 @@ export interface Config {
   host: string
   dataFolder: string
   packFolders: string[]
+  /** Sound files for the blind test. */
+  musicFolder: string
   webFolder: string
   rules: Rules
   keepDays: number
@@ -32,12 +34,17 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
       throw new Error(`PACKS_DIR: ${folder} is not a folder`)
     }
   }
+  const musicFolder = env['MUSIC_DIR'] ?? join(dataFolder, 'music')
+  if (env['MUSIC_DIR'] && !statSync(musicFolder, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`MUSIC_DIR: ${musicFolder} is not a folder`)
+  }
   return {
     publicUrl,
     port: number(env, 'PORT', 8080),
     host: env['HOST'] ?? '0.0.0.0',
     dataFolder,
     packFolders: [join(root, 'packs'), join(dataFolder, 'packs'), ...ownPacks],
+    musicFolder,
     webFolder: join(root, 'web', 'dist'),
     rules: readRules(join(dataFolder, 'rules.json')),
     keepDays: number(env, 'KEEP_DAYS', 30, 1),

@@ -5,8 +5,8 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
 
 ## With Docker Compose
 
-1. Copy [`compose.yaml`](../compose.yaml) to the server, with an empty `my-packs` folder and a
-   `.env` file next to it:
+1. Copy [`compose.yaml`](../compose.yaml) to the server, with empty `my-packs` and
+   `my-music` folders and a `.env` file next to it:
 
    ```sh
    PUBLIC_URL=https://quiz.example.org
@@ -58,7 +58,7 @@ server, nor the machines around it. It also limits the requests of each address,
 cookies of the domain away from it, such as the session of a single sign-on. It takes Docker 28 or
 later, and Traefik in a container of the same server.
 
-1. Copy both files, with an empty `my-packs` folder and this `.env` next to them:
+1. Copy both files, with empty `my-packs` and `my-music` folders and this `.env` next to them:
 
    ```sh
    QUIZ_HOST=quiz.example.org
@@ -88,6 +88,7 @@ its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`), set the `d
 | --- | --- | --- |
 | `PUBLIC_URL` | address of the main screen | Address written in the QR code. |
 | `PACKS_DIR` | none | One more folder of [question packs](pack-format.md). Compose sets it. |
+| `MUSIC_DIR` | `music` in the data folder | Folder of [music](music.md) for the blind test. Compose sets it. |
 | `KEEP_DAYS` | `30` | Days before a game nobody touches any more is deleted. |
 | `PROXIES` | `1` | Reverse proxies between the phones and the server. `0` without any: the address given by the visitor is then ignored. |
 
@@ -100,6 +101,12 @@ An update keeps the games under way, except those created before version 1.2 of 
 
 Put your packs, one folder each ([format](pack-format.md)), in the `my-packs` folder next to
 `compose.yaml`, then `docker compose restart`. The log says which questions were left out, and why.
+
+## Your own music
+
+Put the files of the blind test in the `my-music` folder next to `compose.yaml`, under
+[names that say what they are](pack-format.md#a-folder-of-music), then `docker compose restart`.
+[music.md](music.md) says where to find them, and how to do with or without Deezer.
 
 ## Data
 

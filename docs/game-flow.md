@@ -54,6 +54,9 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   alone; a team is full at five, and disappears when its last member leaves it.
 - **[P]** Nickname and team name: 1 to 16 characters. Each team gets a colour and a symbol, so
   colour is never the only clue.
+- **[P]** The setup asks whether the music of the blind test is on this computer. If so, the main screen
+  asks for its folder in the lobby, and says how many tracks it found in each theme; the game starts
+  once there is one to play. After a reload of the page, the browser needs the folder again.
 - **[P]** The game starts with one player or more. Actions need two teams or more.
 
 ## 3. Main screen
@@ -143,7 +146,9 @@ switched on, with the values of the rules file:
   another one already plays the sounds of the game, they start switched off; a tab that is still
   silent takes them from no other, and gives them up when it wakes while another one plays, unless by
   its own button.
-- **[D]** A countdown is heard during the whole time of each question, and another one, with a
+- **[D]** No countdown and no tune during a question whose sound or video is played by the main screen:
+  only the music is heard.
+- **[D]** A countdown is heard during the whole time of each other question, and another one, with a
   different sound, between two questions: round intro, reveal, round ranking. It tells roughly how
   much time is left without looking at the screen. **[P]** One beat every two seconds, then every
   second for the last ten, then two per second for the last five; and the beats go from low to high

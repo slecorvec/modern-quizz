@@ -15,11 +15,11 @@
     )
   const bonus = $derived(share(rules.speedBonus.share))
   const falling = $derived(named(['hints']))
-  const costly = $derived(named(['risk', 'truefalse']))
+  const costly = $derived(named(['risk', 'truefalse', 'music']))
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
-  const lowered = $derived(named(['risk', 'truefalse', 'hints']))
+  const lowered = $derived(named(['risk', 'truefalse', 'music', 'hints']))
 </script>
 
 <div class="rules">

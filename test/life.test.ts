@@ -31,6 +31,7 @@ async function serve(prepare: (store: Store) => void = () => {}, folder = tempor
     host: '127.0.0.1',
     dataFolder: folder,
     packFolders: [],
+    musicFolder: '',
     webFolder: join(folder, 'web'),
     rules: mergeRules({}),
     keepDays: 30,

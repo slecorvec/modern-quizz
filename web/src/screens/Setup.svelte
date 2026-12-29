@@ -12,6 +12,7 @@
     type Lang,
     type Settings,
   } from '../../../shared/types.ts'
+  import { folderThemes } from '../../../shared/tracks.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import { adminKey, day, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, themeName } from '../lib/session.svelte.ts'
@@ -43,6 +44,7 @@
     lastDouble: true,
     teams: true,
     actions: true,
+    ownMusic: false,
   }
   let settings = $state<Settings>(defaults)
 
@@ -81,7 +83,7 @@
     for (const pack of setup?.packs ?? []) {
       if (!settings.packs.includes(pack.name)) continue
       for (const { lang, type, theme, difficulty, count } of pack.counts) {
-        if (lang !== settings.lang || !levels.includes(difficulty)) continue
+        if (lang !== settings.lang || (difficulty > 0 && !levels.includes(difficulty))) continue
         const kind = kinds.find((k) => typeOf[k] === type)!
         const themes = byKind.get(kind)!
         themes.set(theme, (themes.get(theme) ?? 0) + count)
@@ -105,12 +107,14 @@
     return sum >= (publicInfo()?.rules.kinds.ladder.questions ?? 0) ? 1 : 0
   })
   /** A sudoku is drawn by the server: it needs neither a question nor a theme. */
-  const themesOf = (kind: Kind) =>
-    kind === 'sudoku'
-      ? 1
-      : kind === 'ladder'
-        ? ladder
-        : settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
+  const themesOf = (kind: Kind) => {
+    const known = settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
+    if (kind === 'sudoku') return 1
+    if (kind === 'ladder') return ladder
+    // What is in the folder is only known once it is chosen, on the main screen.
+    if (kind !== 'music' || !settings.ownMusic) return known
+    return Math.max(known, settings.themes.some((theme) => folderThemes.includes(theme)) ? 1 : 0)
+  }
   const minutes = $derived.by(() => {
     const rules = publicInfo()?.rules
     if (!rules) return 0
@@ -211,6 +215,12 @@
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}
             </label>
+            {#if settings.kinds.includes('music')}
+              <label class="chip">
+                <input type="checkbox" bind:checked={settings.ownMusic} />
+                {t('ownMusic')}
+              </label>
+            {/if}
           </div>
         </div>
         <div class="stack content">
@@ -413,6 +423,15 @@
     }
     .end {
       align-self: end;
+    }
+    footer {
+      gap: 0.1rem;
+    }
+    /* A mouse needs less room than a finger. */
+    @media (pointer: fine) {
+      .chip {
+        min-height: 40px;
+      }
     }
   }
 </style>

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { connect, createServer, type AddressInfo, type Socket as Connection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,6 +9,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import { createApp, type App } from '../server/app.ts'
 import type { Config } from '../server/config.ts'
+import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { QuizClient, type Socket } from '../shared/client.ts'
 import type {
@@ -113,6 +114,7 @@ const quick = mergeRules({
     hints: { questions: 1, limit: 4, margin: 0.3 },
     estimate: { questions: 1, limit: 4 },
     timeline: { questions: 1, limit: 4 },
+    music: { questions: 1, limit: 4 },
     sudoku: { questions: 1, limit: 4 },
     ladder: { questions: 3, limit: 4, extra: 3 },
   },
@@ -133,6 +135,7 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup
     host: '127.0.0.1',
     dataFolder: folder,
     packFolders: [],
+    musicFolder: '',
     webFolder: join(folder, 'none'),
     rules,
     keepDays: 30,
@@ -270,6 +273,12 @@ const good = (view: PlayerView): Answer => {
     return { mode: 'order', order: order.sort((a, b) => (items[a]! < items[b]! ? -1 : 1)) }
   }
   if (question?.givens) return { mode: 'grid', cells: solve(question.givens)[0]! }
+  // The text of the question says which song it is.
+  if (question?.kind === 'music') {
+    const [theme, n] = question.text.replace('?', '').split(' ')
+    const artist = `Band ${'abcdefghijklmnopqrstuvwxyz'[Number(n) % 26]!.repeat(4)}`
+    return { mode: 'song', artist, title: `Song ${n} ${theme}` }
+  }
   return { mode: 'four', choice: question!.choices!.indexOf('Danube') }
 }
 
@@ -929,7 +938,7 @@ describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
   }) => {
-    const over = { rounds: 7, kinds: [...everyKind] } satisfies Partial<Settings>
+    const over = { rounds: 8, kinds: [...everyKind] } satisfies Partial<Settings>
     const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
@@ -944,6 +953,11 @@ describe.concurrent('bad network', () => {
         return screen
       }),
     )
+    // The main screen says that it has the music.
+    host.onChange = () => {
+      const { track, phase } = host.host!
+      if (track && phase === 'loading') host.client.send({ type: 'track', question: track.id, ok: true })
+    }
     host.admin({ do: 'start' })
     await host.phase('podium', 60_000)
     await Promise.all(players.map((player) => player.phase('podium')))
@@ -967,7 +981,7 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(11)
+      expect(acknowledged.size).toBe(12)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
@@ -975,13 +989,13 @@ describe.concurrent('bad network', () => {
     }
     const { stats } = review(folder)
     // Without the sudoku.
-    expect(stats).toHaveLength(10)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 10)
+    expect(stats).toHaveLength(11)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 11)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
-    known.push('unit', 'clue', 'items', 'direction', 'givens')
+    known.push('unit', 'clue', 'items', 'direction', 'givens', 'song')
     const harmless = (question: QuestionView | null) => {
       for (const key of Object.keys(question ?? {})) expect(known).toContain(key)
       if (question?.items) expect(question.items).not.toEqual(question.items.toSorted())
@@ -1373,6 +1387,66 @@ describe.concurrent('access', () => {
     await attack()
 
     expect(review(folder)).toMatchObject({ flags: [], claims: [] })
+  })
+
+  it('[MUSIC-13] the music of the server is for the main screen alone', async ({ expect }) => {
+    const [packs, folder] = [temporary(), temporary()]
+    writeFileSync(join(packs, 'themes.json'), '[{"id":"screen","fr":"S","en":"S"}]')
+    mkdirSync(join(folder, 'films'))
+    for (const name of ['Rocky', 'Alien', 'Vertigo', 'Heat']) {
+      writeFileSync(join(folder, `films/${name}.mp3`), `sound of ${name}`)
+    }
+    const { library } = loadLibrary([packs], folder)
+    const over: Partial<Settings> = {
+      kinds: ['music'],
+      themes: ['screen'],
+      packs: ['my-music'],
+      ownMusic: true,
+    }
+    const { app, code, key, host, phones } = await gather(['Ana'], over, quick, { library })
+    const ask = async (question: number | string, admin?: string) => {
+      const url = `/api/games/${code}/track/${question}`
+      const headers = admin ? { 'x-quiz-key': admin } : {}
+      const { statusCode, body, headers: about } = await app.http.inject({ url, headers })
+      return { statusCode, body, type: about['content-type'] }
+    }
+    const folderOf = async (paths: unknown, admin = key) => {
+      const reply = await app.http.inject({
+        method: 'POST',
+        url: `/api/games/${code}/tracks`,
+        headers: { 'x-quiz-key': admin },
+        payload: { paths } as object,
+      })
+      return reply.statusCode
+    }
+    expect(await folderOf(['Queen - Flash.mp3'], 'wrong')).toBe(403)
+    expect(await folderOf(['Queen - Flash.mp3'])).toBe(200)
+    expect(await folderOf(Array(501).fill('Queen - Flash.mp3'))).toBe(400)
+    expect(await folderOf([12])).toBe(400)
+    expect(await folderOf('Queen - Flash.mp3')).toBe(400)
+
+    host.admin({ do: 'start' })
+    await until(() => host.host!.track !== null, 'the track is known')
+    const { id, from } = host.host!.track!
+    expect(from).toBe('server')
+    expect(await folderOf(['Queen - Flash.mp3'])).toBe(409)
+    const sound = await ask(id, key)
+    expect(sound).toMatchObject({ statusCode: 200, type: 'audio/mpeg' })
+    expect(sound.body).toMatch(/^sound of \w+$/)
+    for (const admin of ['wrong', phones[0].key!, undefined]) {
+      expect((await ask(id, admin)).statusCode).toBe(403)
+    }
+    for (const other of [id + 1, id - 1, 'x', '../track']) {
+      expect((await ask(other, key)).statusCode).toBe(404)
+    }
+    // A phone cannot speak of the music in the place of the main screen.
+    phones[0].client.send({ type: 'track', question: id, ok: true } as never)
+    await host.phase('loading')
+    await wait(200)
+    expect(host.host!.phase).toBe('loading')
+    host.client.send({ type: 'track', question: id, ok: true })
+    await host.phase('reading')
+    for (const text of phones[0].heard) expect(text).not.toMatch(/"track"|\.mp3/)
   })
 
   it('[SEC-03] the database holds the game and no address', async ({ expect }) => {

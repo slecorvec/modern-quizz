@@ -1,8 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import type { IncomingMessage } from 'node:http'
+import { createReadStream, existsSync } from 'node:fs'
+import type { IncomingHttpHeaders, IncomingMessage } from 'node:http'
 import { isIPv6 } from 'node:net'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 import fastifyStatic from '@fastify/static'
 import { Ajv } from 'ajv'
 import fastify, { type FastifyInstance } from 'fastify'
@@ -12,7 +12,7 @@ import type { Settings } from '../shared/types.ts'
 import type { Config } from './config.ts'
 import { Game } from './game.ts'
 import type { Library } from './library.ts'
-import { clientMessage, gameSettings } from './protocol.ts'
+import { clientMessage, gameSettings, trackNames } from './protocol.ts'
 import { makeCode } from './random.ts'
 import type { Store } from './store.ts'
 
@@ -32,6 +32,32 @@ interface Client {
 const ajv = new Ajv()
 const validMessage = ajv.compile<ClientMessage>(clientMessage)
 const validSettings = ajv.compile<Settings>(gameSettings)
+const validTracks = ajv.compile<{ paths: string[] }>(trackNames)
+
+/** Those that a browser may play: docs/pack-format.md. */
+const soundTypes: Record<string, string> = {
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.ogg': 'audio/ogg',
+  '.oga': 'audio/ogg',
+  '.opus': 'audio/ogg',
+  '.flac': 'audio/flac',
+  '.wav': 'audio/wav',
+}
+/** The page that asks Deezer where an excerpt is. It runs apart: it sees nothing of the game. */
+const deezerScript = `
+  onmessage = ({ data }) => {
+    const script = document.createElement('script')
+    const answer = (url) => parent.postMessage({ track: data, url }, '*')
+    window.found = (track) => answer(typeof track?.preview === 'string' ? track.preview : '')
+    script.onerror = () => answer('')
+    script.src = 'https://api.deezer.com/track/' + Number(data) + '?output=jsonp&callback=found'
+    document.head.append(script)
+  }
+  parent.postMessage({ ready: true }, '*')
+`
+const deezerHash = createHash('sha256').update(deezerScript).digest('base64')
 
 const same = (a: string, b: string) => {
   const digest = (text: string) => createHash('sha256').update(text).digest()
@@ -188,12 +214,14 @@ export async function createApp(config: Config, library: Library, store: Store):
   const http = fastify({ bodyLimit: 16 * 1024, forceCloseConnections: true })
 
   http.addHook('onSend', async (_request, reply) => {
+    // The page of Deezer has its own.
+    if (reply.hasHeader('content-security-policy')) return
     reply.header('x-content-type-options', 'nosniff')
     reply.header('referrer-policy', 'no-referrer')
     reply.header(
       'content-security-policy',
       "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
-        "connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'",
+        "connect-src 'self' ws: wss:; media-src 'self' blob: https://*.dzcdn.net; frame-ancestors 'none'; base-uri 'none'",
     )
   })
 
@@ -250,6 +278,46 @@ export async function createApp(config: Config, library: Library, store: Store):
     creators.set(code, address)
     return { code, key: state.adminKey }
   })
+
+  /** The game of a request that has its key: only its main screen does. */
+  const owned = ({ params, headers }: { params: unknown; headers: IncomingHttpHeaders }) => {
+    const game = games.get((params as { code: string }).code)
+    return game && same(String(headers['x-quiz-key'] ?? ''), game.state.adminKey) ? game : null
+  }
+
+  /** Blind test: what the folder of the admin holds. The files stay where they are. */
+  http.post('/api/games/:code/tracks', { bodyLimit: 512 * 1024 }, async (request, reply) => {
+    const game = owned(request)
+    if (!game) return reply.code(403).send({ error: 'not-admin' })
+    if (!validTracks(request.body)) return reply.code(400).send({ error: 'bad-tracks' })
+    const found = game.setTracks(request.body.paths)
+    return found ?? reply.code(409).send({ error: 'too-late' })
+  })
+
+  /** Blind test: the file of the question to come, for the main screen only. */
+  http.get('/api/games/:code/track/:question', async (request, reply) => {
+    const game = owned(request)
+    if (!game) return reply.code(403).send({ error: 'not-admin' })
+    const file = game.trackFile(Number((request.params as { question: string }).question))
+    if (!file || !existsSync(file)) return reply.code(404).send({ error: 'not-found' })
+    return reply
+      .header('cache-control', 'no-store')
+      .type(soundTypes[extname(file).toLowerCase()] ?? 'application/octet-stream')
+      .send(createReadStream(file))
+  })
+
+  http.get('/deezer', (_request, reply) =>
+    reply
+      .header('x-content-type-options', 'nosniff')
+      .header('referrer-policy', 'no-referrer')
+      .header(
+        'content-security-policy',
+        `default-src 'none'; script-src 'sha256-${deezerHash}' https://api.deezer.com; ` +
+          "frame-ancestors 'self'; sandbox allow-scripts",
+      )
+      .type('text/html')
+      .send(`<!doctype html><title>Deezer</title><script>${deezerScript}</script>`),
+  )
 
   if (existsSync(config.webFolder)) {
     await http.register(fastifyStatic, {
@@ -366,6 +434,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       clients.get(code)!.add(client)
       if (message.role === 'host') {
         client.host = true
+        game.forgetTrack()
         return send(client, { type: 'view', view: game.views().host() })
       }
       const player = message.key ? game.byKey(message.key) : undefined
@@ -385,6 +454,10 @@ export async function createApp(config: Config, library: Library, store: Store):
       if (!client.host) return
       const problem = game.admin(message.action)
       if (problem) fail(client, problem)
+      return
+    }
+    if (message.type === 'track') {
+      if (client.host) game.markTrack(message.question, message.ok)
       return
     }
     if (message.type === 'join') {

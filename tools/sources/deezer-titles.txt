@@ -1,0 +1,295 @@
+# The blind test of the pack "deezer": one line per track. The import looks for each of them at Deezer.
+#
+# Songs:  level | languages | artist | title | other titles | other names of the artist
+# Works:  level | theme | name in French | name in English (= when the same, - when not known there) | recorded by | track | other names
+#
+# Level: 1 (everybody knows it) to 5. Several "other" values are separated by a semicolon.
+
+[songs]
+1 | fr | Jean-Jacques Goldman | Envole-moi | | Goldman
+1 | fr | Jean-Jacques Goldman | Je te donne | | Goldman
+1 | fr | Indochine | L'aventurier
+2 | fr | Indochine | J'ai demandé à la lune
+1 | fr | Téléphone | Un autre monde
+1 | fr | Téléphone | Cendrillon
+2 | fr | Téléphone | Ça (c'est vraiment toi) | Ça c'est vraiment toi; Ça
+1 | fr | Édith Piaf | La vie en rose | | Piaf
+1 | fr | Édith Piaf | Non, je ne regrette rien | Je ne regrette rien | Piaf
+1 | fr | Céline Dion | Pour que tu m'aimes encore | | Dion
+1 | fr | Stromae | Alors on danse
+1 | fr | Stromae | Papaoutai
+2 | fr | Stromae | Formidable
+1 | fr | Michel Sardou | Les lacs du Connemara | Connemara | Sardou
+2 | fr | Michel Sardou | La maladie d'amour | | Sardou
+2 | fr | Michel Sardou | Je vais t'aimer | | Sardou
+1 | fr | Claude François | Alexandrie Alexandra | | Cloclo
+1 | fr | Claude François | Cette année-là | | Cloclo
+2 | fr | Claude François | Magnolias for Ever | | Cloclo
+1 | fr | Joe Dassin | Les Champs-Élysées | Aux Champs-Élysées | Dassin
+2 | fr | Joe Dassin | L'été indien | | Dassin
+1 | fr | Francis Cabrel | Je l'aime à mourir | | Cabrel
+2 | fr | Francis Cabrel | La corrida | | Cabrel
+1 | fr | Daniel Balavoine | L'Aziza | | Balavoine
+2 | fr | Daniel Balavoine | Le chanteur | | Balavoine
+1 | fr | France Gall | Ella, elle l'a | Ella | Gall
+2 | fr | France Gall | Résiste | | Gall
+1 | fr | Mylène Farmer | Désenchantée | | Farmer
+2 | fr | Mylène Farmer | Libertine | | Farmer
+1 | fr | Johnny Hallyday | Allumer le feu | | Johnny
+1 | fr | Johnny Hallyday | Que je t'aime | | Johnny
+2 | fr | Johnny Hallyday | Gabrielle | | Johnny
+1 | fr | Charles Aznavour | La Bohème | | Aznavour
+2 | fr | Charles Aznavour | Emmenez-moi | | Aznavour
+1 | fr | Jacques Brel | Ne me quitte pas | | Brel
+2 | fr | Jacques Brel | Quand on n'a que l'amour | | Brel
+2 | fr | Georges Brassens | Les copains d'abord | | Brassens
+2 | fr | Charles Trenet | La mer | | Trenet
+3 | fr | Charles Trenet | Douce France | | Trenet
+2 | fr | Renaud | Mistral gagnant
+2 | fr | Alain Souchon | Foule sentimentale | | Souchon
+2 | fr | Laurent Voulzy | Rockollection | | Voulzy
+2 | fr | Niagara | L'amour à la plage
+1 | fr | Patrick Bruel | Place des grands hommes | | Bruel
+2 | fr | Patrick Bruel | Casser la voix | | Bruel
+2 | fr | Noir Désir | Le vent nous portera
+3 | fr | Alain Bashung | La nuit je mens | | Bashung
+3 | fr | Alain Bashung | Osez Joséphine | | Bashung
+2 | fr | MC Solaar | Caroline | | Solaar
+2 | fr | IAM | Je danse le Mia | Le Mia
+2 | fr | Louise Attaque | J't'emmène au vent
+2 | fr | Zaz | Je veux
+1 | fr | Angèle | Balance ton quoi
+2 | fr | Clara Luciani | La grenade | | Luciani
+2 | fr | Vianney | Pas là
+2 | fr | Christophe Maé | On s'attache | | Maé
+2 | fr | Calogero | En apesanteur
+2 | fr | Zazie | Je suis un homme
+2 | fr | Dalida | Laissez-moi danser | Monday Tuesday
+2 | fr | Gilbert Montagné | On va s'aimer | | Montagné
+2 | fr | Peter et Sloane | Besoin de rien, envie de toi
+2 | fr | Desireless | Voyage voyage
+2 | fr | Images | Les démons de minuit
+2 | fr | Les Rita Mitsouko | Marcia Baïla | | Rita Mitsouko
+2 | fr | Orelsan | Basique
+2 | fr | Soprano | Clown
+2 | fr | Bigflo & Oli | Dommage
+1 | fr en | Queen | Bohemian Rhapsody
+1 | fr en | Queen | We Will Rock You
+2 | fr en | Queen | Don't Stop Me Now
+2 | fr en | Queen | Another One Bites the Dust
+1 | fr en | Michael Jackson | Billie Jean | | Jackson
+1 | fr en | Michael Jackson | Beat It | | Jackson
+1 | fr en | Michael Jackson | Thriller | | Jackson
+1 | fr en | ABBA | Dancing Queen
+1 | fr en | ABBA | Mamma Mia
+2 | fr en | ABBA | Gimme! Gimme! Gimme! (A Man After Midnight) | Gimme Gimme Gimme
+1 | fr en | The Beatles | Hey Jude
+1 | fr en | The Beatles | Yesterday
+2 | fr en | The Beatles | Let It Be
+2 | fr en | The Rolling Stones | (I Can't Get No) Satisfaction | Satisfaction; I Can't Get No | Stones
+2 | fr en | The Rolling Stones | Paint It, Black | | Stones
+1 | fr en | Nirvana | Smells Like Teen Spirit
+2 | fr en | Nirvana | Come as You Are
+1 | fr en | AC/DC | Highway to Hell
+2 | fr en | AC/DC | Back in Black
+2 | fr en | AC/DC | Thunderstruck
+2 | fr en | Metallica | Nothing Else Matters
+2 | fr en | Metallica | Enter Sandman
+2 | fr en | Deep Purple | Smoke on the Water
+2 | fr en | Guns N' Roses | Sweet Child O' Mine
+1 | fr en | Eagles | Hotel California
+2 | fr en | Led Zeppelin | Stairway to Heaven
+2 | fr en | Pink Floyd | Another Brick in the Wall, Pt. 2 | Another Brick in the Wall
+2 | fr en | David Bowie | Heroes | | Bowie
+2 | fr en | David Bowie | Let's Dance | | Bowie
+2 | fr en | The Police | Roxanne
+2 | fr en | The Police | Every Breath You Take
+2 | fr en | U2 | With or Without You
+2 | fr en | Toto | Africa
+2 | fr en | a-ha | Take On Me
+2 | fr en | Eurythmics | Sweet Dreams (Are Made of This) | Sweet Dreams
+1 | fr en | Europe | The Final Countdown
+1 | fr en | Survivor | Eye of the Tiger
+2 | fr en | Bon Jovi | Livin' on a Prayer
+1 | fr en | Gloria Gaynor | I Will Survive
+2 | fr en | Bee Gees | Stayin' Alive
+2 | fr en | Earth, Wind & Fire | September
+2 | fr en | Boney M. | Rasputin
+1 | fr en | Village People | Y.M.C.A.
+2 | fr en | Stevie Wonder | Superstition
+2 | fr en | Bob Marley & The Wailers | Could You Be Loved | | Bob Marley; Marley
+2 | fr en | Bob Marley & The Wailers | No Woman, No Cry | | Bob Marley; Marley
+1 | fr en | Madonna | Like a Prayer
+2 | fr en | Cyndi Lauper | Girls Just Want to Have Fun | | Lauper
+2 | fr en | Whitney Houston | I Wanna Dance with Somebody (Who Loves Me) | I Wanna Dance with Somebody | Houston
+2 | fr en | Tina Turner | The Best | Simply the Best
+2 | fr en | Depeche Mode | Enjoy the Silence
+2 | fr en | Depeche Mode | Personal Jesus
+2 | fr en | The Cure | Friday I'm in Love
+2 | fr en | Oasis | Wonderwall
+2 | fr en | Radiohead | Creep
+2 | fr en | The Cranberries | Zombie
+2 | fr en | R.E.M. | Losing My Religion | | REM
+1 | fr en | Spice Girls | Wannabe
+1 | fr en | Britney Spears | ...Baby One More Time | Baby One More Time | Britney
+2 | fr en | Britney Spears | Toxic | | Britney
+1 | fr en | Backstreet Boys | I Want It That Way
+2 | fr en | Aqua | Barbie Girl
+2 | fr en | Daft Punk | One More Time
+1 | fr en | Daft Punk | Get Lucky
+2 | fr en | Daft Punk | Around the World
+2 | fr en | The White Stripes | Seven Nation Army
+2 | fr en | Eminem | Lose Yourself
+2 | fr en | Coolio | Gangsta's Paradise
+2 | fr en | OutKast | Hey Ya!
+2 | fr en | Gorillaz | Feel Good Inc.
+2 | fr en | Linkin Park | In the End
+2 | fr en | Coldplay | Viva la Vida
+2 | fr en | Amy Winehouse | Back to Black | | Winehouse
+2 | fr en | Amy Winehouse | Rehab | | Winehouse
+1 | fr en | Adele | Someone Like You
+1 | fr en | Adele | Rolling in the Deep
+2 | fr en | Lady Gaga | Poker Face
+2 | fr en | Lady Gaga | Bad Romance
+2 | fr en | Rihanna | Umbrella
+2 | fr en | Beyoncé | Crazy in Love
+2 | fr en | Shakira | Hips Don't Lie
+2 | fr en | The Black Eyed Peas | I Gotta Feeling
+1 | fr en | PSY | Gangnam Style
+1 | fr en | Pharrell Williams | Happy | | Pharrell
+1 | fr en | Mark Ronson | Uptown Funk | | Bruno Mars; Ronson
+2 | fr en | Imagine Dragons | Radioactive
+2 | fr en | Imagine Dragons | Believer
+1 | fr en | Ed Sheeran | Shape of You | | Sheeran
+2 | fr en | The Weeknd | Blinding Lights | | Weeknd
+2 | fr en | Dua Lipa | Don't Start Now
+2 | fr en | Billie Eilish | bad guy
+2 | fr en | Miley Cyrus | Flowers
+1 | fr en | Luis Fonsi | Despacito
+3 | fr en | Kate Bush | Running Up That Hill (A Deal with God) | Running Up That Hill
+3 | fr en | Talking Heads | Psycho Killer
+3 | fr en | Joy Division | Love Will Tear Us Apart
+3 | fr en | New Order | Blue Monday
+3 | fr en | Blondie | Heart of Glass
+3 | fr en | Kraftwerk | The Model
+3 | fr en | The Clash | Should I Stay or Should I Go
+3 | fr en | Ramones | Blitzkrieg Bop
+3 | fr en | Dire Straits | Sultans of Swing
+3 | fr en | Fleetwood Mac | Dreams
+3 | fr en | Creedence Clearwater Revival | Fortunate Son | | CCR; Creedence
+3 | fr en | The Doors | Riders on the Storm
+3 | fr en | Arctic Monkeys | Do I Wanna Know?
+3 | fr en | Franz Ferdinand | Take Me Out
+3 | fr en | The Prodigy | Firestarter
+
+[works]
+1 | screen | Star Wars | = | John Williams | Star Wars (Main Theme) | La guerre des étoiles
+1 | screen | Indiana Jones | = | John Williams | Raiders March | Les Aventuriers de l'arche perdue; Raiders of the Lost Ark
+1 | screen | Jurassic Park | = | John Williams | Theme from Jurassic Park
+1 | screen | Les Dents de la mer | Jaws | John Williams | Main Title and First Victim | Jaws
+1 | screen | Harry Potter | = | John Williams | Hedwig's Theme
+2 | screen | Superman | = | John Williams | Theme from Superman
+2 | screen | E.T. | = | John Williams | Flying Theme | E.T. l'extra-terrestre; E.T. the Extra-Terrestrial; ET
+3 | screen | La Liste de Schindler | Schindler's List | John Williams | Theme from Schindler's List | Schindler's List; Schindler
+1 | screen | Pirates des Caraïbes | Pirates of the Caribbean | Klaus Badelt | He's a Pirate | Pirates of the Caribbean
+1 | screen | Gladiator | = | Hans Zimmer | Now We Are Free
+2 | screen | Inception | = | Hans Zimmer | Time
+3 | screen | Interstellar | = | Hans Zimmer | Cornfield Chase
+1 | screen | Titanic | = | Céline Dion | My Heart Will Go On
+1 | screen | Rocky | = | Bill Conti | Gonna Fly Now
+1 | screen | Mission impossible | Mission: Impossible | Lalo Schifrin | Mission: Impossible
+1 | screen | James Bond | = | John Barry | James Bond Theme | 007
+1 | screen | La Panthère rose | The Pink Panther | Henry Mancini | The Pink Panther Theme | The Pink Panther
+1 | screen | Retour vers le futur | Back to the Future | Alan Silvestri | Back to the Future | Back to the Future
+2 | screen | Forrest Gump | = | Alan Silvestri | Forrest Gump Suite
+2 | screen | Avengers | The Avengers | Alan Silvestri | The Avengers | The Avengers
+1 | screen | Le Seigneur des anneaux | The Lord of the Rings | Howard Shore | Concerning Hobbits | The Lord of the Rings; LOTR
+1 | screen | SOS Fantômes | Ghostbusters | Ray Parker Jr. | Ghostbusters | Ghostbusters
+2 | screen | Le Flic de Beverly Hills | Beverly Hills Cop | Harold Faltermeyer | Axel F | Beverly Hills Cop
+1 | screen | Dirty Dancing | = | Bill Medley | (I've Had) The Time of My Life
+2 | screen | Footloose | = | Kenny Loggins | Footloose
+2 | screen | Flashdance | = | Irene Cara | Flashdance... What a Feeling
+2 | screen | Top Gun | = | Berlin | Take My Breath Away
+2 | screen | Pulp Fiction | = | Dick Dale | Misirlou
+2 | screen | Bodyguard | The Bodyguard | Whitney Houston | I Will Always Love You | The Bodyguard
+2 | screen | Le Bon, la Brute et le Truand | The Good, the Bad and the Ugly | Ennio Morricone | The Good, the Bad and the Ugly | The Good, the Bad and the Ugly
+3 | screen | Il était une fois dans l'Ouest | Once Upon a Time in the West | Ennio Morricone | L'uomo dell'armonica | Once Upon a Time in the West
+2 | screen | Le Parrain | The Godfather | Nino Rota | Love Theme from The Godfather | The Godfather
+2 | screen | Le Fabuleux Destin d'Amélie Poulain | Amélie | Yann Tiersen | Comptine d'un autre été, l'après-midi | Amélie Poulain; Amélie
+2 | screen | Les Chariots de feu | Chariots of Fire | Vangelis | Chariots of Fire | Chariots of Fire
+3 | screen | Blade Runner | = | Vangelis | Blade Runner (End Titles)
+3 | screen | Requiem for a Dream | = | Clint Mansell | Lux Aeterna
+3 | screen | Le Dernier des Mohicans | The Last of the Mohicans | Trevor Jones | Main Title | The Last of the Mohicans
+2 | screen | Halloween | = | John Carpenter | Halloween Theme
+2 | screen | L'Exorciste | The Exorcist | Mike Oldfield | Tubular Bells | The Exorcist
+2 | screen | Drive | = | Kavinsky | Nightcall
+3 | screen | Le Voyage de Chihiro | Spirited Away | Joe Hisaishi | One Summer's Day | Spirited Away; Chihiro
+2 | screen | Mon voisin Totoro | My Neighbour Totoro | Joe Hisaishi | My Neighbor Totoro | Totoro; My Neighbor Totoro
+1 | screen | Le Roi lion | The Lion King | Carmen Twillie | Circle of Life | The Lion King
+2 | screen | Le Livre de la jungle | The Jungle Book | Phil Harris | The Bare Necessities | The Jungle Book
+2 | screen | Toy Story | = | Randy Newman | You've Got a Friend in Me
+2 | screen | Shrek | = | Smash Mouth | All Star
+2 | screen | Les Aventures de Rabbi Jacob | - | Vladimir Cosma | Rabbi Jacob | Rabbi Jacob
+2 | screen | Le Grand Blond avec une chaussure noire | - | Vladimir Cosma | Sirba | Le Grand Blond
+3 | screen | La Chèvre | - | Vladimir Cosma | La Cabra
+3 | screen | Le Père Noël est une ordure | - | Vladimir Cosma | Destinée
+2 | screen | Edward aux mains d'argent | Edward Scissorhands | Danny Elfman | Ice Dance | Edward Scissorhands
+2 | screen | Batman | = | Danny Elfman | The Batman Theme
+2 | screen | La Boum | - | Richard Sanderson | Reality
+2 | screen | Le Grand Bleu | The Big Blue | Eric Serra | The Big Blue (Ouverture) | The Big Blue
+1 | screen | Game of Thrones | = | Ramin Djawadi | Main Title | Le Trône de fer; GOT
+2 | screen | Westworld | = | Ramin Djawadi | Main Title Theme
+1 | screen | Stranger Things | = | Kyle Dixon & Michael Stein | Stranger Things
+1 | screen | Friends | = | The Rembrandts | I'll Be There for You
+1 | screen | X-Files | The X-Files | Mark Snow | Materia Primoris: The X-Files Theme | The X-Files; Aux frontières du réel
+2 | screen | Breaking Bad | = | Dave Porter | Breaking Bad Main Title
+2 | screen | Dexter | = | Rolfe Kent | Dexter Main Title
+2 | screen | Les Soprano | The Sopranos | Alabama 3 | Woke Up This Morning | The Sopranos; Soprano
+2 | screen | Peaky Blinders | = | Nick Cave & The Bad Seeds | Red Right Hand
+3 | screen | Twin Peaks | = | Angelo Badalamenti | Twin Peaks Theme
+2 | screen | Deux flics à Miami | Miami Vice | Jan Hammer | Miami Vice Theme | Miami Vice
+2 | screen | Squid Game | = | Jung Jaeil | Way Back Then
+2 | screen | The Mandalorian | = | Ludwig Göransson | The Mandalorian
+3 | screen | Succession | = | Nicholas Britell | Succession (Main Title Theme)
+2 | screen | Le Prince de Bel-Air | The Fresh Prince of Bel-Air | DJ Jazzy Jeff & The Fresh Prince | The Fresh Prince of Bel Air | The Fresh Prince of Bel-Air
+2 | screen | Doctor Who | = | Murray Gold | Doctor Who Theme
+2 | screen | Malcolm | Malcolm in the Middle | They Might Be Giants | Boss of Me | Malcolm in the Middle
+2 | screen | The Big Bang Theory | = | Barenaked Ladies | Big Bang Theory Theme
+1 | video-games | The Legend of Zelda | = | Koji Kondo | Zelda Main Theme | Zelda
+1 | video-games | Super Mario Bros. | = | Koji Kondo | Super Mario Bros. Main Theme | Mario; Super Mario
+1 | video-games | Minecraft | = | C418 | Sweden
+1 | video-games | Halo | = | Halo | Halo
+2 | video-games | The Elder Scrolls V: Skyrim | = | Jeremy Soule | Dragonborn | Skyrim
+3 | video-games | The Elder Scrolls IV: Oblivion | = | Jeremy Soule | Reign of the Septims | Oblivion
+3 | video-games | The Elder Scrolls III: Morrowind | = | Jeremy Soule | Nerevar Rising | Morrowind
+2 | video-games | Final Fantasy VII | = | Nobuo Uematsu | One-Winged Angel | FF7; Final Fantasy 7; FFVII
+2 | video-games | The Last of Us | = | Gustavo Santaolalla | The Last of Us
+2 | video-games | The Witcher 3: Wild Hunt | = | Marcin Przybyłowicz | The Trail | The Witcher; The Witcher 3; Wild Hunt
+3 | video-games | Undertale | = | Toby Fox | MEGALOVANIA
+3 | video-games | Deltarune | = | Toby Fox | Field of Hopes and Dreams
+3 | video-games | Hollow Knight | = | Christopher Larkin | Hollow Knight
+3 | video-games | Celeste | = | Lena Raine | Resurrections
+2 | video-games | Red Dead Redemption 2 | = | Daniel Lanois | That's the Way It Is | Red Dead Redemption; RDR2
+2 | video-games | Red Dead Redemption | = | José González | Far Away | RDR
+2 | video-games | Portal | = | Aperture Science Psychoacoustic Laboratories | Still Alive
+3 | video-games | Hotline Miami | = | M.O.O.N. | Hydrogen
+2 | video-games | Doom | = | Mick Gordon | BFG Division | Doom 2016
+2 | video-games | God of War | = | Bear McCreary | God of War
+2 | video-games | Assassin's Creed II | = | Jesper Kyd | Ezio's Family | Assassin's Creed; Assassin's Creed 2
+3 | video-games | Journey | = | Austin Wintory | Nascence
+3 | video-games | Mass Effect 2 | = | Jack Wall | Suicide Mission | Mass Effect
+3 | video-games | Bastion | = | Darren Korb | Build That Wall (Zia's Theme)
+3 | video-games | Hades | = | Darren Korb | No Escape
+3 | video-games | Stardew Valley | = | ConcernedApe | Stardew Valley Overture
+3 | video-games | Cuphead | = | Kristofer Maddigan | Floral Fury
+3 | video-games | Kingdom Hearts | = | Hikaru Utada | Simple And Clean
+2 | video-games | Street Fighter II | = | Capcom Sound Team | Guile's Theme | Street Fighter; Street Fighter 2
+3 | video-games | Castlevania | = | Konami Kukeiha Club | Vampire Killer
+3 | video-games | Metal Gear Solid 3 | = | Cynthia Harrell | Snake Eater | Metal Gear Solid; MGS3; Metal Gear Solid 3: Snake Eater
+3 | video-games | NieR: Automata | = | Keiichi Okabe | Weight of the World | Nier
+2 | video-games | Uncharted | = | Greg Edmonson | Nate's Theme
+3 | video-games | Civilization IV | = | Christopher Tin | Baba Yetu | Civilization; Civilization 4; Civ 4
+3 | video-games | Outer Wilds | = | Andrew Prahlow | Outer Wilds
+3 | video-games | Clair Obscur: Expedition 33 | = | Lorien Testard | Lumière | Expedition 33; Clair Obscur
+3 | video-games | Elden Ring | = | Tsukasa Saitoh | Elden Ring
+3 | video-games | Rayman Legends | = | Christophe Héral | Medieval Theme | Rayman
