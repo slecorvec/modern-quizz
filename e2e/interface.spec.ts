@@ -49,6 +49,7 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
         estimate: { questions: 1, limit: 60 },
         timeline: { questions: 1, limit: 60 },
         sudoku: { questions: 1, limit: 60 },
+        ladder: { questions: 1, limit: 60 },
       },
     })
     const [pack] = packs.packs
@@ -440,10 +441,10 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   expect([...problems]).toEqual([])
 })
 
-test('[UI-06] light and dark, in the rounds with a number, an order or a grid', async ({ browser }) => {
+test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
   const problems: string[] = []
-  const kinds: Kind[] = ['estimate', 'timeline', 'sudoku']
-  const { host, code } = await openGame(browser, 'fr', 3, [], kinds)
+  const kinds: Kind[] = ['estimate', 'timeline', 'sudoku', 'ladder']
+  const { host, code } = await openGame(browser, 'fr', 4, [], kinds)
   const ana = await join(browser, 'fr', code, 'Ana')
   const look = async (phase: string) => {
     for (const page of [host, ana]) {
@@ -456,9 +457,10 @@ test('[UI-06] light and dark, in the rounds with a number, an order or a grid', 
     }
   }
   await button(host, 'Lancer la partie').click()
-  for (let round = 1; round <= 3; round++) {
-    await expect(ana.getByText(`Manche ${round}/3`)).toBeVisible()
-    await play(host, ana)
+  for (let round = 1; round <= 4; round++) {
+    await expect(ana.getByText(`Manche ${round}/4`)).toBeVisible()
+    await next(host)
+    await expect(ana.locator('section .pass')).toBeEnabled()
     const name = (await host.locator('header span').first().textContent())!
     const kind = kinds.find((kind) => kindNames.fr[kind] === name)!
     await look(kind)
@@ -474,12 +476,17 @@ test('[UI-06] light and dark, in the rounds with a number, an order or a grid', 
         await ana.locator('.pad button').first().click()
       }
     }
+    if (kind === 'ladder') {
+      await button(ana, '50:50').click()
+      await expect(ana.locator('.choice:visible')).toHaveCount(2)
+    }
     await look(`${kind}, begun`)
-    await ana.getByRole('button', { name: /^Envoyer/ }).click()
+    if (kind === 'ladder') await ana.locator('.choice:visible').first().click()
+    else await ana.getByRole('button', { name: /^Envoyer/ }).click()
     await expect(ana.locator('.verdict')).toBeVisible()
     await look(`${kind}, reveal`)
     await next(host)
-    if (round < 3) await next(host)
+    if (round < 4) await next(host)
   }
   await expect(host.locator('.podium')).toBeVisible()
   expect(problems).toEqual([])

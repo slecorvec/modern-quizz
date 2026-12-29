@@ -427,6 +427,11 @@ export async function createApp(config: Config, library: Library, store: Store):
         if (problem) fail(client, problem)
         return
       }
+      case 'lifeline': {
+        const problem = game.useLifeline(player, message.question, message)
+        if (problem) fail(client, problem)
+        return
+      }
       case 'answer': {
         game.seen(player)
         game.answer(player, message.question, message.answer, message.seconds)

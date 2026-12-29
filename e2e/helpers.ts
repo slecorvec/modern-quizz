@@ -59,6 +59,7 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'Le Juste Prix',
     timeline: 'Dans l’ordre',
     sudoku: 'Mini-sudoku',
+    ladder: 'Qui veut gagner des millions ?',
   },
   en: {
     risk: 'Choose your risk',
@@ -67,6 +68,7 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'The Price Is Right',
     timeline: 'Timeline',
     sudoku: 'Mini sudoku',
+    ladder: 'Who Wants to Be a Millionaire?',
   },
 }
 const locale = { fr: 'fr-FR', en: 'en-GB' }
@@ -121,7 +123,7 @@ export async function openGame(
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
   for (const [kind, name] of Object.entries(kindNames[lang])) {
-    if (!kinds.includes(kind as Kind)) await host.getByLabel(name).uncheck()
+    await host.getByLabel(name).setChecked(kinds.includes(kind as Kind))
   }
   if (difficulty) await host.getByRole('radio', { name: difficulty }).check()
   for (const kind of without) await host.getByLabel(kind).uncheck()

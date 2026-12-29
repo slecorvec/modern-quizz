@@ -23,8 +23,8 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `manual` | A person, with real devices |
 
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps): the Live game without media,
-with *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline* and *small sudoku*,
-simple teams, and their actions.
+with *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *small sudoku* and
+*rising ladder*, simple teams, and their actions.
 
 **Out of scope:** media, Open mode.
 
@@ -37,8 +37,8 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
-| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s. Four, two and two of the first three: 1,954 s, about 33 minutes | G2 | unit |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled, every kind of round on but the *rising ladder*. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
+| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s. Four, two and two of the first three: 1,954 s, about 33 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
@@ -232,6 +232,50 @@ Five items. An order is worth 20 points for each item at its exact place.
 | SUDOKU-07 | Restart the server during the reveal of a sudoku, then during the next one | The same solved grid is shown again. The running one is cancelled, and the round goes on with its last grid | G6 | unit |
 | SUDOKU-08 | In a team, at 2 s: a grid all right, and one with every cell wrong | 150: the wrong one does not lower it | S7 | unit |
 
+## Rising ladder
+
+Unless a case says otherwise: a ladder of 15 questions, two lone players, Ana and Bob. "Climbs" means a
+right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, who plays alone.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| LADDER-01 | Ana climbs to the top while Bob climbs with her, both at 2 s | 15 questions of 40 s. The score of both stays at 0 until the 15th, then is 2000: no speed bonus. Then the ranking | R | unit |
+| LADDER-02 | Leave the ladder at each of the 15 questions, by stopping, then by a mistake | Stopping gives 0, 50, 100, 150, 200, 300, 380, 460, 550, 650, 800, 950, 1100, 1300, 1600. A mistake gives 0 for the first five questions, 300 for the next five, 800 for the last five | R | unit |
+| LADDER-03 | With 500 points before the round, a mistake at question 2; a time that runs out at question 3, phone connected, then disconnected | 500: no penalty. Then it is a stop: 600 | R | unit |
+| LADDER-04 | Ana makes a mistake at question 1, Bob climbs. Ana then answers right, wrong, nothing; sends a lifeline | She is in the audience: +10, 0, 0. The lifeline is refused | R | unit |
+| LADDER-05 | Ana stops at question 3 and Bob makes a mistake at question 4 | The main screen names Ana at the reveal of question 3, and Bob alone at that of question 4. The ranking comes just after | R | unit |
+| LADDER-06 | The admin taps *Stop* while Ana holds 100 points of the ladder, Bob having left it with 50 | The podium shows 100 and 50 | R | unit |
+| LADDER-07 | Last round doubled: Ana stops at question 4, Bob falls at question 6, then answers right in the audience while Cleo climbs | 300, then 600 and 620. The values shown on the phones are those | S6, R | unit |
+| LADDER-08 | Draw 50 ladders from the French packs of the repository, then from the English ones, in easy and in hard | French: three questions of each level from 1 to 5. English: five of each level from 2 to 4. Never going down, never twice the same, at least eight themes. The difficulty of the game changes nothing | R, S13 | unit |
+| LADDER-09 | *Skip* question 2 once Bob has used *peek* and Ana has answered. Then at the reveal of question 2, where Ana fell. Then at the reveal of question 15 | Another question of the same level takes its place, with the same number. The lifeline is given back. Ana climbs again, with her score of before. At the top, the points are taken back and question 15 is asked again | R, G4 | unit |
+| LADDER-10 | *50:50* | Two choices remain for this player only: the right one and the first of `wrong`. One of the two others is refused, and the player can still answer | R | unit |
+| LADDER-11 | Five players. Ana uses *ask the room* when two others have answered, then the others answer | She sees two answers out of four, then the others as they come, by choice. Her own does not count. Nobody else sees them | R | unit |
+| LADDER-12 | Ana peeks at Bob before he answers; then he taps his answer. In other games he stops; he lets the time run out; he is in the audience and answers; he is in the audience and passes | She sees that he has not answered yet, then his choice; then that he stops; then that he gave no answer; then his choice; then that he gave no answer | R | unit |
+| LADDER-13 | Ana peeks at Bob. Read everything the server sends to Bob and to the main screen, up to the ranking | Nothing tells that a lifeline was used, nor by whom, nor on whom | R | network |
+| LADDER-14 | Ana peeks at Bob, who answers at 39.9 s, his answer reaching the server at 41 s | She sees it, and can answer up to 55 s. The reveal comes as soon as she has. Bob could not have answered at 40.5 s | R, S5 | unit |
+| LADDER-15 | Nobody has used a lifeline, or only *50:50*; then *peek* and *ask the room* on the same question; then a lifeline used and an answer given before the limit | The question ends at 40 s; at 55 s, not 70; at 40 s at the latest | R | unit |
+| LADDER-16 | Ana is the last one climbing: she uses *ask the room*, then *peek*. With four players, one of them fallen, then with 40 players, look at whom she can peek at | Both show the audience. Those who climb are offered first, 30 sides at most | R | unit |
+| LADDER-17 | A game with a single player | Only the 50:50 is offered; the others are refused | R | unit |
+| LADDER-18 | Use the same lifeline twice, on the same question, then on the next one; one during the reading, during a pause, after having answered; *peek* at oneself, at one's own team and at somebody unknown | Used once. All the others are refused, and nothing is used up | R | unit |
+| LADDER-19 | Bob arrives during the ladder | He is in the audience: 10 points per right answer, no lifeline | R, G6 | unit |
+| LADDER-20 | In a team, look at whose turn it is over five questions; Bob is disconnected before the fifth | Ana, Bob, Cleo, Ana, then Cleo. All the phones of the team say so | R | unit |
+| LADDER-21 | It is Ana's turn. Bob and Cleo tap, then Ana taps another choice, the right one | Ana sees what each of them said; Dan sees nothing of it, and the main screen counts no answer yet. The team climbs: only the answer of Ana counts, and the reveal does not wait for a silent member once she has answered | R | unit |
+| LADDER-22 | It is Ana's turn and she says nothing. Bob and Cleo agree; then Bob is right first and Cleo is wrong; then nobody says anything; then Bob advised a choice removed by *50:50* | Their choice counts. Then that of Bob, the first given. Then the team stops. Then the advice of Bob does not count | R | unit |
+| LADDER-23 | Bob, whose turn it is not, tries to use a lifeline, and taps *I don't know*. Ana uses *50:50*, then it is Bob's turn | The lifeline is refused, and the team does not stop. Then *50:50* is used up for the whole team, and the two choices show on all its phones | R | unit |
+| LADDER-24 | Dan asks the room, then peeks at the team, when Bob and Cleo have tapped and not Ana | Two answers out of three. Then nothing yet: the advice is not what the team has decided | R | unit |
+| LADDER-25 | Two teams with actions on: look at the last reveal before the ladder, at the ladder, and at its last reveal. The last team before it has a free action | Nothing to buy before the round nor during it. At the last reveal, actions can be bought for the next round. The free action is still there, and the team that is last after the ladder has one too | S7, R | unit |
+| LADDER-26 | Draw many games of 1, 3 and 8 rounds with the ladder and others; then the ladder alone with 8 rounds; then the ladder and *true or false* with 14 questions in all | Exactly one ladder, at any place, without a theme; no theme is chosen before it. Then a game of one round. Then no ladder | S8 | unit |
+| LADDER-27 | Restart the server during question 3, after a lifeline, then during its reveal | Question 3 is replaced, the lifeline is given back, and Ana still holds 100. Then the ladder goes on | G6, R | unit |
+| LADDER-28 | The admin removes the candidate of a team during a question, then the last player who was climbing | The team goes on with the advice of the others, and the turn goes to the member after the one removed. Then the round ends after the question | G6, R | unit |
+| LADDER-29 | Two phones and the main screen, in French: the main screen shows the ladder. Ana uses the three lifelines, then answers; Bob stops | The four choices are on every screen. Each lifeline shows its result, then can no longer be tapped. The reveal tells Ana that she climbs, Bob what he keeps; the main screen tells who left | R, G3 | e2e |
+| LADDER-30 | A team of two on two phones, in French | Each phone says whose turn it is; the candidate sees the advice of the other as soon as it is given | R | e2e |
+| LADDER-31 | Set in the rules file 10 questions and an audience at 0 point; then 16 questions with 15 values | The ladder stops at 800. Then the server refuses to start and names the value | S6 | unit |
+| LADDER-32 | The time runs out on Ana's phone when she has just tapped *peek*, and the server has accepted it | Her phone does not count as having answered: she can use the extra time | R | network |
+| LADDER-33 | In a team holding 200 points, two members advise a wrong choice; the candidate peeks at Dan, then stops at 45 s. In another game, somebody who uses the extra time stops during it, seen by a peek | It is a stop, not silence: the team keeps 200. The peek says that the target stops | R | unit |
+| LADDER-34 | The candidate says nothing and their phone passes at the limit; the advice of Bob, tapped just before the limit, reaches the server a second later | It is waited for and counts | R, S5 | unit |
+| LADDER-35 | At the last reveal of the ladder, a team buys an action for the next round; the admin taps *Skip* | The question is asked again without that action, which is given back | S7, R, G4 | unit |
+| LADDER-36 | On a slow network, a player taps a choice that the *50:50* has just removed | The phone does not show it as sent: the player can still answer | R | network |
+
 ## Typed answers
 
 | ID | Situation and action | Expected result | Spec | Level |
@@ -262,9 +306,9 @@ Five items. An order is worth 20 points for each item at its exact place.
 | FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s; or the admin taps *Next* before that | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
 | FLOW-13 | Look at the themes offered; then when a single one is possible, or when nobody is connected | Each one is switched on, differs from the last theme, and has enough questions for the next kind. Then the theme is settled at once, and nobody is waited for | S7 | unit |
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
-| FLOW-16 | Draw many games of 6, 8 and 12 rounds with the six kinds; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
+| FLOW-16 | Draw many games of 6, 8 and 12 rounds with the six kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
-| FLOW-18 | One full game with the six kinds, two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
+| FLOW-18 | One full game with the six kinds other than *rising ladder*, two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 
 ## Main screen and reveal
 
@@ -350,7 +394,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The questions of OpenQuizzDB and of The Trivia API are in their own packs, with attribution and the licence of the source, CC BY-SA and CC BY-NC | S9, S13, K | unit |
+| PACK-01 | Check every pack of the repository against the JSON Schemas | No error; identifiers are unique in each pack and every theme exists. The questions of OpenQuizzDB, of The Trivia API and of the WWTBM dataset are in their own packs, with attribution and the licence of the source: CC BY-SA, CC BY-NC, and none stated | S9, S13, K | unit |
 | PACK-02 | Check questions with 140 or 141 characters of text, 200 or 201 of explanation, difficulty 0, 1, 5 or 6, an unknown status, no identifier, two wrong choices, three hints, a text as the answer of a `truefalse` | 140, 200, 1 and 5 are accepted; every other one is refused | K | unit |
 | PACK-03 | Put a valid pack folder, an invalid one and a zipped one in `packs` of the data folder, then restart | The valid one can be chosen and played. No invalid question is ever played, and the log names the faulty pack | K, I | network |
 | PACK-04 | A pack has French and English questions with the same identifiers, and the three statuses | The game uses only the language chosen at setup; all statuses can be drawn | S9, G3, K | unit |
@@ -381,12 +425,13 @@ Five items. An order is worth 20 points for each item at its exact place.
 | UI-09 | In a browser that allows it, join a game | The page asks to keep the screen on, and asks again when it comes back to the front | G6 | e2e |
 | UI-10 | On a phone, read the page that asks for a nickname, then in a game of two rounds with *four hints* among them, open *Rules* in the lobby, during a question, at the reveal and at the podium | The same rules everywhere: speed, except in *four hints*, price of a mistake and in which rounds, last round doubled, teams (best answer, mistakes, last team), actions (effect of each one, a thief must score, one per team, stake lost, price, team ahead). The game goes on behind | S3, G3 | e2e |
 | UI-11 | Read them in a game with only *four hints*, without teams nor double round; then with teams but without actions; then in a game of one round, with the last one doubled; then with another penalty and another share stolen in the rules file | Only that the points fall with time; then the teams, without the actions nor the free one; then nothing about the last round; then the values of the file | G3 | e2e |
+| UI-12 | Read the rules in a game with *true or false* and the *rising ladder*, in teams with actions; then without actions; then with the ladder alone, without teams | The ladder has no speed bonus, a mistake brings back to the last safe level, stopping keeps the points; another member decides at each question; no actions there. Then nothing about actions. Then neither the speed, nor the teams | G3 | e2e |
 
 ## Safety and privacy
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with the six kinds | Before the reveal, no screen is sent the value of an estimate, the values or the right order of a timeline, or the solution of a sudoku. No phone is told which choice is right (it does hold the choices of *choose your risk*, and the place or order of the right one says nothing), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
+| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with every kind | Before the reveal, no screen is sent the value of an estimate, the values or the right order of a timeline, or the solution of a sudoku. No phone is told which choice is right (it does hold the choices of *choose your risk* and *rising ladder*, and the place or order of the right one says nothing), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
 | SEC-02 | Without the key of the game, with a wrong one, with the key of another game, then from a player's connection: send each admin command | All refused, and the game does not change | S3, S10 | network |
 | SEC-03 | Read the database after a game | Nicknames, teams, answers and times; no IP address | S10 | network |
 | SEC-04 | Record the requests of the pages in a full game | All go to the game's own server | S10 | e2e |

@@ -76,6 +76,9 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     Thèmes: themes.map(({ fr }) => fr),
     'Packs de questions': packs.map(({ title }) => title),
   }
+  for (const kind of kinds) {
+    await expect(page.getByLabel(kind)).toBeChecked({ checked: kind !== kindNames.fr.ladder })
+  }
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
   )

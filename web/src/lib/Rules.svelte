@@ -16,30 +16,36 @@
   const bonus = $derived(share(rules.speedBonus.share))
   const falling = $derived(named(['hints']))
   const costly = $derived(named(['risk', 'truefalse']))
+  const ladder = $derived(named(['ladder']))
+  /** The rounds that the general rules are about: the ladder has its own. */
+  const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
   const lowered = $derived(named(['risk', 'truefalse', 'hints']))
 </script>
 
 <div class="rules">
   <h2>{t('rules')}</h2>
   <ul>
-    <li>
-      <b>{t('ruleSpeed')}</b>
-      {#if !falling}{t('ruleSpeedMore', { n: bonus })}
-      {:else if options.kinds.length === 1}{t('ruleSpeedHints')}
-      {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
-    </li>
+    {#if others.length > 0}
+      <li>
+        <b>{t('ruleSpeed')}</b>
+        {#if !falling}{t('ruleSpeedMore', { n: bonus })}
+        {:else if others.length === 1}{t('ruleSpeedHints')}
+        {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
+      </li>
+    {/if}
     {#if costly}
       <li>
         <b>{t('rulePenalty', { n: rules.penalty })}</b>
         {t('rulePenaltyMore', { kinds: costly })}
       </li>
     {/if}
+    {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderMore')}</li>{/if}
     {#if options.lastDouble}<li><b>{t('ruleDouble')}</b> {t('ruleDoubleMore')}</li>{/if}
   </ul>
   {#if options.teams}
     <h3>{t('ruleTeams')}</h3>
     <ul>
-      <li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>
+      {#if others.length > 0}<li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>{/if}
       {#if lowered}
         <li>
           <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
@@ -47,6 +53,7 @@
           {#if costly}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
+      {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderTeam')}</li>{/if}
       <li><b>{t('ruleLast')}</b> {t(options.actions ? 'ruleLastFree' : 'ruleLastTheme')}</li>
     </ul>
     {#if options.actions}
@@ -58,6 +65,7 @@
         <li><b>{t('block')}</b> : {t('blockHelp')}</li>
       </ul>
       <p>{t('ruleStake')}</p>
+      {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
     {/if}
   {/if}
 </div>

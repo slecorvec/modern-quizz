@@ -1,8 +1,16 @@
 import type { Sudoku } from './sudoku.ts'
 
-export const kinds = ['risk', 'truefalse', 'hints', 'estimate', 'timeline', 'sudoku'] as const
+export const kinds = [
+  'risk',
+  'truefalse',
+  'hints',
+  'estimate',
+  'timeline',
+  'sudoku',
+  'ladder',
+] as const
 export type Kind = (typeof kinds)[number]
-export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'game'
+export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'game' | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
   truefalse: 'choice',
@@ -10,7 +18,10 @@ export const engineOf: Record<Kind, Engine> = {
   estimate: 'estimate',
   timeline: 'arrange',
   sudoku: 'game',
+  ladder: 'ladder',
 }
+/** Kinds of rounds without a theme: nobody chooses one before them. */
+export const themeless = (kind: Kind) => kind === 'sudoku' || kind === 'ladder'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -85,6 +96,7 @@ export const typeOf: Record<Kind, Playable['type']> = {
   estimate: 'estimate',
   timeline: 'order',
   sudoku: 'sudoku',
+  ladder: 'choice',
 }
 
 export interface Settings {
@@ -110,6 +122,11 @@ export type Answer =
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
   | { mode: 'pass' }
+
+export const lifelines = ['fifty', 'room', 'peek'] as const
+export type Lifeline = (typeof lifelines)[number]
+/** Rising ladder. `target`: the side whose answer is looked at. */
+export type Use = { do: 'fifty' | 'room' } | { do: 'peek'; target: string }
 
 export const attacks = ['steal', 'block'] as const
 /** What a team buys for the next question; the price is the one it was shown. */

@@ -7,6 +7,7 @@
   import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
+  import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
   import Qr from '../lib/Qr.svelte'
@@ -44,6 +45,8 @@
   const playing = $derived(
     phase !== undefined && !['lobby', 'podium', 'closed'].includes(phase),
   )
+  /** Rising ladder: beyond, only their number. */
+  const mostFallen = 8
   const headcount = $derived(
     [
       view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
@@ -193,6 +196,7 @@
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
       {:else if question}
+        {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
         <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
         {#if question.direction}<p><b>{question.direction}</b></p>{/if}
@@ -278,6 +282,25 @@
             <p class="soft">{t('silent', { n: view.spread.silent })}</p>
           {/if}
           <Actions list={view.actions ?? []} />
+          {#if view.fallen.length > 0}
+            <ul class="typed fallen">
+              {#each view.fallen.slice(0, mostFallen) as { name, badge, left, points }, i (i)}
+                <li>
+                  {#if badge !== null}<Badge {badge} />{/if}
+                  {t(`fell_${left}`, { name, n: points })}
+                </li>
+              {/each}
+              {#if view.fallen.length > mostFallen}
+                <li>{t('fellMore', { n: view.fallen.length - mostFallen })}</li>
+              {/if}
+            </ul>
+          {/if}
+        {:else if question.kind === 'ladder'}
+          <ul class="items four">
+            {#each question.choices! as choice, i (i)}
+              <li class="label"><Mark index={i} />{choice}</li>
+            {/each}
+          </ul>
         {:else if question.kind === 'truefalse'}
           <p class="where">{t('true')} · {t('false')}</p>
         {:else if question.kind === 'risk'}
@@ -343,9 +366,12 @@
 
     <div class="timer">
       {#if countdown}<Lamps {...countdown} />{/if}
-      {#if countdown && phase === 'question'}
+      {#if countdown && question && phase === 'question'}
         <span class="number soft">
           {t('answered', { n: view.answered, total: view.expected })}
+          {#if view.ladder && question.limit > (publicInfo()?.rules.kinds.ladder.limit ?? Infinity)}
+            · {t('extraTime')}
+          {/if}
         </span>
       {/if}
     </div>
@@ -714,6 +740,10 @@
     display: flex;
     justify-content: space-between;
     gap: 0.8em;
+  }
+  .four {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14em, 40%)), 1fr));
+    font-size: 1.15em;
   }
   .solved {
     display: flex;

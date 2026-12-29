@@ -5,6 +5,7 @@
     difficulties,
     kinds,
     langs,
+    themeless,
     typeOf,
     type Difficulty,
     type Kind,
@@ -35,7 +36,8 @@
     lang: 'fr',
     difficulty: 'normal',
     rounds: 8,
-    kinds: [...kinds],
+    // The rising ladder is long: it is for the admin to add it.
+    kinds: kinds.filter((kind) => kind !== 'ladder'),
     themes: [],
     packs: [],
     lastDouble: true,
@@ -90,11 +92,25 @@
   const allThemes = $derived(publicInfo()?.themes ?? [])
   const inTheme = (theme: string) =>
     kinds.reduce((sum, kind) => sum + (stock.get(kind)!.get(theme) ?? 0), 0)
+  /** The rising ladder takes its questions at every level, and only comes when it is whole. */
+  const ladder = $derived.by(() => {
+    let sum = 0
+    for (const pack of setup?.packs ?? []) {
+      if (!settings.packs.includes(pack.name)) continue
+      for (const { lang, type, theme, count } of pack.counts) {
+        if (lang !== settings.lang || type !== typeOf.ladder) continue
+        if (settings.themes.includes(theme)) sum += count
+      }
+    }
+    return sum >= (publicInfo()?.rules.kinds.ladder.questions ?? 0) ? 1 : 0
+  })
   /** A sudoku is drawn by the server: it needs neither a question nor a theme. */
   const themesOf = (kind: Kind) =>
     kind === 'sudoku'
       ? 1
-      : settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
+      : kind === 'ladder'
+        ? ladder
+        : settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
   const minutes = $derived.by(() => {
     const rules = publicInfo()?.rules
     if (!rules) return 0
@@ -210,7 +226,7 @@
                 />
                 {i18n.names.kinds[kind].name}
                 <small>
-                  {#if kind === 'sudoku'}{t('noTheme')}
+                  {#if themeless(kind) && count > 0}{t(kind === 'ladder' ? 'onceOnly' : 'noTheme')}
                   {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
                 </small>
               </label>
@@ -376,6 +392,8 @@
     display: grid;
     gap: 0.25rem;
     font-size: 0.8rem;
+    /* A long address must not widen the page. */
+    overflow-wrap: anywhere;
   }
   .columns {
     display: grid;

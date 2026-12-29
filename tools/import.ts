@@ -6,11 +6,13 @@ import { downloader, type Source } from './source.ts'
 import { openQuizzDb } from './sources/openquizzdb.ts'
 import { triviaApi } from './sources/trivia-api.ts'
 import { wikidata } from './sources/wikidata.ts'
+import { wwtbm } from './sources/wwtbm.ts'
 
 const sources: Record<string, Source> = {
   openquizzdb: openQuizzDb,
   'trivia-api': triviaApi,
   wikidata,
+  wwtbm,
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url))

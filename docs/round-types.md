@@ -18,10 +18,11 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Estimate | Le Juste Prix | The Price Is Right |
 | Timeline | Dans l'ordre | Timeline |
 | Small sudoku | Mini-sudoku | Mini sudoku |
+| Rising ladder | Qui veut gagner des millions ? | Who Wants to Be a Millionaire? |
 
 | Engine | Round types | Inspiration |
 | --- | --- | --- |
-| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, Rising ladder, One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
+| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
 | **Typed answer** ([tolerates spelling](#typed-answers)) | Rapid fire in 60 s, Music blind test, Missing lyrics, Whose voice, What is this sound, Film line, Riddle | Les 12 coups de midi, N'oubliez pas les paroles |
 | **Progressive reveal** (the prize falls with time or hints) | Hidden picture, Zoom out, Silhouette, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
@@ -55,6 +56,7 @@ see [Tuning](spec.md#tuning).
 | Estimate | 5 | 25 s | 100, 75, 50, 25 up to a gap of 5, 10, 20, 40 % |
 | Timeline | 4 | 45 s | 20 for each of the 5 items at its exact place |
 | Small sudoku | 3 | 60 s | 100 shared between the cells to fill |
+| Rising ladder | 15 | 40 s | 50 to 2000: see [below](#rising-ladder) |
 | Music blind test | 10 | 25 s | 100 with four choices; typed: 75 for the artist, 75 for the title |
 | Hidden picture | 4 | 30 s | 100, then 70 after 10 s, 40 after 20 s, 10 after 25 s |
 | Film clips | 6 | Clip + 15 s | 100 with four choices, 150 typed |
@@ -84,7 +86,70 @@ see [Tuning](spec.md#tuning).
 - *Music blind test*: **[D]** both artist and title are asked; one of them alone still scores. An
   excerpt lasts 15 seconds at most, and answering is possible from its first second. The time
   starts with the **sound of the main screen**, not with the display on the phone.
-- The difficulty rises within a round of *choose your risk*, and is mixed in the others.
+- The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
+  others.
+
+### Rising ladder
+
+**[D]** Fifteen questions, harder and harder, in the spirit of *Who Wants to Be a Millionaire?*
+Everybody climbs at the same time, each side (a team, or a player alone) on its own ladder.
+
+| Question | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | **10** | 11 | 12 | 13 | 14 | 15 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Points | 50 | 100 | 150 | 200 | **300** | 380 | 460 | 550 | 650 | **800** | 950 | 1100 | 1300 | 1600 | 2000 |
+
+- **[D]** Questions 5 and 10 are *safe levels*, as in the show: once reached, their points cannot be
+  lost.
+- **[D]** At any question, a side can **stop** and keep the points it has reached. **[P]** It decides
+  after reading the question, with a button in the place of *Pass*. Stopping only at the safe levels
+  would be pointless: nobody risks anything there. Time running out counts as stopping.
+- **[D]** A wrong answer brings the side down to its last safe level, or to 0 before the first.
+  **[P]** It has left the ladder, and there is no other penalty.
+- **[P]** The points are added to the score when the side leaves the ladder, by stopping, by a mistake or
+  at the top. The round ends as soon as nobody climbs any more. If the admin stops the game, those who
+  are still climbing get what they have reached.
+- **[P]** Whoever has left the ladder joins **the audience**, with the players who arrived during the
+  round: they still answer, for 10 points per right answer, without a penalty nor a lifeline.
+- **[D]** No speed bonus, and more time to think than in the other rounds.
+- **[P]** The four choices are on every screen, main screen included. Three questions per level of
+  difficulty, from 1 to 5; when a level has no question, those that remain are shared evenly. Themes
+  are mixed. A cancelled question is replaced by another one of the same level.
+- **[P]** In a doubled round, every value above is doubled.
+
+**Lifelines. [D]** Each one can be used once per ladder, **[P]** several of them on the same question if
+need be:
+
+| Lifeline | In French | Effect |
+| --- | --- | --- |
+| 50:50 | 50:50 | Two wrong choices disappear. **[P]** The right one and the first of `wrong` remain |
+| Ask the room | L'avis de la salle | The answers of all the other players, live, as shares |
+| Peek | Le coup d'œil | The answer of one chosen side, as soon as it has given it |
+
+- **[D]** *Peek* replaces the call to a friend: opponents would not be sincere. The target **never knows**,
+  during the question or after, and nobody else does.
+- **[P]** *The last answer comes at the last second*: whoever has used *ask the room* or *peek* gets 15 more
+  seconds after the limit, for that question only. The others can no longer answer then, so what is
+  shown is final. The extra time does not add up. A target that used one of them at the same question
+  has the same extra time, and may answer too late to be seen: accepted, as any wasted lifeline.
+- **[P]** *Only one side is still climbing*: the audience goes on answering, so both lifelines still
+  work. Alone in the game, a player only has the 50:50.
+- **[D]** A lifeline can be wasted, on a target that says nothing for example: accepted risk, it is not
+  given back, **[P]** unless the question is cancelled.
+- **[P]** An answer is final once sent, so a target cannot change it after being seen. *Peek* offers 30
+  sides at most, those still climbing first, then the best ranked.
+
+**In teams. [D]** One ladder and one set of lifelines per team. A different member, the *candidate*,
+decides at each question. **[P]**
+
+- The turn goes round the members who are connected. Every phone of the team says whose turn it is.
+- The others tap what they think, once; the candidate sees who says what, live. Only the candidate
+  answers, stops, or uses a lifeline.
+- If the candidate says nothing, the choice of most of the others counts when the time is up, the first
+  given when equal. If nobody said anything, the team stops.
+- *Ask the room* counts the other sides only, every player of a team included. *Peek* shows what the
+  target team has decided, not the advice of its members.
+
+**[D]** The usual actions between teams are off in this round.
 
 ### Where is it?
 
@@ -117,5 +182,6 @@ map from their phone. **[P]** To settle with its first version:
 
 ## Rhythm
 
-A round lasts about 3 to 5 minutes. The same kind never comes twice in a row, unless it is
+A round lasts about 3 to 5 minutes; a rising ladder about eleven, less when everybody has left it, and
+fourteen if every question takes all its time. The same kind never comes twice in a row, unless it is
 the only one switched on. From four kinds, two consecutive rounds also use different engines.

@@ -3,7 +3,7 @@
 [![CI](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/slecorvec/modern-quizz/badge)](https://scorecard.dev/viewer/?uri=github.com/slecorvec/modern-quizz)
 
-> **Work in progress.** Games are playable, alone or in teams, with six kinds of rounds and team
+> **Work in progress.** Games are playable, alone or in teams, with seven kinds of rounds and team
 > actions. Media come next, and the name is temporary.
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on
@@ -64,8 +64,9 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 | `openquizzdb` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from [OpenQuizzDB](https://www.openquizzdb.org) |
 | `trivia-api` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), from [The Trivia API](https://the-trivia-api.com): **no commercial use** |
 | `wikidata` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from the facts of [Wikidata](https://www.wikidata.org) |
+| `wwtbm` | None stated by its authors, who call it "an open-source resource": the [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm), [article](https://arxiv.org/abs/2506.05991) |
 
-For a commercial use, delete `packs/trivia-api`.
+For a commercial use, delete `packs/trivia-api` and `packs/wwtbm`.
 
 This is a fan-made quiz. The names of TV shows and games belong to their owners, who have no link
 with this project.

@@ -39,6 +39,7 @@ questions.
 | `openquizzdb` | French | CC BY-SA 4.0 |
 | `trivia-api` | English | CC BY-NC 4.0: no commercial use |
 | `wikidata` | French and English | CC0 |
+| `wwtbm` | French | None stated by the authors of the dataset |
 
 An import only adds: the questions already in the pack stay as they are, corrections included, and
 those of its `skip` list never come back. A new timeline only holds items that no timeline of the
@@ -76,7 +77,7 @@ All statuses are played. A question found wrong is corrected or removed from the
 
 | Type | Used by | Fields |
 | --- | --- | --- |
-| `choice` | Choose your risk | `answer`, `accept`, `wrong` (three; the first is the decoy with two choices), `typed` (optional) |
+| `choice` | Choose your risk, rising ladder | `answer`, `accept`, `wrong` (three; the first is the decoy with two choices), `typed` (optional) |
 | `truefalse` | True or false | `answer` (boolean) |
 | `hints` | Four hints | `hints` (four, hardest first), `answer`, `accept` |
 | `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (all three optional) |

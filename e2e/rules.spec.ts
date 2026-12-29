@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import type { Kind } from '../shared/types.ts'
 import {
   join,
   kindNames,
@@ -12,7 +13,13 @@ import {
 
 const w = words.fr
 const names = kindNames.fr
-const kinds = { risk: { questions: 1 }, truefalse: { questions: 1 }, hints: { questions: 1 } }
+const kinds = {
+  risk: { questions: 1 },
+  truefalse: { questions: 1 },
+  hints: { questions: 1 },
+  // As many as this library allows.
+  ladder: { questions: 5 },
+}
 const phases = { ...stillPhases, reading: 0.5 }
 const test = withServer({ library: smallLibrary(), rules: { phases, kinds } })
 const custom = withServer({
@@ -105,6 +112,29 @@ test('[UI-11] the rules only speak of what is switched on', async ({ browser }) 
   expect(await text(visitor)).not.toMatch(/action|mise|Voler/i)
   // One round, with the box checked.
   expect(await text(visitor)).not.toContain('Dernière manche')
+})
+
+test('[UI-12] the rules of the rising ladder', async ({ browser }) => {
+  const visitor = await browser.newPage({ locale: 'fr-FR' })
+  const read = async (without: string[], kinds: Kind[]) => {
+    const { code } = await openGame(browser, 'fr', 2, without, kinds)
+    await visitor.goto(`/${code}`)
+    await expect(rules(visitor)).toBeVisible()
+    return text(visitor)
+  }
+  const own = `« ${names.ladder} » : pas de bonus de vitesse. Une erreur ramène au dernier palier sûr, s’arrêter garde les points.`
+  const turns = `« ${names.ladder} » : un autre membre décide à chaque question, avec l’avis des autres.`
+  const actions = `Pas d’actions dans « ${names.ladder} ».`
+
+  const whole = await read([], ['truefalse', 'ladder'])
+  for (const said of [own, turns, actions, 'jusqu’à 50 % de points en plus.', 'la meilleure réponse']) {
+    expect(whole).toContain(said)
+  }
+  const quiet = await read(['Actions entre équipes'], ['truefalse', 'ladder'])
+  expect(quiet).toContain(turns)
+  expect(quiet).not.toMatch(/action/i)
+  const alone = await read(['Jouer en équipes', 'Dernière manche doublée'], ['ladder'])
+  expect(alone).toBe(`Règles ${own}`)
 })
 
 custom('[UI-11] the values are those of the rules file', async ({ browser }) => {

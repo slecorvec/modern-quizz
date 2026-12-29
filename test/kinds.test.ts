@@ -390,8 +390,9 @@ describe('small sudoku', () => {
 describe('a game with every kind', () => {
   it('[FLOW-16] each kind comes, and the same engine never twice in a row', () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
+    const six = kinds.filter((kind) => kind !== 'ladder')
     const over = {
-      kinds: [...kinds],
+      kinds: six,
       themes: library.themes.map(({ id }) => id),
       packs: library.packs.map(({ name }) => name),
     }
@@ -405,7 +406,7 @@ describe('a game with every kind', () => {
         const engines = plan.map((kind) => engineOf[kind])
         expect(engines.filter((engine, n) => engine === engines[n - 1])).toEqual([])
         const times = (kind: Kind) => plan.filter((it) => it === kind).length
-        for (const kind of kinds) expect(times(kind)).toBeGreaterThanOrEqual(times('sudoku'))
+        for (const kind of six) expect(times(kind)).toBeGreaterThanOrEqual(times('sudoku'))
       }
     }
   })

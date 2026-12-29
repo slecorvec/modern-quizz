@@ -12,6 +12,7 @@ import { downloader, shorten, type Download, type Draft, type Source } from '../
 import { openQuizzDb } from '../tools/sources/openquizzdb.ts'
 import { triviaApi } from '../tools/sources/trivia-api.ts'
 import { wikidata } from '../tools/sources/wikidata.ts'
+import { wwtbm } from '../tools/sources/wwtbm.ts'
 
 const themes = readFileSync(new URL('../packs/themes.json', import.meta.url), 'utf8')
 const empty = () => mkdtempSync(join(tmpdir(), 'import-'))
@@ -175,6 +176,34 @@ describe('the import', () => {
     for (const question of questions) {
       expect(question).toMatchObject({ answer: 'Danube', wrong: ['Rhine', 'Elbe', 'Oder'] })
     }
+  })
+
+  it('[PACK-06] reads the French questions of the WWTBM dataset', async () => {
+    const entry = (question: string, difficulty: string, answers = ['Deux', 'Trois ', 'Quatre', 'Cinq']) => ({
+      question,
+      answers,
+      correct_answer: 'Trois',
+      difficulty,
+    })
+    const { report, pack } = await play(wwtbm, async (url) => {
+      expect(url).toMatch(/^https:\/\/huggingface\.co\/datasets\/WWTBM\/wwtbm\/resolve\/[0-9a-f]{40}\/French\.json$/)
+      return JSON.stringify([
+        entry('Combien de roues a un tricycle?', 'easy'),
+        entry('Un tricycle a...', 'medium'),
+        entry('Lequel de ces nombres est impair et premier?', 'hard', ['Un', 'Trois', 'Neuf', 'Quinze']),
+        entry('Quelle réponse manque aux choix?', 'hard', ['Un', 'Deux', 'Quatre', 'Cinq']),
+      ])
+    })
+    // The dataset names no licence: the pack says so, and does not make one up.
+    expect(pack.licence).toBe('no licence stated')
+    expect(pack.attribution).toMatch(/huggingface\.co\/datasets\/WWTBM\/wwtbm.*no licence stated/)
+    expect(report['fr']!.left).toEqual({ 'not fit: wrong': 1 })
+    expect(pack.questions['fr']).toMatchObject([
+      { text: 'Combien de roues a un tricycle ?', difficulty: 1, answer: 'Trois', wrong: ['Deux', 'Quatre', 'Cinq'] },
+      { text: 'Un tricycle a...', difficulty: 3, typed: false },
+      { difficulty: 5, typed: false },
+    ])
+    expect(pack.questions['fr']![0]).not.toHaveProperty('typed')
   })
 
   it('[PACK-06] writes questions from the facts of Wikidata, in both languages', async () => {

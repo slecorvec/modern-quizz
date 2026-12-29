@@ -93,6 +93,9 @@ question, its possible answers in a small size, the running timer and the admin 
   order with its values, and how many players placed each item. Sudoku: the solved grid and how many
   finished it. On the phones, each player sees what was right in their own answer.
 - **[P]** Choose your risk: the four choices with their counts, then the typed answers.
+- **[P]** Rising ladder: the four choices with their counts, and who left the ladder at this question,
+  with their points. During the question, the main screen shows the ladder and how many are still
+  climbing. It never tells that a lifeline was used, except for the extra time, without a name.
 - **[D]** On the phones, each player sees the time that their answer took and the points that speed
   brought. **[P]** The time is the one the server kept, to a tenth of a second; there is none for a
   player who passed. The points are the part of the gain that comes from the speed bonus: in a team,
@@ -129,7 +132,9 @@ switched on, with the values of the rules file:
   right; the last team chooses the next theme, and gets a free action;
 - **[D]** the actions: what each one does, and that a thief must score; they are bought during the reveal for the next question, one
   per team, by the first member who taps; the stake is never given back; its price rises at each use
-  and is lower for the teams behind; only a team ahead can be attacked.
+  and is lower for the teams behind; only a team ahead can be attacked;
+- in the *rising ladder*: no speed bonus, a mistake brings back to the last safe level, stopping
+  keeps the points; in teams, another member decides at each question, and there are no actions.
 
 ### Sounds
 
@@ -216,12 +221,15 @@ switched on, with the values of the rules file:
 | Whole team disconnected | **[P]** Scores zero; keeps its place in the ranking |
 | Main screen closed | **[P]** The game goes on; reopening shows the current phase |
 | **[D]** Server restart, as simple as possible | See below |
+| **[P]** Candidate of a team disconnected or removed during a question of the rising ladder | The advice of the others counts at the end of the question; the turn then goes to the next member connected |
+| **[P]** Player joins during a rising ladder | In the audience until the end of the round |
 | Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
 | None left for a kind of round | **[P]** Another kind switched on takes its place, sudoku last; without any, the game goes to the podium early |
 | Connection lost | **[P]** The phone or the main screen says so within 10 seconds, even when the network vanishes without a word, and reconnects alone |
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
-changes, an action is bought or the admin corrects a score, lobby included. When the server comes
-back, phones reconnect alone, the interrupted question is cancelled as by *Skip*, and the game
-waits, paused, for the admin. A saved game that cannot be read is left out, and the others come back.
+changes, an action is bought, a lifeline is used or the admin corrects a score, lobby included. When
+the server comes back, phones reconnect alone, the interrupted question is cancelled as by *Skip*,
+and the game waits, paused, for the admin. A saved game that cannot be read is left out, and the
+others come back.
