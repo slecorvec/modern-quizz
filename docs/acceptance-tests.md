@@ -161,6 +161,7 @@ reveal, for the next question.
 | SCORE-06 | Last round doubled, on then off: two choices right at 13.5 s, then a wrong answer. Then a game of one round, with it on | On: +125 (62.5 × 2, rounded once), then −50, in the last round only. Off: +63, then −25. One round: nothing is doubled | S6 | unit |
 | SCORE-07 | Two players have the same score; their right answers took 4 s and 6 s on average | The one at 4 s is ahead. The time of wrong answers does not count. Somebody without any right answer is behind both, and the time of a skipped question does not count. In a team, the time is that of the answer that scored, the quickest one if several are worth the same. In an estimate, a quick answer worth a part of the points gives no time, one worth them all does | G6 | unit |
 | SCORE-08 | Read what the phone receives at the reveal: four choices right at 2, 13.5 and 25 s; the same doubled at 2 s; a wrong answer at 3 s; *Pass*; the first hint of *four hints* at 5 s; an estimate worth 75 at 2 s. In a team at 2 s, one right with four choices, one wrong; then an answer claimed at 2 s when the server has counted 8 s | A bonus of 50, 25, 0; 100; 0 with a time of 3 s; no time and no bonus; 5 s and no bonus; 38 (113 − 75). Then 38 for both members (113 − 75), each with their own time; then 5 s, the time kept by the server | S5, G3 | unit |
+| SCORE-09 | A team right with four choices at 2 s (150, of which 50 for speed): it doubles; it is blocked; half of its gain is stolen; it doubles and is stolen. Another team steals from it | The bonus shown is 100, nothing, 25, 50. The thief sees the bonus of its own answer only | S5, S7, G3 | unit |
 
 ## Choose your risk
 
@@ -275,7 +276,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | SCREEN-04 | Close the main screen during a question, reopen it during the reveal | The game went on. The reopened screen shows the current phase | G6 | network |
 | SCREEN-05 | Watch the main screen during a reveal, then during the countdown of *Resume*. The same when its idea of the server's time is 0.4 s late | The time left is shown, and goes down second by second. It never starts above the length of the phase | G3, G4 | e2e |
 | SCREEN-06 | Two lone players answer right and wrong, then two members of a team answer; look at the phones at the reveal | Each phone shows the time of its own answer, and the points that speed brought when there are some. A player who passed has neither | S5, G3 | e2e |
-| SCREEN-07 | A player leaves during the game; look at the rankings of the main screen | "Bob *(absent)*", with a space, in italics; in English, "Bob *(away)*" | G3 | e2e |
+| SCREEN-07 | A player and both members of a team leave during the game; look at the rankings of the main screen, beside a question and between two rounds, then at the podium | "Bob *(absent)*", with a space, in italics; in English, "Bob *(away)*". The same after the name of the team. Nothing on the first three of the podium | G3 | e2e |
 
 ## Admin controls
 
@@ -290,7 +291,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | ADMIN-07 | *Players*: rename a player, then give them a nickname already taken, then their own with an accent more | The new name shows everywhere, the score is kept. The taken one is refused, their own is not | S3, G6 | e2e |
 | ADMIN-08 | *Players*: remove a player who had answered the running question, who then joins again with the QR code | Their phone leaves the game and they leave the ranking. The question goes on for the others. They come back as a new player, from zero | G4 | e2e |
 | ADMIN-09 | *Stop*, then cancel; *Stop*, then confirm | Nothing changes, then the podium is shown | G4 | e2e |
-| ADMIN-10 | Create a game, touch nothing about the sound, play a question to the reveal and go to the podium. The same on a main screen where the sound is switched off | The button says that the sound is on. A sound at the start, all along the question, at the reveal and at the podium; none on the other screen. Phones never play a sound | G3, G4 | e2e |
+| ADMIN-10 | Create a game, touch nothing about the sound, play a question to the reveal and go to the podium. The same on a main screen where the sound is switched off | The button says that the sound is on. A sound at the start, all along the question, higher and higher, at the reveal and at the podium; none on the other screen. Phones never play a sound | G3, G4 | e2e |
 | ADMIN-11 | Open the main screen in a second tab of the browser that created the game; pause there | Both are paused. The sound stays on in the first one, and is off in the second one until switched on there | G3, G4 | e2e |
 | ADMIN-12 | Close the game from the podium | Phones say the game is over, and nobody can join any more | S2, G1 | e2e |
 | ADMIN-13 | *Skip* during the reveal, after right and wrong answers | The points of the question are taken back, for teams too; the next question comes | G4 | unit |
@@ -299,7 +300,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | ADMIN-16 | *Pause*, then *Next*; *Pause*, then *Stop* | The next phase runs, not paused; the podium is shown, not paused | G4 | unit |
 | ADMIN-17 | List the beats of the countdown for questions of 10, 25 and 60 s | One every 2 s above 10 s left, one per second down to 5 s, then two per second, none at 0. Each one is higher than the one before, from the same lowest note to the same highest one | G3 | unit |
 | ADMIN-18 | Listen to an intro, a question, its reveal and a round ranking; pause during the question and during the reveal | Beats during the four of them. Those of the question do not have the same sound as the three others. No beat during the pauses | G3 | e2e |
-| ADMIN-19 | Open the main screen in a browser that plays nothing before a click, then click on the sound button; do it again with a click elsewhere | The button says that a click is needed, then that the sound is on, both times | G3 | e2e |
+| ADMIN-19 | Open the main screen in a browser that plays nothing before a click, then click on the sound button; do it again with a click elsewhere, then with the space bar on the button. Open a second tab while the first one is still silent | The button says that a click is needed, then that the sound is on, each time. The second tab does not start switched off | G3 | e2e |
 
 ## Flags and "I was right"
 
@@ -361,7 +362,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | PACK-12 | Import estimates and timelines from Wikidata, from saved answers | The value is the one of the source; five items in the right order, far enough apart; two timelines of the same theme with the same text are both kept | S9, K | unit |
 | PACK-13 | Import timelines, then again when the source has regrouped their items, one of the new groups having only new items | Only the group with new items is added; the first ones stay | K | unit |
 | PACK-14 | Name a pack folder `sudoku` and play its questions | They are played like those of any other pack, not taken for grids | K, R | unit |
-| PACK-15 | Import into a new folder, then again without anything new, then with a new question, each time at another date | The date of the pack is that of the first import, still that one, then that of the third. The packs of the repository taken from another site have a date | S9, K | unit |
+| PACK-15 | Import into a new folder, then again without anything new, then with a new question, each time at another date | The date of the pack is that of the first import, still that one, then that of the third. The date given to an import is that of its newest download. A pack whose date does not exist is left out and named. The packs of the repository taken from another site have a date | S9, K | unit |
 
 ## Interface
 
@@ -376,8 +377,8 @@ Five items. An order is worth 20 points for each item at its exact place.
 | UI-07 | Look at the choices without colours; then the system asks for reduced motion | Each choice has a letter and its own shape. No animation plays | G3 | e2e |
 | UI-08 | Play a full game in the last two versions of Chrome, Firefox, Edge, Safari and Samsung Internet, and on iOS 16.4 | Every phase works | S11 | manual |
 | UI-09 | In a browser that allows it, join a game | The page asks to keep the screen on, and asks again when it comes back to the front | G6 | e2e |
-| UI-10 | On a phone, read the page that asks for a nickname, then open *Rules* in the lobby, during a question, at the reveal and at the podium | The same rules everywhere: speed, price of a mistake and in which rounds, last round doubled, teams (best answer, mistakes, last team), actions (effect of each one, one per team, stake lost, price, team ahead). The game goes on behind | S3, G3 | e2e |
-| UI-11 | Read them in a game with only *four hints*, without teams nor double round; then with teams but without actions; then with another penalty in the rules file | Nothing about mistakes, teams, actions and last round; then the teams, without the actions nor the free one; then the value of the file | G3 | e2e |
+| UI-10 | On a phone, read the page that asks for a nickname, then in a game of two rounds with *four hints* among them, open *Rules* in the lobby, during a question, at the reveal and at the podium | The same rules everywhere: speed, except in *four hints*, price of a mistake and in which rounds, last round doubled, teams (best answer, mistakes, last team), actions (effect of each one, a thief must be right, one per team, stake lost, price, team ahead). The game goes on behind | S3, G3 | e2e |
+| UI-11 | Read them in a game with only *four hints*, without teams nor double round; then with teams but without actions; then in a game of one round, with the last one doubled; then with another penalty and another share stolen in the rules file | Only that the points fall with time; then the teams, without the actions nor the free one; then nothing about the last round; then the values of the file | G3 | e2e |
 
 ## Safety and privacy
 

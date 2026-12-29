@@ -150,6 +150,24 @@ describe('what an action does', () => {
     expect(scores(table)).toEqual({ Reds: reds, Blues: 200, Greens: greens })
   })
 
+  it('[SCORE-09] the part of speed follows what the actions do to the gain', () => {
+    const quick = four('Danube')
+    /** Reds are right at 2 s: 150, of which 50 for speed. */
+    const bonus = (...acts: (readonly [number, Purchase['do'], string?])[]) => {
+      const table = revealed()
+      for (const [i, act, target] of acts) bought(table, i, price(table, i), act, target)
+      ask(table, [ana, quick, 2], [abe, quick, 2], [bob, quick, 25])
+      const told = [ana, abe, bob].map((i) => view(table, i).result!.bonus)
+      table.game.dispose()
+      return told
+    }
+    expect(bonus()).toEqual([50, 50, 0])
+    expect(bonus([ana, 'double'])).toEqual([100, 100, 0])
+    expect(bonus([bob, 'block', 'Reds'])).toEqual([0, 0, 0])
+    expect(bonus([bob, 'steal', 'Reds'])).toEqual([25, 25, 0])
+    expect(bonus([ana, 'double'], [bob, 'steal', 'Reds'])).toEqual([50, 50, 0])
+  })
+
   it.each([
     ['steal', 260, 225],
     ['block', 210, 175],

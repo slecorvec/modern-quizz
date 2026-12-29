@@ -1124,6 +1124,19 @@ export class Game {
     return sum
   }
 
+  /** What speed brought to a side, once its own gain has been doubled, stolen or blocked. */
+  private speedBonus(id: string, { gains, actions = [] }: Asked): number {
+    const gain = gains[id]
+    // Absent from the gains saved by an older version.
+    if (!gain?.bonus) return 0
+    let kept = gain.points
+    for (const action of actions) {
+      if (action.target === id) kept -= action.points
+      if (action.team === id && action.do === 'double') kept += action.points
+    }
+    return Math.round((gain.bonus * kept) / gain.points)
+  }
+
   private stake(id: string, { actions = [] }: Asked): number {
     return actions.find(({ team }) => team === id)?.paid ?? 0
   }
@@ -1277,8 +1290,10 @@ export class Game {
   }
 
   options(): Options {
-    const { kinds, teams, actions, lastDouble } = this.state.settings
-    return { kinds, teams, actions, lastDouble }
+    const { settings, plan } = this.state
+    const { kinds, teams, actions, lastDouble, rounds } = settings
+    // The plan is made at the start; nothing is doubled in a game of one round.
+    return { kinds, teams, actions, lastDouble: lastDouble && (plan.length || rounds) > 1 }
   }
 
   private common(): CommonView {
@@ -1361,8 +1376,7 @@ export class Game {
         verdict: outcome?.verdict ?? 'none',
         points:
           (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last) - this.stake(side.id, last),
-        // Absent from the gains saved by an older version.
-        bonus: last.gains[side.id]?.bonus ?? 0,
+        bonus: this.speedBonus(side.id, last),
         seconds: outcome && outcome.verdict !== 'none' ? outcome.seconds : null,
         flagged: id in (last.flags ?? {}),
         mates: player.team

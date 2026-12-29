@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { questionFault } from '../server/packs.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
@@ -82,6 +82,12 @@ export function mergePack(
   const merged = { ...rest, ...present, licence, ...(fresh && { extracted }) }
   writeFileSync(join(folder, 'pack.json'), `${JSON.stringify(merged, null, 2)}\n`)
   return report
+}
+
+/** The day of the newest download: the answers of a site may be kept from an earlier import. */
+export function extractedOn(cache: string): string {
+  const times = readdirSync(cache).map((file) => statSync(join(cache, file)).mtimeMs)
+  return new Date(Math.max(...times)).toISOString().slice(0, 10)
 }
 
 /** Which fields do not fit the format: nearly always a text or a choice that is too long. */

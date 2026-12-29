@@ -107,15 +107,17 @@ for (const [locale, create] of [
   })
 }
 
+const months =
+  'janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ')
 test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ page }) => {
   await openSetup(page)
   const sourced = realLibrary().packs.filter(({ attribution }) => attribution)
   const footer = page.locator('footer p')
   await expect(footer).toHaveCount(sourced.length)
   for (const { attribution, extracted } of sourced) {
-    const [year, , day] = extracted!.split('-')
+    const [year, month, day] = extracted!.split('-').map(Number)
     const line = footer.filter({ hasText: attribution! })
-    await expect(line).toContainText(`Questions extraites le ${Number(day)} décembre ${year}.`)
+    await expect(line).toContainText(`Questions extraites le ${day} ${months[month! - 1]} ${year}.`)
   }
   for (const width of [1600, 390]) {
     await page.setViewportSize({ width, height: 800 })

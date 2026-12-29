@@ -52,7 +52,7 @@ licence of the source, and name it in `tools/import.ts`.
 
 `pack.json` holds `title`, `author` and `licence`, then optionally `attribution` (shown at setup),
 `version`, `extracted` (date on which the questions were taken from their source, `2026-12-28`, shown
-at setup: an import that adds questions sets it) and `skip` (identifiers or texts of the questions that
+at setup: an import that adds questions sets it to the day of its newest download) and `skip` (identifiers or texts of the questions that
 an import must leave out).
 
 ## Common fields

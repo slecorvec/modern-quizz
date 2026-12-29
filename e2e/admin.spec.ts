@@ -336,27 +336,31 @@ test('[ADMIN-09] stop asks for a confirmation', async ({ browser }) => {
   await expect(ana.getByRole('heading', { name: 'Tu finis 1er' })).toBeVisible()
 })
 
-/** Notes what a screen shows each time it plays a sound, and the timbre of the sound. */
+interface Heard {
+  shown: string
+  timbre: string
+  pitch: number
+}
+/** Notes what a screen shows each time it plays a sound, and what the sound is like. */
 function listen() {
-  const heard: { shown: string; timbre: string }[] = []
+  const heard: Heard[] = []
   Object.assign(window, { heard })
-  const note = (timbre: string) => {
+  const note = (timbre: string, pitch = 0) => {
     const shows = (selector: string) => document.querySelector(selector) !== null
     const seconds = document.querySelector('[role=timer]')?.getAttribute('aria-label')
     const shown = shows('.podium') ? 'podium' : shows('.solution') ? 'reveal' : (seconds ?? 'other')
-    heard.push({ shown, timbre })
+    heard.push({ shown, timbre, pitch })
   }
   const { start } = AudioScheduledSourceNode.prototype
   AudioScheduledSourceNode.prototype.start = function (...args) {
-    note(this instanceof OscillatorNode ? this.type : 'other')
+    if (this instanceof OscillatorNode) note(this.type, this.frequency.value)
+    else note('other')
     return start.apply(this, args)
   }
   HTMLMediaElement.prototype.play = async () => note('file')
 }
 const heard = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { heard: { shown: string; timbre: string }[] }).heard.splice(0),
-  )
+  page.evaluate(() => (window as unknown as { heard: Heard[] }).heard.splice(0))
 const sound = (page: Page) => page.getByRole('button', { name: /^Son / })
 
 test.describe(() => {
@@ -384,9 +388,14 @@ test.describe(() => {
     for (const page of [host, muted]) await expect(page.locator('.podium')).toBeVisible()
     await expect(ana.getByRole('heading', { name: 'Tu finis 1er' })).toBeVisible()
     // The intro, of 60 s, is another case.
-    const shown = (await heard(host)).map(({ shown }) => shown).filter((s) => !(parseInt(s) > 8))
+    const sounds = (await heard(host)).filter(({ shown }) => !(parseInt(shown) > 8))
+    const shown = sounds.map(({ shown }) => shown)
     const seconds = ['8 s', '7 s', '6 s', '5 s', '4 s', '3 s', '2 s', '1 s']
     expect([...new Set(shown)]).toEqual([...seconds, 'reveal', 'podium'])
+    const { timbre } = sounds.findLast(({ shown }) => shown === '1 s')!
+    const pitches = sounds.filter((s) => s.timbre === timbre).map(({ pitch }) => pitch)
+    expect(pitches.length).toBeGreaterThan(9)
+    expect(pitches).toEqual([...new Set(pitches)].sort((a, b) => a - b))
     expect(await heard(muted)).toEqual([])
     expect(await heard(ana)).toEqual([])
   })
@@ -454,16 +463,29 @@ test('[ADMIN-19] a browser that plays nothing before a click', async ({
   await button(page, 'Créer la partie').click()
   await page.waitForURL(/\/host\//)
   const address = page.url()
-  for (const target of ['the button', 'elsewhere']) {
+  for (const target of ['the button', 'elsewhere', 'the space bar']) {
     // Nobody has clicked in a new tab yet.
     await page.close()
     page = await context.newPage()
     await page.goto(address)
     await expect(sound(page)).toHaveText('Son : clique ici')
     if (target === 'the button') await sound(page).click()
-    else await page.locator('main').click()
+    else if (target === 'elsewhere') await page.locator('main').click()
+    else await sound(page).press(' ', { delay: 300 })
     await expect(sound(page)).toHaveText('Son activé')
   }
+  // A tab that is still silent takes the sound from no other.
+  await page.reload()
+  await expect(sound(page)).toHaveText('Son : clique ici')
+  const second = await context.newPage()
+  await second.goto(address)
+  await expect(sound(second)).toHaveText('Son : clique ici')
+  await sound(second).click()
+  await expect(sound(second)).toHaveText('Son activé')
+  // Nor does it play over another one, once woken.
+  await page.locator('main').click()
+  await expect(sound(page)).toHaveText('Son coupé')
+  await expect(sound(second)).toHaveText('Son activé')
   await browser.close()
 })
 

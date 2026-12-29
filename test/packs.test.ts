@@ -47,7 +47,7 @@ describe('packs of the repository', () => {
 
   it('[PACK-15] those of other sites have the date of their extraction', () => {
     for (const { name, attribution, extracted } of library.packs) {
-      if (attribution) expect(extracted, name).toMatch(/^2026-12-\d\d$/)
+      if (attribution) expect(extracted, name).toMatch(/^\d{4}-\d\d-\d\d$/)
       else expect(extracted, name).toBeUndefined()
     }
   })

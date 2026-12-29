@@ -14,7 +14,7 @@
   import Order from '../lib/Order.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { i18n, number, ordinal, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { i18n, number, ordinal, recall, remember, share, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
@@ -287,7 +287,7 @@
       </button>
       {#if it.targets.length > 0}
         <button disabled={!ready} onclick={() => (attack = 'steal')}>
-          <b>{t('steal')}</b> <small>{t('stealHelp')}</small>
+          <b>{t('steal')}</b> <small>{t('stealHelp', { n: share(rules.actions.stolen) })}</small>
         </button>
         <button disabled={!ready} onclick={() => (attack = 'block')}>
           <b>{t('block')}</b> <small>{t('blockHelp')}</small>

@@ -114,10 +114,8 @@
 </script>
 
 <svelte:window
-  onkeydown={(event) => {
-    keys(event)
-    sound.wake()
-  }}
+  onkeydown={keys}
+  onkeyup={() => sound.wake()}
   onclickcapture={release}
   onclick={() => sound.wake()}
 />

@@ -15,7 +15,10 @@ const names = kindNames.fr
 const kinds = { risk: { questions: 1 }, truefalse: { questions: 1 }, hints: { questions: 1 } }
 const phases = { ...stillPhases, reading: 0.5 }
 const test = withServer({ library: smallLibrary(), rules: { phases, kinds } })
-const custom = withServer({ library: smallLibrary(), rules: { phases, kinds, penalty: 40 } })
+const custom = withServer({
+  library: smallLibrary(),
+  rules: { phases, kinds, penalty: 40, actions: { stolen: 0.25 } },
+})
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const next = (host: Page) => button(host, w.next).click()
@@ -39,14 +42,14 @@ async function question(host: Page, phone: Page) {
 }
 
 test('[UI-10] the rules where one joins, then behind a button', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 1, [], ['truefalse', 'hints'])
+  const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse', 'hints'])
   const ana = await join(browser, 'fr', code, 'Ana')
   const visitor = await browser.newPage({ locale: 'fr-FR' })
   await visitor.goto(`/${code}`)
   await expect(rules(visitor)).toBeVisible()
   const first = await text(visitor)
   for (const said of [
-    /La vitesse compte : jusqu’à 50 % de points en plus/,
+    /La vitesse compte : jusqu’à 50 % de points en plus, sauf dans « Questions pour un champion » où ils baissent avec le temps/,
     /Se tromper coûte 25 points dans « Vrai ou faux »\. Passer ne coûte rien/,
     /Dernière manche : gains et pertes doublés/,
     /la meilleure réponse de l’équipe compte pour tous/,
@@ -55,7 +58,7 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /L’équipe dernière choisit le prochain thème et gagne une action gratuite/,
     /pendant les résultats, pour la question suivante\. Une par équipe : le premier qui touche décide/,
     /Doubler : votre gain × 2/,
-    /Voler : la moitié du gain d’une équipe devant/,
+    /Voler : 50 % du gain d’une équipe devant, si vous avez juste/,
     /Bloquer : annule le gain d’une équipe devant/,
     /La mise est perdue dans tous les cas\. Elle monte à chaque usage, et coûte moins cher aux équipes de derrière/,
   ]) {
@@ -79,7 +82,8 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
   await button(ana, 'Fermer').click()
   await expect(ana.getByText(w.answer)).toBeVisible()
   expect(await opened(ana)).toBe(first)
-  await next(host)
+  await button(host, 'Arrêter').click()
+  await host.getByRole('dialog').getByRole('button').first().click()
   await expect(host.locator('.podium')).toBeVisible()
   expect(await opened(ana)).toBe(first)
 })
@@ -90,13 +94,15 @@ test('[UI-11] the rules only speak of what is switched on', async ({ browser }) 
   const visitor = await browser.newPage({ locale: 'fr-FR' })
   await visitor.goto(`/${code}`)
   await expect(rules(visitor)).toBeVisible()
-  expect(await text(visitor)).not.toMatch(/tromper|équipe|Action|mise|Dernière|vitesse/i)
+  expect(await text(visitor)).toMatch(/^Règles La vitesse compte : les points baissent avec le temps\.$/)
 
   const { code: teams } = await openGame(browser, 'fr', 1, ['Actions entre équipes'], ['risk'])
   await visitor.goto(`/${teams}`)
   await expect(rules(visitor)).toContainText('L’équipe dernière choisit le prochain thème.')
   expect(await text(visitor)).toContain(`dans « ${names.risk} »`)
   expect(await text(visitor)).not.toMatch(/action|mise|Voler/i)
+  // One round, with the box checked.
+  expect(await text(visitor)).not.toContain('Dernière manche')
 })
 
 custom('[UI-11] the values are those of the rules file', async ({ browser }) => {
@@ -105,6 +111,7 @@ custom('[UI-11] the values are those of the rules file', async ({ browser }) => 
   await visitor.goto(`/${code}`)
   await expect(rules(visitor)).toContainText('Se tromper coûte 40 points')
   await expect(rules(visitor)).toContainText('−40 points, une seule fois')
+  await expect(rules(visitor)).toContainText(/Voler : 25\s% du gain/)
 })
 
 const time = /Répondu en \d+(,\d)? s/
@@ -156,15 +163,40 @@ test('[SCREEN-06] in a team, the bonus is that of the answer that counts', async
   }
 })
 
-test('[SCREEN-07] an absent player in the ranking', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 1, [], ['truefalse'])
+test('[SCREEN-07] an absent player and an absent team in the rankings', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse', 'risk'])
   const ana = await join(browser, 'fr', code, 'Ana')
   const bob = await join(browser, 'fr', code, 'Bob')
+  const cleo = await join(browser, 'fr', code, 'Cleo')
+  await cleo.getByLabel('Nom de l’équipe').fill('Les Bleus')
+  await button(cleo, 'Créer l’équipe').click()
+  const dan = await join(browser, 'fr', code, 'Dan')
+  await dan.getByRole('button', { name: 'Rejoindre Les Bleus' }).click()
+  await expect(cleo.getByText('Dan')).toBeVisible()
   await question(host, ana)
-  await bob.close()
-  const line = host.locator('aside li').filter({ hasText: 'Bob' }).locator('span')
-  await expect(line).toHaveText(/^\s*Bob \(absent\)\s*$/, { timeout: 10_000 })
-  await expect(line.getByText('(absent)')).toHaveCSS('font-style', 'italic')
-  await button(host, 'EN').click()
-  await expect(line).toHaveText(/^\s*Bob \(away\)\s*$/)
+  for (const phone of [bob, cleo, dan]) await phone.close()
+  const line = (list: string, name: string) =>
+    host.locator(`${list} li`).filter({ hasText: name }).locator('span').filter({ hasText: name })
+  for (const [word, lang] of [
+    ['absent', 'EN'],
+    ['away', 'FR'],
+  ] as const) {
+    for (const name of ['Bob', 'Les Bleus']) {
+      const shown = line('aside', name)
+      await expect(shown).toHaveText(new RegExp(`${name} \\(${word}\\)\\s*$`), { timeout: 10_000 })
+      await expect(shown.getByText(`(${word})`)).toHaveCSS('font-style', 'italic')
+    }
+    await button(host, lang).click()
+  }
+  await expect(line('aside', 'Ana')).toHaveText(/^\s*Ana\s*$/)
+  await next(host)
+  await expect(host.getByText(w.answer)).toBeVisible()
+  await next(host)
+  for (const name of ['Bob', 'Les Bleus']) {
+    await expect(line('.columns', name)).toHaveText(new RegExp(`${name} \\(absent\\)\\s*$`))
+  }
+  await button(host, 'Arrêter').click()
+  await host.getByRole('dialog').getByRole('button').first().click()
+  await expect(host.locator('.podium')).toContainText('Bob')
+  await expect(host.locator('.podium')).not.toContainText('absent')
 })

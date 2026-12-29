@@ -9,23 +9,32 @@ class Sound {
   /** The browser plays nothing until somebody clicks or types on the page. */
   blocked = $state(true)
   private context: AudioContext | null = null
+  /** Somebody has used the button of this tab: no other tab changes it any more. */
+  private chosen = false
 
   /** One tab per game has the sound: one opened while another plays it starts switched off. */
   join(code: string) {
-    this.context = new AudioContext()
-    const follow = () => (this.blocked = this.context?.state !== 'running')
-    this.context.onstatechange = follow
-    follow()
+    const context = (this.context = new AudioContext())
     const me = Math.random()
     const channel = new BroadcastChannel(`quiz.sound.${code}`)
     channel.onmessage = ({ data }: MessageEvent<{ from?: number; to?: number }>) => {
-      if (data.to === me) this.on = false
-      else if (data.from && this.on) channel.postMessage({ to: data.from })
+      if (data.to === me && !this.chosen) this.on = false
+      else if (data.from && this.on && !this.blocked) channel.postMessage({ to: data.from })
     }
-    channel.postMessage({ from: me })
+    const ask = () => channel.postMessage({ from: me })
+    context.onstatechange = () => {
+      this.blocked = context.state !== 'running'
+      // Another tab may have taken the sound while this one was silent.
+      if (!this.blocked && !this.chosen) ask()
+    }
+    this.blocked = context.state !== 'running'
+    ask()
   }
 
-  /** At each click or key: only the first one matters. */
+  /**
+   * At each click or key, only the first one matters. A key counts once released: the click that it
+   * makes on the sound button comes just after, and must still find the sound blocked.
+   */
   wake() {
     if (this.blocked) void this.context?.resume()
   }
@@ -34,6 +43,7 @@ class Sound {
     // The button says that a click is needed: this one gives the sound, it does not remove it.
     if (this.on && this.blocked) return
     this.on = !this.on
+    this.chosen = true
     this.notes([660], 0.08)
   }
 

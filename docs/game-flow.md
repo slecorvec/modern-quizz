@@ -96,7 +96,8 @@ question, its possible answers in a small size, the running timer and the admin 
 - **[D]** On the phones, each player sees the time that their answer took and the points that speed
   brought. **[P]** The time is the one the server kept, to a tenth of a second; there is none for a
   player who passed. The points are the part of the gain that comes from the speed bonus: in a team,
-  that of the answer that counted. Nothing is said of a bonus of zero.
+  that of the answer that counted, doubled, stolen or blocked with the rest of the gain by the
+  actions. Nothing is said of a bonus of zero.
 - **[P]** The actions of the question: who did what to whom, and the points moved, or that the action
   is lost. The phones of a team show those it bought or suffered, and what its score has
   changed by, stake included.
@@ -107,7 +108,7 @@ question, its possible answers in a small size, the running timer and the admin 
 ### Absent players
 
 - **[D]** In the rankings, an absent player or team is followed by *(absent)*, in italics and between
-  brackets, separated from the name by a space.
+  brackets, separated from the name by a space. **[P]** Except the first three of the podium.
 
 ### Rules on the phones
 
@@ -115,13 +116,14 @@ question, its possible answers in a small size, the running timer and the admin 
 *Rules* button at the top of the screen, in every phase. **[P]** They only speak of what the admin has
 switched on, with the values of the rules file:
 
-- answering fast brings up to half as many points again;
+- answering fast brings up to half as many points again; in *four hints*, the points fall with time
+  instead;
 - a wrong answer costs 25 points, in which rounds; passing costs nothing;
-- the last round counts double, losses included;
+- the last round counts double, losses included, when there are several;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
   right; the last team chooses the next theme, and gets a free action;
-- **[D]** the actions: what each one does; they are bought during the reveal for the next question, one
+- **[D]** the actions: what each one does, and that a thief must be right; they are bought during the reveal for the next question, one
   per team, by the first member who taps; the stake is never given back; its price rises at each use
   and is lower for the teams behind; only a team ahead can be attacked.
 
@@ -129,7 +131,8 @@ switched on, with the values of the rules file:
 
 - **[D]** The main screen alone plays sounds, and they are on by default. **[P]** A browser may keep a
   page silent until the first click or key on it: the button says so meanwhile. In a tab opened while
-  another one already plays the sounds of the game, they start switched off.
+  another one already plays the sounds of the game, they start switched off; a tab that is still
+  silent takes them from no other.
 - **[D]** A countdown is heard during the whole time of each question, and another one, with a
   different sound, between two questions: round intro, reveal, round ranking. It tells roughly how
   much time is left without looking at the screen. **[P]** One beat every two seconds, then every

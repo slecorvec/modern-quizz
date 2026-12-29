@@ -1,8 +1,7 @@
-import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { mergePack } from './pack.ts'
+import { extractedOn, mergePack } from './pack.ts'
 import { downloader, type Source } from './source.ts'
 import { openQuizzDb } from './sources/openquizzdb.ts'
 import { triviaApi } from './sources/trivia-api.ts'
@@ -33,9 +32,7 @@ for (const name of names) {
   console.log(`${name}: downloading, ${source.about.licence}`)
   const cache = join(data, 'import', name)
   const questions = await source.load(downloader(cache))
-  // The answers of the site may have been kept from an earlier import.
-  const latest = Math.max(...readdirSync(cache).map((file) => statSync(join(cache, file)).mtimeMs))
-  const about = { ...source.about, extracted: new Date(latest).toISOString().slice(0, 10) }
+  const about = { ...source.about, extracted: extractedOn(cache) }
   const model = join(root, 'packs', name)
   const report = mergePack(join(values.out, name), about, questions, model)
   for (const [lang, { kept, added, left }] of Object.entries(report)) {

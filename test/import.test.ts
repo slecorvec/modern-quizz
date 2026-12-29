@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { loadLibrary } from '../server/packs.ts'
 import { normalise } from '../shared/typed.ts'
 import type { Question } from '../shared/types.ts'
-import { mergePack } from '../tools/pack.ts'
+import { extractedOn, mergePack } from '../tools/pack.ts'
 import { downloader, shorten, type Download, type Draft, type Source } from '../tools/source.ts'
 import { openQuizzDb } from '../tools/sources/openquizzdb.ts'
 import { triviaApi } from '../tools/sources/trivia-api.ts'
@@ -417,3 +417,27 @@ it('[PACK-15] a pack without a date does not get one from an import that brings 
   mergePack(folder, { ...about, extracted: '2026-02-02' }, { fr: [draft('1')] })
   expect(readFileSync(join(folder, 'pack.json'), 'utf8')).not.toContain('extracted')
 })
+
+it('[PACK-15] the date given to an import is that of its newest download', () => {
+  const cache = empty()
+  for (const [name, day] of [
+    ['b', '2026-03-03'],
+    ['a', '2026-02-02'],
+  ] as const) {
+    write(join(cache, name), {})
+    utimesSync(join(cache, name), new Date(day), new Date(day))
+  }
+  expect(extractedOn(cache)).toBe('2026-03-03')
+})
+
+it.each(['2026-13-45', '2026-02-31', '2026', '28/12/2026'])(
+  '[PACK-15] a pack extracted on %s is left out, and named',
+  (extracted) => {
+    const folder = empty()
+    mergePack(join(folder, 'odd'), { ...about, extracted }, { fr: [draft('1')] })
+    mergePack(join(folder, 'fine'), { ...about, extracted: '2028-02-29' }, { fr: [draft('1')] })
+    const { library, problems } = loadLibrary([folder])
+    expect(library.packs.map(({ name }) => name)).toEqual(['fine'])
+    expect(problems.filter((problem) => /odd: pack left out: .*extracted/.test(problem))).toHaveLength(1)
+  },
+)

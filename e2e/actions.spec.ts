@@ -102,7 +102,7 @@ test('[ACTION-29] double, steal, and what every screen tells of it', async ({ br
 
   const [double, steal, block] = [
     /^Doubler\s+votre gain × 2$/,
-    /^Voler\s+la moitié du gain d’une équipe devant$/,
+    /^Voler\s+50\s%\sdu gain d’une équipe devant, si vous avez juste$/,
     /^Bloquer\s+annule le gain d’une équipe devant$/,
   ]
   for (const [phone, price, actions] of [
@@ -116,7 +116,7 @@ test('[ACTION-29] double, steal, and what every screen tells of it', async ({ br
       'Stake: 25',
       [
         /^Double\s+your gain × 2$/,
-        /^Steal\s+half of the gain of a team ahead$/,
+        /^Steal\s+50% of the gain of a team ahead, if you are right$/,
         /^Block\s+cancels the gain of a team ahead$/,
       ],
     ],

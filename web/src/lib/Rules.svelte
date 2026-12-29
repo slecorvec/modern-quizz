@@ -13,7 +13,8 @@
     new Intl.ListFormat(i18n.lang).format(
       kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
     )
-  const timed = $derived(options.kinds.some((kind) => kind !== 'hints'))
+  const bonus = $derived(share(rules.speedBonus.share))
+  const falling = $derived(named(['hints']))
   const costly = $derived(named(['risk', 'truefalse']))
   const lowered = $derived(named(['risk', 'truefalse', 'hints']))
 </script>
@@ -21,9 +22,12 @@
 <div class="rules">
   <h2>{t('rules')}</h2>
   <ul>
-    {#if timed}
-      <li><b>{t('ruleSpeed')}</b> {t('ruleSpeedMore', { n: share(rules.speedBonus.share) })}</li>
-    {/if}
+    <li>
+      <b>{t('ruleSpeed')}</b>
+      {#if !falling}{t('ruleSpeedMore', { n: bonus })}
+      {:else if options.kinds.length === 1}{t('ruleSpeedHints')}
+      {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
+    </li>
     {#if costly}
       <li>
         <b>{t('rulePenalty', { n: rules.penalty })}</b>
@@ -50,7 +54,7 @@
       <p>{t('ruleActionsWhen')}</p>
       <ul>
         <li><b>{t('double_')}</b> : {t('doubleHelp')}</li>
-        <li><b>{t('steal')}</b> : {t('stealHelp')}</li>
+        <li><b>{t('steal')}</b> : {t('stealHelp', { n: share(rules.actions.stolen) })}</li>
         <li><b>{t('block')}</b> : {t('blockHelp')}</li>
       </ul>
       <p>{t('ruleStake')}</p>
