@@ -324,7 +324,8 @@ The fields are described in [pack-format.md](pack-format.md).
   - 1000 connections, 200 of them from one address, hence as many phones behind one shared wifi. A
     connection that has not named an existing game after 10 seconds is closed, and so is one that
     has stopped answering, or that has tried ten wrong codes. Another site cannot show the
-    application inside its own page.
+    application inside its own page;
+  - 60 music files a minute sent to one address.
 
   Behind the reverse proxy, the address is the one the proxy gives; an IPv6 one counts by its first
   64 bits, the share of one home. It is kept in memory only.

@@ -809,7 +809,7 @@ describe('tools', () => {
           descriptionurl: `https://example.org/about/${title}`,
           extmetadata: {
             LicenseShortName: { value: licence },
-            Artist: { value: '<a href="x">Navy &amp; Band</a>' },
+            Artist: { value: '<a href="x">Navy &amp; Band</a><' },
           },
         },
       ],

@@ -155,7 +155,10 @@ interface Page {
 
 const text = (html = '') =>
   html
-    .replace(/<[^>]*>/g, '')
+    // Each part after a "<" starts with the rest of the tag: no "<" can be left.
+    .split('<')
+    .map((part) => part.slice(part.indexOf('>') + 1))
+    .join('')
     .replace(/&amp;/g, '&')
     .replace(/&\w+;|&#\d+;/g, ' ')
     .replace(/\s+/g, ' ')

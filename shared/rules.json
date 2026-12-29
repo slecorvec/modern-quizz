@@ -20,6 +20,7 @@
     "gamesPerAddress": 10,
     "connections": 1000,
     "connectionsPerAddress": 200,
+    "filesPerMinute": 60,
     "hello": 10
   },
   "earlyEndShare": 0.75,

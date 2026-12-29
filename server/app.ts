@@ -3,9 +3,10 @@ import { createReadStream, existsSync } from 'node:fs'
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http'
 import { isIPv6 } from 'node:net'
 import { extname, join } from 'node:path'
+import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import { Ajv } from 'ajv'
-import fastify, { type FastifyInstance } from 'fastify'
+import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMessage, ErrorCode, ServerMessage } from '../shared/messages.ts'
 import type { Settings } from '../shared/types.ts'
@@ -214,6 +215,7 @@ export async function createApp(config: Config, library: Library, store: Store):
   // --- Pages and creation of a game -------------------------------------------------------
 
   const http = fastify({ bodyLimit: 16 * 1024, forceCloseConnections: true })
+  await http.register(rateLimit, { global: false })
 
   http.addHook('onSend', async (_request, reply) => {
     // The page of Deezer has its own.
@@ -297,7 +299,13 @@ export async function createApp(config: Config, library: Library, store: Store):
   })
 
   /** Blind test: the file of the question to come, for the main screen only. */
-  http.get('/api/games/:code/track/:question', async (request, reply) => {
+  const filesPerMinute = {
+    max: limits.filesPerMinute,
+    timeWindow: minute,
+    keyGenerator: ({ raw }: FastifyRequest) => addressOf(raw, config.proxies),
+  }
+  const track = { config: { rateLimit: filesPerMinute } }
+  http.get('/api/games/:code/track/:question', track, async (request, reply) => {
     const game = owned(request)
     if (!game) return reply.code(403).send({ error: 'not-admin' })
     const file = game.trackFile(Number((request.params as { question: string }).question))

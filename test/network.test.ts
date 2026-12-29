@@ -1449,6 +1449,19 @@ describe.concurrent('access', () => {
     for (const text of phones[0].heard) expect(text).not.toMatch(/"track"|\.mp3/)
   })
 
+  it('[SEC-14] the music files are limited by address', async ({ expect }) => {
+    expect(mergeRules({}).limits.filesPerMinute).toBe(60)
+    const rules = mergeRules({ limits: { filesPerMinute: 3 } }, quick)
+    const { app } = await serve(rules, undefined, undefined, { proxies: 1 })
+    const status = async (address: string) => {
+      const headers = { 'x-forwarded-for': `198.51.100.${Math.random()}, ${address}` }
+      return (await app.http.inject({ url: '/api/games/ABCD/track/1', headers })).statusCode
+    }
+    const all = []
+    for (const home of ['.1', '.1', '.1', '.1', '.2']) all.push(await status(`203.0.113${home}`))
+    expect(all).toEqual([403, 403, 403, 429, 403])
+  })
+
   it('[SEC-03] the database holds the game and no address', async ({ expect }) => {
     const { host, port, code, folder, close } = await gather([], { teams: true })
     const address = '203.0.113.7'
