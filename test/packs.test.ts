@@ -89,6 +89,19 @@ it('[PACK-11] have a full round of estimates and of timelines in five themes, ge
   }
 })
 
+it('[PACK-16] have a full round of Pokémon riddles in every difficulty', () => {
+  const { library } = loadLibrary([own])
+  const packs = library.packs.map(({ name }) => name)
+  for (const difficulty of ['easy', 'normal', 'hard']) {
+    const settings = { lang: 'fr', difficulty, packs, themes: ['pokemon'] } as Settings
+    const drawn = library.available(settings, 'risk', new Set())
+    expect(drawn.length, difficulty).toBeGreaterThanOrEqual(rules.kinds.risk.questions)
+  }
+  const riddles = library.packs.flatMap((pack) => pack.questions['fr'] ?? [])
+  const answers = riddles.flatMap((q) => (q.theme === 'pokemon' && q.type === 'choice' ? q.answer : []))
+  expect(new Set(answers).size).toBe(answers.length)
+})
+
 describe('a broken pack', () => {
   it('loses its bad questions, not the good ones', () => {
     const folder = mkdtempSync(join(tmpdir(), 'packs-'))

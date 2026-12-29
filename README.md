@@ -60,7 +60,7 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 
 | Pack | Licence |
 | --- | --- |
-| `general-knowledge`, `video-games` | 0BSD |
+| `general-knowledge`, `video-games`, `pokemon` | 0BSD |
 | `openquizzdb` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from [OpenQuizzDB](https://www.openquizzdb.org) |
 | `trivia-api` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), from [The Trivia API](https://the-trivia-api.com): **no commercial use** |
 | `wikidata` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from the facts of [Wikidata](https://www.wikidata.org) |
