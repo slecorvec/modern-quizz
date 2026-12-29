@@ -106,7 +106,7 @@ with them.
    early counts as given at the unlock, since a phone's clock can run a little ahead; earlier, it is
    refused.
 5. **Grace period.** An answer given in time but delivered late is accepted for 3 more seconds;
-   the phone resends until the server acknowledges.
+   the phone resends until the server acknowledges, **[P]** and at once when it has reconnected.
 6. **Let speed matter less than knowledge**: see [Scoring](#6-scoring).
 
 Known limit: a player who modifies the page can lie about their time, within the bounds of
