@@ -9,11 +9,13 @@ services:
       KEEP_DAYS: ${KEEP_DAYS:-}
       PROXIES: ${PROXIES:-}
       PACKS_DIR: /packs
+      MUSIC_DIR: /music
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
       - quiz-data:/data
       - ./my-packs:/packs:ro
+      - ./my-music:/music:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

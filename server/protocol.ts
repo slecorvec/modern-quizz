@@ -23,6 +23,7 @@ const answer = {
   oneOf: [
     object({ mode: { enum: ['two', 'four'] }, choice: { type: 'integer', minimum: 0, maximum: 3 } }),
     object({ mode: word('typed'), text: text(80) }),
+    object({ mode: word('song'), artist: text(80), title: text(80) }),
     object({ mode: word('bool'), value: { type: 'boolean' } }),
     object({ mode: word('number'), value: { type: 'number', minimum: 0, maximum: 1e15 } }),
     object({ mode: word('order'), order: digits(4, 5) }),
@@ -68,6 +69,7 @@ export const clientMessage = {
     object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
     object({ type: word('lifeline'), question: integer, do: { enum: ['fifty', 'room'] } }),
     object({ type: word('lifeline'), question: integer, do: word('peek'), target: text(40) }),
+    object({ type: word('track'), question: integer, ok: { type: 'boolean' } }),
     object({ type: word('admin'), action }),
   ],
 }
@@ -91,4 +93,9 @@ export const gameSettings = object({
   lastDouble: { type: 'boolean' },
   teams: { type: 'boolean' },
   actions: { type: 'boolean' },
-})
+  ownMusic: { type: 'boolean' },
+}, ['ownMusic'])
+
+export const maxTracks = 500
+/** The files of the admin's folder: their names only. */
+export const trackNames = object({ paths: list(text(400), maxTracks) })

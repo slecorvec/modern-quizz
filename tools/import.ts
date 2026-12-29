@@ -3,12 +3,14 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { extractedOn, mergePack } from './pack.ts'
 import { downloader, type Source } from './source.ts'
+import { deezer } from './sources/deezer.ts'
 import { openQuizzDb } from './sources/openquizzdb.ts'
 import { triviaApi } from './sources/trivia-api.ts'
 import { wikidata } from './sources/wikidata.ts'
 import { wwtbm } from './sources/wwtbm.ts'
 
 const sources: Record<string, Source> = {
+  deezer,
   openquizzdb: openQuizzDb,
   'trivia-api': triviaApi,
   wikidata,

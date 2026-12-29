@@ -1,5 +1,6 @@
 import type { Rules } from './rules.ts'
-import type { Answer, Playable, Verdict } from './types.ts'
+import { labelOf } from './tracks.ts'
+import type { Answer, AudioQuestion, Playable, Verdict } from './types.ts'
 import { judgeTyped } from './typed.ts'
 
 /** What the server remembers of the choices or of the items, shuffled once per question. */
@@ -61,6 +62,12 @@ function part(rules: Rules, question: Playable, answer: Answer, deal?: Deal) {
   return null
 }
 
+/** Blind test: the artist, then the title. */
+const songParts = (question: AudioQuestion, answer: { artist: string; title: string }) => [
+  judgeTyped(answer.artist, [question.artist!, ...(question.acceptArtist ?? [])]),
+  judgeTyped(answer.title, [question.answer, ...(question.accept ?? [])]),
+]
+
 export function judge(rules: Rules, question: Playable, answer: Answer, deal?: Deal): Verdict {
   if (answer.mode === 'pass') return 'none'
   const scored = part(rules, question, answer, deal)
@@ -81,6 +88,19 @@ export function judge(rules: Rules, question: Playable, answer: Answer, deal?: D
     case 'hints':
       if (answer.mode !== 'typed') return 'wrong'
       return judgeTyped(answer.text, [question.answer, ...(question.accept ?? [])])
+    case 'audio': {
+      if (answer.mode === 'four') {
+        return deal?.choices[answer.choice] === labelOf(question) ? 'right' : 'wrong'
+      }
+      if (answer.mode === 'song' && question.artist) {
+        const parts = songParts(question, answer)
+        if (parts.every((part) => part === 'wrong')) return 'wrong'
+        if (parts.includes('wrong')) return 'partial'
+        return parts.includes('close') ? 'close' : 'right'
+      }
+      if (answer.mode !== 'typed') return 'wrong'
+      return judgeTyped(answer.text, [question.answer, ...(question.accept ?? [])], question.wrong)
+    }
     default:
       // The others have been judged above.
       return 'wrong'
@@ -105,7 +125,14 @@ function exactPoints(
     return scored.won * (1 + bonus)
   }
   if (verdict === 'wrong') return question.type === 'hints' ? 0 : -rules.penalty
-  const share = verdict === 'close' ? rules.closeShare : 1
+  let share = verdict === 'close' ? rules.closeShare : 1
+  if (question.type === 'audio' && answer.mode === 'song') {
+    // Each part is worth half.
+    share = songParts(question, answer).reduce(
+      (sum, part) => sum + (part === 'right' ? 0.5 : part === 'close' ? rules.closeShare / 2 : 0),
+      0,
+    )
+  }
   if (question.type === 'hints') return hintValue(rules, seconds) * share
 
   let value: number
@@ -113,6 +140,10 @@ function exactPoints(
   if (question.type === 'truefalse') {
     value = rules.kinds.truefalse.points
     limit = rules.kinds.truefalse.limit
+  } else if (question.type === 'audio') {
+    const { points, limit: most } = rules.kinds.music
+    value = answer.mode === 'four' ? points.four : points.typed
+    limit = most
   } else {
     const mode = answer.mode === 'two' || answer.mode === 'four' ? answer.mode : 'typed'
     value = rules.kinds.risk.points[mode]

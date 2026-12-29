@@ -34,7 +34,7 @@ export function lobby(options: Options = {}) {
     if (typeof joined === 'string') throw new Error(joined)
     return joined.id
   })
-  const table = { game, state, events, ids, away: new Set<number>() }
+  const table = { game, state, events, ids, away: new Set<number>(), playsMusic: true }
   for (const [name, [first, ...others]] of Object.entries(teams)) {
     expect(game.createTeam(ids[first!]!, name)).toBeNull()
     for (const i of others) expect(game.moveTo(ids[i]!, teamId(table, name))).toBeNull()
@@ -73,6 +73,8 @@ export function pass(table: Table, seconds: number) {
   const end = Date.now() + Math.round(seconds * 1000)
   while (Date.now() < end) {
     table.ids.forEach((id, i) => !table.away.has(i) && table.game.seen(id))
+    // The main screen has the music of every question, unless the test says otherwise.
+    if (table.playsMusic && table.state.current) table.game.markTrack(table.state.current.id, true)
     vi.advanceTimersByTime(Math.min(250, end - Date.now()))
   }
 }
@@ -90,6 +92,7 @@ const tap = (mode: 'two' | 'four') => (label: string): Choose => ({ state }) => 
 export const two = tap('two')
 export const four = tap('four')
 export const typed = (text: string): Choose => () => ({ mode: 'typed', text })
+export const song = (artist: string, title: string): Choose => () => ({ mode: 'song', artist, title })
 export const bool = (value: boolean): Choose => () => ({ mode: 'bool', value })
 export const guess = (value: number): Choose => () => ({ mode: 'number', value })
 /** The five items by their label, in the player's order. */
@@ -131,6 +134,7 @@ export function browse(table: Table, look: (table: Table) => void) {
   table.game.admin({ do: 'start' })
   for (let i = 0; i < 5000 && phase(table) !== 'podium'; i++) {
     look(table)
+    if (table.state.current) table.game.markTrack(table.state.current.id, true)
     table.game.admin({ do: 'next' })
   }
   expect(phase(table)).toBe('podium')

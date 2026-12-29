@@ -22,11 +22,11 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `ci` | The container job of the CI |
 | `manual` | A person, with real devices |
 
-**In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps): the Live game without media,
-with *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *small sudoku* and
-*rising ladder*, simple teams, and their actions.
+**In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps) and the music blind test:
+the Live game with *music blind test*, *choose your risk*, *true or false*, *four hints*,
+*estimate*, *timeline*, *small sudoku* and *rising ladder*, simple teams, and their actions.
 
-**Out of scope:** media, Open mode.
+**Out of scope:** the other media, Open mode.
 
 Unless a case says otherwise, the values are those of the default rules, the last round is not
 doubled, and a time is counted from the moment the answers unlock. "At the limit" means an answer
@@ -38,7 +38,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
 | SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled, every kind of round on but the *rising ladder*. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
-| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s. Four, two and two of the first three: 1,954 s, about 33 minutes | G2 | unit |
+| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 195 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5). Four, two and two of the first three: 1,954 s, about 33 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
@@ -276,6 +276,46 @@ right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, w
 | LADDER-35 | At the last reveal of the ladder, a team buys an action for the next round; the admin taps *Skip* | The question is asked again without that action, which is given back | S7, R, G4 | unit |
 | LADDER-36 | On a slow network, a player taps a choice that the *50:50* has just removed | The phone does not show it as sent: the player can still answer | R | network |
 
+## Music blind test
+
+A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 points, a free answer
+150.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| MUSIC-01 | Right answer at 2 s with four choices; the same wrong; free answer for a film, right, then with one letter missing, then wrong | 150, −25, 225, 169 (168.75), −25 | S6, R | unit |
+| MUSIC-02 | Free answer to a song at 2 s: both parts right; the artist alone; the title alone, with a wrong artist; both close; the artist right and the title close; both wrong; only one field filled, wrong | 225; 113 (112.5) twice; 169 (168.75); 197 (196.875); −25 twice | R | unit |
+| MUSIC-03 | In a team, one member finds the artist, another one both, a third one nothing | 169 (225 less a quarter): an answer with one part right is not wrong | S7, R | unit |
+| MUSIC-04 | Send an empty song, two choices, or a free answer of one field to a song; then two fields for a film | Refused each time, and the player can still answer | R | unit |
+| MUSIC-05 | Look at everything the phones and the main screen receive, before the reveal | No phone receives where the track comes from, nor which choice is right. The main screen has no choices | S3, S10, R | unit |
+| MUSIC-06 | Tracks without `wrong`, two of the same film; then a theme with three different answers only | Four different choices, all of the same theme, the right one once. The theme is never offered | R | unit |
+| MUSIC-07 | The phones are ready, and the main screen says that the track is loaded 5 s later; then that it cannot play the one of the question before; then the main screen is opened again | The reading phase starts then, not before. A late word about another question changes nothing. The main screen just opened must load the track too | S5, R | unit |
+| MUSIC-08 | The main screen cannot play a track; then three in a row; then two, twice, with a question played in between; then the only track left | Another one of the same theme comes, no score has changed and the actions bought are kept; then the round ends; then it goes on, twice | S8, R | unit |
+| MUSIC-09 | The main screen says nothing for 10 s; then it has the track; or it cannot play it | The game is paused, and says why; then it resumes alone, with another track in the second case | R | unit |
+| MUSIC-10 | Start before the folder of the admin's computer is chosen, although another kind could be played; then restart the server during a blind test with that folder | The game does not start. Scores kept, game paused; the tracks are still those of the folder | S4, S9 | unit |
+| MUSIC-11 | Read names of files: with a number in front, brackets at the end, several ` - `, underscores, a folder per theme in French and in English, deep folders, another kind of file, a song without ` - ` | The artist, the answer and the theme of [the format](pack-format.md#a-folder-of-music); the last two are left out | K | unit |
+| MUSIC-12 | Start the server with a folder of music, with a pack that has a `media` folder, then with a file missing, a path that leaves the folder, both `media` and `deezer`, or none | The tracks are in a pack of their own, in both languages; each fault is reported, and leaves out its question only | S9, K | unit |
+| MUSIC-13 | Ask the server for the current track with the key of the game, with a wrong key, with the number of another question; then send the names of the files with a wrong key, once the game has started, and more than 500 | The file, then refusals | S9, S10 | network |
+| MUSIC-14 | At setup, say that the music is on this computer, and keep only the blind test; on the main screen, start, choose a folder without music, then one with some; play a question | *Start* waits for the folder; the screen says what it found; the music is heard from the opening of the answers, for 15 s at most; no file is sent to the server | S5, S9, R | e2e |
+| MUSIC-15 | Reload the main screen during that round | The game pauses and asks for the folder again; once chosen, it goes on | R | e2e |
+| MUSIC-16 | Listen to a question of a blind test, to its reveal, then to a question of another round | Neither tune nor beat during the first one; both are back in the reveal and in the other round | G3 | e2e |
+| MUSIC-17 | *Pause* in the middle of an excerpt, then *Resume*; *Next* in the middle of another one | The music stops, then goes on from where it was; it stops at the reveal | G4, R | e2e |
+| MUSIC-18 | Play the online blind test, with a simulated Deezer; then with a Deezer that does not answer | The main screen asks for the track and plays its excerpt; the phones ask nothing to anybody else. Then the round ends and the game goes on | S9, S10, R | e2e |
+| MUSIC-19 | On a phone, answer a song with four choices; the next one with two fields, only one right | The result, the right answer "Artist – Title" and the points; *I was right* is offered for the second one | S3, R | e2e |
+| MUSIC-20 | Switch the sound off, then start a blind test; switch it on | The game pauses and says that the sound is off; then it goes on | R | e2e |
+| MUSIC-21 | Check the pack `deezer` of the repository, in normal difficulty | A full round in *music*, *films and series* and *video games*, in each language; no track twice, no address of a file | S9 | unit |
+| MUSIC-22 | With the real Deezer, play a round of each theme | Each excerpt is the right one, and starts without waiting | S9 | manual |
+| MUSIC-23 | With a pack that knows "The Elder Scrolls V: Skyrim", also called "Skyrim", put the file `games/The Elder Scrolls V Skyrim - Dragonborn.mp3` on the server, then in the folder of the admin; type "Skyrim" | Right, in both cases | R, K | unit |
+| MUSIC-24 | Import the pack `deezer` from saved answers that hold a cover, a concert, a remix, a namesake whose name starts the same, a track without an excerpt, and the right recording twice | Only the right recording, the best known one; a title that is not found is left out and named; the languages are those of the list | S9, K | unit |
+| MUSIC-25 | Prepare a library that holds a title of the list, the same in concert, a file without tags but well named, another song and a file that cannot be read; again; then with `--all` | One excerpt of 30 s per title, in the folder of its theme, under a name that the server reads back; nothing is made twice; `--all` adds the other song; what is missing is listed | K | unit |
+| MUSIC-26 | Prepare the anthems from saved answers: a free recording, one under a licence that forbids changes, a country with two recordings, a download that fails | A pack that the server accepts, in both languages, with the free ones only and their credits; the others are named | S9, K | unit |
+| MUSIC-27 | *Next*, four times in a row, while the track loads | Another track each time; the round does not end | R | unit |
+| MUSIC-28 | Play a file of 70 s, one of 40 s, and an online track with `start` at 5 s | Heard from 30 s, from the beginning, and from 5 s | R | e2e |
+| MUSIC-29 | Choose a folder of 510 tracks | The main screen says that it found 500 | K | e2e |
+| MUSIC-30 | The same title online, in the folder of the admin under another of its names, and in a pack with files; play until nothing is left. Then a theme with three different titles, one of them under two names | Played once, from a file. The choices never hold two names of the same title. The theme is not offered | S9, R | unit |
+| MUSIC-31 | Deezer gives the address of the first track after the second one was asked for; its page does not open the first time; it fails, then *Resume* once it works again | The excerpt is always the one of the question; the next track is asked for again; *Resume* tries again | S9, R | e2e |
+| MUSIC-32 | Switch the sound off during the reveal, then go to the next question; reload the main screen in the middle of a question | The game pauses in both cases, then resumes alone once the sound is back | R | e2e |
+
 ## Typed answers
 
 | ID | Situation and action | Expected result | Spec | Level |
@@ -306,9 +346,9 @@ right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, w
 | FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s; or the admin taps *Next* before that | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
 | FLOW-13 | Look at the themes offered; then when a single one is possible, or when nobody is connected | Each one is switched on, differs from the last theme, and has enough questions for the next kind. Then the theme is settled at once, and nobody is waited for | S7 | unit |
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
-| FLOW-16 | Draw many games of 6, 8 and 12 rounds with the six kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
+| FLOW-16 | Draw many games of 7, 9 and 14 rounds with the seven kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
-| FLOW-18 | One full game with the six kinds other than *rising ladder*, two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
+| FLOW-18 | One full game with the six kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 
 ## Main screen and reveal
 
@@ -443,6 +483,7 @@ right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, w
 | SEC-11 | Create games and connect with a different address given by the visitor each time: behind one proxy, behind two, and with none. Then from several IPv6 addresses of the same home | The limits follow the address added by the first of the trusted proxies, or the real one when there is none. The IPv6 ones count as one | S10, I | network |
 | SEC-12 | Another site shows the application inside its own page | The browser refuses | S10 | network |
 | SEC-13 | One connection tries wrong codes one after the other: of a game, of a recovery, of an admin | It is closed after ten | S10 | network |
+| SEC-14 | Ask for the music file of a question again and again from one address, then from another | Refused past 60 in a minute, with or without the key; the other address still gets it | S10 | network |
 | SEC-08 | From one address, create 11 games in an hour, then an 11th open one an hour later, while somebody is connected to each. Then ask for a 51st game when somebody is connected to each of the 50, when one has no player and nobody connected, when that one was created less than a minute ago, when two with players were left more than a day after their creation, and when it was left sooner | The 11th is refused both times, not from another address. Then refused; the empty game is replaced, unless it is a minute old or less; the oldest is replaced, and does not come back after a restart; refused. A refusal does not count among the 10 of the hour | S10 | network |
 | SEC-09 | Ask the server for the review file through the network | There is none | S10, G5 | network |
 

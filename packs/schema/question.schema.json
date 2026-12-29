@@ -127,6 +127,37 @@
           "maxItems": 5
         }
       }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "answer"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "audio" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "answer": { "$ref": "#/definitions/label" },
+        "accept": { "$ref": "#/definitions/labels" },
+        "artist": { "$ref": "#/definitions/label" },
+        "acceptArtist": { "$ref": "#/definitions/labels" },
+        "wrong": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 123 },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "media": { "type": "string", "pattern": "^[^/\\\\.][^/\\\\]{0,199}$" },
+        "deezer": { "type": "integer", "minimum": 1 },
+        "start": { "type": "number", "minimum": 0 }
+      }
     }
   ],
   "definitions": {

@@ -6,17 +6,19 @@ export const kinds = [
   'hints',
   'estimate',
   'timeline',
+  'music',
   'sudoku',
   'ladder',
 ] as const
 export type Kind = (typeof kinds)[number]
-export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'game' | 'ladder'
+export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
   truefalse: 'choice',
   hints: 'reveal',
   estimate: 'estimate',
   timeline: 'arrange',
+  music: 'music',
   sudoku: 'game',
   ladder: 'ladder',
 }
@@ -74,6 +76,24 @@ export interface OrderQuestion extends Common {
   /** In the right order. */
   items: { label: string; value: string }[]
 }
+/** Blind test. */
+export interface AudioQuestion extends Common {
+  type: 'audio'
+  /** The title of a song, or the film, the game, the country that the text asks for. */
+  answer: string
+  accept?: string[]
+  /** Songs only: asked too. */
+  artist?: string
+  acceptArtist?: string[]
+  /** Labels; taken from the other tracks of the theme when absent. */
+  wrong?: string[]
+  /** One of the three: a file of the server, a track of Deezer, a file of the admin's computer. */
+  media?: string
+  deezer?: number
+  local?: string
+  /** In seconds. */
+  start?: number
+}
 /** What a pack holds. */
 export type Question =
   | ChoiceQuestion
@@ -81,6 +101,7 @@ export type Question =
   | HintsQuestion
   | EstimateQuestion
   | OrderQuestion
+  | AudioQuestion
 /** Drawn by the server: in no pack, and without a theme. */
 export interface SudokuQuestion extends Sudoku {
   type: 'sudoku'
@@ -95,6 +116,7 @@ export const typeOf: Record<Kind, Playable['type']> = {
   hints: 'hints',
   estimate: 'estimate',
   timeline: 'order',
+  music: 'audio',
   sudoku: 'sudoku',
   ladder: 'choice',
 }
@@ -110,11 +132,15 @@ export interface Settings {
   teams: boolean
   /** Only with teams. */
   actions: boolean
+  /** The music of the blind test is in a folder of the admin's computer. */
+  ownMusic?: boolean
 }
 
 export type Answer =
   | { mode: 'two' | 'four'; choice: number }
   | { mode: 'typed'; text: string }
+  /** Blind test: one of the two may be empty. */
+  | { mode: 'song'; artist: string; title: string }
   | { mode: 'bool'; value: boolean }
   | { mode: 'number'; value: number }
   /** Positions of the items as they were dealt, in the player's order. */

@@ -10,6 +10,7 @@
   "network": {
     "readyWait": 3,
     "grace": 3,
+    "trackWait": 10,
     "droppedAfter": 5,
     "pauseWhenEmptyAfter": 30
   },
@@ -19,6 +20,7 @@
     "gamesPerAddress": 10,
     "connections": 1000,
     "connectionsPerAddress": 200,
+    "filesPerMinute": 60,
     "hello": 10
   },
   "earlyEndShare": 0.75,
@@ -39,6 +41,13 @@
       "tolerance": 0.05
     },
     "timeline": { "questions": 4, "limit": 45, "points": 20 },
+    "music": {
+      "questions": 10,
+      "limit": 25,
+      "points": { "four": 100, "typed": 150 },
+      "excerpt": 15,
+      "start": 30
+    },
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
     "ladder": {
       "questions": 15,

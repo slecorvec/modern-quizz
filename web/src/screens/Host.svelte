@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
+  import { readTrack } from '../../../shared/tracks.ts'
   import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
   import { beatAt } from '../lib/countdown.ts'
@@ -13,6 +14,7 @@
   import Qr from '../lib/Qr.svelte'
   import Standings from '../lib/Standings.svelte'
   import { adminKey, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { music } from '../lib/music.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
   import { sound } from '../lib/sound.svelte.ts'
 
@@ -66,6 +68,89 @@
     sure?.showModal()
   }
 
+  // --- Blind test
+  const asked = $derived(phase !== 'reveal' && question?.kind === 'music' ? question : null)
+  /** Only the music is heard during its question. */
+  const listening = $derived(phase === 'question' && asked !== null)
+  const track = $derived(view?.track ?? null)
+  const audible = $derived(sound.on && !sound.blocked)
+  const start = $derived(publicInfo()?.rules.kinds.music.start ?? 0)
+  $effect(() => {
+    // The tab that has the sound loads the excerpt; the folder may be chosen later.
+    void music.chosen
+    if (!track || !audible) return
+    untrack(() => {
+      const { id } = track
+      void music.load(track, code, session.key, start).then((ok) => {
+        if (ok !== null) session.track(id, ok)
+      })
+    })
+  })
+  $effect(() => {
+    // Said when it matters, and again when a main screen connects: the server then forgets it.
+    const waiting = phase === 'loading' || view?.paused?.music
+    if (waiting && audible && track && music.loaded === track.id) session.track(track.id, true)
+  })
+  /** The screen was opened again in the middle of a question; another tab may have the sound. */
+  const lost = $derived(asked && !view?.paused && sound.on && music.loaded !== asked.id ? asked.id : null)
+  $effect(() => {
+    if (lost === null || (phase !== 'reading' && phase !== 'question')) return
+    const timer = setTimeout(() => session.track(lost, false), 1000)
+    return () => clearTimeout(timer)
+  })
+  /** Seconds since the start of the excerpt; null when it must be silent. */
+  const position = $derived.by(() => {
+    if (!asked || !view || view.openAt === null || (phase !== 'reading' && phase !== 'question')) return null
+    if (view.paused && (view.paused.resumeAt === null || session.now < view.paused.resumeAt)) return null
+    const at = (session.now - view.openAt) / 1000
+    return at >= 0 && at < (publicInfo()?.rules.kinds.music.excerpt ?? 0) ? at : null
+  })
+  $effect(() => music.follow(asked?.id ?? null, position, !sound.on))
+  $effect(() => () => music.follow(null, null, true))
+
+  const needsFolder = $derived(
+    !!view?.settings.ownMusic && view.settings.kinds.includes('music'),
+  )
+  const lacksFolder = $derived(track?.from === 'local' && !music.chosen)
+  const musicProblem = $derived(
+    lacksFolder
+      ? 'musicFolder'
+      : !sound.on
+        ? 'musicOff'
+        : sound.blocked
+          ? 'musicBlocked'
+          : 'musicWait',
+  )
+  let found = $state.raw<{ themes: Record<string, number>; ignored: number } | null>(null)
+  async function chooseFolder({ currentTarget }: Event & { currentTarget: HTMLInputElement }) {
+    const paths = music.choose(currentTarget.files ?? [])
+    if (phase !== 'lobby') return
+    const sounds = paths.filter(readTrack)
+    // Any part of a big library will do.
+    const some = sounds
+      .map((path) => ({ path, draw: Math.random() }))
+      .sort((a, b) => a.draw - b.draw)
+      .slice(0, 500)
+      .map(({ path }) => path)
+    try {
+      const reply = await fetch(`/api/games/${code}/tracks`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-quiz-key': session.key },
+        body: JSON.stringify({ paths: some }),
+      })
+      if (!reply.ok) throw new Error(reply.statusText)
+      const { themes } = (await reply.json()) as { themes: Record<string, number> }
+      found = { themes, ignored: paths.length - sounds.length }
+    } catch {
+      music.choose([])
+      found = null
+      folderProblem = true
+      return
+    }
+    folderProblem = false
+  }
+  let folderProblem = $state(false)
+
   // svelte-ignore state_referenced_locally
   sound.join(code)
   let heard = ''
@@ -73,7 +158,7 @@
     const now = `${phase}${view?.round?.index}${view?.progress?.index}`
     if (now === heard) return
     if (heard) {
-      if (phase === 'question') sound.start()
+      if (phase === 'question' && !listening) sound.start()
       if (phase === 'reveal') sound.reveal()
       if (phase === 'podium') sound.podium()
     }
@@ -93,7 +178,7 @@
     // Only a new beat is heard: neither the mute button nor a new view plays the last one again.
     untrack(() => {
       // The first one would cover the tune of the phase.
-      if (!countdown || beat >= countdown.total) return
+      if (!countdown || beat >= countdown.total || listening) return
       sound.beat(phase === 'question' ? 'question' : 'between', beat, countdown.total)
     })
   })
@@ -115,6 +200,28 @@
     if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button')?.blur()
   }
 </script>
+
+{#snippet folder()}
+  <div class="folder">
+    <label class="button">
+      {t('chooseFolder')}
+      <input type="file" webkitdirectory multiple onchange={chooseFolder} />
+    </label>
+    <p class="soft" role="status">
+      {#if folderProblem}{t('failed')}
+      {:else if !found}{t('folderHelp')}
+      {:else if Object.keys(found.themes).length === 0}{t('folderNone')}
+      {:else}
+        {t('folderFound', {
+          list: Object.entries(found.themes)
+            .map(([theme, n]) => `${themeName(theme)} (${n})`)
+            .join(', '),
+        })}
+        {#if found.ignored > 0}{t('folderIgnored', { n: found.ignored })}{/if}
+      {/if}
+    </p>
+  </div>
+{/snippet}
 
 <svelte:window
   onkeydown={keys}
@@ -156,6 +263,9 @@
           <h1>{t('paused')}</h1>
           {#if view.paused.resumeAt}
             <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, 'resume'))}</p>
+          {:else if view.paused.music}
+            <p>{t(musicProblem)}</p>
+            {#if lacksFolder}{@render folder()}{/if}
           {:else if view.paused.auto}
             <p class="soft">{t('pausedAuto')}</p>
           {/if}
@@ -166,6 +276,9 @@
       {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
         <!-- Nobody uses the pause to think. -->
       {:else if phase === 'lobby'}
+        {#if needsFolder}
+          {@render folder()}
+        {/if}
         {#if view.people.length === 0}
           <p class="soft wait">{t('noPlayer')}</p>
         {:else}
@@ -301,6 +414,15 @@
               <li class="label"><Mark index={i} />{choice}</li>
             {/each}
           </ul>
+        {:else if question.kind === 'music'}
+          <p class={['listen', { playing: music.playing }]} aria-hidden="true">
+            {#each { length: 7 }, i (i)}<span style:--i={i}></span>{/each}
+          </p>
+          <p class="where">
+            {t(lacksFolder ? 'musicFolder' : 'listen')}
+          </p>
+          {#if lacksFolder}{@render folder()}{/if}
+          <p class="where">{t('four')} · {t('typed')} — {t('onPhones')}</p>
         {:else if question.kind === 'truefalse'}
           <p class="where">{t('true')} · {t('false')}</p>
         {:else if question.kind === 'risk'}
@@ -378,7 +500,10 @@
 
     <nav>
       {#if phase === 'lobby'}
-        <button class="main" disabled={view.players === 0} onclick={() => act({ do: 'start' })}>
+        <button class="main"
+          disabled={view.players === 0 || !view.startable || (needsFolder && !music.chosen)}
+          onclick={() => act({ do: 'start' })}
+        >
           {t('start')}
         </button>
       {:else if playing}
@@ -511,6 +636,54 @@
 {/if}
 
 <style>
+  .folder {
+    display: grid;
+    gap: 0.5em;
+    justify-items: center;
+    text-align: center;
+  }
+  .folder label {
+    position: relative;
+  }
+  .folder input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .folder label:focus-within {
+    outline: 3px solid var(--lamp);
+    outline-offset: 2px;
+  }
+  .listen {
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    gap: 0.4em;
+    height: 5em;
+  }
+  .listen span {
+    width: 0.8em;
+    height: 15%;
+    border-radius: 99px;
+    background: var(--lamp);
+  }
+  .playing span {
+    height: 60%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .playing span {
+      height: 100%;
+      transform-origin: bottom;
+      animation: bars 0.7s calc(var(--i) * -0.23s) infinite alternate ease-in-out;
+    }
+  }
+  @keyframes bars {
+    from {
+      transform: scaleY(0.2);
+    }
+  }
   .alone {
     display: grid;
     gap: 1.5rem;

@@ -3,8 +3,8 @@
 [![CI](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/slecorvec/modern-quizz/badge)](https://scorecard.dev/viewer/?uri=github.com/slecorvec/modern-quizz)
 
-> **Work in progress.** Games are playable, alone or in teams, with seven kinds of rounds and team
-> actions. Media come next, and the name is temporary.
+> **Work in progress.** Games are playable, alone or in teams, with eight kinds of rounds, a music
+> blind test among them, and team actions. Film clips and pictures come next, and the name is temporary.
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on
 the main screen and join. Rounds are inspired by TV game shows, with questions, music, film
@@ -15,6 +15,7 @@ clips, pictures and mini-games. Self-hosted, in French and English.
 - [Round types](docs/round-types.md)
 - [Game flow](docs/game-flow.md)
 - [Pack format](docs/pack-format.md)
+- [Music of the blind test](docs/music.md)
 - [Acceptance tests](docs/acceptance-tests.md)
 - [Existing projects](docs/prior-art.md)
 
@@ -47,7 +48,7 @@ npm start   # http://localhost:8080
 ## TODO
 
 - [ ] Build the first version ([steps](docs/spec.md#12-delivery-steps)).
-- [ ] Find and prepare the music and the film clips. They stay out of this repository.
+- [ ] Find and prepare the film clips. They stay out of this repository, as the music does.
 - [ ] Add open sessions, where players come and go all day.
 
 ## Contributing
@@ -61,6 +62,7 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 | Pack | Licence |
 | --- | --- |
 | `general-knowledge`, `video-games`, `pokemon` | 0BSD |
+| `deezer` | 0BSD for the list of titles; the excerpts stay at [Deezer](https://www.deezer.com), whose [terms](docs/music.md) apply |
 | `openquizzdb` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from [OpenQuizzDB](https://www.openquizzdb.org) |
 | `trivia-api` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), from [The Trivia API](https://the-trivia-api.com): **no commercial use** |
 | `wikidata` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from the facts of [Wikidata](https://www.wikidata.org) |
