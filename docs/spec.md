@@ -1,9 +1,7 @@
 # Specification
 
-**Status: 1.4, 2026-12-29.** Version 1.0 was validated by the owner on 2026-12-27; 1.1 and 1.2 add
-their decisions of the next day, the last one being that there is no password; 1.3 fills in the
-details of the actions; 1.4 those of estimate, timeline and sudoku, and "I was right" no longer
-changes a score. Stage 1 of section 12 is implemented. **V1** is the Live use, without music,
+**Status: 1.5, 2026-12-29**, from version 1.0 validated by the owner on 2026-12-27 and their
+decisions since. Stage 1 of section 12 is implemented. **V1** is the Live use, without music,
 pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
@@ -57,17 +55,19 @@ with them.
 | Screen | Used by | Content |
 | --- | --- | --- |
 | Main screen | TV, projector, computer | QR code, question, timer, ranking, admin buttons |
-| Player | Phone | Join, answer, own score and rank, team actions |
+| Player | Phone | Join, rules, answer, own score and rank, team actions |
 
 - **[D]** The game runs by itself, and the admin can play too.
 - **[D]** The admin buttons are on the main screen, which never shows an answer before the
   question closes. The admin plays on their phone like anybody else.
-- **[D]** The admin can pause on any question, and flag the previous question as "to review".
-  **[P]** They can also skip a question, adjust a score, remove or rename a player. Details:
+- **[D]** The admin can pause on any question, and flag the previous question. Each player can flag,
+  on their phone, the question whose result is on screen. A flag changes no score: it goes to the
+  [review file](game-flow.md#5-questions-to-review). **[P]** The admin can also skip a question, adjust a score, remove or rename a player. Details:
   [game-flow.md](game-flow.md#4-admin-controls).
 - **[D]** A player whose typed answer was refused can tap "I was right". It does not contest the
-  score, which never changes: it leaves a trace in the [review file](game-flow.md#5-questions-to-review),
-  to improve the questions later.
+  score, which never changes: it leaves a trace in the same file, to improve the questions later.
+- **[D]** The [rules](game-flow.md#rules-on-the-phones) that a player could not guess are on the page
+  where they join, then behind a button of their screen during the whole game.
 - **[P]** The player screen shows the question too, so a player who cannot see the main
   screen can follow. In Live, sound and video play on the main screen only; in Open, they
   play on the phone.
@@ -102,7 +102,8 @@ with them.
 3. **Measure on the phone.** Response time is the time between the moment the answers unlock on
    screen, after the reading phase, and the tap, both read on the phone. Network travel time is
    not in it. On a phone that was asleep or was reloaded, it starts when the question appears.
-   When a sound or a clip is played by the main screen, the time starts with it.
+   When a sound or a clip is played by the main screen, the time starts with it. **[D]** The player
+  sees this time at the reveal, and the points that it brought.
 4. **Check on the server.** The server compares the claimed time with the time elapsed on its own
    clock: never longer, and shorter by 3 seconds at most. Beyond that, it uses the nearest
    possible value. It refuses anything after the limit. An answer that seems up to one second too
@@ -265,7 +266,8 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** Third-party questions live in their own pack, under their own licence: the
   repository's 0BSD licence does not cover them.
 - **[D]** A clone of the repository is ready to play: the packs are in it, each with the licence of
-  its source, which the setup screen shows.
+  its source, which the setup screen shows. **[D]** It also shows the date on which the questions
+  taken from another site were extracted.
 - **[D]** Questions come from modules, one per source: a command downloads them and writes a pack,
   which the host can keep outside the repository. **[P]** An import never changes nor brings back a
   question corrected or removed in the pack, and never happens during a game: a game needs no

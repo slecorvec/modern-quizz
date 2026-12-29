@@ -1,7 +1,10 @@
 <script lang="ts">
-  import type { AdminAction, FlagReason } from '../../../shared/messages.ts'
+  import { untrack } from 'svelte'
+  import type { AdminAction } from '../../../shared/messages.ts'
   import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
+  import { beatAt } from '../lib/countdown.ts'
+  import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
@@ -21,7 +24,6 @@
   let people = $state<HTMLDialogElement>()
   let asking = $state<{ text: string; then: AdminAction } | null>(null)
   let sure = $state<HTMLDialogElement>()
-  let reasons = $state(false)
 
   const view = $derived(session.host)
   const phase = $derived(view?.phase)
@@ -60,11 +62,9 @@
     asking = { text, then }
     sure?.showModal()
   }
-  function flag(reason?: FlagReason) {
-    act({ do: 'flag', ...(reason && { reason }) })
-    reasons = !reason
-  }
 
+  // svelte-ignore state_referenced_locally
+  sound.join(code)
   let heard = ''
   $effect(() => {
     const now = `${phase}${view?.round?.index}${view?.progress?.index}`
@@ -75,11 +75,24 @@
       if (phase === 'podium') sound.podium()
     }
     heard = now
-    reasons = false
   })
-  const lastSeconds = $derived(phase === 'question' && !view?.paused ? Math.ceil(left) : 0)
+  /** The time left, on the screen and in the sound; null when nothing is counted down. */
+  const countdown = $derived.by(() => {
+    if (!view || view.paused) return null
+    if (phase === 'question') return question && { left, total: question.limit }
+    if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro') return null
+    const total = publicInfo()?.rules.phases[phase] ?? 10
+    return { left: session.until(view.endsAt, phase), total }
+  })
+  const beat = $derived(countdown && beatAt(countdown.left))
   $effect(() => {
-    if (lastSeconds > 0 && lastSeconds <= 5) sound.tick()
+    if (!beat) return
+    // Only a new beat is heard: neither the mute button nor a new view plays the last one again.
+    untrack(() => {
+      // The first one would cover the tune of the phase.
+      if (!countdown || beat >= countdown.total) return
+      sound.beat(phase === 'question' ? 'question' : 'between', beat, countdown.total)
+    })
   })
 
   // The home page only offers the way back to a game that exists.
@@ -100,7 +113,12 @@
   }
 </script>
 
-<svelte:window onkeydown={keys} onclickcapture={release} />
+<svelte:window
+  onkeydown={keys}
+  onkeyup={() => sound.wake()}
+  onclickcapture={release}
+  onclick={() => sound.wake()}
+/>
 
 {#if session.error === 'not-admin' || session.error === 'no-game'}
   <section class="alone">
@@ -123,7 +141,7 @@
           </span>
         {/if}
       {:else}
-        <b>Quizz</b>
+        <b>QuizTV</b>
       {/if}
       <span class="right number">{headcount}</span>
       {#if !session.online}<b class="problem" role="status">{t('reconnecting')}</b>{/if}
@@ -139,6 +157,8 @@
             <p class="soft">{t('pausedAuto')}</p>
           {/if}
         </div>
+        <!-- The absent first: they are the ones to look for. -->
+        {@render crowd(view.people.toSorted((a, b) => Number(a.here) - Number(b.here)), !!view.solution)}
       {/if}
       {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
         <!-- Nobody uses the pause to think. -->
@@ -151,16 +171,18 @@
               {#each view.teams as team (team.id)}
                 <li class="pop">
                   <b><Badge badge={team.badge} /> {team.name}</b>
-                  <span>{team.members.join(', ')}</span>
+                  <span>
+                    {#each view.people.filter((person) => person.team === team.id) as { id, nick, here }, i (id)}
+                      {i > 0 ? ', ' : ''}<span class={{ away: !here }}
+                        >{nick}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}</span
+                      >
+                    {/each}
+                  </span>
                 </li>
               {/each}
             </ul>
           {/if}
-          <ul class="crowd">
-            {#each alone as { id, nick, here } (id)}
-              <li class={['pop', { away: !here }]}>{nick}</li>
-            {/each}
-          </ul>
+          {@render crowd(alone)}
         {/if}
       {:else if phase === 'intro' && view.round}
         <div class="big">
@@ -290,9 +312,12 @@
         <div class="columns"><Standings list={view.standings} /></div>
       {:else if phase === 'podium' || phase === 'closed'}
         <ol class="podium">
-          {#each view.standings.slice(0, 3) as { id, name, team, score, rank } (id)}
+          {#each view.standings.slice(0, 3) as { id, name, team, score, rank, here } (id)}
             <li class="place{rank} pop">
-              <span>{#if team}<Badge badge={team.badge} />{/if} {name}</span>
+              <span class={{ away: !here }}>
+                {#if team}<Badge badge={team.badge} />{/if}
+                {name}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
+              </span>
               {#if team}<small>{team.members.join(', ')}</small>{/if}
               <b class="number">{score}</b>
               <i>{rank}</i>
@@ -317,14 +342,11 @@
     </aside>
 
     <div class="timer">
-      {#if phase === 'question' && question && !view.paused}
-        <Lamps {left} total={question.limit} />
+      {#if countdown}<Lamps {...countdown} />{/if}
+      {#if countdown && phase === 'question'}
         <span class="number soft">
           {t('answered', { n: view.answered, total: view.expected })}
         </span>
-      {:else if (phase === 'reveal' || phase === 'ranking' || phase === 'intro') && !view.paused}
-        {const total = $derived(publicInfo()?.rules.phases[phase] ?? 10)}
-        <Lamps left={session.until(view.endsAt, phase)} {total} />
       {/if}
     </div>
 
@@ -343,28 +365,19 @@
         {/if}
       {/if}
       {#if view.flag}
-        <span class="flag">
-          <button
-            title="{t('flagTitle')} : {view.flag.text}"
-            aria-label="{t('flagTitle')} : {view.flag.text}"
-            aria-pressed={view.flag.done}
-            onclick={() => (view.flag?.done ? (reasons = !reasons) : flag())}
-          >
-            ⚑ {view.flag.done ? t('flagDone') : t('flag')}
-          </button>
-          {#if reasons}
-            <span class="reasons card">
-              <small>{view.flag.text}</small>
-              <small class="soft">{t('flagWhy')}</small>
-              {#each Object.entries(i18n.names.reasons) as [reason, label] (reason)}
-                <button class="quiet" onclick={() => flag(reason as FlagReason)}>{label}</button>
-              {/each}
-            </span>
-          {/if}
-        </span>
+        {const { text, done } = $derived(view.flag)}
+        <!-- A new question closes the reasons of the one before. -->
+        {#key text}
+          <Flag
+            {done}
+            {text}
+            title="{t('flagTitle')} : {text}"
+            onflag={(reason) => act({ do: 'flag', ...(reason && { reason }) })}
+          />
+        {/key}
       {/if}
       <button aria-pressed={sound.on} onclick={() => sound.toggle()}>
-        {sound.on ? t('soundOn') : t('soundOff')}
+        {!sound.on ? t('soundOff') : sound.blocked ? t('soundBlocked') : t('soundOn')}
       </button>
       <button onclick={() => people?.showModal()}>
         {t('managePlayers')}
@@ -380,6 +393,17 @@
     </nav>
   </div>
 
+  {#snippet crowd(list: typeof view.people, short = false)}
+    <ul class={['crowd', { short }]}>
+      {#each list as { id, nick, team, here } (id)}
+        {const badge = $derived(view.standings.find((side) => side.id === team)?.team?.badge)}
+        <li class={['pop', { away: !here }]}>
+          {#if badge !== undefined}<Badge {badge} />{/if}
+          {nick}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
+        </li>
+      {/each}
+    </ul>
+  {/snippet}
   {#snippet rename(id: string, name: string, label: string)}
     <input
       type="text"
@@ -588,7 +612,14 @@
     font-size: 1.15em;
     font-weight: 700;
   }
+  /* Two lines, then it scrolls: the reveal stays on screen. */
+  .short {
+    flex: none;
+    max-height: 5em;
+    overflow-y: auto;
+  }
   .crowd li {
+    align-content: center;
     background: var(--sunken);
     border-radius: 99px;
     padding: 0.3em 0.9em;
@@ -613,9 +644,9 @@
     color: var(--soft);
     font-size: 0.65em;
   }
-  .away {
-    color: var(--soft);
-    font-weight: 400;
+  .away,
+  .podium .away small {
+    color: var(--absent);
   }
   .hints {
     display: grid;
@@ -786,7 +817,7 @@
     font-weight: 800;
     line-height: 1.1;
   }
-  .podium i {
+  .podium li > i {
     width: 100%;
     margin-top: 0.3em;
     display: grid;
@@ -808,25 +839,11 @@
   .place3 {
     order: 3;
   }
-  .podium .place1 i {
+  .podium .place1 > i {
     height: 3.4em;
   }
-  .podium .place2 i {
+  .podium .place2 > i {
     height: 2.4em;
-  }
-  .flag {
-    position: relative;
-  }
-  .reasons {
-    position: absolute;
-    bottom: calc(100% + 0.5rem);
-    left: 0;
-    width: max-content;
-    max-width: min(20rem, 80vw);
-    display: grid;
-    gap: 0.25rem;
-    border: 2px solid var(--line);
-    z-index: 3;
   }
   button[aria-pressed='true'] {
     border-color: var(--lamp);

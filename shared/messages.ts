@@ -103,9 +103,13 @@ export interface BoughtView {
   by: string
 }
 
+/** What the rules shown to the players depend on. */
+export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble'>
+
 export interface CommonView {
   code: string
   lang: Lang
+  options: Options
   phase: Phase
   /** Server time at which the phase ends; null when somebody decides. */
   endsAt: number | null
@@ -148,6 +152,12 @@ export interface PlayerView extends CommonView {
     verdict: Verdict
     /** What the score of the side changed by, actions included. */
     points: number
+    /** The part of the gain of the side that speed brought. */
+    bonus: number
+    /** Of the player's own answer, as the server counted it; null without an answer. */
+    seconds: number | null
+    /** Whether this player has flagged the question. */
+    flagged: boolean
     /** "I was right": a trace for the review file, never points. */
     claim: 'possible' | 'sent' | null
     /** How each team-mate did; empty for a lone player. */
@@ -227,13 +237,14 @@ export type ClientMessage =
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }
   | { type: 'claim' }
+  | { type: 'flag'; reason?: FlagReason }
   | ({ type: 'action' } & Purchase)
   | { type: 'admin'; action: AdminAction }
 
 export type ServerMessage =
   | { type: 'pong'; at: number; now: number }
   /** The game exists, the phone must join. */
-  | { type: 'welcome'; code: string; started: boolean }
+  | { type: 'welcome'; code: string; started: boolean; options: Options }
   | { type: 'joined'; key: string }
   | { type: 'prepare'; question: QuestionView }
   | { type: 'view'; view: View }

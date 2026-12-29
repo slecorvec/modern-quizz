@@ -977,7 +977,8 @@ describe.concurrent('bad network', () => {
     expect(stats).toHaveLength(7)
     expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 7)
 
-    // What the phones and the main screen were told before each reveal.
+    // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
+    // three letters alone are sometimes found in the random key of a player.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
     known.push('unit', 'clue', 'items', 'direction', 'givens')
     const harmless = (question: QuestionView | null) => {
@@ -997,7 +998,7 @@ describe.concurrent('bad network', () => {
         expect(view.solution, `message ${i}`).toBeNull()
         expect((view as PlayerView).result).toBeNull()
       }
-      expect(text).not.toMatch(/Duna"|Napoléon|Why|explanation|accept|wrong|kilos|solution":\{/)
+      expect(text).not.toMatch(/Duna"|Napoléon|"Why"|explanation|accept|wrong|kilos|solution":\{/)
       expect(text).not.toMatch(/tolerance|sudoku\//)
     }
     expect([...kinds].sort()).toEqual([...everyKind].sort())
@@ -1014,7 +1015,7 @@ describe.concurrent('bad network', () => {
         expect(view.question.choices).toBeUndefined()
         expect(view.question.two).toBeUndefined()
       }
-      expect(text).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|Why|kilos|sudoku\//)
+      expect(text).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|"Why"|kilos|sudoku\//)
     }
     expect(risky).toBeGreaterThan(0)
 
@@ -1426,7 +1427,8 @@ describe.concurrent('access', () => {
     // Those on the nickname form are still there.
     for (const { say, state, heard } of near) {
       expect(state.closed).toBe(false)
-      expect(heard).toEqual([{ type: 'welcome', code, started: false }])
+      const options = expect.any(Object)
+      expect(heard).toEqual([{ type: 'welcome', code, started: false, options }])
       say({ type: 'ping', at: 0 })
       await until(() => heard.length === 2, 'still answered')
     }

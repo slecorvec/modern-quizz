@@ -1,0 +1,84 @@
+<script lang="ts">
+  import type { Options } from '../../../shared/messages.ts'
+  import { defaultRules } from '../../../shared/rules.ts'
+  import type { Kind } from '../../../shared/types.ts'
+  import { i18n, share, t } from './i18n.svelte.ts'
+  import { publicInfo } from './session.svelte.ts'
+
+  /** What a player could not guess, for the settings of this game only. */
+  let { options }: { options: Options } = $props()
+
+  const rules = $derived(publicInfo()?.rules ?? defaultRules)
+  const named = (kinds: Kind[]) =>
+    new Intl.ListFormat(i18n.lang).format(
+      kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
+    )
+  const bonus = $derived(share(rules.speedBonus.share))
+  const falling = $derived(named(['hints']))
+  const costly = $derived(named(['risk', 'truefalse']))
+  const lowered = $derived(named(['risk', 'truefalse', 'hints']))
+</script>
+
+<div class="rules">
+  <h2>{t('rules')}</h2>
+  <ul>
+    <li>
+      <b>{t('ruleSpeed')}</b>
+      {#if !falling}{t('ruleSpeedMore', { n: bonus })}
+      {:else if options.kinds.length === 1}{t('ruleSpeedHints')}
+      {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
+    </li>
+    {#if costly}
+      <li>
+        <b>{t('rulePenalty', { n: rules.penalty })}</b>
+        {t('rulePenaltyMore', { kinds: costly })}
+      </li>
+    {/if}
+    {#if options.lastDouble}<li><b>{t('ruleDouble')}</b> {t('ruleDoubleMore')}</li>{/if}
+  </ul>
+  {#if options.teams}
+    <h3>{t('ruleTeams')}</h3>
+    <ul>
+      <li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>
+      {#if lowered}
+        <li>
+          <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
+          {t('ruleMatesMore', { kinds: lowered })}
+          {#if costly}{t('ruleAllWrong', { n: rules.penalty })}{/if}
+        </li>
+      {/if}
+      <li><b>{t('ruleLast')}</b> {t(options.actions ? 'ruleLastFree' : 'ruleLastTheme')}</li>
+    </ul>
+    {#if options.actions}
+      <h3>{t('ruleActions')}</h3>
+      <p>{t('ruleActionsWhen')}</p>
+      <ul>
+        <li><b>{t('double_')}</b> : {t('doubleHelp')}</li>
+        <li><b>{t('steal')}</b> : {t('stealHelp', { n: share(rules.actions.stolen) })}</li>
+        <li><b>{t('block')}</b> : {t('blockHelp')}</li>
+      </ul>
+      <p>{t('ruleStake')}</p>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .rules,
+  ul {
+    display: grid;
+    gap: 0.5rem;
+    text-align: left;
+    line-height: 1.3;
+  }
+  h2 {
+    font-size: 1.25rem;
+  }
+  h3 {
+    font-size: 1.05rem;
+    margin-top: 0.4rem;
+  }
+  li {
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--lamp);
+  }
+</style>

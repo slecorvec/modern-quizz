@@ -4,6 +4,7 @@
   "licence": "CC-BY-NC-4.0",
   "attribution": "Questions from The Trivia API (https://the-trivia-api.com), CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/): no commercial use. Changes: selection, themes, difficulty levels, corrections.",
   "version": "1",
+  "extracted": "2026-12-28",
   "skip": [
     "tta-622a1c3c7cc59eab6f9519c9",
     "tta-645c9fc342ea81e2554c5f72",

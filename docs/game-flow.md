@@ -10,11 +10,11 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Phase | Lasts | Main screen | Phones |
 | --- | --- | --- | --- |
 | Setup | Admin decides | Settings and estimated duration | |
-| Lobby | Admin decides | Large QR code, live list of players and teams | Nickname, team |
+| Lobby | Admin decides | Large QR code, live list of players and teams | Nickname, rules, team |
 | Round intro | 8 s | Kind of round, theme, rule in one sentence | Same sentence |
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
-| Reveal | 10 s | [Reveal screen](#reveal) | Own result, points, rank, team actions |
+| Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, team actions |
 | Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice and free action for the last |
 | Podium | Admin closes | First three, then full ranking | Own rank and score |
 
@@ -39,9 +39,14 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   there, until it sees that the game is over or gone. A browser that refuses to keep data is told
   that it cannot create a game.
 - **[D]** The admin is the browser that created the game. Nothing is asked: no password, no name.
-- **[D]** The setup shows an estimated duration, updated at each change. **[P]** For each round:
+- **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at
+  each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
   questions end early. Eight rounds take about half an hour.
+- **[D]** On a computer screen of 1600 × 900, the whole setup is visible without scrolling. **[P]**
+  The browser takes a part of that height: 760 pixels are left to the page.
+- **[D]** The attribution of the sources is at the very bottom of the setup, with the date on which
+  their questions were extracted.
 - **[D]** Each player chooses a nickname (mandatory), then may create a team or join one. The
   lobby shows players, teams and who is in them, live. The admin can move a player, **[P]** and
   rename a team.
@@ -68,7 +73,7 @@ question, its possible answers in a small size, the running timer and the admin 
 |                                                |  2 Blues  790 |
 |   [=========== 12 s ======-------]  9/14       |  3 Lea    640 |
 +------------------------------------------------+---------------+
-| Pause | Next | Skip | Flag previous | Sound | Players | Stop    |
+| Pause | Next | Skip | Flag | Sound | Players | Stop             |
 +----------------------------------------------------------------+
 ```
 
@@ -88,12 +93,58 @@ question, its possible answers in a small size, the running timer and the admin 
   order with its values, and how many players placed each item. Sudoku: the solved grid and how many
   finished it. On the phones, each player sees what was right in their own answer.
 - **[P]** Choose your risk: the four choices with their counts, then the typed answers.
+- **[D]** On the phones, each player sees the time that their answer took and the points that speed
+  brought. **[P]** The time is the one the server kept, to a tenth of a second; there is none for a
+  player who passed. The points are the part of the gain that comes from the speed bonus: in a team,
+  that of the answer that counted, doubled, stolen or blocked with the rest of the gain by the
+  actions. Nothing is said of a bonus of zero.
 - **[P]** The actions of the question: who did what to whom, and the points moved, or that the action
   is lost. The phones of a team show those it bought or suffered, and what its score has
   changed by, stake included.
 - **[P]** The phones of a team offer the actions for the next question, with their price and what
   they do; attacks ask for the target. Buttons that have just appeared cannot be tapped for half a
   second, so that a double tap buys nothing. Once one is bought, they show it, up to that question.
+
+### Absent players
+
+- **[D]** On the main screen, in the lobby, in the rankings and during a pause, an absent player or
+  team is in red, followed by *(absent)*, in italics and between brackets, separated from the name by a space.
+- **[D]** During a pause, the main screen lists every player, present or absent, so that the admin can
+  sort out connection problems before resuming. **[P]** The list follows the connections as they
+  come and go, the absent players first, and shows the badge of each player's team. During the reveal
+  it takes two lines and scrolls, so that the answer stays on screen.
+
+### Rules on the phones
+
+**[D]** Short, and only what a player could not guess. They are under the nickname form, then behind the
+*Rules* button at the top of the screen, in every phase. **[P]** They only speak of what the admin has
+switched on, with the values of the rules file:
+
+- answering fast brings up to half as many points again; in *four hints*, the points fall with time
+  instead;
+- a wrong answer costs 25 points, in which rounds; passing costs nothing;
+- the last round counts double, losses included, when there are several;
+- **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
+  quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
+  right; the last team chooses the next theme, and gets a free action;
+- **[D]** the actions: what each one does, and that a thief must score; they are bought during the reveal for the next question, one
+  per team, by the first member who taps; the stake is never given back; its price rises at each use
+  and is lower for the teams behind; only a team ahead can be attacked.
+
+### Sounds
+
+- **[D]** The main screen alone plays sounds, and they are on by default. **[P]** A browser may keep a
+  page silent until the first click or key on it: the button says so meanwhile. In a tab opened while
+  another one already plays the sounds of the game, they start switched off; a tab that is still
+  silent takes them from no other, and gives them up when it wakes while another one plays, unless by
+  its own button.
+- **[D]** A countdown is heard during the whole time of each question, and another one, with a
+  different sound, between two questions: round intro, reveal, round ranking. It tells roughly how
+  much time is left without looking at the screen. **[P]** One beat every two seconds, then every
+  second for the last ten, then two per second for the last five; and the beats go from low to high
+  between the start and the end. The pause is silent.
+- **[P]** A short tune at the start of the question, at the reveal and at the podium. All the sounds are
+  generated by the app or in the public domain.
 
 ### Any screen size
 
@@ -107,8 +158,6 @@ question, its possible answers in a small size, the running timer and the admin 
   as a colour, animations off when the system asks for it.
 - **[P]** Interface language: the browser's, French or English, with a switch on each device.
   Question language: one for the whole game, chosen at setup.
-- **[P]** Short sounds on the main screen only (start, last five seconds, reveal, podium),
-  generated by the app or in the public domain, with a mute button.
 
 ## 4. Admin controls
 
@@ -117,22 +166,27 @@ question, its possible answers in a small size, the running timer and the admin 
 | Pause / Resume | See below. **[P]** The space bar does the same |
 | Next | Ends the current phase now |
 | Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
-| Flag previous | Marks the last revealed question as "to review" |
-| Sound | Mutes the main screen |
+| Flag | Marks the last revealed question for review |
+| Sound | Mutes or unmutes this main screen |
 | Players | Adjust a score, rename, remove |
 | Stop | Goes to the podium, after a confirmation |
 
 - **[D]** Pause works on any question: the timer freezes and the game does not go further until
-  *Resume*. **[P]** The question is hidden and answers are locked meanwhile, so nobody uses the
-  pause to think; answers already sent are kept. Resuming gives a 3-second countdown, and paused
-  time is not counted. During the reveal, pausing keeps the reveal on screen.
+  *Resume*, and the main screen lists the [players](#absent-players). **[P]** The question is hidden and
+  answers are locked meanwhile, so nobody uses the pause to think; answers already sent are kept.
+  Resuming gives a 3-second countdown, and paused time is not counted. During the reveal,
+  pausing keeps the reveal on screen.
 - **[P]** The main screen can be open in several tabs of the browser that created the game: an admin
-  who plays on the same phone keeps it in another tab. Sound plays only where it was switched on. Any
+  who plays on the same phone keeps it in another tab. Each tab has its own [sound](#sounds) button. Any
   other browser that opens its address is told that the game was created elsewhere.
 - **[P]** Removing a player ends their session; the same phone can join again from the QR code.
 
 ## 5. Questions to review
 
+- **[D]** The admin flags the last question revealed, at any time; each player flags the one whose
+  result is on their screen, with a button of the same name, *Flag*. **[P]** One flag per person and
+  question, to which a reason can be added. The flags of the players change nothing in the game and do
+  not show on the main screen. They stay when the question is then skipped.
 - **[D]** A flagged question is stored on the server. **[P]** With the question's identifier, its
   pack, the date and an optional reason: wrong answer, ambiguous, badly written, too hard, other.
 - **[D]** "I was right" serves to improve the questions, not to contest a score. **[P]** The button

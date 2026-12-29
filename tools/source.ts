@@ -31,6 +31,8 @@ export interface About {
   licence: string
   attribution?: string
   version?: string
+  /** Date on which the questions were taken from the source: 2026-12-28. */
+  extracted?: string
   /** Identifiers or texts of questions removed or rewritten here: no import brings them back. */
   skip?: string[]
 }
@@ -55,7 +57,7 @@ export function downloader(cache: string, pause = 300): Download {
       try {
         const reply = await fetch(url, {
           headers: {
-            'user-agent': 'modern-quizz-import/1.0',
+            'user-agent': 'quiztv-import/1.0',
             accept: 'application/sparql-results+json, application/json, */*',
           },
           signal: AbortSignal.timeout(70_000),

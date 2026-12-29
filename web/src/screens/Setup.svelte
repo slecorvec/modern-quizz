@@ -12,7 +12,7 @@
     type Settings,
   } from '../../../shared/types.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
-  import { adminKey, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, day, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, themeName } from '../lib/session.svelte.ts'
 
   interface Setup {
@@ -22,6 +22,7 @@
       author: string
       licence: string
       attribution?: string
+      extracted?: string
       counts: { lang: string; type: string; theme: string; difficulty: number; count: number }[]
     }[]
   }
@@ -132,135 +133,141 @@
 
 <main>
   <header>
-    <h1><a href="/">Quizz</a></h1>
+    <h1><a href="/">QuizTV</a></h1>
     <LangSwitch />
   </header>
 
   {#if setup}
     <section class="card stack">
       <h2>{t('newGame')}</h2>
+      <div class="columns">
+        <div class="stack">
+          <div class="line">
+            <label for="rounds">{t('rounds')}</label>
+            <span class="stepper">
+              <button
+                aria-label="−1"
+                disabled={settings.rounds <= 1}
+                onclick={() => settings.rounds--}>−</button
+              >
+              <output id="rounds" class="number">{settings.rounds}</output>
+              <button aria-label="+1" disabled={settings.rounds >= 20} onclick={() => settings.rounds++}
+                >+</button
+              >
+            </span>
+            {#if minutes > 0}<strong class="number">{t('duration', { n: minutes })}</strong>{/if}
+          </div>
 
-      {#if languages.length > 1}
-        <fieldset>
-          <legend>{t('questionLang')}</legend>
-          {#each languages as lang (lang)}
+          {#if languages.length > 1}
+            <fieldset>
+              <legend>{t('questionLang')}</legend>
+              {#each languages as lang (lang)}
+                <label class="chip">
+                  <input type="radio" value={lang} bind:group={settings.lang} />
+                  {i18n.names.langs[lang]}
+                </label>
+              {/each}
+            </fieldset>
+          {/if}
+
+          <fieldset>
+            <legend>{t('difficulty')}</legend>
+            {#each Object.keys(difficulties) as Difficulty[] as difficulty (difficulty)}
+              <label class="chip">
+                <input type="radio" value={difficulty} bind:group={settings.difficulty} />
+                {i18n.names.difficulties[difficulty]}
+              </label>
+            {/each}
+          </fieldset>
+
+          <div class="options">
             <label class="chip">
-              <input type="radio" value={lang} bind:group={settings.lang} />
-              {i18n.names.langs[lang]}
+              <input type="checkbox" bind:checked={settings.teams} />
+              {t('teamGame')}
             </label>
-          {/each}
-        </fieldset>
-      {/if}
+            {#if settings.teams}
+              <label class="chip">
+                <input type="checkbox" bind:checked={settings.actions} />
+                {t('withActions')}
+              </label>
+            {/if}
+            <label class="chip">
+              <input type="checkbox" bind:checked={settings.lastDouble} />
+              {t('lastDouble')}
+            </label>
+          </div>
+        </div>
+        <div class="stack content">
+          <fieldset>
+            <legend>{t('kinds')}</legend>
+            {#each kinds as kind (kind)}
+              {const count = $derived(themesOf(kind))}
+              <label class={['chip', { empty: count === 0 }]}>
+                <input
+                  type="checkbox"
+                  checked={settings.kinds.includes(kind)}
+                  onchange={() => (settings.kinds = toggle(settings.kinds, kind))}
+                />
+                {i18n.names.kinds[kind].name}
+                <small>
+                  {#if kind === 'sudoku'}{t('noTheme')}
+                  {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
+                </small>
+              </label>
+            {/each}
+          </fieldset>
 
-      <div class="line">
-        <label for="rounds">{t('rounds')}</label>
-        <span class="stepper">
-          <button
-            aria-label="−1"
-            disabled={settings.rounds <= 1}
-            onclick={() => settings.rounds--}>−</button
-          >
-          <output id="rounds" class="number">{settings.rounds}</output>
-          <button aria-label="+1" disabled={settings.rounds >= 20} onclick={() => settings.rounds++}
-            >+</button
-          >
-        </span>
+          <fieldset>
+            <legend>
+              {t('themes')}
+              <button
+                class="quiet"
+                onclick={() => (settings.themes = allThemes.map(({ id }) => id))}>{t('all')}</button
+              >
+              <button class="quiet" onclick={() => (settings.themes = [])}>{t('noneOf')}</button>
+            </legend>
+            {#each allThemes as { id } (id)}
+              <label class={['chip', { empty: inTheme(id) === 0 }]}>
+                <input
+                  type="checkbox"
+                  checked={settings.themes.includes(id)}
+                  onchange={() => (settings.themes = toggle(settings.themes, id))}
+                />
+                {themeName(id)} <small class="number">{inTheme(id)}</small>
+              </label>
+            {/each}
+          </fieldset>
+
+          <fieldset>
+            <legend>{t('packs')}</legend>
+            {#each setup.packs as pack (pack.name)}
+              <label class="chip" title={pack.attribution}>
+                <input
+                  type="checkbox"
+                  checked={settings.packs.includes(pack.name)}
+                  onchange={() => (settings.packs = toggle(settings.packs, pack.name))}
+                />
+                {pack.title} <small>{pack.licence}</small>
+              </label>
+            {/each}
+          </fieldset>
+        </div>
+        <div class="line end">
+          {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}
+          {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+          <button class="main" disabled={busy || minutes === 0} onclick={create}>
+            {t('create')}
+          </button>
+        </div>
       </div>
-
-      <fieldset>
-        <legend>{t('kinds')}</legend>
-        {#each kinds as kind (kind)}
-          {const count = $derived(themesOf(kind))}
-          <label class={['chip', { empty: count === 0 }]}>
-            <input
-              type="checkbox"
-              checked={settings.kinds.includes(kind)}
-              onchange={() => (settings.kinds = toggle(settings.kinds, kind))}
-            />
-            {i18n.names.kinds[kind].name}
-            <small>
-              {#if kind === 'sudoku'}{t('noTheme')}
-              {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
-            </small>
-          </label>
-        {/each}
-      </fieldset>
-
-      <fieldset>
-        <legend>{t('difficulty')}</legend>
-        {#each Object.keys(difficulties) as Difficulty[] as difficulty (difficulty)}
-          <label class="chip">
-            <input type="radio" value={difficulty} bind:group={settings.difficulty} />
-            {i18n.names.difficulties[difficulty]}
-          </label>
-        {/each}
-      </fieldset>
-
-      <fieldset>
-        <legend>
-          {t('themes')}
-          <button
-            class="quiet"
-            onclick={() => (settings.themes = allThemes.map(({ id }) => id))}>{t('all')}</button
-          >
-          <button class="quiet" onclick={() => (settings.themes = [])}>{t('noneOf')}</button>
-        </legend>
-        {#each allThemes as { id } (id)}
-          <label class={['chip', { empty: inTheme(id) === 0 }]}>
-            <input
-              type="checkbox"
-              checked={settings.themes.includes(id)}
-              onchange={() => (settings.themes = toggle(settings.themes, id))}
-            />
-            {themeName(id)} <small class="number">{inTheme(id)}</small>
-          </label>
-        {/each}
-      </fieldset>
-
-      <fieldset>
-        <legend>{t('packs')}</legend>
-        {#each setup.packs as pack (pack.name)}
-          <label class="chip" title={pack.attribution}>
-            <input
-              type="checkbox"
-              checked={settings.packs.includes(pack.name)}
-              onchange={() => (settings.packs = toggle(settings.packs, pack.name))}
-            />
-            {pack.title} <small>{pack.licence}</small>
-          </label>
-        {/each}
-      </fieldset>
-      {#each setup.packs.filter(({ attribution }) => attribution) as pack (pack.name)}
-        <p class="soft credit">{pack.attribution}</p>
-      {/each}
-
-      <div class="options">
-        <label class="chip">
-          <input type="checkbox" bind:checked={settings.teams} />
-          {t('teamGame')}
-        </label>
-        {#if settings.teams}
-          <label class="chip">
-            <input type="checkbox" bind:checked={settings.actions} />
-            {t('withActions')}
-          </label>
-        {/if}
-        <label class="chip">
-          <input type="checkbox" bind:checked={settings.lastDouble} />
-          {t('lastDouble')}
-        </label>
-      </div>
-
-      <div class="line end">
-        <strong class="number">
-          {minutes > 0 ? t('duration', { n: minutes }) : t('notEnough')}
-        </strong>
-        <button class="main" disabled={busy || minutes === 0} onclick={create}>
-          {t('create')}
-        </button>
-      </div>
-      {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     </section>
+    <footer class="soft">
+      {#each setup.packs as { name, attribution, extracted } (name)}
+        {#if attribution}
+          <p>{attribution}{#if extracted}{' '}{t('extracted', { date: day(extracted) })}{/if}</p>
+        {/if}
+      {/each}
+    </footer>
   {:else}
     <p class="soft">{problem || t('connecting')}</p>
   {/if}
@@ -268,9 +275,9 @@
 
 <style>
   main {
-    width: min(100% - 1.5rem, 52rem);
+    width: min(100% - 1.5rem, 96rem);
     margin: 0 auto;
-    padding: 1rem 0 3rem;
+    padding: 0.5rem 0 1rem;
     display: grid;
     gap: var(--gap);
     align-content: start;
@@ -362,7 +369,32 @@
     padding-top: var(--gap);
     font-size: 1.15rem;
   }
-  .credit {
-    font-size: 0.85rem;
+  .end button {
+    margin-left: auto;
+  }
+  footer {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+  }
+  .columns {
+    display: grid;
+    gap: var(--gap);
+  }
+  .columns > .stack {
+    align-content: start;
+  }
+  /* The whole setup without scrolling, on a laptop. */
+  @media (min-width: 1100px) {
+    .columns {
+      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 2.4fr);
+      column-gap: 2.5rem;
+    }
+    .content {
+      grid-area: 1 / 2 / -1;
+    }
+    .end {
+      align-self: end;
+    }
   }
 </style>

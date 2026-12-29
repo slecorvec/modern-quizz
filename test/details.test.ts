@@ -319,7 +319,6 @@ it('[CLAIM-09] several games add up', () => {
 it('[CLAIM-09] an older flag keeps its reason', () => {
   const s = new Store(':memory:')
   s.flag('q', 'wrong')
-  s.flag('q')
-  s.flag('q', 'hard', true)
+  s.flag('q', 'hard', s.flag('q'))
   expect(s.review().flags.map((f) => f['reason'])).toEqual(['wrong', 'hard'])
 })

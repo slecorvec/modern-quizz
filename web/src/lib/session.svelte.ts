@@ -1,5 +1,12 @@
 import { QuizClient, type Socket } from '../../../shared/client.ts'
-import type { AdminAction, ErrorCode, HostView, PlayerView } from '../../../shared/messages.ts'
+import type {
+  AdminAction,
+  ErrorCode,
+  FlagReason,
+  HostView,
+  Options,
+  PlayerView,
+} from '../../../shared/messages.ts'
 import type { Rules } from '../../../shared/rules.ts'
 import type { Answer, Purchase } from '../../../shared/types.ts'
 import { i18n, recall, remember } from './i18n.svelte.ts'
@@ -32,7 +39,7 @@ export class Session {
   host = $state.raw<HostView | null>(null)
   online = $state(false)
   everOnline = $state(false)
-  welcome = $state.raw<{ code: string; started: boolean } | null>(null)
+  welcome = $state.raw<{ code: string; started: boolean; options: Options } | null>(null)
   open = $state(false)
   answered = $state.raw<Answer | null>(null)
   error = $state<ErrorCode | null>(null)
@@ -138,6 +145,9 @@ export class Session {
   }
   claim() {
     this.client.send({ type: 'claim' })
+  }
+  flag(reason?: FlagReason) {
+    this.client.send({ type: 'flag', ...(reason && { reason }) })
   }
   admin(action: AdminAction) {
     this.error = null

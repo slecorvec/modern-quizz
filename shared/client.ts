@@ -1,4 +1,4 @@
-import type { ClientMessage, ErrorCode, ServerMessage, View } from './messages.ts'
+import type { ClientMessage, ErrorCode, Options, ServerMessage, View } from './messages.ts'
 import type { Answer } from './types.ts'
 
 /** What the browser's WebSocket offers and this file uses. */
@@ -39,7 +39,7 @@ export class QuizClient {
   online = false
   view: View | null = null
   /** Set while the game waits for a nickname. */
-  welcome: { code: string; started: boolean } | null = null
+  welcome: { code: string; started: boolean; options: Options } | null = null
   /** True while the running question can be answered on this screen. */
   open = false
   pending: Pending | null = null
@@ -158,7 +158,7 @@ export class QuizClient {
       case 'welcome':
         this.online = true
         this.view = null
-        this.welcome = { code: message.code, started: message.started }
+        this.welcome = { code: message.code, started: message.started, options: message.options }
         return this.options.onChange()
       case 'joined':
         return this.options.onKey?.(message.key)

@@ -12,6 +12,8 @@ export interface Pack {
   author: string
   licence: string
   attribution?: string
+  /** Date on which the questions were taken from their source: 2026-12-28. */
+  extracted?: string
   /** Questions by language. */
   questions: Record<string, Question[]>
 }

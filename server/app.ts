@@ -120,7 +120,7 @@ export async function createApp(config: Config, library: Library, store: Store):
         }
       },
       save: () => store.save(state),
-      flagged: (key, reason, again) => store.flag(key, reason as never, again),
+      flagged: (key, reason, row) => store.flag(key, reason, row),
       claimed: (key, text) => store.claim(key, text),
       asked: (key, answered, right) => store.asked(key, answered, right),
     })
@@ -208,13 +208,14 @@ export async function createApp(config: Config, library: Library, store: Store):
 
   /** What the setup screen needs: never the questions themselves. */
   http.get('/api/setup', () => ({
-    packs: library.packs.map(({ name, title, author, licence, attribution, questions }) => ({
-      name,
-      title,
-      author,
-      licence,
-      attribution,
-      counts: Object.entries(questions).flatMap(([lang, list]) => {
+    packs: library.packs.map((pack) => ({
+      name: pack.name,
+      title: pack.title,
+      author: pack.author,
+      licence: pack.licence,
+      attribution: pack.attribution,
+      extracted: pack.extracted,
+      counts: Object.entries(pack.questions).flatMap(([lang, list]) => {
         const counts = new Map<string, number>()
         for (const { type, theme, difficulty } of list) {
           const key = `${type}|${theme}|${difficulty}`
@@ -370,7 +371,12 @@ export async function createApp(config: Config, library: Library, store: Store):
       const player = message.key ? game.byKey(message.key) : undefined
       if (player) return enter(client, player.id)
       if (message.key) fail(client, 'bad-key')
-      return send(client, { type: 'welcome', code, started: phase !== 'lobby' })
+      return send(client, {
+        type: 'welcome',
+        code,
+        started: phase !== 'lobby',
+        options: game.options(),
+      })
     }
 
     const { game, player } = client
@@ -414,6 +420,8 @@ export async function createApp(config: Config, library: Library, store: Store):
       }
       case 'claim':
         return game.claim(player)
+      case 'flag':
+        return game.flag(player, message.reason)
       case 'action': {
         const problem = game.buy(player, message)
         if (problem) fail(client, problem)
