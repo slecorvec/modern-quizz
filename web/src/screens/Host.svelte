@@ -157,7 +157,8 @@
             <p class="soft">{t('pausedAuto')}</p>
           {/if}
         </div>
-        {@render crowd(view.people)}
+        <!-- The absent first: they are the ones to look for. -->
+        {@render crowd(view.people.toSorted((a, b) => Number(a.here) - Number(b.here)), !!view.solution)}
       {/if}
       {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
         <!-- Nobody uses the pause to think. -->
@@ -170,7 +171,13 @@
               {#each view.teams as team (team.id)}
                 <li class="pop">
                   <b><Badge badge={team.badge} /> {team.name}</b>
-                  <span>{team.members.join(', ')}</span>
+                  <span>
+                    {#each view.people.filter((person) => person.team === team.id) as { id, nick, here }, i (id)}
+                      {i > 0 ? ', ' : ''}<span class={{ away: !here }}
+                        >{nick}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}</span
+                      >
+                    {/each}
+                  </span>
                 </li>
               {/each}
             </ul>
@@ -386,8 +393,8 @@
     </nav>
   </div>
 
-  {#snippet crowd(list: typeof view.people)}
-    <ul class="crowd">
+  {#snippet crowd(list: typeof view.people, short = false)}
+    <ul class={['crowd', { short }]}>
       {#each list as { id, nick, team, here } (id)}
         {const badge = $derived(view.standings.find((side) => side.id === team)?.team?.badge)}
         <li class={['pop', { away: !here }]}>
@@ -605,6 +612,12 @@
     font-size: 1.15em;
     font-weight: 700;
   }
+  /* Two lines, then it scrolls: the reveal stays on screen. */
+  .short {
+    flex: none;
+    max-height: 5em;
+    overflow-y: auto;
+  }
   .crowd li {
     align-content: center;
     background: var(--sunken);
@@ -631,7 +644,8 @@
     color: var(--soft);
     font-size: 0.65em;
   }
-  .away {
+  .away,
+  .podium .away small {
     color: var(--absent);
   }
   .hints {

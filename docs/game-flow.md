@@ -107,11 +107,12 @@ question, its possible answers in a small size, the running timer and the admin 
 
 ### Absent players
 
-- **[D]** In the rankings and the lists of players of the main screen, an absent player or team is in
-  red, followed by *(absent)*, in italics and between brackets, separated from the name by a space.
+- **[D]** On the main screen, in the lobby, in the rankings and during a pause, an absent player or
+  team is in red, followed by *(absent)*, in italics and between brackets, separated from the name by a space.
 - **[D]** During a pause, the main screen lists every player, present or absent, so that the admin can
   sort out connection problems before resuming. **[P]** The list follows the connections as they
-  come and go, and shows the badge of each player's team.
+  come and go, the absent players first, and shows the badge of each player's team. During the reveal
+  it takes two lines and scrolls, so that the answer stays on screen.
 
 ### Rules on the phones
 

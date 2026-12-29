@@ -94,7 +94,9 @@ test('[UI-11] the rules only speak of what is switched on', async ({ browser }) 
   const visitor = await browser.newPage({ locale: 'fr-FR' })
   await visitor.goto(`/${code}`)
   await expect(rules(visitor)).toBeVisible()
-  expect(await text(visitor)).toMatch(/^Règles La vitesse compte : les points baissent avec le temps\.$/)
+  expect(await text(visitor)).toMatch(
+    /^Règles La vitesse compte : les points baissent avec le temps\.$/,
+  )
 
   const { code: teams } = await openGame(browser, 'fr', 1, ['Actions entre équipes'], ['risk'])
   await visitor.goto(`/${teams}`)
@@ -206,6 +208,7 @@ test('[SCREEN-07] an absent player and an absent team in the rankings', async ({
     const shown = podium.filter({ hasText: name }).locator('span')
     await expect(shown).toHaveText(new RegExp(`${name} \\(absent\\)\\s*$`))
     await expect(shown.getByText('(absent)')).toHaveCSS('font-style', 'italic')
+    await expect(shown.getByText('(absent)')).toHaveCSS('color', red)
     await expect(shown).toHaveCSS('color', red)
   }
   await expect(podium.filter({ hasText: 'Ana' })).not.toContainText('absent')
@@ -220,6 +223,12 @@ test('[ADMIN-20] who is there, during a pause', async ({ browser }) => {
   await button(bob, 'Créer l’équipe').click()
   await cleo.getByRole('button', { name: 'Rejoindre Les Bleus' }).click()
   await expect(bob.getByText('Cleo')).toBeVisible()
+  const { context, url } = { context: bob.context(), url: bob.url() }
+  await bob.close()
+  const card = host.locator('.teams li')
+  await expect(card).toHaveText(/Les Bleus\s+Bob \(absent\)\s*, Cleo\s*$/, { timeout: 10_000 })
+  await expect(card.getByText('Bob')).toHaveCSS('color', red)
+  await expect(card.getByText('Cleo')).not.toHaveCSS('color', red)
   await question(host, ana)
   const players = host.locator('.crowd li')
   const shows = async (...expected: string[]) => {
@@ -235,10 +244,8 @@ test('[ADMIN-20] who is there, during a pause', async ({ browser }) => {
     }
   }
   await expect(players).toHaveCount(0)
-  const { context, url } = { context: bob.context(), url: bob.url() }
-  await bob.close()
   await button(host, 'Pause').click()
-  await shows('Ana', 'Bob (absent)', 'Cleo')
+  await shows('Bob (absent)', 'Ana', 'Cleo')
   await whole(host, 'host-pause')
 
   const back = await context.newPage()
@@ -256,4 +263,29 @@ test('[ADMIN-20] who is there, during a pause', async ({ browser }) => {
   await button(host, 'Pause').click()
   await shows('Ana (absent)', 'Bob', 'Cleo')
   await expect(host.getByText(w.answer)).toBeVisible()
+})
+
+test('[ADMIN-21] many players, during a pause at the reveal', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, [], ['truefalse'])
+  await host.setViewportSize({ width: 1920, height: 1080 })
+  const ana = await join(browser, 'fr', code, 'Ana')
+  // Not from a page: a browser delays the connections opened in a burst.
+  const sockets = Array.from({ length: 39 }, (_, i) => {
+    const socket = new WebSocket(`${new URL(host.url()).origin.replace('http', 'ws')}/ws`)
+    const say = (message: object) => socket.send(JSON.stringify(message))
+    socket.onopen = () => {
+      say({ type: 'hello', role: 'player', code })
+      say({ type: 'join', nick: `Joueur numéro ${i + 1}` })
+    }
+    return socket
+  })
+  await expect(host.getByText('40 joueurs')).toBeVisible()
+  await question(host, ana)
+  await next(host)
+  await button(host, 'Pause').click()
+  await expect(host.locator('.crowd li')).toHaveCount(40)
+  await expect(host.locator('.solution')).toBeInViewport({ ratio: 1 })
+  await expect(button(host, 'Reprendre')).toBeInViewport({ ratio: 1 })
+  expect(await host.evaluate(() => document.documentElement.scrollHeight)).toBe(1080)
+  for (const socket of sockets) socket.close()
 })
