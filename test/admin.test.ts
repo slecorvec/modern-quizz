@@ -159,7 +159,10 @@ describe('admin', () => {
   })
 
   it('[CLAIM-16] one flag per person and question, each with its own reason', () => {
-    const table = started({ nicks: duo })
+    let table = started({ nicks: duo })
+    /** What the server had written, in a new one. */
+    let saved: GameState
+    table.events.save.mockImplementation(() => (saved = structuredClone(table.state)))
     const [ana, bob] = table.ids as [string, string]
     const file = new Store(':memory:')
     table.events.flagged.mockImplementation((key, reason, row) => file.flag(key, reason, row))
@@ -175,19 +178,24 @@ describe('admin', () => {
     table.game.flag(ana)
     expect(flagged()).toEqual([true, false])
     expect(table.game.hostView().flag!.done).toBe(false)
-    table.game.flag(bob)
     admin(table, 'flag')
+    table.game.flag(bob)
     expect(reasons()).toEqual([null, null, null])
     table.game.flag(ana, 'wrong')
     table.game.flag(ana, 'hard')
     table.game.flag(ana)
     expect(reasons()).toEqual(['hard', null, null])
 
+    table = reopen(table, saved!)
+    expect(flagged()).toEqual([true, true])
+    table.game.flag(bob, 'wording')
+    expect(reasons()).toEqual(['hard', null, 'wording'])
+
     admin(table, 'skip')
     until(table, 'question')
     table.game.flag(bob, 'other')
     expect(file.review().flags.map(({ question }) => question)).toEqual([key, key, key])
-    expect(reasons()).toEqual(['hard', null, null])
+    expect(reasons()).toEqual(['hard', null, 'wording'])
   })
 
   it('flags the previous question during the next one, once', () => {
