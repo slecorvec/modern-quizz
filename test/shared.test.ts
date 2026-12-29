@@ -12,6 +12,7 @@ import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
 import { judge, pointsOf } from '../shared/scoring.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
 import type { ChoiceQuestion, Question } from '../shared/types.ts'
+import { beatAt, rise } from '../web/src/lib/countdown.ts'
 import {
   ask,
   bool,
@@ -20,6 +21,7 @@ import {
   four,
   gain,
   give,
+  guess,
   lobby,
   nothing,
   pass,
@@ -33,6 +35,7 @@ import {
   until,
   view,
   type Choose,
+  type Table,
 } from './engine.ts'
 import { testLibrary } from './helpers.ts'
 
@@ -237,6 +240,53 @@ describe('points', () => {
     ask(table, [0, two('Danube'), 13.5], [1, two('Rhin'), 5])
     expect(everyone(table, gain)).toEqual([63, -25])
     expect(table.game.hostView().round).toMatchObject({ total: 1, double: false })
+  })
+
+  it('[SCORE-08] the phone gets its time and the part of speed in the points', () => {
+    const told = (table: Table, i: number) => {
+      const { points, bonus, seconds } = view(table, i).result!
+      return [points, bonus, seconds]
+    }
+    const table = started({ nicks: players(5) })
+    const right = four('Danube')
+    ask(
+      table,
+      [0, right, 2],
+      [1, right, 13.5],
+      [2, right, 25],
+      [3, four('Rhin'), 3],
+      [4, nothing, 1],
+    )
+    expect(everyone(table, told)).toEqual([
+      [150, 50, 2],
+      [125, 25, 13.5],
+      [100, 0, 25],
+      [0, 0, 3],
+      [0, 0, null],
+    ])
+    const doubled = started({ settings: { rounds: 2, lastDouble: true } })
+    toRound(doubled, 1)
+    ask(doubled, [0, right, 2])
+    expect(told(doubled, 0)).toEqual([300, 100, 2])
+    const hints = started({ settings: { kinds: ['hints'] } })
+    ask(hints, [0, typed('Napoléon'), 5])
+    expect(told(hints, 0)).toEqual([100, 0, 5])
+    const estimate = started({ settings: { kinds: ['estimate'] } })
+    ask(estimate, [0, guess(220), 2])
+    expect(told(estimate, 0)).toEqual([113, 38, 2])
+
+    const team = started({ nicks: players(2), teams: { Reds: [0, 1] } })
+    ask(team, [0, right, 2], [1, four('Rhin'), 4])
+    expect(everyone(team, told)).toEqual([
+      [113, 38, 2],
+      [113, 38, 4],
+    ])
+    const late = started({ nicks: players(2) })
+    until(late, 'question')
+    pass(late, 8)
+    give(late, 0, right, 2)
+    until(late, 'reveal')
+    expect(told(late, 0)[2]).toBe(5)
   })
 
   it('[HINT-02] four hints: the value falls 3 seconds after each new hint', () => {
@@ -498,3 +548,21 @@ function everythingIn(path: string): string {
   db.close()
   return JSON.stringify(rows)
 }
+
+describe('countdown', () => {
+  it.each([10, 25, 60])('[ADMIN-17] the beats of a question of %i s', (total) => {
+    const beats: number[] = []
+    for (let left = total; left >= 0; left = Math.round(left * 10 - 1) / 10) {
+      const beat = beatAt(left)
+      if (beat > 0 && beat !== beats.at(-1)) beats.push(beat)
+    }
+    const end = [10, 9, 8, 7, 6, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5]
+    const before = total === 60 ? 25 : total === 25 ? 8 : 0
+    const start = Array.from({ length: before }, (_, i) => 10 + 2 * (before - i))
+    expect(beats).toEqual([...start, ...end])
+    const notes = beats.map((beat) => rise(beat, total))
+    expect(notes).toEqual(notes.toSorted((a, b) => a - b))
+    expect([notes[0], notes.at(-1)]).toEqual([0, 1])
+    expect(new Set(notes).size).toBe(notes.length)
+  })
+})

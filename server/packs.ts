@@ -8,7 +8,12 @@ import { Library, type Pack, type Theme } from './library.ts'
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
 
 const schemas = fileURLToPath(new URL('../packs/schema/', import.meta.url))
-const ajv = new Ajv({ allErrors: true, discriminator: true })
+/** 2026-12-28, and a day that exists. */
+const date = (text: string) => {
+  const time = Date.parse(`${text}T00:00:00Z`)
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(`${text}T`)
+}
+const ajv = new Ajv({ allErrors: true, discriminator: true, formats: { date } })
 const validPack = ajv.compile<Omit<Pack, 'name' | 'questions'>>(
   read(join(schemas, 'pack.schema.json')) as object,
 )

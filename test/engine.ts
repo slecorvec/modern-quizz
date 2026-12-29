@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import { Game } from '../server/game.ts'
+import { Game, type GameEvents } from '../server/game.ts'
 import { defaultRules, type Rules } from '../shared/rules.ts'
 import { readSudoku } from '../shared/sudoku.ts'
 import type { Answer, Settings } from '../shared/types.ts'
@@ -24,7 +24,7 @@ export function lobby(options: Options = {}) {
     progressed: vi.fn(),
     prepare: vi.fn(),
     save: vi.fn(),
-    flagged: vi.fn(),
+    flagged: vi.fn<GameEvents['flagged']>(),
     claimed: vi.fn(),
     asked: vi.fn(),
   }

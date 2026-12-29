@@ -51,6 +51,13 @@ describe('packs of the repository', () => {
     }
   })
 
+  it('[PACK-15] those of other sites have the date of their extraction', () => {
+    for (const { name, attribution, extracted } of library.packs) {
+      if (attribution) expect(extracted, name).toMatch(/^\d{4}-\d\d-\d\d$/)
+      else expect(extracted, name).toBeUndefined()
+    }
+  })
+
   it('accept their own answers when typed, and refuse their wrong choices', () => {
     for (const question of questions) {
       if (question.type !== 'choice' && question.type !== 'hints') continue

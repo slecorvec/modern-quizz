@@ -11,6 +11,11 @@
     "licence": { "type": "string", "minLength": 1 },
     "attribution": { "type": "string" },
     "version": { "type": "string" },
+    "extracted": {
+      "description": "Date on which the questions were taken from their source",
+      "type": "string",
+      "format": "date"
+    },
     "skip": {
       "description": "Identifiers or texts of the questions that an import must not bring back",
       "type": "array",

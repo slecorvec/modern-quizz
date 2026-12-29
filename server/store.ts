@@ -59,16 +59,14 @@ export class Store {
     this.db.prepare('DELETE FROM games WHERE updated_at < ?').run(Date.now() - days * 86_400_000)
   }
 
-  /** `again`: the reason comes after the flag itself. */
-  flag(question: string, reason?: FlagReason, again = false) {
-    if (again) {
-      const last = 'SELECT max(rowid) FROM flags WHERE question = ?'
-      this.db
-        .prepare(`UPDATE flags SET reason = ? WHERE rowid = (${last})`)
-        .run(reason ?? null, question)
-      return
+  /** Returns the number of the flag; with `row`, the reason comes after the flag of that number. */
+  flag(question: string, reason?: FlagReason, row?: number): number {
+    if (row !== undefined) {
+      this.db.prepare('UPDATE flags SET reason = ? WHERE rowid = ?').run(reason ?? null, row)
+      return row
     }
-    this.db.prepare('INSERT INTO flags VALUES (?, ?, ?)').run(question, reason ?? null, Date.now())
+    const insert = this.db.prepare('INSERT INTO flags VALUES (?, ?, ?)')
+    return Number(insert.run(question, reason ?? null, Date.now()).lastInsertRowid)
   }
 
   /** A refused answer that a player thinks right: perhaps a variant that the pack lacks. */

@@ -188,8 +188,11 @@ export async function whole(page: Page, name: string) {
           if (getComputedStyle(e).overflow === 'visible') continue
           const frame = e.getBoundingClientRect()
           const beyond = [box.right - frame.right, frame.left - box.left]
-          // A line box may be a little taller than its frame without any letter being cut.
-          beyond.push((box.bottom - frame.bottom) / 4, (frame.top - box.top) / 4)
+          // A line box may be a little taller than its frame without any letter being cut. A dialog
+          // taller than the screen scrolls.
+          if (e.localName !== 'dialog') {
+            beyond.push((box.bottom - frame.bottom) / 4, (frame.top - box.top) / 4)
+          }
           if (Math.max(...beyond) > 1) out.push(`cut: ${text.textContent}`)
         }
         const outside = box.right > width + 1 || box.left < -1

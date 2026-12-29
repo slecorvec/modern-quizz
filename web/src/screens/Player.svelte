@@ -6,14 +6,16 @@
   import { defaultRules } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
+  import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
   import Order from '../lib/Order.svelte'
+  import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { i18n, number, ordinal, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { i18n, number, ordinal, recall, remember, share, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
@@ -27,6 +29,9 @@
   let recovery = $state('')
   let recovering = $state(false)
   let menu = $state<HTMLDialogElement>()
+  let book = $state<HTMLDialogElement>()
+  /** Whether the rules are open. */
+  let reading = $state(false)
   let text = $state('')
   let mode = $state<'two' | 'four' | 'typed' | null>(null)
   /** Timeline: positions of the items as dealt, in the player's order; empty until one moves. */
@@ -368,7 +373,7 @@
       </button>
       {#if it.targets.length > 0}
         <button disabled={!ready} onclick={() => (attack = 'steal')}>
-          <b>{t('steal')}</b> <small>{t('stealHelp')}</small>
+          <b>{t('steal')}</b> <small>{t('stealHelp', { n: share(rules.actions.stolen) })}</small>
         </button>
         <button disabled={!ready} onclick={() => (attack = 'block')}>
           <b>{t('block')}</b> <small>{t('blockHelp')}</small>
@@ -392,11 +397,19 @@
         <span class="number soft">{ordinal(view.me.rank)}</span>
       </button>
       {#if view.progress && view.phase !== 'podium'}
-        <span class="soft number">
+        <span class="soft number progress">
           {#if view.round?.double}<b class="double">×2</b>{/if}
           {t('questionShort', { n: view.progress.index + 1, total: view.progress.total })}
         </span>
       {/if}
+      <button
+        class="quiet book"
+        aria-label={t('rules')}
+        onclick={() => {
+          reading = true
+          book?.showModal()
+        }}><span class="long">{t('rules')}</span><span class="short">?</span></button
+      >
     </header>
   {/if}
 
@@ -447,6 +460,7 @@
         {recovering ? t('back') : t('haveCode')}
       </button>
       <LangSwitch />
+      {#if !recovering}<div class="card"><Rules options={session.welcome.options} /></div>{/if}
     </form>
   {:else if !view}
     <section class="center"><p class="soft">{t('connecting')}</p></section>
@@ -661,15 +675,23 @@
       {/if}
     </section>
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
-    {const { verdict, points, claim, mates } = $derived(view.result)}
+    {const { verdict, points, bonus, seconds, flagged, claim, mates } = $derived(view.result)}
     <section class="question reveal">
       {#if view.playing}
         <div class="verdict pop {verdict}" role="status">
-          <h1>
-            {verdict === 'none' && view.climb?.leftNow
-              ? t('stopped')
-              : t(verdict === 'close' ? 'close_' : verdict)}
-          </h1>
+          <div>
+            <h1>
+              {verdict === 'none' && view.climb?.leftNow
+                ? t('stopped')
+                : t(verdict === 'close' ? 'close_' : verdict)}
+            </h1>
+            {#if seconds !== null}
+              <small>{t('answeredIn', { n: number(Math.round(seconds * 10) / 10) })}</small>
+            {/if}
+            {#if !view.me.team && bonus > 0}
+              <small>{t('speedBonus', { n: bonus })}</small>
+            {/if}
+          </div>
           {#if !view.me.team}<p class="number">{points > 0 ? `+${points}` : points}</p>{/if}
         </div>
         {#if view.climb?.leftNow}
@@ -683,6 +705,7 @@
               <Badge badge={view.me.team.badge} />
               {t('yourTeamScore', { points: points > 0 ? `+${points}` : points })}
             </b>
+            {#if bonus > 0}<p>{t('speedBonus', { n: bonus })}</p>{/if}
             <ul>
               {#each mates as mate (mate.nick)}
                 <li>
@@ -750,6 +773,7 @@
       {:else if claim === 'sent'}
         <p class="soft" role="status">{t('claimSent')}</p>
       {/if}
+      <Flag done={flagged} onflag={(reason) => session.flag(reason)} />
     </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
@@ -804,6 +828,14 @@
       <button onclick={() => menu?.close()}>{t('close')}</button>
     </div>
   </dialog>
+  <dialog bind:this={book} aria-label={t('rules')} onclose={() => (reading = false)}>
+    {#if reading}
+      <div class="stack">
+        <Rules options={view.options} />
+        <button class="main" onclick={() => book?.close()}>{t('close')}</button>
+      </div>
+    {/if}
+  </dialog>
 {/if}
 
 <style>
@@ -838,6 +870,36 @@
     overflow-wrap: anywhere;
     text-align: left;
     line-height: 1.15;
+  }
+  .progress {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .who .number {
+    white-space: nowrap;
+  }
+  .book {
+    flex: none;
+    min-width: 48px;
+    padding: 0 0.25rem;
+  }
+  .long {
+    text-decoration: underline;
+  }
+  .short {
+    width: 1.75rem;
+    border: 2px solid;
+    border-radius: 50%;
+  }
+  @media (max-width: 379px) {
+    .long {
+      display: none;
+    }
+  }
+  @media (min-width: 380px) {
+    .short {
+      display: none;
+    }
   }
   .banner {
     grid-row: 1;
@@ -1173,6 +1235,10 @@
   .verdict h1 {
     font-size: 1.6rem;
   }
+  .verdict small {
+    display: block;
+    font-size: 0.95rem;
+  }
   .verdict p {
     font-size: 2rem;
     font-weight: 800;
@@ -1197,6 +1263,7 @@
     color: var(--ink);
     padding: 1.5rem;
     width: min(100% - 2rem, 24rem);
+    max-height: calc(100dvh - 2rem);
   }
   dialog::backdrop {
     background: rgb(8 14 32 / 0.6);

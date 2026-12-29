@@ -163,6 +163,14 @@ for (const [kind, difficulty] of [
     if (kind === 'timeline') {
       await ana.locator('.order button').first().click()
       await ana.locator('.order button').last().click()
+      // The order dealt is random: the worst has a long item on each of the three rows of landscape.
+      const labels = longest.flatMap((q) => (q.type === 'order' ? q.items.map((i) => i.label) : []))
+      const long = labels.sort((a, b) => b.length - a.length).slice(0, 3)
+      for (const [place, label] of long.entries()) {
+        await ana.locator('.order button', { hasText: label }).click()
+        await ana.locator('.order button').nth(place).click()
+        await expect(ana.locator('.order button').nth(place)).toContainText(label)
+      }
     }
     if (kind === 'sudoku') {
       await ana.locator('.grid button:enabled').first().click()
@@ -358,7 +366,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 3)
   const visitor = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await visitor.goto('/')
-  await expect(visitor.getByRole('heading', { name: 'Quizz' })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'QuizTV' })).toBeVisible()
   await look('home', visitor)
   await visitor.goto('/new')
   await expect(button(visitor, 'Créer la partie')).toBeVisible()
@@ -377,7 +385,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   await expect(ana.getByText('Cleo, Dan')).toBeVisible()
   // Bob left: an absent player is shown differently.
   await bob.close()
-  await expect(host.locator('.crowd .away')).toHaveText('Bob')
+  await expect(host.locator('.crowd .away')).toHaveText('Bob (absent)')
   await look('lobby', host, ana, dan)
   await dan.close()
 

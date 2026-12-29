@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { mergePack } from './pack.ts'
+import { extractedOn, mergePack } from './pack.ts'
 import { downloader, type Source } from './source.ts'
 import { openQuizzDb } from './sources/openquizzdb.ts'
 import { triviaApi } from './sources/trivia-api.ts'
@@ -32,9 +32,11 @@ if (unknown.length > 0) {
 for (const name of names) {
   const source = sources[name]!
   console.log(`${name}: downloading, ${source.about.licence}`)
-  const questions = await source.load(downloader(join(data, 'import', name)))
+  const cache = join(data, 'import', name)
+  const questions = await source.load(downloader(cache))
+  const about = { ...source.about, extracted: extractedOn(cache) }
   const model = join(root, 'packs', name)
-  const report = mergePack(join(values.out, name), source.about, questions, model)
+  const report = mergePack(join(values.out, name), about, questions, model)
   for (const [lang, { kept, added, left }] of Object.entries(report)) {
     const reasons = Object.entries(left).map(([reason, count]) => `${count} ${reason}`)
     console.log(`  ${lang}: ${kept} kept, ${added} added; left out: ${reasons.join(', ') || 'none'}`)

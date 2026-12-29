@@ -4,6 +4,7 @@
   "licence": "CC0-1.0",
   "attribution": "Questions written from the facts of Wikidata (https://www.wikidata.org), CC0.",
   "version": "1",
+  "extracted": "2026-12-29",
   "skip": [
     "wd-capital-Q801",
     "wd-border-Q30-Q678",

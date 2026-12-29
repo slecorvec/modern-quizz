@@ -23,9 +23,8 @@ export const wwtbm: Source = {
     licence: 'no licence stated',
     attribution:
       'Questions from the WWTBM dataset (https://huggingface.co/datasets/WWTBM/wwtbm) by ' +
-      'A.-G. Ganea, A.-A. Popovici and A.-M. Dumitran, "released as an open-source resource" ' +
-      '(https://arxiv.org/abs/2506.05991), without a named licence. Changes: selection, themes, ' +
-      'difficulty levels, corrections.',
+      'A.-G. Ganea, A.-A. Popovici and A.-M. Dumitran, no licence stated. Changes: selection, ' +
+      'themes, difficulty levels, corrections.',
     version: '1',
   },
 

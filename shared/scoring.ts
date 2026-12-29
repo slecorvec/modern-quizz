@@ -129,6 +129,8 @@ export interface Judged {
 }
 export interface SideResult {
   points: number
+  /** The part of these points that speed brought. */
+  bonus: number
   /** Time of the right answer that counted: it separates equal scores. Null for a part. */
   seconds: number | null
 }
@@ -162,11 +164,16 @@ export function pointsOf(
       best = { ...judged, points }
     }
   }
-  if (!best) return { points: loss * factor, seconds: null }
+  if (!best) return { points: loss * factor, bonus: 0, seconds: null }
   const { wrongCost, floor } = rules.teams
   const share = Math.max(floor, 1 - wrongCost * wrong)
+  const points = Math.round(best.points * share * factor)
+  // The value of "four hints" falls with time, but it has no speed bonus.
+  const slowest = question.type === 'hints' ? best.seconds : Infinity
+  const slow = exactPoints(rules, question, best.answer, best.verdict, slowest, deal)
   return {
-    points: Math.round(best.points * share * factor),
+    points,
+    bonus: points - Math.round(slow * share * factor),
     seconds: best.verdict === 'partial' ? null : best.seconds,
   }
 }

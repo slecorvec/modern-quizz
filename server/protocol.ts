@@ -31,12 +31,12 @@ const answer = {
   ],
 }
 
+const reason = { enum: ['wrong', 'ambiguous', 'wording', 'hard', 'other'] }
+
 const action = {
   oneOf: [
     object({ do: { enum: ['start', 'pause', 'resume', 'next', 'skip', 'stop', 'close'] } }),
-    object({ do: word('flag'), reason: { enum: ['wrong', 'ambiguous', 'wording', 'hard', 'other'] } }, [
-      'reason',
-    ]),
+    object({ do: word('flag'), reason }, ['reason']),
     object({
       do: word('adjust'),
       id: text(40),
@@ -63,6 +63,7 @@ export const clientMessage = {
     object({ type: word('team'), do: word('join'), team: text(40) }),
     object({ type: word('team'), do: word('leave') }),
     object({ type: word('claim') }),
+    object({ type: word('flag'), reason }, ['reason']),
     object({ type: word('action'), do: word('double'), price: integer }),
     object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
     object({ type: word('lifeline'), question: integer, do: { enum: ['fifty', 'room'] } }),

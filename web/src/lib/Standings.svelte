@@ -11,7 +11,7 @@
       <b class="number">{rank}</b>
       <span title={team?.members.join(', ')}>
         {#if team}<Badge badge={team.badge} />{/if}
-        {name}{#if !here}<small> {t('away')}</small>{/if}
+        {name}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
       </span>
       <b class="number">{score}</b>
     </li>
@@ -46,6 +46,6 @@
     outline: 3px solid var(--lamp);
   }
   .away {
-    color: var(--soft);
+    color: var(--absent);
   }
 </style>

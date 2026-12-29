@@ -97,6 +97,43 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   expect(packs.filter(({ attribution }) => attribution).length).toBeGreaterThanOrEqual(3)
 })
 
+for (const [locale, create] of [
+  ['fr-FR', words.fr.create],
+  ['en-GB', words.en.create],
+] as const) {
+  test(`[SETUP-14] the whole setup at once on a laptop, in ${locale}`, async ({ browser }) => {
+    const page = await browser.newPage({ locale, viewport: { width: 1600, height: 760 } })
+    await page.goto('/new')
+    await expect(page.getByRole('button', { name: create })).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('footer')).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(760)
+  })
+}
+
+const months =
+  'janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ')
+test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ page }) => {
+  await openSetup(page)
+  const sourced = realLibrary().packs.filter(({ attribution }) => attribution)
+  const footer = page.locator('footer p')
+  await expect(footer).toHaveCount(sourced.length)
+  for (const { attribution, extracted } of sourced) {
+    const [year, month, day] = extracted!.split('-').map(Number)
+    const line = footer.filter({ hasText: attribution! })
+    await expect(line).toContainText(`Questions extraites le ${day} ${months[month! - 1]} ${year}.`)
+  }
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    const line = page.locator('.line', { has: page.getByLabel('Nombre de manches') })
+    await expect(line).toContainText(/Environ \d+ min/)
+    const top = async (target: Locator) => (await target.boundingBox())!
+    const first = page.locator('section fieldset').first()
+    expect((await top(line)).y).toBeLessThan((await top(first)).y)
+    const { y, height } = await top(page.locator('section'))
+    expect((await top(page.locator('footer'))).y).toBeGreaterThanOrEqual(y + height)
+  }
+})
+
 test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }) => {
   await openSetup(page)
   for (const kind of kinds) await page.getByLabel(kind).uncheck()
