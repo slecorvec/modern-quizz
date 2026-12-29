@@ -13,7 +13,7 @@
 <main>
   <header>
     <img src="/icon.svg" alt="" width="72" height="72" />
-    <h1>Quizz</h1>
+    <h1>QuizTV</h1>
     <p class="soft">{t('tagline')}</p>
   </header>
   <a class="button main" href="/new">{t('createGame')}</a>

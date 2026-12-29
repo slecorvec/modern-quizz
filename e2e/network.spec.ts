@@ -169,7 +169,7 @@ withServer({
     parseInt((await page.getByRole('timer').getAttribute('aria-label'))!)
 
   await lock(true)
-  await expect(host.locator('.crowd .away')).toHaveText('Ana', { timeout: 10_000 })
+  await expect(host.locator('.crowd .away')).toHaveText('Ana (absent)', { timeout: 10_000 })
   await button(host, w.start).click()
   await next()
   await expect(button(bob, w.pass)).toBeEnabled()

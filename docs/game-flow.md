@@ -107,8 +107,11 @@ question, its possible answers in a small size, the running timer and the admin 
 
 ### Absent players
 
-- **[D]** In the rankings, an absent player or team is followed by *(absent)*, in italics and between
-  brackets, separated from the name by a space.
+- **[D]** In the rankings and the lists of players of the main screen, an absent player or team is in
+  red, followed by *(absent)*, in italics and between brackets, separated from the name by a space.
+- **[D]** During a pause, the main screen lists every player, present or absent, so that the admin can
+  sort out connection problems before resuming. **[P]** The list follows the connections as they
+  come and go, and shows the badge of each player's team.
 
 ### Rules on the phones
 
@@ -168,9 +171,10 @@ switched on, with the values of the rules file:
 | Stop | Goes to the podium, after a confirmation |
 
 - **[D]** Pause works on any question: the timer freezes and the game does not go further until
-  *Resume*. **[P]** The question is hidden and answers are locked meanwhile, so nobody uses the
-  pause to think; answers already sent are kept. Resuming gives a 3-second countdown, and paused
-  time is not counted. During the reveal, pausing keeps the reveal on screen.
+  *Resume*, and the main screen lists the [players](#absent-players). **[P]** The question is hidden and
+  answers are locked meanwhile, so nobody uses the pause to think; answers already sent are kept.
+  Resuming gives a 3-second countdown, and paused time is not counted. During the reveal,
+  pausing keeps the reveal on screen.
 - **[P]** The main screen can be open in several tabs of the browser that created the game: an admin
   who plays on the same phone keeps it in another tab. Each tab has its own [sound](#sounds) button. Any
   other browser that opens its address is told that the game was created elsewhere.

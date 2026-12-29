@@ -357,7 +357,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 3)
   const visitor = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await visitor.goto('/')
-  await expect(visitor.getByRole('heading', { name: 'Quizz' })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'QuizTV' })).toBeVisible()
   await look('home', visitor)
   await visitor.goto('/new')
   await expect(button(visitor, 'Créer la partie')).toBeVisible()
@@ -376,7 +376,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   await expect(ana.getByText('Cleo, Dan')).toBeVisible()
   // Bob left: an absent player is shown differently.
   await bob.close()
-  await expect(host.locator('.crowd .away')).toHaveText('Bob')
+  await expect(host.locator('.crowd .away')).toHaveText('Bob (absent)')
   await look('lobby', host, ana, dan)
   await dan.close()
 

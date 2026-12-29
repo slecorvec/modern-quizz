@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-Quiz application, early stage: the name `modern-quizz` is temporary. `docs/spec.md` is the
-validated specification: follow it, and change a rule marked [D] only on the owner's request.
+Quiz application, early stage: the name QuizTV is temporary, and the repository is still called
+`modern-quizz`. `docs/spec.md` is the validated specification: follow it, and change a rule marked [D] only on the owner's request.
 Canonical repository: GitHub `slecorvec/modern-quizz`, worked on from Claude Code
 cloud sessions started by **several Claude accounts**: everything a session needs is in this
 repository, nothing depends on the session's own configuration.

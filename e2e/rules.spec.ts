@@ -163,6 +163,8 @@ test('[SCREEN-06] in a team, the bonus is that of the answer that counts', async
   }
 })
 
+const red = 'rgb(192, 18, 31)'
+
 test('[SCREEN-07] an absent player and an absent team in the rankings', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse', 'risk'])
   const ana = await join(browser, 'fr', code, 'Ana')
@@ -185,10 +187,12 @@ test('[SCREEN-07] an absent player and an absent team in the rankings', async ({
       const shown = line('aside', name)
       await expect(shown).toHaveText(new RegExp(`${name} \\(${word}\\)\\s*$`), { timeout: 10_000 })
       await expect(shown.getByText(`(${word})`)).toHaveCSS('font-style', 'italic')
+      await expect(shown).toHaveCSS('color', red)
     }
     await button(host, lang).click()
   }
   await expect(line('aside', 'Ana')).toHaveText(/^\s*Ana\s*$/)
+  await expect(line('aside', 'Ana')).not.toHaveCSS('color', red)
   await next(host)
   await expect(host.getByText(w.answer)).toBeVisible()
   await next(host)
@@ -202,6 +206,54 @@ test('[SCREEN-07] an absent player and an absent team in the rankings', async ({
     const shown = podium.filter({ hasText: name }).locator('span')
     await expect(shown).toHaveText(new RegExp(`${name} \\(absent\\)\\s*$`))
     await expect(shown.getByText('(absent)')).toHaveCSS('font-style', 'italic')
+    await expect(shown).toHaveCSS('color', red)
   }
   await expect(podium.filter({ hasText: 'Ana' })).not.toContainText('absent')
+})
+
+test('[ADMIN-20] who is there, during a pause', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, [], ['truefalse'])
+  const ana = await join(browser, 'fr', code, 'Ana')
+  const bob = await join(browser, 'fr', code, 'Bob')
+  const cleo = await join(browser, 'fr', code, 'Cleo')
+  await bob.getByLabel('Nom de l’équipe').fill('Les Bleus')
+  await button(bob, 'Créer l’équipe').click()
+  await cleo.getByRole('button', { name: 'Rejoindre Les Bleus' }).click()
+  await expect(bob.getByText('Cleo')).toBeVisible()
+  await question(host, ana)
+  const players = host.locator('.crowd li')
+  const shows = async (...expected: string[]) => {
+    await expect(players).toHaveText(
+      expected.map((text) => new RegExp(`^\\s*${text.replace(/[()]/g, '\\$&')}\\s*$`)),
+      { timeout: 10_000 },
+    )
+    for (const [i, text] of expected.entries()) {
+      const absent = text.includes('(absent)')
+      await expect(players.nth(i)).toHaveCSS('color', absent ? red : /^(?!rgb\(192, 18, 31\))/)
+      if (absent) await expect(players.nth(i).locator('i')).toHaveCSS('font-style', 'italic')
+      await expect(players.nth(i).locator('svg')).toHaveCount(text.startsWith('Ana') ? 0 : 1)
+    }
+  }
+  await expect(players).toHaveCount(0)
+  const { context, url } = { context: bob.context(), url: bob.url() }
+  await bob.close()
+  await button(host, 'Pause').click()
+  await shows('Ana', 'Bob (absent)', 'Cleo')
+  await whole(host, 'host-pause')
+
+  const back = await context.newPage()
+  await back.goto(url)
+  await shows('Ana', 'Bob', 'Cleo')
+  await ana.close()
+  await shows('Ana (absent)', 'Bob', 'Cleo')
+
+  await button(host, 'Reprendre').click()
+  await expect(host.getByRole('timer')).toBeVisible()
+  await expect(players).toHaveCount(0)
+  await next(host)
+  await expect(host.getByText(w.answer)).toBeVisible()
+  await expect(players).toHaveCount(0)
+  await button(host, 'Pause').click()
+  await shows('Ana (absent)', 'Bob', 'Cleo')
+  await expect(host.getByText(w.answer)).toBeVisible()
 })

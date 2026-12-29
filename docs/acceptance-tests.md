@@ -276,7 +276,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | SCREEN-04 | Close the main screen during a question, reopen it during the reveal | The game went on. The reopened screen shows the current phase | G6 | network |
 | SCREEN-05 | Watch the main screen during a reveal, then during the countdown of *Resume*. The same when its idea of the server's time is 0.4 s late | The time left is shown, and goes down second by second. It never starts above the length of the phase | G3, G4 | e2e |
 | SCREEN-06 | Two lone players answer right and wrong, then two members of a team answer; look at the phones at the reveal | Each phone shows the time of its own answer, and the points that speed brought when there are some. A player who passed has neither | S5, G3 | e2e |
-| SCREEN-07 | A player and both members of a team leave during the game; look at the rankings of the main screen, beside a question and between two rounds, then at the podium | "Bob *(absent)*", with a space, in italics; in English, "Bob *(away)*". The same after the name of the team, and on the podium | G3 | e2e |
+| SCREEN-07 | A player and both members of a team leave during the game; look at the rankings of the main screen, beside a question and between two rounds, then at the podium | "Bob *(absent)*", in red, with a space, in italics; in English, "Bob *(away)*". The same after the name of the team, and on the podium | G3 | e2e |
 
 ## Admin controls
 
@@ -301,6 +301,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | ADMIN-17 | List the beats of the countdown for questions of 10, 25 and 60 s | One every 2 s above 10 s left, one per second down to 5 s, then two per second, none at 0. Each one is higher than the one before, from the same lowest note to the same highest one | G3 | unit |
 | ADMIN-18 | Listen to an intro, a question, its reveal and a round ranking; pause during the question and during the reveal | Beats during the four of them. Those of the question do not have the same sound as the three others. No beat during the pauses | G3 | e2e |
 | ADMIN-19 | Open the main screen in a browser that plays nothing before a click, then click on the sound button; do it again with a click elsewhere, then with the space bar on the button. Open a second tab while the first one is still silent, and give it the sound; then click in the first one, elsewhere than on its button, and in a third one on its button | The button says that a click is needed, then that the sound is on, each time. The second tab does not start switched off. The first one is then switched off; the third one has the sound | G3 | e2e |
+| ADMIN-20 | A lone player and a team of two; one member of the team leaves, then *Pause* during a question. They come back, and the lone player leaves. *Resume*; then *Pause* during the reveal | The main screen lists the three players, the members of the team with its badge. The one who left is in red and followed by *(absent)*, the others are not; then the list follows, without a tap. It is gone after *Resume*. During the reveal it is there with the reveal | G3, G4 | e2e |
 
 ## Flags and "I was right"
 

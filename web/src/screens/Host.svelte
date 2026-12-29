@@ -141,7 +141,7 @@
           </span>
         {/if}
       {:else}
-        <b>Quizz</b>
+        <b>QuizTV</b>
       {/if}
       <span class="right number">{headcount}</span>
       {#if !session.online}<b class="problem" role="status">{t('reconnecting')}</b>{/if}
@@ -157,6 +157,7 @@
             <p class="soft">{t('pausedAuto')}</p>
           {/if}
         </div>
+        {@render crowd(view.people)}
       {/if}
       {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
         <!-- Nobody uses the pause to think. -->
@@ -174,11 +175,7 @@
               {/each}
             </ul>
           {/if}
-          <ul class="crowd">
-            {#each alone as { id, nick, here } (id)}
-              <li class={['pop', { away: !here }]}>{nick}</li>
-            {/each}
-          </ul>
+          {@render crowd(alone)}
         {/if}
       {:else if phase === 'intro' && view.round}
         <div class="big">
@@ -310,7 +307,7 @@
         <ol class="podium">
           {#each view.standings.slice(0, 3) as { id, name, team, score, rank, here } (id)}
             <li class="place{rank} pop">
-              <span>
+              <span class={{ away: !here }}>
                 {#if team}<Badge badge={team.badge} />{/if}
                 {name}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
               </span>
@@ -389,6 +386,17 @@
     </nav>
   </div>
 
+  {#snippet crowd(list: typeof view.people)}
+    <ul class="crowd">
+      {#each list as { id, nick, team, here } (id)}
+        {const badge = $derived(view.standings.find((side) => side.id === team)?.team?.badge)}
+        <li class={['pop', { away: !here }]}>
+          {#if badge !== undefined}<Badge {badge} />{/if}
+          {nick}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
+        </li>
+      {/each}
+    </ul>
+  {/snippet}
   {#snippet rename(id: string, name: string, label: string)}
     <input
       type="text"
@@ -598,6 +606,7 @@
     font-weight: 700;
   }
   .crowd li {
+    align-content: center;
     background: var(--sunken);
     border-radius: 99px;
     padding: 0.3em 0.9em;
@@ -623,8 +632,7 @@
     font-size: 0.65em;
   }
   .away {
-    color: var(--soft);
-    font-weight: 400;
+    color: var(--absent);
   }
   .hints {
     display: grid;
