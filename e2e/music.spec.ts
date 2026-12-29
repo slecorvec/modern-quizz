@@ -98,7 +98,8 @@ function spy() {
 const music = (host: Page) =>
   host.evaluate(() => {
     const { player } = (window as unknown as { spied: Spied }).spied
-    return player ? { on: !player.paused, at: player.currentTime } : { on: false, at: 0 }
+    if (!player) return { on: false, at: 0, src: '' }
+    return { on: !player.paused, at: player.currentTime, src: player.src }
   })
 const heard = (host: Page) => expect.poll(async () => (await music(host)).on).toBe(true)
 const silent = (host: Page) => expect.poll(async () => (await music(host)).on).toBe(false)
@@ -109,23 +110,32 @@ const tones = (host: Page) =>
   })
 
 /** What the browser is told instead of Deezer: `null` when it does not answer. */
-async function deezer(page: Page, sound: Buffer | null) {
+async function deezer(page: Page, sound: Buffer | null, before = async (_track: string) => true) {
   const asked: string[] = []
   await page.context().route('https://api.deezer.com/**', async (route) => {
     const url = new URL(route.request().url())
     asked.push(url.pathname)
-    if (!sound) return route.abort()
-    const preview = 'https://cdnt-preview.dzcdn.net/api/1/1/a.mp3?hdnea=exp=1'
+    const track = url.pathname.split('/').at(-1)!
+    if (!sound || !(await before(track))) return route.abort()
+    const preview = `https://cdnt-preview.dzcdn.net/api/1/1/${track}.mp3?hdnea=exp=1`
     const body = `${url.searchParams.get('callback')}(${JSON.stringify({ id: 1, preview })})`
     await route.fulfill({ contentType: 'application/javascript', body })
   })
-  await page.context().route('https://*.dzcdn.net/**', (route) =>
-    route.fulfill({
+  // In parts, like the real one: without them, the browser cannot move inside the excerpt.
+  await page.context().route('https://*.dzcdn.net/**', (route) => {
+    const from = Number(/^bytes=(\d+)-/.exec(route.request().headers()['range'] ?? '')?.[1] ?? 0)
+    const { length } = sound!
+    return route.fulfill({
+      status: 206,
       contentType: 'audio/wav',
-      headers: { 'access-control-allow-origin': '*' },
-      body: sound!,
-    }),
-  )
+      headers: {
+        'accept-ranges': 'bytes',
+        'access-control-allow-origin': '*',
+        'content-range': `bytes ${from}-${length - 1}/${length}`,
+      },
+      body: sound!.subarray(from),
+    })
+  })
   return asked
 }
 
@@ -178,7 +188,7 @@ brief('[MUSIC-14] the music of the folder chosen by the admin', async ({ browser
   await expect(host.locator('.big h1')).toHaveText('Blind test')
   await next(host)
   await expect(host.getByText('Écoute…')).toBeVisible()
-  expect(await music(host)).toEqual({ on: false, at: 0 })
+  expect(await music(host)).toMatchObject({ on: false, at: 0 })
   await next(host)
   await answering(ana)
   await heard(host)
@@ -205,15 +215,21 @@ offline('[MUSIC-15] the folder is chosen again after a reload', async ({ browser
   await answering(ana)
   await heard(host)
   await host.reload()
-  await next(host)
-  await expect(host.locator('.solution')).toBeVisible()
-  await next(host)
   await expect(host.getByText('choisis son dossier').first()).toBeVisible()
   await expect(ana.getByText('L’écran principal n’a pas la musique.')).toBeVisible()
   await whole(host, 'music-host-folder')
+  // The browser wants a click before it plays anything again: here, that on the button.
+  await host.locator('h1').first().click()
   await picker(host).first().setInputFiles(folder)
-  await expect(host.getByText('Écoute…')).toBeVisible()
   await expect(ana.getByText('L’écran principal n’a pas la musique.')).toBeHidden()
+  // The same question goes on, then the next one.
+  await expect(host.getByText('Question 1/2')).toBeVisible()
+  await answering(ana)
+  await heard(host)
+  await next(host)
+  await expect(host.locator('.solution')).toBeVisible()
+  await next(host)
+  await expect(host.getByText('Écoute…')).toBeVisible()
   await next(host)
   await answering(ana)
   await heard(host)
@@ -271,7 +287,7 @@ test('[MUSIC-17] the music follows the pause and the end of the question', async
   await silent(host)
   const { at: stopped } = await music(host)
   await host.waitForTimeout(1500)
-  expect(await music(host)).toEqual({ on: false, at: stopped })
+  expect(await music(host)).toMatchObject({ on: false, at: stopped })
   await button(host, w.resume).click()
   await heard(host)
   const { at } = await music(host)
@@ -388,4 +404,111 @@ test('[MUSIC-20] the game waits for the sound', async ({ browser }) => {
   await next(host)
   await answering(ana)
   await heard(host)
+})
+
+offline('[MUSIC-28] a whole song does not start at its beginning', async ({ browser }) => {
+  const { host, ana } = await open(browser, ['music'], ['Films et séries'], 1, true)
+  await picker(host).setInputFiles(
+    folderOf(Object.fromEntries(films.map((name) => [`films/${name}.wav`, wave(70)]))),
+  )
+  await button(host, w.start).click()
+  await next(host)
+  await expect(host.getByText('Écoute…')).toBeVisible()
+  await next(host)
+  await answering(ana)
+  await heard(host)
+  const { at } = await music(host)
+  expect(at).toBeGreaterThanOrEqual(30)
+  expect(at).toBeLessThan(33)
+})
+
+const later = server(online.map((question) => ({ ...question, start: 5 }) as Question))
+later('[MUSIC-28] a track with its own start', async ({ browser }) => {
+  const { host, ana } = await open(browser, ['music'], ['Films et séries'])
+  await deezer(host, wave(30))
+  await button(host, w.start).click()
+  await next(host)
+  await expect(host.getByText('Écoute…')).toBeVisible()
+  await next(host)
+  await answering(ana)
+  await heard(host)
+  const { at } = await music(host)
+  expect(at).toBeGreaterThanOrEqual(5)
+  expect(at).toBeLessThan(8)
+})
+
+offline('[MUSIC-29] a part of a big library', async ({ browser }) => {
+  const { host } = await open(browser, ['music'], ['Films et séries'], 1, true)
+  const names = Array.from({ length: 510 }, (_, i) => [`films/Film ${i}.wav`, ''])
+  await picker(host).setInputFiles(folderOf(Object.fromEntries(names)))
+  await expect(host.getByText('Musiques trouvées : Films et séries (500).')).toBeVisible()
+  await expect(button(host, w.start)).toBeEnabled()
+})
+
+test('[MUSIC-31] Deezer answers after the next track was asked for', async ({ browser }) => {
+  const { host, ana } = await open(browser, ['music'], ['Films et séries'])
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let first = ''
+  const asked = await deezer(host, wave(30), async (track) => {
+    first ||= track
+    if (track === first) await held
+    // The answer to the first one comes while the second one is waited for.
+    else {
+      release()
+      await new Promise((resolve) => setTimeout(resolve, 700))
+    }
+    return true
+  })
+  await button(host, w.start).click()
+  await next(host)
+  await expect.poll(() => asked.length).toBe(1)
+  await next(host)
+  await expect(host.getByText('Écoute…')).toBeVisible()
+  await next(host)
+  await answering(ana)
+  await heard(host)
+  expect(asked).toHaveLength(2)
+  expect((await music(host)).src).toContain(`/${asked[1]!.split('/').at(-1)}.mp3`)
+})
+
+test('[MUSIC-31] the page of Deezer does not open the first time', async ({ browser }) => {
+  const { host, ana } = await open(browser, ['music'], ['Films et séries'])
+  await deezer(host, wave(30))
+  let opened = 0
+  await host.context().route('**/deezer', (route) => (opened++ ? route.continue() : route.abort()))
+  await button(host, w.start).click()
+  await next(host)
+  await expect(host.getByText('Écoute…')).toBeVisible({ timeout: 20_000 })
+  await next(host)
+  await answering(ana)
+  await heard(host)
+})
+
+test('[MUSIC-32] the sound goes away between two questions, then during one', async ({ browser }) => {
+  const { host, ana } = await open(browser, ['music'], ['Films et séries'])
+  await deezer(host, wave(30))
+  const sound = host.getByRole('button', { name: /^Son / })
+  await button(host, w.start).click()
+  await next(host)
+  await expect(host.getByText('Écoute…')).toBeVisible()
+  await next(host)
+  await answering(ana)
+  await heard(host)
+  // The browser wants a click before it plays anything again.
+  await host.reload()
+  await expect(host.getByText('Clique n’importe où pour lancer la musique.')).toBeVisible()
+  await expect(ana.getByText('L’écran principal n’a pas la musique.')).toBeVisible()
+  await host.locator('h1').first().click()
+  await expect(ana.getByText('L’écran principal n’a pas la musique.')).toBeHidden()
+  await heard(host)
+  await next(host)
+  await expect(host.locator('.solution')).toBeVisible()
+  await host.waitForTimeout(1000)
+  await sound.click()
+  await expect(sound).toHaveText('Son coupé')
+  await next(host)
+  await expect(host.getByText('Le son est coupé : rétablis-le pour continuer.')).toBeVisible()
+  await sound.click()
+  await expect(host.getByText('Écoute…')).toBeVisible()
 })

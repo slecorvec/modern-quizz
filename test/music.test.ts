@@ -12,6 +12,7 @@ import { anthems, prepare, type Tags } from '../tools/excerpts.ts'
 import { choose, deezer, readList, titles, type Wanted } from '../tools/sources/deezer.ts'
 import {
   ask,
+  browse,
   everyone,
   four,
   gain,
@@ -217,6 +218,22 @@ describe('tracks', () => {
     expect(phase(table)).toBe('loading')
     table.game.markTrack(id, true)
     expect(phase(table)).toBe('reading')
+
+    const { key } = table.state.current!
+    until(table, 'reveal')
+    until(table, 'loading')
+    const { key: second, id: now } = table.state.current!
+    expect(second).not.toBe(key)
+    table.game.markTrack(id, false)
+    expect(table.state.current!.key).toBe(second)
+    // Loaded early, then the main screen is opened again.
+    table.game.markTrack(now, true)
+    until(table, 'reveal')
+    table.game.markTrack(table.state.current!.id, true)
+    table.game.forgetTrack()
+    until(table, 'loading')
+    pass(table, 5)
+    expect(phase(table)).toBe('loading')
   })
 
   it('[MUSIC-08] a track that cannot be played is replaced, then the round ends', () => {
@@ -260,6 +277,19 @@ describe('tracks', () => {
     expect(table.state.round!.index).toBe(index)
   })
 
+  it('[MUSIC-08] two failures, twice, do not end the round', () => {
+    const table = started({ library: libraryOf(six('songs')), settings: music('songs') })
+    for (let i = 0; i < 2; i++) {
+      table.playsMusic = false
+      until(table, 'loading')
+      for (let n = 0; n < 2; n++) table.game.markTrack(table.state.current!.id, false)
+      expect(phase(table)).toBe('loading')
+      table.playsMusic = true
+      ask(table, [0, rightChoice, 2])
+      expect(score(table, 0)).toBe(150 * (i + 1))
+    }
+  })
+
   it('[MUSIC-08] the last track left is not replaced', () => {
     const library = libraryOf(six('songs').slice(0, 4))
     const table = started({ library, settings: music('songs') })
@@ -293,7 +323,20 @@ describe('tracks', () => {
     expect(phase(table)).toBe('reading')
   })
 
-  it('a pause of the admin is not ended by the music, and "Next" gives up a track', () => {
+  it('[MUSIC-09] a track that cannot be played ends the pause too', () => {
+    const table = started({ library: libraryOf(six('songs')), settings: music('songs') })
+    table.playsMusic = false
+    until(table, 'loading')
+    pass(table, 10.5)
+    expect(table.state.paused).toMatchObject({ music: true })
+    const { key } = table.state.current!
+    table.game.markTrack(table.state.current!.id, false)
+    expect(table.state.paused).toBeNull()
+    expect(phase(table)).toBe('loading')
+    expect(table.state.current!.key).not.toBe(key)
+  })
+
+  it('[MUSIC-09] a pause of the admin is not ended by the music', () => {
     const table = started({ library: libraryOf(six('songs')), settings: music('songs') })
     table.playsMusic = false
     until(table, 'loading')
@@ -302,11 +345,122 @@ describe('tracks', () => {
     expect(table.state.paused).not.toBeNull()
     table.game.admin({ do: 'resume' })
     until(table, 'reading')
+  })
+
+  it('[MUSIC-27] "Next" gives up a track that loads, which is not a failure', () => {
+    const table = started({ library: libraryOf(six('songs')), settings: music('songs') })
+    table.playsMusic = false
     until(table, 'loading')
-    const { key } = table.state.current!
-    table.game.admin({ do: 'next' })
-    expect(phase(table)).toBe('loading')
-    expect(table.state.current!.key).not.toBe(key)
+    const seen = new Set([table.state.current!.key])
+    for (let i = 0; i < 4; i++) {
+      table.game.admin({ do: 'next' })
+      expect(phase(table)).toBe('loading')
+      seen.add(table.state.current!.key)
+    }
+    expect(seen.size).toBe(5)
+  })
+
+  it('[MUSIC-30] a title held by several sources is played once, from a file', () => {
+    const online = [
+      track('video-games', 0, { answer: 'The Elder Scrolls V: Skyrim', accept: ['Skyrim'] }),
+      track('video-games', 1, { answer: 'Halo' }),
+      track('video-games', 2, { answer: 'Portal' }),
+      track('video-games', 3, { answer: 'Doom' }),
+      track('video-games', 4, { answer: 'Journey' }),
+    ]
+    const { deezer: _, ...portal } = track('video-games', 9, { answer: 'Portal' })
+    const library = libraryOf([...online, { ...portal, media: 'portal.mp3' }])
+    for (let i = 0; i < 30; i++) {
+      const settings = music('video-games', { ownMusic: true, rounds: 2 })
+      const table = lobby({ library, settings })
+      table.game.setTracks(['games/Skyrim.mp3', 'games/Halo.mp3'])
+      table.game.admin({ do: 'start' })
+      const played: string[] = []
+      browse(table, () => {
+        if (phase(table) !== 'question' || played.includes(table.state.current!.key)) return
+        const { key, deal } = table.state.current!
+        played.push(key)
+        const names = deal!.choices.filter((choice) => /Skyrim/.test(choice))
+        expect(names.length).toBeLessThan(2)
+        expect(new Set(deal!.choices).size).toBe(4)
+      })
+      expect(played.toSorted()).toEqual([
+        'local/games/Halo.mp3',
+        'local/games/Skyrim.mp3',
+        't/video-games-3',
+        't/video-games-4',
+        't/video-games-9',
+      ])
+    }
+    const few = lobby({
+      library: libraryOf(online.slice(0, 3)),
+      settings: music('video-games', { ownMusic: true }),
+    })
+    few.game.setTracks(['games/Skyrim.mp3'])
+    expect(few.game.hostView().startable).toBe(false)
+  })
+
+  it('[MUSIC-30] a song held under another name of its artist', () => {
+    const named = (n: number) => ({ artist: bands[n]!, answer: `Chanson ${'ABCD'[n]}` })
+    const online = [0, 1, 2, 3].map((n) => track('music', n, named(n)))
+    const abba = { artist: 'The Artists', acceptArtist: ['Abba'], answer: 'Waterloo' }
+    const table = lobby({
+      library: libraryOf([track('music', 9, abba), ...online]),
+      settings: music('music', { ownMusic: true, rounds: 2 }),
+    })
+    table.game.setTracks(['Abba - Waterloo.mp3'])
+    table.game.admin({ do: 'start' })
+    browse(table, () => {
+      if (phase(table) !== 'question' || !table.state.current!.key.endsWith('Waterloo.mp3')) return
+      give(table, 0, song('The Artists', 'Waterloo'), 0)
+    })
+    expect(score(table, 0)).toBe(225)
+    expect(table.state.used.filter((key) => /Waterloo|music-9/.test(key))).toEqual([
+      'local/Abba - Waterloo.mp3',
+    ])
+  })
+
+  it('[MUSIC-32] a track loaded during the reveal, then the sound switched off', () => {
+    const table = started({ library: libraryOf(six('songs')), settings: music('songs') })
+    until(table, 'reveal')
+    table.playsMusic = false
+    until(table, 'loading')
+    table.game.markTrack(table.state.current!.id, true)
+    until(table, 'reveal')
+    // Too early: only the word said while the question loads counts.
+    table.game.markTrack(table.state.current!.id, true)
+    until(table, 'loading')
+    pass(table, 10.5)
+    expect(table.state.paused).toMatchObject({ music: true })
+  })
+
+  it('[MUSIC-32] the main screen loses the music in the middle of a question', () => {
+    const table = started({ library: libraryOf(six('songs')), settings: music('songs') })
+    until(table, 'question')
+    table.playsMusic = false
+    const { id } = table.state.current!
+    table.game.markTrack(id - 1, false)
+    expect(table.state.paused).toBeNull()
+    table.game.markTrack(id, false)
+    expect(table.state.paused).toMatchObject({ music: true, resumeAt: null })
+    pass(table, 60)
+    expect(phase(table)).toBe('question')
+    table.game.markTrack(id, true)
+    pass(table, 3.5)
+    expect(table.state.paused).toBeNull()
+    expect(table.state.current!.id).toBe(id)
+  })
+
+  it('[MUSIC-10] no start without the folder, whatever else could be played', () => {
+    const settings = { kinds: ['risk' as const, 'music' as const], ownMusic: true }
+    const table = lobby({ settings })
+    expect(table.game.hostView().startable).toBe(false)
+    table.game.admin({ do: 'start' })
+    expect(phase(table)).toBe('lobby')
+    table.game.setTracks(['Queen - Innuendo.mp3'])
+    expect(table.game.hostView().startable).toBe(true)
+    table.game.admin({ do: 'start' })
+    expect(phase(table)).toBe('intro')
   })
 
   it('[MUSIC-10] the folder of the admin survives a restart', () => {

@@ -10,15 +10,16 @@ No sound file is in this repository. The app takes its music from three places, 
 
 ## Without Deezer
 
-Switch its pack off at setup for one game. To remove it for good, delete `packs/deezer` and build the
-image again, or hide it from the image in `compose.yaml`:
+Switch its pack off at setup for one game. To remove it for good, delete `packs/deezer` and build
+the image again, or hide it from the image in `compose.yaml`:
 
 ```yaml
     volumes:
       - ./empty:/app/packs/deezer:ro
 ```
 
-An empty folder has no `pack.json`: the log says that this pack was left out, and nothing else changes.
+An empty folder has no `pack.json`: the log says that this pack was left out, and nothing else
+changes.
 
 ## From music you own
 
@@ -59,8 +60,9 @@ npm run music -- anthems
 ```
 
 This makes a pack in `my-packs/anthems`, in both languages, from the recordings of Wikimedia Commons
-that are in the public domain or under CC BY or CC BY-SA. Their authors are in its `CREDITS.txt`. The
-question goes to the theme *geography*.
+that are in the public domain or under CC BY or CC BY-SA. Their authors are in its `CREDITS.txt`.
+The question goes to the theme *geography*. It takes about a quarter of an hour, on purpose: one
+request at a time. With Docker Compose, restart the application afterwards.
 
 ## To complete the list
 
@@ -70,8 +72,9 @@ question goes to the theme *geography*.
 | [Qobuz](https://www.qobuz.com), [Bandcamp](https://bandcamp.com), iTunes Store | Songs, soundtracks, video games | Bought as files, without DRM |
 | [Wikimedia Commons](https://commons.wikimedia.org), [Musopen](https://musopen.org) | Anthems, classical music | Free licences |
 
-Music from YouTube, Spotify or Deezer cannot be downloaded: their terms forbid it. A game open to the
-public needs the agreement of the rights holders (in France, SACEM and SPRE), whatever the source.
+Music from YouTube, Spotify or Deezer cannot be downloaded: their terms forbid it. A game open to
+the public needs the agreement of the rights holders (in France, SACEM and SPRE), whatever the
+source.
 
 ## On the server
 

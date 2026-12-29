@@ -164,25 +164,31 @@ decides what is asked:
 
 **[P]** Any other theme asks for the answer of the pack, like *films and series*.
 
-- **[D]** For a song, both artist and title are asked; one of them alone still scores. An excerpt lasts
-  15 seconds at most, and answering is possible from its first second. The time starts with the **sound
-  of the main screen**, not with the display on the phone.
-- **[P]** Each player first chooses four choices or a free answer, as in *choose your risk*: the choice
-  is final. For a song, the free answer has two fields, and one is enough to send it.
+- **[D]** For a song, both artist and title are asked; one of them alone still scores. An excerpt
+  lasts 15 seconds at most, and answering is possible from its first second. The time starts with
+  the **sound of the main screen**, not with the display on the phone.
+- **[P]** Each player first chooses four choices or a free answer, as in *choose your risk*: the
+  choice is final. For a song, the free answer has two fields, and one is enough to send it.
 - **[P]** Free answer to a song: each part is worth half of the points, less if it is
-  [close](#typed-answers). A part that is wrong or empty costs nothing when the other scores; when none
-  scores, the answer is wrong. In the other themes, a right free answer is worth all the points.
-- **[P]** The three other choices come from the pack, else from the other tracks of the same theme: a
-  theme needs four different answers to be played. The choices are not on the main screen before the
-  reveal.
+  [close](#typed-answers). A part that is wrong or empty costs nothing when the other scores; when
+  none scores, the answer is wrong. In the other themes, a right free answer is worth all the
+  points.
+- **[P]** The three other choices come from the pack, else from the other tracks of the same theme:
+  a theme needs four different answers to be played. The choices are not on the main screen before
+  the reveal.
 - **[P]** The excerpt starts at the `start` of its question, else at the beginning of a file of one
   minute at most, else 30 seconds in.
 - **[P]** A track taken from a file name has no difficulty: it is played whatever that of the game.
 - **[P]** The question waits for its music for 10 seconds at most. When the main screen cannot
-  play it (file missing, no network), another track replaces it, and nobody loses points; after three
-  failures in a row, the round ends. When the main screen says nothing, because its sound is off or
-  waits for a click, or because the folder must be chosen again after a reload, the game pauses and the
-  main screen says what to do; it resumes alone once the music is loaded.
+  play it (file missing, no network), another track replaces it, and nobody loses points; after
+  three failures in a row, the round ends. When the main screen says nothing, because its sound is
+  off or waits for a click, or because the folder must be chosen again after a reload, the game
+  pauses and the main screen says what to do; it resumes alone once the music is loaded. A main
+  screen reloaded in the middle of a question pauses it too, until it has the music again.
+- **[P]** *Next* while a track loads gives it up for another one, which is not a failure.
+- **[P]** The same title held by several sources is one track: it is played once in a game, from a
+  file rather than online, and is never offered twice among the choices, even under another of its
+  names.
 
 ### Where is it?
 

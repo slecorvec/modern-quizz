@@ -238,7 +238,7 @@ export class Game {
   private track: { id: number; ok: boolean } | null = null
   private failures = 0
   private loadingSince = 0
-  /** The answers that can be offered as choices, by theme then by normalised name. */
+  /** The labels that can be offered as choices, by theme then by title. */
   private labelsByTheme: Map<string, Map<string, string>> | null = null
   private ownTracks = new Map<string, AudioQuestion>()
   /** Null until it is asked for. */
@@ -614,20 +614,33 @@ export class Game {
     const own = [...this.ownTracks.values()].filter(
       ({ key, theme }) => settings.themes.includes(theme) && !used.has(key),
     )
-    const all = [...questions, ...own] as AudioQuestion[]
-    const enough = new Map<string, boolean>()
+    // One track per title, from a file rather than online.
+    const online = (question: AudioQuestion) => Number(question.deezer !== undefined)
+    const all = [...own, ...(questions as AudioQuestion[])].sort((a, b) => online(a) - online(b))
+    const titles = this.titlesOf(used)
     return all.filter((question) => {
-      const { theme } = question
-      if (!enough.has(theme)) enough.set(theme, this.labels(theme).length >= leastTracks)
-      return question.wrong !== undefined || enough.get(theme)
+      const title = this.titleOf(question)
+      if (titles.has(title)) return false
+      if (!question.wrong && this.labels(question.theme).size < leastTracks) return false
+      titles.add(title)
+      return true
     })
   }
 
-  /** The different answers of a theme, those already played included. */
-  private labels(theme: string): string[] {
+  private titleOf(question: AudioQuestion) {
+    return this.library.titleOf(this.state.settings.lang, question)
+  }
+
+  private titlesOf(keys: Iterable<string>) {
+    const questions = [...keys].map((key) => this.find(key))
+    return new Set(questions.flatMap((one) => (one?.type === 'audio' ? this.titleOf(one) : [])))
+  }
+
+  /** What can be offered as choices in a theme, by title: the tracks already played included. */
+  private labels(theme: string): Map<string, string> {
     // Neither the settings nor the tracks change during a game: they are read once.
     this.labelsByTheme ??= this.readLabels()
-    return [...(this.labelsByTheme.get(theme)?.values() ?? [])]
+    return this.labelsByTheme.get(theme) ?? new Map()
   }
 
   private readLabels() {
@@ -636,9 +649,8 @@ export class Game {
     for (const question of [...known, ...this.ownTracks.values()] as AudioQuestion[]) {
       const labels = themes.get(question.theme) ?? new Map<string, string>()
       themes.set(question.theme, labels)
-      const label = labelOf(question)
-      const name = normalise(label)
-      if (!labels.has(name)) labels.set(name, label)
+      const title = this.titleOf(question)
+      if (!labels.has(title)) labels.set(title, labelOf(question))
     }
     return themes
   }
@@ -756,9 +768,9 @@ export class Game {
 
   private trackChoices(question: AudioQuestion): string[] {
     const right = labelOf(question)
-    const accepted = [question.answer, ...(question.accept ?? [])].map(normalise)
-    const others = this.labels(question.theme).filter(
-      (label) => normalise(label) !== normalise(right) && !accepted.includes(normalise(label)),
+    const title = this.titleOf(question)
+    const others = [...this.labels(question.theme)].flatMap(([other, label]) =>
+      other === title ? [] : label,
     )
     return shuffle([right, ...(question.wrong ?? shuffle(others).slice(0, leastTracks - 1))])
   }
@@ -821,16 +833,23 @@ export class Game {
     if (state.endsAt! < this.loadingSince + trackWait * 1000) {
       this.enterUntil('loading', this.loadingSince + Math.max(readyWait, trackWait) * 1000)
     } else {
-      this.pause(true)
-      state.paused!.music = true
+      this.pauseForMusic()
     }
     return true
   }
 
-  /** Said by the main screen, as early as the reveal before. */
+  /** Said by the main screen: a failure as early as the reveal before, a success once it matters. */
   markTrack(id: number, ok: boolean) {
     const { state } = this
     if (state.round?.kind !== 'music' || state.current?.id !== id) return
+    if (state.phase === 'reading' || state.phase === 'question') {
+      // Reloaded in the middle of the question: nobody hears it any more.
+      if (!ok && !state.paused) this.pauseForMusic()
+      else if (ok && state.paused?.music) this.resume()
+      return
+    }
+    // Its sound may be switched off until then.
+    if (ok && state.phase !== 'loading') return
     // Another main screen can play it.
     if (!ok && !this.needsTrack()) return
     this.track = { id, ok }
@@ -840,19 +859,26 @@ export class Game {
     else this.checkProgress()
   }
 
+  private pauseForMusic() {
+    this.pause(true)
+    this.state.paused!.music = true
+  }
+
   /** A main screen has just been opened, perhaps in the place of the one that had the excerpt. */
   forgetTrack() {
     this.track = null
   }
 
   /** Nobody has heard it: another one of the same theme takes its place. */
-  private replaceTrack() {
+  private replaceTrack(failed = true) {
     const { state } = this
     const round = state.round!
+    if (failed) this.failures++
+    const drawn = this.titlesOf(round.keys)
     const [other] =
-      ++this.failures < maxFailures
+      this.failures < maxFailures
         ? shuffle(this.available('music')).filter(
-            ({ key, theme }) => theme === round.theme && !round.keys.includes(key),
+            (one) => one.theme === round.theme && !drawn.has(this.titleOf(one as AudioQuestion)),
           )
         : []
     if (other) round.keys[round.index] = other.key
@@ -1175,7 +1201,7 @@ export class Game {
         this.unpause()
         // The admin does not want to wait for this excerpt.
         if (state.phase === 'loading' && this.needsTrack()) {
-          this.replaceTrack()
+          this.replaceTrack(false)
           return null
         }
         if (state.phase === 'reading') state.current!.openAt = Date.now()

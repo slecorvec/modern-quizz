@@ -36,6 +36,7 @@ questions.
 
 | Source | Language | Licence |
 | --- | --- | --- |
+| `deezer` | French and English | 0BSD: only the list of titles, see [music.md](music.md) |
 | `openquizzdb` | French | CC BY-SA 4.0 |
 | `trivia-api` | English | CC BY-NC 4.0: no commercial use |
 | `wikidata` | French and English | CC0 |
@@ -90,8 +91,8 @@ All statuses are played. A question found wrong is corrected or removed from the
   Small typing errors are not listed: the [tolerance](round-types.md#typed-answers) covers them.
 - `answer` in `audio` is the title of the song, with its `artist`; without `artist`, it is what the
   text asks for: a film, a series, a game, a country.
-- `media` is the name of a file of the `media` folder of the pack; `deezer`, the number of a track of
-  Deezer, whose excerpt is then played online. One of them, not both. `start` is in seconds.
+- `media` is the name of a file of the `media` folder of the pack; `deezer`, the number of a track
+  of Deezer, whose excerpt is then played online. One of them, not both. `start` is in seconds.
 - `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app takes them
   from the other tracks of the same theme.
 - `typed`: `false` when the question cannot be answered without seeing its choices.
@@ -118,8 +119,8 @@ All statuses are played. A question found wrong is corrected or removed from the
 ## A folder of music
 
 Sound files simply put in a folder become questions, on the server (the `music` folder of the data
-folder, or that of the `MUSIC_DIR` variable; with Docker Compose it is `my-music`) as on the computer
-of the admin. The name of a folder, at any depth, says what is asked:
+folder, or that of the `MUSIC_DIR` variable; with Docker Compose it is `my-music`) as on the
+computer of the admin. The name of a folder, at any depth, says what is asked:
 
 | Folder | Theme | Name of the files |
 | --- | --- | --- |
@@ -128,12 +129,15 @@ of the admin. The name of a folder, at any depth, says what is asked:
 | `games`, `jeux`, `jeux-video` | Video games | `Game - Anything.mp3` or `Game.mp3` |
 | `anthems`, `hymnes` | Geography | `Country - Anything.mp3` or `Country.mp3` |
 
-- The formats are those that the browser of the main screen plays: `mp3`, `m4a`, `aac`, `ogg`, `oga`,
-  `opus`, `flac`, `wav`.
-- A number at the start (`01 - `, `01. `) and what is between brackets at the end (`(Remastered)`) are
-  left out. A song without ` - ` in its name is ignored, and counted as such.
-- On the computer of the admin, 500 files at most are used, drawn at random. On the server, the folder is
-  read at startup.
+- The formats are those that the browser of the main screen plays: `mp3`, `m4a`, `aac`, `ogg`,
+  `oga`, `opus`, `flac`, `wav`.
+- The number of the track at the start (`01 - Queen - Innuendo.mp3`) and what is between brackets at
+  the end are left out. A song needs a hyphen between spaces in its name: without it, the file is
+  ignored, and counted as such.
+- On the computer of the admin, 500 files at most are used, drawn at random. On the server, the
+  folder is read at startup.
+- A title that a pack knows too, such as `The Elder Scrolls V Skyrim - Dragonborn.mp3`, also accepts
+  the other names of that pack: "Skyrim".
 
 [music.md](music.md) says where to find music, and which command cuts the excerpts.
 

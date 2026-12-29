@@ -54,7 +54,10 @@ class Music {
         await until(audio, 'seeked')
       }
     } catch {
-      return this.asked === track.id ? false : null
+      if (this.asked !== track.id) return null
+      // Tried again when the server still wants this one: after "Resume", or a lost connection.
+      this.asked = null
+      return false
     }
     if (this.asked !== track.id) return null
     this.audio = audio
@@ -106,16 +109,24 @@ export const music = new Music()
 /** In a frame of its own, which sees nothing of this page: the answer of Deezer is a script. */
 let frame: Promise<HTMLIFrameElement> | null = null
 const openFrame = () =>
-  new Promise<HTMLIFrameElement>((resolve) => {
+  new Promise<HTMLIFrameElement>((resolve, reject) => {
     const element = document.createElement('iframe')
+    const late = setTimeout(() => {
+      removeEventListener('message', ready)
+      element.remove()
+      frame = null
+      reject(new Error('no frame'))
+    }, 5000)
     element.hidden = true
     element.setAttribute('sandbox', 'allow-scripts')
     element.src = '/deezer'
-    addEventListener('message', function ready({ source, data }: MessageEvent<{ ready?: true }>) {
+    function ready({ source, data }: MessageEvent<{ ready?: true }>) {
       if (source !== element.contentWindow || !data.ready) return
+      clearTimeout(late)
       removeEventListener('message', ready)
       resolve(element)
-    })
+    }
+    addEventListener('message', ready)
     document.body.append(element)
   })
 

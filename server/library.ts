@@ -39,6 +39,7 @@ export class Library {
   private readonly byKey = new Map<string, Question>()
   /** The tracks that a pack describes, by each of their names. */
   private readonly tracks = new Map<string, AudioQuestion>()
+  private readonly titles = new WeakMap<AudioQuestion, string>()
 
   constructor(themes: Theme[], packs: Pack[]) {
     this.themes = themes
@@ -49,7 +50,10 @@ export class Library {
           this.byKey.set(`${lang}:${question.key}`, question)
           if (question.type !== 'audio' || question.difficulty === 0) continue
           for (const answer of [question.answer, ...(question.accept ?? [])]) {
-            this.tracks.set(trackName(lang, { ...question, answer }), question)
+            for (const artist of [question.artist, ...(question.acceptArtist ?? [])]) {
+              const name = trackName(lang, { ...question, answer, ...(artist && { artist }) })
+              if (!this.tracks.has(name)) this.tracks.set(name, question)
+            }
           }
         }
       }
@@ -72,8 +76,22 @@ export class Library {
   withNames(lang: string, question: AudioQuestion): AudioQuestion {
     const known = this.tracks.get(trackName(lang, question))
     if (!known) return question
-    const { answer, accept = [], acceptArtist } = known
-    return { ...question, accept: [answer, ...accept], ...(acceptArtist && { acceptArtist }) }
+    const { answer, accept = [], artist, acceptArtist = [] } = known
+    return {
+      ...question,
+      accept: [answer, ...accept],
+      ...(artist && { acceptArtist: [artist, ...acceptArtist] }),
+    }
+  }
+
+  /** What two tracks of the same title have in common, whatever their source and their names. */
+  titleOf(lang: string, question: AudioQuestion): string {
+    let title = this.titles.get(question)
+    if (title === undefined) {
+      const name = trackName(lang, question)
+      this.titles.set(question, (title = this.tracks.get(name)?.key ?? name))
+    }
+    return title
   }
 
   available(settings: Settings, kind: Kind, used: ReadonlySet<string>): Question[] {

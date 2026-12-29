@@ -22,9 +22,9 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `ci` | The container job of the CI |
 | `manual` | A person, with real devices |
 
-**In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps) and the music blind test: the
-Live game with *music blind test*, *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *small sudoku* and
-*rising ladder*, simple teams, and their actions.
+**In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps) and the music blind test:
+the Live game with *music blind test*, *choose your risk*, *true or false*, *four hints*,
+*estimate*, *timeline*, *small sudoku* and *rising ladder*, simple teams, and their actions.
 
 **Out of scope:** the other media, Open mode.
 
@@ -278,7 +278,8 @@ right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, w
 
 ## Music blind test
 
-A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 points, a free answer 150.
+A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 points, a free answer
+150.
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
@@ -288,10 +289,10 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | MUSIC-04 | Send an empty song, two choices, or a free answer of one field to a song; then two fields for a film | Refused each time, and the player can still answer | R | unit |
 | MUSIC-05 | Look at everything the phones and the main screen receive, before the reveal | No phone receives where the track comes from, nor which choice is right. The main screen has no choices | S3, S10, R | unit |
 | MUSIC-06 | Tracks without `wrong`, two of the same film; then a theme with three different answers only | Four different choices, all of the same theme, the right one once. The theme is never offered | R | unit |
-| MUSIC-07 | The phones are ready, and the main screen says that the track is loaded 5 s later | The reading phase starts then, not before | S5, R | unit |
-| MUSIC-08 | The main screen cannot play a track; then three in a row; then the only track left | Another one of the same theme comes, no score has changed and the actions bought are kept; then the round ends; then it goes on with what is left | S8, R | unit |
-| MUSIC-09 | The main screen says nothing for 10 s; then it has the track | The game is paused, and says why; then it resumes alone | R | unit |
-| MUSIC-10 | Restart the server during a blind test, with a folder of the admin's computer | Scores kept, game paused; the tracks are still those of the folder | S4, S9 | unit |
+| MUSIC-07 | The phones are ready, and the main screen says that the track is loaded 5 s later; then that it cannot play the one of the question before; then the main screen is opened again | The reading phase starts then, not before. A late word about another question changes nothing. The main screen just opened must load the track too | S5, R | unit |
+| MUSIC-08 | The main screen cannot play a track; then three in a row; then two, twice, with a question played in between; then the only track left | Another one of the same theme comes, no score has changed and the actions bought are kept; then the round ends; then it goes on, twice | S8, R | unit |
+| MUSIC-09 | The main screen says nothing for 10 s; then it has the track; or it cannot play it | The game is paused, and says why; then it resumes alone, with another track in the second case | R | unit |
+| MUSIC-10 | Start before the folder of the admin's computer is chosen, although another kind could be played; then restart the server during a blind test with that folder | The game does not start. Scores kept, game paused; the tracks are still those of the folder | S4, S9 | unit |
 | MUSIC-11 | Read names of files: with a number in front, brackets at the end, several ` - `, underscores, a folder per theme in French and in English, deep folders, another kind of file, a song without ` - ` | The artist, the answer and the theme of [the format](pack-format.md#a-folder-of-music); the last two are left out | K | unit |
 | MUSIC-12 | Start the server with a folder of music, with a pack that has a `media` folder, then with a file missing, a path that leaves the folder, both `media` and `deezer`, or none | The tracks are in a pack of their own, in both languages; each fault is reported, and leaves out its question only | S9, K | unit |
 | MUSIC-13 | Ask the server for the current track with the key of the game, with a wrong key, with the number of another question; then send the names of the files with a wrong key, once the game has started, and more than 500 | The file, then refusals | S9, S10 | network |
@@ -308,6 +309,12 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | MUSIC-24 | Import the pack `deezer` from saved answers that hold a cover, a concert, a remix, a namesake whose name starts the same, a track without an excerpt, and the right recording twice | Only the right recording, the best known one; a title that is not found is left out and named; the languages are those of the list | S9, K | unit |
 | MUSIC-25 | Prepare a library that holds a title of the list, the same in concert, a file without tags but well named, another song and a file that cannot be read; again; then with `--all` | One excerpt of 30 s per title, in the folder of its theme, under a name that the server reads back; nothing is made twice; `--all` adds the other song; what is missing is listed | K | unit |
 | MUSIC-26 | Prepare the anthems from saved answers: a free recording, one under a licence that forbids changes, a country with two recordings, a download that fails | A pack that the server accepts, in both languages, with the free ones only and their credits; the others are named | S9, K | unit |
+| MUSIC-27 | *Next*, four times in a row, while the track loads | Another track each time; the round does not end | R | unit |
+| MUSIC-28 | Play a file of 70 s, one of 40 s, and an online track with `start` at 5 s | Heard from 30 s, from the beginning, and from 5 s | R | e2e |
+| MUSIC-29 | Choose a folder of 510 tracks | The main screen says that it found 500 | K | e2e |
+| MUSIC-30 | The same title online, in the folder of the admin under another of its names, and in a pack with files; play until nothing is left. Then a theme with three different titles, one of them under two names | Played once, from a file. The choices never hold two names of the same title. The theme is not offered | S9, R | unit |
+| MUSIC-31 | Deezer gives the address of the first track after the second one was asked for; its page does not open the first time; it fails, then *Resume* once it works again | The excerpt is always the one of the question; the next track is asked for again; *Resume* tries again | S9, R | e2e |
+| MUSIC-32 | Switch the sound off during the reveal, then go to the next question; reload the main screen in the middle of a question | The game pauses in both cases, then resumes alone once the sound is back | R | e2e |
 
 ## Typed answers
 

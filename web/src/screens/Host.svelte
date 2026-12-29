@@ -87,10 +87,16 @@
     })
   })
   $effect(() => {
-    // Said again: the server forgets it when a main screen connects.
-    if (phase === 'loading' && audible && track && music.loaded === track.id) {
-      session.track(track.id, true)
-    }
+    // Said when it matters, and again when a main screen connects: the server then forgets it.
+    const waiting = phase === 'loading' || view?.paused?.music
+    if (waiting && audible && track && music.loaded === track.id) session.track(track.id, true)
+  })
+  /** The screen was opened again in the middle of a question; another tab may have the sound. */
+  const lost = $derived(asked && !view?.paused && sound.on && music.loaded !== asked.id ? asked.id : null)
+  $effect(() => {
+    if (lost === null || (phase !== 'reading' && phase !== 'question')) return
+    const timer = setTimeout(() => session.track(lost, false), 1000)
+    return () => clearTimeout(timer)
   })
   /** Seconds since the start of the excerpt; null when it must be silent. */
   const position = $derived.by(() => {

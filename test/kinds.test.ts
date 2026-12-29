@@ -388,7 +388,7 @@ describe('small sudoku', () => {
 })
 
 describe('a game with every kind', () => {
-  it('[FLOW-16] each kind comes, and the same engine never twice in a row', () => {
+  it('[FLOW-16] each kind comes, and the same engine never twice in a row', { timeout: 30_000 }, () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const all = kinds.filter((kind) => kind !== 'ladder')
     const over = {

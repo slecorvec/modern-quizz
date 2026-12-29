@@ -50,9 +50,11 @@ const deezerScript = `
   onmessage = ({ data }) => {
     const script = document.createElement('script')
     const answer = (url) => parent.postMessage({ track: data, url }, '*')
-    window.found = (track) => answer(typeof track?.preview === 'string' ? track.preview : '')
+    // One name per track: a late answer is not taken for that of the next one.
+    const name = 'found' + Number(data)
+    window[name] = (track) => answer(typeof track?.preview === 'string' ? track.preview : '')
     script.onerror = () => answer('')
-    script.src = 'https://api.deezer.com/track/' + Number(data) + '?output=jsonp&callback=found'
+    script.src = 'https://api.deezer.com/track/' + Number(data) + '?output=jsonp&callback=' + name
     document.head.append(script)
   }
   parent.postMessage({ ready: true }, '*')

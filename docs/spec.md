@@ -1,8 +1,8 @@
 # Specification
 
 **Status: 1.7, 2026-12-29**, from version 1.0 validated by the owner on 2026-12-27 and their
-decisions since. Stage 1 of section 12 is implemented, and the music blind test of stage 2. **V1** is
-the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
+decisions since. Stage 1 of section 12 is implemented, and the music blind test of stage 2. **V1**
+is the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
 - **[P]** proposed, then accepted with the whole: an adjustment found necessary while
@@ -287,19 +287,19 @@ The fields are described in [pack-format.md](pack-format.md).
   question corrected or removed in the pack, and never happens during a game: a game needs no
   external service.
 - **[D]** The app also reads the packs of a folder put next to it.
-- **[D]** Music and film clips are **never** in the repository. **[P]** The same goes for any copyrighted picture; freely licensed pictures can be
-  in the repository, with their credit.
+- **[D]** Music and film clips are **never** in the repository. **[P]** The same goes for any
+  copyrighted picture; freely licensed pictures can be in the repository, with their credit.
 - **[D]** The music of a blind test comes from three places, which can be mixed:
-  1. a folder of the admin's computer, chosen on the main screen: the files never leave the computer,
-     the server only receives their names;
+  1. a folder of the admin's computer, chosen on the main screen: the files never leave the
+     computer, the server only receives their names;
   2. a folder of the server, or a pack with its `media` folder;
-  3. online, the 30-second excerpts of Deezer, played by the browser of the admin. The repository only
-     holds the list of titles, as a pack that is switched off at setup like any other.
-- **[P]** Shortcut for the first two: files named `Artist - Title.mp3` in a folder, and the app builds
-  the questions: see [pack-format.md](pack-format.md#a-folder-of-music).
+  3. online, the 30-second excerpts of Deezer, played by the browser of the admin. The repository
+     only holds the list of titles, as a pack that is switched off at setup like any other.
+- **[P]** Shortcut for the first two: files named `Artist - Title.mp3` in a folder, and the app
+  builds the questions: see [pack-format.md](pack-format.md#a-folder-of-music).
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which
-  shows the title. Playing them in the blind test departs from them, on the owner's decision. To respect
-  them, switch the pack off or delete the folder `packs/deezer`.
+  shows the title. Playing them in the blind test departs from them, on the owner's decision. To
+  respect them, switch the pack off or delete the folder `packs/deezer`.
 - For a public event, whoever organises it checks the rights first: see
   [prior-art.md](prior-art.md#music-and-film-clips).
 
@@ -307,15 +307,15 @@ The fields are described in [pack-format.md](pack-format.md).
 
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the
   database, no tracker, no third-party request from the pages. **[D]** One
-  exception: the main screen asks Deezer for its excerpts, when the online blind test is on. The phones
-  never do.
-- **[P]** The music files of the server are only given to the main screen of a game, one at a time, when
-  their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
+  exception: the main screen asks Deezer for its excerpts, when the online blind test is on. The
+  phones never do.
+- **[P]** The music files of the server are only given to the main screen of a game, one at a time,
+  when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to
-  a phone before the question closes. In *choose your risk*, a phone gets the four choices with the
-  question, without which one is right: asking the server for them after the choice of risk would
-  cost time on a slow network.
+  a phone before the question closes. In *choose your risk* and *music blind test*, a phone gets
+  the four choices with the question, without which one is right: asking the server for them after
+  the choice of risk would cost time on a slow network.
 - **[P]** Anyone can create a game, so the server protects itself, with limits set in `rules.json`:
   - 50 games at once, 10 of them created from one address, and 10 created per hour from one
     address. When all the places are taken, a new game replaces one that nobody is connected to:
@@ -379,8 +379,8 @@ where noted, by hand.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
    5. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
-2. **Media rounds**, after a working V1: music blind test (done), hidden picture, **[D]** film clips. Their
-   content is prepared in a separate session.
+2. **Media rounds**, after a working V1: music blind test (done), hidden picture, **[D]** film
+   clips. Their content is prepared in a separate session.
 3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
 4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it), then other mini-games and round

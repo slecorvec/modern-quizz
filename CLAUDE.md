@@ -51,7 +51,8 @@ Fastify and `ws`, SQLite through `node:sqlite` (no native module), Svelte 5 and 
   `app.ts` the HTTP and WebSocket side, `store.ts` the database.
 - `web/`: the screens. Every text is in `web/src/lib/i18n.svelte.ts`, in French and English.
 - `packs/`: the questions and their JSON Schemas, one licence per pack. `tools/`: the import of
-  questions, one module per source, and the preparation of music. `docs/install.md`: how it is deployed.
+  questions, one module per source, and the preparation of music. `docs/install.md`: how it is
+  deployed.
 
 The server sends each screen its complete view. A phone never receives which choice is right
 before the reveal, and the main screen never shows the choices of *choose your risk* before it.
