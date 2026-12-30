@@ -5,15 +5,19 @@ import { extractedOn, mergePack } from './pack.ts'
 import { downloader, type Source } from './source.ts'
 import { deezer } from './sources/deezer.ts'
 import { openQuizzDb } from './sources/openquizzdb.ts'
+import { pictures } from './sources/pictures.ts'
 import { triviaApi } from './sources/trivia-api.ts'
 import { wikidata } from './sources/wikidata.ts'
+import { wikidataLists } from './sources/wikidata-lists.ts'
 import { wwtbm } from './sources/wwtbm.ts'
 
 const sources: Record<string, Source> = {
   deezer,
   openquizzdb: openQuizzDb,
+  pictures,
   'trivia-api': triviaApi,
   wikidata,
+  'wikidata-lists': wikidataLists,
   wwtbm,
 }
 
@@ -37,8 +41,9 @@ for (const name of names) {
   const cache = join(data, 'import', name)
   const questions = await source.load(downloader(cache))
   const about = { ...source.about, extracted: extractedOn(cache) }
-  const model = join(root, 'packs', name)
-  const report = mergePack(join(values.out, name), about, questions, model)
+  const pack = source.pack ?? name
+  const model = join(root, 'packs', pack)
+  const report = mergePack(join(values.out, pack), about, questions, model)
   for (const [lang, { kept, added, left }] of Object.entries(report)) {
     const reasons = Object.entries(left).map(([reason, count]) => `${count} ${reason}`)
     console.log(`  ${lang}: ${kept} kept, ${added} added; left out: ${reasons.join(', ') || 'none'}`)

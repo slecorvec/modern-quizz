@@ -1,18 +1,24 @@
 import defaults from './rules.json' with { type: 'json' }
 import type { Difficulty } from './types.ts'
 
+/** What a pack gives for each chain of memory. */
+export const longestChain = 7
+
 export type Rules = typeof defaults
 export const defaultRules: Rules = defaults
 
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
-  const rules = merge(base, custom, 'rules') as Rules
-  const { hints } = rules.kinds
-  const own = (custom as { kinds?: { hints?: { at?: unknown } } }).kinds?.hints
-  if (own && own.at === undefined) {
+  const rules = merge(base, withoutRetired(custom), 'rules') as Rules
+  for (const kind of ['hints', 'picture'] as const) {
+    const own = (custom as { kinds?: Record<string, { at?: unknown }> }).kinds?.[kind]
+    if (!own || own.at !== undefined) continue
     // Another limit alone, as in the files older than `at`: the hints keep their rhythm.
-    const stretch = hints.limit / base.kinds.hints.limit
-    rules.kinds.hints = { ...hints, at: hints.at.map((at) => at * stretch) }
+    const falling = rules.kinds[kind]
+    const stretch = falling.limit / base.kinds[kind].limit
+    Object.assign(rules.kinds, {
+      [kind]: { ...falling, at: falling.at.map((at) => at * stretch) },
+    })
   }
   for (const [kind, { questions, limit }] of Object.entries(rules.kinds)) {
     if (!Number.isInteger(questions) || questions < 1) {
@@ -20,13 +26,25 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
     }
     if (limit < 1) throw new Error(`rules.kinds.${kind}.limit: one second or more is expected`)
   }
-  const { at, limit } = rules.kinds.hints
-  if (at[0] !== 0 || at.some((time, i) => time >= (at[i + 1] ?? limit))) {
-    throw new Error('rules.kinds.hints.at: from 0, each one later, the last one before the limit')
+  for (const [game, limit] of Object.entries(rules.minigames.limits)) {
+    if (limit > 0 && limit < 1) {
+      throw new Error(`rules.minigames.limits.${game}: zero, or one second or more, is expected`)
+    }
+  }
+  for (const kind of ['hints', 'picture'] as const) {
+    const { at, limit } = rules.kinds[kind]
+    if (at[0] !== 0 || at.some((time, i) => time >= (at[i + 1] ?? limit))) {
+      throw new Error(`rules.kinds.${kind}.at: from 0, each one later, the last one before the limit`)
+    }
   }
   const { questions, points } = rules.kinds.ladder
   if (questions > points.length) {
     throw new Error(`rules.kinds.ladder.questions: ${points.length} at most, one per value`)
+  }
+  for (const [difficulty, steps] of Object.entries(rules.kinds.chain.steps)) {
+    if (!Number.isInteger(steps) || steps < 1 || steps > longestChain) {
+      throw new Error(`rules.kinds.chain.steps.${difficulty}: from 1 to ${longestChain} is expected`)
+    }
   }
   if (!Number.isInteger(rules.teams.size) || rules.teams.size < 2) {
     throw new Error('rules.teams.size: a whole number, two or more, is expected')
@@ -34,6 +52,12 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   if (!Number.isInteger(rules.actions.step) || rules.actions.step < 1) {
     throw new Error('rules.actions.step: a whole number, one or more, is expected')
   }
+  if (!Number.isInteger(rules.tokens.count)) throw new Error('rules.tokens.count: a whole number is expected')
+  if (rules.tokens.gain < 1) throw new Error('rules.tokens.gain: one or more is expected')
+  const { tiles, columns, share } = rules.star
+  if (!Number.isInteger(tiles) || tiles < 1) throw new Error('rules.star.tiles: a whole number, one or more, is expected')
+  if (!Number.isInteger(tiles / columns)) throw new Error('rules.star.columns: whole rows of tiles are expected')
+  if (share > 1) throw new Error('rules.star.share: one at most is expected')
   for (const [difficulty, start] of Object.entries(rules.adaptive.start)) {
     const [least, most] = rules.adaptive.bounds[difficulty as Difficulty] as [number, number]
     if (start < least || start > most) {
@@ -42,6 +66,14 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   }
   if (rules.actions.stolen > 1) throw new Error('rules.actions.stolen: one at most is expected')
   return rules
+}
+
+/** `actions.growth` is gone: a file that still has it must not stop the server. */
+function withoutRetired(custom: unknown): unknown {
+  const { actions } = (custom ?? {}) as { actions?: unknown }
+  if (typeof actions !== 'object' || actions === null || !('growth' in actions)) return custom
+  const { growth: _, ...others } = actions
+  return { ...(custom as object), actions: others }
 }
 
 function merge(base: unknown, custom: unknown, path: string): unknown {

@@ -7,6 +7,7 @@ import type { Kind } from '../shared/types.ts'
 import {
   ask,
   bool,
+  chain,
   everyone,
   four,
   gain,
@@ -19,18 +20,21 @@ import {
   pass,
   score,
   setScore,
+  side,
   solved,
   song,
   started,
+  taps,
   teamId,
   toRound,
   two,
   typed,
   until,
   view,
+  words,
   type Choose,
 } from './engine.ts'
-import { testLibrary } from './helpers.ts'
+import { links, testLibrary } from './helpers.ts'
 
 const letters = (count: number) => [...'ABCDEFGHIJKLMNOP'].slice(0, count)
 const range = (count: number, from = 0) => Array.from({ length: count }, (_, i) => from + i)
@@ -349,8 +353,14 @@ describe('what the team has answered', () => {
     hints: [typed('César'), typed('Napoléon')],
     estimate: [guess(12), guess(200)],
     timeline: [inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder('Elk', 'Ant', 'Cat', 'Dog', 'Bee')],
+    list: [taps('Ant', 'Rock'), taps('Bee')],
+    pair: [side(), side(1)],
+    chain: [chain(...links.slice(0, 6)), chain('', 'Paris', '', '', '', '')],
     sudoku: [solved, solved],
+    letters: [words('Aaa', 'Bbb'), words('', 'Ccc')],
     // The choices of a blind test are drawn.
+    picture: [typed('Big Ben'), typed('Eiffel')],
+    flags: [() => ({ mode: 'four', choice: 1 }), () => ({ mode: 'four', choice: 2 })],
     music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
     ladder: [four('Rhin'), four('Danube')],
   }
@@ -368,14 +378,10 @@ describe('what the team has answered', () => {
 
     give(table, 0, first, 1)
     give(table, 1, nothing, 1)
-    if (kind === 'ladder') {
-      expect(Object.keys(table.state.current!.answers)).toHaveLength(2)
-      return expect(mates()).toEqual(none)
-    }
     give(table, 4, second, 1)
     give(table, 6, second, 1)
     const told = (pick: Choose): MateView['answer'] =>
-      kind === 'timeline' || kind === 'sudoku' ? null : pick(table)
+      ['timeline', 'list', 'chain', 'sudoku', 'letters'].includes(kind) ? null : pick(table)
     const ana = { nick: 'Ana', did: 'answered', answer: told(first) }
     const bob = { nick: 'Bob', did: 'passed', answer: null }
     const waiting = (nick: string) => ({ nick, did: 'waiting', answer: null })

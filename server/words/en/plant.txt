@@ -1,0 +1,180 @@
+acacia
+agave
+alder
+algae
+almond tree
+aloe vera
+apple tree
+ash
+aspen
+aster
+azalea
+bamboo
+banana tree
+baobab
+basil
+bay
+beech
+begonia
+birch
+blackthorn
+bluebell
+boxwood
+bramble
+buttercup
+cactus
+camellia
+carnation
+cedar
+cherry tree
+chestnut
+chrysanthemum
+clematis
+clover
+coconut tree
+coriander
+corn
+cotton
+cowslip
+crocus
+cyclamen
+cypress
+daffodil
+dahlia
+daisy
+dandelion
+dill
+dogwood
+edelweiss
+elder
+elm
+eucalyptus
+fern
+fig tree
+fir
+flax
+forget-me-not
+foxglove
+freesia
+fuchsia
+gardenia
+geranium
+ginkgo
+gorse
+grass
+gum tree
+hawthorn
+hazel
+heather
+hemlock
+hemp
+hibiscus
+holly
+hollyhock
+honeysuckle
+horse chestnut
+hyacinth
+hydrangea
+impatiens
+indigo
+iris
+ivy
+jade plant
+jasmine
+juniper
+laburnum
+larch
+laurel
+lavender
+lichen
+lilac
+lily
+lily of the valley
+lime tree
+linden
+lotus
+lupin
+magnolia
+mahogany
+maize
+mangrove
+maple
+marigold
+marram
+mimosa
+mint
+mistletoe
+moss
+mulberry
+myrtle
+narcissus
+nasturtium
+nettle
+nightshade
+oak
+oat
+oleander
+olive tree
+orange tree
+orchid
+oregano
+osier
+palm|palm tree
+pansy
+papyrus
+parsley
+peach tree
+pear tree
+peony
+periwinkle
+petunia
+pine
+plane
+plum tree
+poinsettia
+poplar
+poppy
+primrose
+privet
+ragwort
+redwood
+reed
+rhododendron
+rice
+rose
+rosemary
+rubber plant
+rush
+rye
+sage
+sequoia
+snapdragon
+snowdrop
+soy
+spruce
+strawberry plant
+sugar cane
+sunflower
+sweet pea
+sycamore
+tea
+thistle
+thyme
+tobacco
+tulip
+umbrella plant
+umbrella tree
+urtica
+valerian
+Venus flytrap
+verbena
+vine
+viola
+violet
+walnut
+water lily
+weeping willow
+wheat
+willow
+wisteria
+wormwood

@@ -6,6 +6,8 @@ import {
   kindNames,
   openGame,
   realLibrary,
+  smallAnswers,
+  smallFits,
   smallItems,
   smallLibrary,
   stillPhases,
@@ -265,21 +267,24 @@ short('[SUDOKU-05] a grid begun, kept by a reload, and one finished', async ({ b
   await expect(bob.locator('.verdict')).toContainText('Bonne réponse')
 })
 
-test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
-  test.setTimeout(120_000)
-  const apart = ['ladder', 'music']
-  const all = (Object.keys(kindNames.fr) as Kind[]).filter((kind) => !apart.includes(kind))
-  const { host, code } = await openGame(browser, 'fr', 6, ['Jouer en équipes'], all)
+test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
+  test.setTimeout(180_000)
+  // The others have a case of their own.
+  const all: Kind[] = [
+    ...(['risk', 'truefalse', 'hints', 'estimate', 'timeline'] as const),
+    ...(['list', 'pair', 'chain', 'sudoku'] as const),
+  ]
+  const { host, code } = await openGame(browser, 'fr', 9, ['Jouer en équipes'], all)
   const ana = await join(browser, 'fr', code, 'Ana')
   const bob = await join(browser, 'fr', code, 'Bob')
   await host.getByRole('button', { name: w.start }).click()
   const look = async (name: string) => {
-    await whole(host, `six-${name}-host`)
-    await whole(ana, `six-${name}`)
+    await whole(host, `nine-${name}-host`)
+    await whole(ana, `nine-${name}`)
   }
   const played = new Set<Kind>()
-  for (let round = 1; round <= 6; round++) {
-    await expect(ana.getByText(`Manche ${round}/6`)).toBeVisible()
+  for (let round = 1; round <= 9; round++) {
+    await expect(ana.getByText(`Manche ${round}/9`)).toBeVisible()
     const name = await host.locator('.big h1').innerText()
     const kind = all.find((kind) => kindNames.fr[kind] === name)!
     played.add(kind)
@@ -307,6 +312,17 @@ test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
       await arrange(ana, smallItems)
       await send(ana).click()
     }
+    if (kind === 'list') {
+      for (const name of smallFits) await button(ana, name).click()
+      await send(ana).click()
+    }
+    if (kind === 'pair') await button(ana, 'Les deux').click()
+    if (kind === 'chain') {
+      for (const answer of smallAnswers.slice(0, 6)) {
+        await ana.getByRole('textbox').fill(answer)
+        await ana.getByRole('textbox').press('Enter')
+      }
+    }
     if (kind === 'sudoku') {
       const givens = await digits(ana)
       const solution = solved(givens)
@@ -320,7 +336,7 @@ test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
     await expect(bob.locator('.solution')).toBeVisible()
     await look(`${kind}-reveal`)
     await next(host)
-    if (round === 6) break
+    if (round === 9) break
     await expect(host.locator('.choice')).toBeVisible()
     await look(`ranking-${round}`)
     await next(host)
@@ -330,14 +346,19 @@ test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
   await look('podium')
 })
 
-/** The estimate and the timeline of the packs that take the most room, in each language. */
+/** The questions of the packs that take the most room, in each language. */
 function longest(): Library {
   const { themes, packs } = realLibrary()
   const [first] = packs
-  const size = (q: Question) =>
-    q.type === 'order' ? q.items.map(({ label, value }) => label + value).join().length : q.text.length
+  const size = (q: Question) => {
+    if (q.type === 'order') return q.items.map(({ label, value }) => label + value).join().length
+    if (q.type === 'list') return [q.text, ...q.fits, q.intruder].join().length
+    if (q.type === 'pair') return [q.text, ...q.options].join().length
+    if (q.type === 'chain') return q.steps.map(({ text, answer }) => text + answer).join().length
+    return q.text.length
+  }
   const pick = (lang: string) =>
-    (['estimate', 'order'] as const).map((type) =>
+    (['estimate', 'order', 'list', 'pair', 'chain'] as const).map((type) =>
       packs
         .flatMap(({ questions }) => questions[lang] ?? [])
         .filter((q) => q.type === type && q.difficulty <= 3)
@@ -345,20 +366,28 @@ function longest(): Library {
     )
   return new Library(themes, [{ ...first!, questions: { fr: pick('fr'), en: pick('en') } }])
 }
+const trios: Kind[][] = [
+  ['estimate', 'timeline', 'sudoku'],
+  ['list', 'pair', 'chain'],
+]
 const real = withServer({
   library: longest(),
   rules: {
     phases: stillPhases,
     kinds: Object.fromEntries(
-      ['estimate', 'timeline', 'sudoku'].map((kind) => [kind, { questions: 1, limit: 60 }]),
+      trios.flat().map((kind) => [
+        kind,
+        kind === 'chain' ? { limit: 60, each: 60 } : { questions: 1, limit: 60 },
+      ]),
     ),
   },
 })
-for (const lang of ['fr', 'en'] as const) {
-  real(`[UI-01] the longest texts of the three rounds, in ${lang}`, async ({ browser }) => {
+for (const [lang, all] of (['fr', 'en'] as const).flatMap((lang) =>
+  trios.map((trio) => [lang, trio] as const),
+)) {
+  real(`[UI-01] the longest texts of ${all.join(', ')}, in ${lang}`, async ({ browser }) => {
     real.setTimeout(90_000)
     const own = words[lang]
-    const all = ['estimate', 'timeline', 'sudoku'] as Kind[]
     const { host, code } = await openGame(browser, lang, 3, [], all)
     const ana = await join(browser, lang, code, 'Ana')
     const go = () => host.getByRole('button', { name: own.next, exact: true }).click()

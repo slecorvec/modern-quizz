@@ -1,6 +1,8 @@
+import type { MiniGame, MiniItem } from './minigames.ts'
 import type {
   Action,
   Answer,
+  Interlude,
   Kind,
   Lang,
   Lifeline,
@@ -17,16 +19,20 @@ export type Phase =
   | 'reading'
   | 'question'
   | 'holding'
+  /** "Categories": the players judge the unknown words. */
+  | 'vote'
   | 'reveal'
   | 'ranking'
+  /** The mystery star, whole. */
+  | 'star'
   | 'podium'
   | 'closed'
 
 /** A question as a screen may see it before it closes: never says which answer is right. */
 export interface QuestionView {
   id: number
-  kind: Kind
-  /** Its own when the round draws from every theme. Null for a sudoku and a rising ladder. */
+  kind: Kind | Interlude
+  /** Its own when the round draws from every theme, and in a duel. Null for a rising ladder and a mini-game. */
   theme: string | null
   text: string
   limit: number
@@ -41,10 +47,32 @@ export interface QuestionView {
   /** Timeline: the items, shuffled once for everybody. */
   items?: string[]
   direction?: string
+  /** Chain of memory: its questions, and how many seconds each one is shown before the answers open. */
+  steps?: string[]
+  each?: number
   /** Sudoku: zero in the cells to fill. */
   givens?: number[]
+  /** "Categories": their names, in the language of the game. */
+  letter?: string
+  categories?: string[]
+  /** The other mini-games: what there is to do, one item after the other. */
+  puzzle?: MiniItem[]
   /** Blind test: the artist is asked too. */
   song?: boolean
+  /** Flags: the address of the one that the question shows, and those of the choices. */
+  flag?: string
+  flags?: string[]
+  /** The choices are the flags: their names come at the reveal. */
+  pick?: boolean
+}
+
+/** Hidden picture: only for the main screen, since it gives the answer away. */
+export interface PictureView {
+  /** Of its question. */
+  id: number
+  /** Null: the server must be asked for it, with the key of the game. */
+  url: string | null
+  effect: 'blur' | 'silhouette'
 }
 
 /** Blind test: where the main screen finds the next excerpt. It gives the answer away. */
@@ -60,13 +88,21 @@ export interface TrackView {
 
 /** What is right, once the question is closed. */
 export interface Solution {
-  /** Absent from a timeline and a sudoku. */
+  /** Absent from a timeline, a list, a chain, a sudoku and "categories". */
   answer?: string | boolean | number
   /** Timeline: in the right order. */
   items?: { label: string; value: string }[]
+  /** Avoid the intruder. */
+  intruder?: string
+  /** Chain of memory. */
+  steps?: { text: string; answer: string }[]
   /** Sudoku. */
   grid?: number[]
+  /** The other mini-games: for each item, what was to answer. */
+  play?: number[][]
   explanation?: string
+  /** Hidden picture: its author and its licence. */
+  credit?: string
 }
 
 export interface TeamView {
@@ -111,12 +147,15 @@ export interface ActionView {
   points: number
 }
 
-/** What a side can buy for the next question. */
+/** What a side can do for the next question. */
 export interface Offer {
+  /** Of what is not free. */
   price: number
-  free: boolean
-  /** False when the side cannot pay. */
-  possible: boolean
+  /**
+   * `why` it is not possible: already used in this game, nobody ahead, or not enough points; null when
+   * it is.
+   */
+  actions: Record<Action, { free: boolean; why: 'used' | 'first' | 'dear' | null }>
   /** The sides just ahead, the best one first. */
   targets: SideView[]
 }
@@ -157,10 +196,6 @@ export interface ClimbView {
   /** Points it would have after a right answer, then after a wrong one. */
   ifRight: number
   ifWrong: number
-  /** Who decides at this question; null for a player alone. */
-  candidate: string | null
-  /** This phone decides. */
-  mine: boolean
   lifelines: { do: Lifeline; used: boolean; possible: boolean }[]
   /** Whom to peek at; only for who can. */
   targets: { id: string; name: string; badge: number | null }[]
@@ -170,12 +205,45 @@ export interface ClimbView {
   room: { counts: number[]; total: number } | null
   /** A choice, a stop, silence, or not known yet. */
   peek: { name: string; saw: number | 'stops' | 'silent' | 'waiting' } | null
-  /** What the other members of the team think; null for "I don't know". */
-  advice: { nick: string; choice: number | null }[]
+  /** The 50:50 has removed what this player had voted for: they can vote again. */
+  again: boolean
+}
+
+/** The bonus tokens of a side: on its own phones only. */
+/** Mystery star: nothing here says who it is before `result`. */
+export interface StarView {
+  /** The number under which the main screen asks for the picture. */
+  id: number
+  text: string
+  /** The tiles that are gone, from 0. */
+  open: number[]
+  /** What it is worth at this ranking. */
+  points: number
+  /** Once it is shown. `by`: nobody when it was not found. */
+  result: { answer: string; credit: string | null; by: SideView[]; points: number } | null
+  /** Main screen: how many sides have proposed a name. */
+  named?: number
+  /** Phones: the name proposed by the side at this ranking; just after it, one that was wrong. `by`: null for a lone player. */
+  mine?: { text: string; by: string | null; wrong: boolean } | null
+}
+
+export interface TokenView {
+  left: number
+  /** One can be placed or taken back, now. */
+  open: boolean
+  /** Nickname of who has placed one on the running round. */
+  by: string | null
+  /** This phone can take it back. */
+  own: boolean
+  /** The one of this round has been given back. */
+  back: boolean
 }
 
 /** What the rules shown to the players depend on. */
-export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed'>
+export type Options = Pick<
+  Settings,
+  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels' | 'tokens' | 'pot' | 'star'
+>
 
 /** Somebody named in the summary of the game: a player, or a side. */
 export interface Named {
@@ -205,6 +273,7 @@ export interface Recap {
   answers: number
   /** Of right answers; null when no round tells right from wrong. */
   share: number | null
+  duels: number
   awards: Award[]
   /** The best performing member of the first teams. */
   best: { team: Named; nicks: string[]; right: number }[]
@@ -234,11 +303,48 @@ export interface PlayerRecap {
   streak: number
   bestKind: Kind | null
   bestQuestion: { text: string; points: number } | null
-  rounds: { index: number; kind: Kind; theme: string | null; points: number }[]
+  /** `token`: played with a bonus token. `pot`: the points were shared. */
+  rounds: { index: number; kind: Kind; theme: string | null; points: number; token?: true; pot?: true }[]
+  /** Who the mystery star was, and what the side won with it, apart from its rounds. */
+  star?: { answer: string; points: number }
+  /** Of the side; null when it has played none. `nobody`: neither was right. */
+  duels: { won: number; lost: number; nobody: number } | null
   /** Null for a player alone. */
   team: { mates: Mate[] } | null
   /** Bought or suffered by the side. */
   actions: ActionView[]
+}
+
+/** The last side of a ranking against one ahead, once the duel is asked for. */
+export interface DuelView {
+  challenger: SideView
+  opponent: SideView
+  /** Among which the challenger chooses; empty until the intro. */
+  options: string[]
+  /** Null until it is chosen. */
+  theme: string | null
+  /** Only at the reveal; null: neither was right. */
+  winner?: 'challenger' | 'opponent' | null
+  /** Who has answered the running question, never what: for the main screen only. */
+  answered?: { challenger: boolean; opponent: boolean }
+}
+
+/** Something that is not a round, nor a duel: a mini-game. */
+export interface InterludeView {
+  kind: Exclude<Interlude, 'duel'>
+  game: MiniGame
+}
+
+/** How far each side is in a mini-game, the first ones only. */
+export interface Race {
+  /** What there is to answer. */
+  total: number
+  sides: (Named & {
+    /** Answers given, right or not; once revealed, right ones only. */
+    done: number
+    /** Null until the reveal. */
+    points: number | null
+  })[]
 }
 
 export interface CommonView {
@@ -250,13 +356,35 @@ export interface CommonView {
   endsAt: number | null
   /** Server time from which answers are open. */
   openAt: number | null
-  /** `music`: the main screen does not say whether it can play the next excerpt. */
+  /** `music`: the main screen does not say whether it has the next excerpt, or the next picture. */
   paused: { resumeAt: number | null; auto: boolean; music?: true } | null
   players: number
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
-  round: { index: number; total: number; kind: Kind; theme: string | null; double: boolean } | null
+  round: {
+    index: number
+    total: number
+    kind: Kind
+    theme: string | null
+    double: boolean
+    /** This one, that one or both: the two options of the whole round. */
+    options?: string[]
+    /** The points of each of its questions are shared. */
+    pot: boolean
+  } | null
+  star: StarView | null
+  /** Shared pot, at the reveal: between how many sides, and what each one has before a token or an action. */
+  shared: { sides: number; points: number } | null
+  /** Null too during an interlude. */
   progress: { index: number; total: number } | null
+  /** What is being played in the place of a question of the round. */
+  interlude: InterludeView | null
+  /** What comes before the next round, or before the next question. */
+  nextInterlude: InterludeView | null
+  /** Asked for, at the ranking, then being played in the place of a question. */
+  duel: DuelView | null
+  /** A duel comes, or may come, before the next question: actions do not apply to it. */
+  duelAhead: boolean
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: Solution | null
@@ -286,8 +414,41 @@ export interface Me {
 export interface MateView {
   nick: string
   did: 'waiting' | 'passed' | 'answered'
-  /** In clear; null for an order or a grid, too long to be told. */
+  /** In clear; null for an order, a list, a chain, a grid, five words or a mini-game, too long to be told. */
   answer: Answer | null
+}
+
+/** "Categories", on a phone during the vote. */
+export interface VoteView {
+  /** The words that this player judges: nothing says whose they are. */
+  words: { id: number; category: string; text: string; said: boolean | null }[]
+  /** Their own words that others judge. */
+  own: string[]
+}
+
+/** "Categories", at the reveal: what became of a word of this player; `empty`: nothing written. */
+export interface OwnWord {
+  text: string
+  state: 'accepted' | 'refused' | 'misfit' | 'empty'
+  /** Alone: in a team, only the best word of each category counts. */
+  points: number
+}
+
+/** "Categories", on the main screen: the words of a category that are being judged. */
+export interface DoubtView {
+  category: string
+  words: string[]
+  /** How many others. */
+  more: number
+}
+
+/** The same, at the reveal. */
+export interface FoundView {
+  category: string
+  words: { text: string; points: number; nicks: string[]; more: number }[]
+  more: number
+  refused: string[]
+  moreRefused: number
 }
 
 export interface PlayerView extends CommonView {
@@ -295,29 +456,43 @@ export interface PlayerView extends CommonView {
   me: Me
   /** False when the player arrived while the question was running. */
   playing: boolean
+  /** The player's own, whatever the team has decided. */
   answer: Answer | null
   /** Only for the member of a team who has answered: before, one would copy. */
   mates: MateView[] | null
+  /** "Categories", during the vote only; without a word when this player has nothing to judge. */
+  vote: VoteView | null
   result: {
+    /** Of the side, in the rounds where a team votes. */
     verdict: Verdict
+    /** What the team has answered, there; null when it has said nothing. Absent elsewhere. */
+    decided?: Answer | null
     /** What the score of the side changed by, actions included. */
     points: number
     /** The part of the gain of the side that speed brought. */
     bonus: number
     /** Of the player's own answer, as the server counted it; null without an answer. */
     seconds: number | null
+    /** Chain of memory: which of the player's own answers were right at their place. */
+    places?: boolean[]
     /** Whether this player has flagged the question. */
     flagged: boolean
     /** "I was right": a trace for the review file, never points. */
     claim: 'possible' | 'sent' | null
     /** How each team-mate did; empty for a lone player. */
     mates: { nick: string; verdict: Verdict }[]
+    /** "Categories": by category; null without an answer. */
+    words: OwnWord[] | null
   } | null
   offer: Offer | null
   /** The action of the side for the question to come: its own phones only. */
   bought: BoughtView | null
-  /** The next action of the side costs nothing. */
+  /** The side has free actions left. */
   freeAction: boolean
+  /** Whom the side can challenge, now, the best one first; null when it cannot. */
+  rivals: SideView[] | null
+  /** Null without bonus tokens. */
+  token: TokenView | null
   climb: ClimbView | null
   podium: Standing[] | null
   recap: PlayerRecap | null
@@ -328,7 +503,10 @@ export interface Spread {
   typed: { text: string; count: number; right: boolean }[]
   /** Estimate: the best answers, the closest first. */
   closest: { nick: string; value: number }[]
-  /** Timeline: how many players put each item at its place, in the right order. */
+  /**
+   * Timeline: how many players put each item at its place, in the right order. Chain of memory: how many
+   * had each answer.
+   */
   placed: number[]
   /** Sudoku: how many players solved it; null otherwise. */
   finished: number | null
@@ -340,15 +518,28 @@ export interface HostView extends CommonView {
   settings: Settings
   standings: Standing[]
   people: { id: string; nick: string; team: string | null; here: boolean }[]
+  /** During a vote: how many have finished, out of those who vote. */
   answered: number
   expected: number
+  /** "Categories": the words during the vote, then what became of them. */
+  doubts: DoubtView[] | null
+  found: FoundView[] | null
   spread: Spread | null
+  race: Race | null
   /** The difficulty has just changed, for the questions to come. */
   shift: 'up' | 'down' | null
+  /** True or false: what each team has answered at the revealed question. */
+  decided: { name: string; badge: number; answer: string | boolean; right: boolean }[]
+  /** Who has placed a bonus token on the round: at its first reveal only. */
+  tokens: SideView[]
   /** Rising ladder: who left it at the revealed question. */
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Of the running question, or of the next one as soon as it is known. */
   track: TrackView | null
+  /** Likewise, for a hidden picture. */
+  picture: PictureView | null
+  /** The one of the revealed question. */
+  revealed: PictureView | null
   /** False when nothing can be played with what the game has: a folder of music is missing. */
   startable: boolean
   /** Text of the question that "Flag previous" targets, and whether it is done. */
@@ -371,6 +562,9 @@ export type ErrorCode =
   | 'team-full'
   | 'action-refused'
   | 'target-taken'
+  | 'duel-refused'
+  | 'token-refused'
+  | 'star-refused'
   | 'lifeline-refused'
   | 'removed'
 
@@ -394,7 +588,17 @@ export type ClientMessage =
   | { type: 'visible'; visible: boolean }
   | { type: 'ready'; question: number }
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
+  /** "Categories": is that word valid? */
+  | { type: 'vote'; question: number; word: number; ok: boolean }
+  /** Mini-game: how many answers the player has given so far. */
+  | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
+  | { type: 'duel'; do: 'ask'; target: string }
+  | { type: 'duel'; do: 'theme'; theme: string }
+  /** Places a bonus token on the round, or takes it back. */
+  | { type: 'token'; on: boolean }
+  /** Who the mystery star is, for this ranking. */
+  | { type: 'star'; text: string }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }
@@ -402,7 +606,7 @@ export type ClientMessage =
   | { type: 'flag'; reason?: FlagReason }
   | ({ type: 'action' } & Purchase)
   | ({ type: 'lifeline'; question: number } & Use)
-  /** The main screen has loaded the excerpt of a question, or cannot. */
+  /** The main screen has loaded the excerpt or the picture of a question, or cannot. */
   | { type: 'track'; question: number; ok: boolean }
   | { type: 'admin'; action: AdminAction }
 

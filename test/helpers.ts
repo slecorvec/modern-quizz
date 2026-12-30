@@ -1,6 +1,9 @@
 import { Library, type Pack } from '../server/library.ts'
 import type { Difficulty, Question, Settings } from '../shared/types.ts'
 
+/** What the chains of the test library expect. */
+export const links = ['Danube', 'Paris', 'Seven', 'Monday', 'Blue', 'Dog', 'Winter']
+
 /** Themes with enough questions of each kind; "small" has one single true or false. */
 export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Library {
   const questions: Question[] = []
@@ -50,6 +53,41 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
           artist: `Band ${'abcdefghijklmnopqrstuvwxyz'[i % 26]!.repeat(4)}`,
           answer: `Song ${i} ${theme}`,
           deezer: 1000 + i,
+        },
+        {
+          ...base,
+          key: `t/${theme}-l${i}`,
+          type: 'list',
+          fits: ['Ant', 'Bee', 'Cat', 'Dog', 'Elk'],
+          intruder: 'Rock',
+        },
+        // Groups of twelve.
+        {
+          ...base,
+          key: `t/${theme}-g${i}`,
+          type: 'pair',
+          subtheme: `group ${Math.floor(i / 12)}`,
+          options: [`Salt ${theme}`, `Pepper ${Math.floor(i / 12)}`],
+          answer: (['a', 'b', 'both'] as const)[i % 3]!,
+        },
+        {
+          ...base,
+          key: `t/${theme}-n${i}`,
+          type: 'chain',
+          steps: links.map((answer, n) => ({
+            text: `Step ${n + 1}?`,
+            answer,
+            ...(n === 0 && { accept: ['Duna'] }),
+          })),
+        },
+        {
+          ...base,
+          key: `t/${theme}-p${i}`,
+          type: 'picture',
+          answer: 'Tour Eiffel',
+          accept: ['Eiffel'],
+          url: `https://upload.wikimedia.org/${theme}/${i}.jpg`,
+          credit: 'Ada, CC BY 4.0',
         },
       )
     }

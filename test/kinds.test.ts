@@ -12,7 +12,7 @@ import { readNumber } from '../shared/number.ts'
 import { planKinds } from '../shared/plan.ts'
 import { defaultRules as rules } from '../shared/rules.ts'
 import { makeSudoku, readSudoku, solve, type Sudoku } from '../shared/sudoku.ts'
-import { engineOf, kinds, type Answer, type Kind } from '../shared/types.ts'
+import { engineOf, kinds, offeredKinds, questionless, type Answer, type Kind } from '../shared/types.ts'
 import {
   ask,
   browse,
@@ -226,6 +226,9 @@ describe('timeline', () => {
       'Du plus court au plus long': ['Le plus court', 'Le plus long'],
       'De la plus courte à la plus longue': ['La plus courte', 'La plus longue'],
       'Du plus bas au plus haut': ['Le plus bas', 'Le plus haut'],
+      'Du plus petit au plus grand': ['Le plus petit', 'Le plus grand'],
+      'De la plus petite à la plus grande': ['La plus petite', 'La plus grande'],
+      'Du plus jeune au plus âgé': ['Le plus jeune', 'Le plus âgé'],
       'From the oldest to the newest': ['The oldest', 'The newest'],
       'From the shortest to the longest': ['The shortest', 'The longest'],
       'From the lowest to the highest': ['The lowest', 'The highest'],
@@ -349,7 +352,7 @@ describe('small sudoku', () => {
     expect(gain(table, 0)).toBe(100)
   })
 
-  it('[SUDOKU-06] no theme before it, but the free action of the last team', () => {
+  it('[SUDOKU-06] no theme before it, but the free actions of the last team', () => {
     for (let game = 0; game < 10; game++) {
       const table = lobby({
         nicks: players(4),
@@ -414,23 +417,57 @@ describe('small sudoku', () => {
 describe('a game with every kind', () => {
   it('[FLOW-16] each kind comes, and the same engine never twice in a row', { timeout: 30_000 }, () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
-    const all = kinds.filter((kind) => kind !== 'ladder')
     const over = {
-      kinds: all,
       themes: library.themes.map(({ id }) => id),
       packs: library.packs.map(({ name }) => name),
     }
-    for (const rounds of [7, 9, 14]) {
+    const offered = offeredKinds.filter((kind) => kind !== 'ladder')
+    const cases = [
+      ...[12, 14, 23].map((rounds) => ({ rounds, all: offered })),
+      // The settings of an older game.
+      ...[13, 15, 24].map((rounds) => ({ rounds, all: kinds.filter((kind) => kind !== 'ladder') })),
+    ]
+    for (const { rounds, all } of cases) {
       for (let i = 0; i < 60; i++) {
-        const table = started({ library, settings: { ...over, rounds } })
+        const table = started({ library, settings: { ...over, kinds: all, rounds } })
         const { plan } = table.state
         table.game.dispose()
         expect(plan).toHaveLength(rounds)
-        expect(new Set(plan).size).toBe(7)
+        expect(new Set(plan).size).toBe(all.length)
         const engines = plan.map((kind) => engineOf[kind])
         expect(engines.filter((engine, n) => engine === engines[n - 1])).toEqual([])
         const times = (kind: Kind) => plan.filter((it) => it === kind).length
         for (const kind of all) expect(times(kind)).toBeGreaterThanOrEqual(times('sudoku'))
+        for (const kind of all) {
+          if (!questionless(kind)) expect(times(kind)).toBeGreaterThanOrEqual(times('letters'))
+        }
+      }
+    }
+  })
+
+  it.each([3, 8])('[FLOW-19] twelve kinds for %d rounds: any of them can be left out', (rounds) => {
+    const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
+    const all = offeredKinds.filter((kind) => kind !== 'ladder')
+    const over = { themes: library.themes.map(({ id }) => id), packs: library.packs.map(({ name }) => name) }
+    const table = lobby({ library, settings: { ...over, kinds: all, rounds } })
+    const stock = all.map((kind) => ({ kind, themes: table.game['stockOf'](kind) }))
+    table.game.dispose()
+    const games = 3000
+    const times = new Map<Kind, number>(all.map((kind) => [kind, 0]))
+    for (let i = 0; i < games; i++) {
+      const plan = planKinds(rounds, stock)
+      expect(new Set(plan).size).toBe(rounds)
+      expect(plan.filter((kind, n) => n > 0 && engineOf[kind] === engineOf[plan[n - 1]!])).toEqual([])
+      for (const kind of plan) times.set(kind, times.get(kind)! + 1)
+    }
+    const least = Math.min(...all.flatMap((kind) => (questionless(kind) ? [] : times.get(kind)!)))
+    if (rounds === 8) expect(least).toBeGreaterThan(games / 2)
+    for (const kind of all) {
+      expect(times.get(kind), kind).toBeGreaterThan(games / 10)
+      expect(times.get(kind), kind).toBeLessThan(games * 0.95)
+      if (questionless(kind)) {
+        expect(times.get(kind), kind).toBeLessThan(least)
+        expect(times.get(kind), kind).toBeGreaterThan(least / 2)
       }
     }
   })
@@ -469,7 +506,7 @@ describe('a game with every kind', () => {
       const over = { kinds: ['sudoku', 'truefalse', 'risk'] as Kind[], themes: ['one'], rounds: 6 }
       const table = lobby({ library, settings: over })
       const seen: Kind[] = []
-      browse(table, ({ state }) => state.phase === 'intro' && seen.push(state.round!.kind))
+      browse(table, ({ state }) => state.phase === 'intro' && seen.push(state.round!.kind as Kind))
       expect(seen).toHaveLength(6)
       expect(seen.filter((kind) => kind === 'risk')).toHaveLength(risks)
       expect(seen.filter((kind) => kind === 'truefalse')).toHaveLength(1)
@@ -496,6 +533,10 @@ describe('a game with every kind', () => {
     until(table, 'ranking')
   })
 
+  const flagTexts = {
+    fr: expect.stringMatching(/drapeau/i),
+    en: expect.stringMatching(/flag/i),
+  }
   it('[SETUP-12] every question is in the language chosen', () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const over = {
@@ -513,6 +554,14 @@ describe('a game with every kind', () => {
         browse(table, () => {
           const { question } = table.game.hostView()
           if (!question || question.kind === 'sudoku') return
+          if (question.kind === 'letters') {
+            expect(question.text).toMatch(lang === 'fr' ? /^La lettre [A-Z]$/ : /^The letter [A-Z]$/)
+            return
+          }
+          if (question.kind === 'flags') {
+            // Written by the server.
+            return expect(question.text).toEqual(flagTexts[lang])
+          }
           expect(own).toContain(question.text)
           if (other.has(question.text)) return
           expect(other).not.toContain(question.text)

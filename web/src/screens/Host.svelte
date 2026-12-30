@@ -7,20 +7,34 @@
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
+  import Banner from '../lib/Banner.svelte'
   import Curve from '../lib/Curve.svelte'
   import { beatAt } from '../lib/countdown.ts'
+  import Duel from '../lib/Duel.svelte'
   import Flag from '../lib/Flag.svelte'
+  import Found from '../lib/Found.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import LettersBoard from '../lib/LettersBoard.svelte'
+  import Example from '../lib/mini/Example.svelte'
+  import Item from '../lib/mini/Item.svelte'
+  import type { MiniGame } from '../../../shared/minigames.ts'
+  import Race from '../lib/mini/Race.svelte'
   import Mark from '../lib/Mark.svelte'
   import { setMood } from '../lib/mood.ts'
+  import { choiceName } from '../lib/pair.ts'
+  import Star from '../lib/Star.svelte'
+  import Picture from '../lib/Picture.svelte'
   import Qr from '../lib/Qr.svelte'
   import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { adminKey, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import Steps from '../lib/Steps.svelte'
+  import { adminKey, i18n, number, recall, remember, sharedOut, someOf, t } from '../lib/i18n.svelte.ts'
   import { music } from '../lib/music.svelte.ts'
+  import { starPicture } from '../lib/star.svelte.ts'
+  import { pictures } from '../lib/pictures.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
   import { sound } from '../lib/sound.svelte.ts'
 
@@ -55,6 +69,8 @@
   )
   /** Rising ladder: beyond, only their number. */
   const mostLines = 8
+  /** Mini-games whose solutions are lines of text, not grids: there is room to write them larger. */
+  const lines: MiniGame[] = ['sequence', 'stroop', 'sums', 'rotation']
   const headcount = $derived(
     [
       view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
@@ -63,6 +79,10 @@
         : []),
     ].join(' · '),
   )
+  /** During an interlude: the texts of its game. */
+  const game = $derived(view?.interlude ? i18n.names.games[view.interlude.game] : null)
+  /** During a duel; at the ranking, it is only asked for. */
+  const duel = $derived(phase === 'ranking' ? null : (view?.duel ?? null))
   const alone = $derived(view?.people.filter(({ team }) => !team) ?? [])
   const chooser = $derived(
     view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.name ?? '',
@@ -114,6 +134,31 @@
   $effect(() => music.follow(asked?.id ?? null, position, !sound.on))
   $effect(() => () => music.follow(null, null, true))
 
+  // --- Hidden picture
+  $effect(() => {
+    // The one of the reveal too: this screen may have been opened again since.
+    for (const picture of [view?.revealed, view?.picture]) {
+      if (!picture) continue
+      untrack(() => {
+        void pictures.load(picture, code, session.key).then((ok) => {
+          if (ok !== null && picture.id === view?.picture?.id) session.track(picture.id, ok)
+        })
+      })
+    }
+  })
+  $effect(() => {
+    const picture = view?.picture
+    const waiting = phase === 'loading' || view?.paused?.music
+    if (waiting && picture && pictures.get(picture.id)) session.track(picture.id, true)
+  })
+  // --- Mystery star: asked again at each phase, when the server could not give it.
+  $effect(() => {
+    if (view?.star && phase) void starPicture.load(code, session.key, view.star.id)
+  })
+
+  const drawn = $derived(phase === 'reveal' ? view?.revealed : view?.picture)
+  const image = $derived(pictures.get(drawn?.id))
+
   const needsFolder = $derived(
     !!view?.settings.ownMusic && view.settings.kinds.includes('music'),
   )
@@ -160,7 +205,9 @@
   // svelte-ignore state_referenced_locally
   sound.join(code)
   /** People answer on their phones. */
-  const open = $derived((phase === 'question' || phase === 'holding') && !view?.paused)
+  const open = $derived(
+    (phase === 'question' || phase === 'holding' || phase === 'vote') && !view?.paused,
+  )
   $effect(() => setMood(!playing ? null : open ? 'question' : 'between'))
   $effect(() => () => setMood(null))
   let heard = ''
@@ -175,7 +222,7 @@
     const calls = open && !opened
     opened = open
     // Also after a pause: people have looked up.
-    if (known && calls && phase === 'question' && !listening) sound.phones()
+    if (known && calls && ((phase === 'question' && !listening) || phase === 'vote')) sound.phones()
     if (now === heard) {
       if (phase === 'question') deadline = timeUp()
       return
@@ -189,7 +236,9 @@
       }
       deadline = phase === 'question' ? timeUp() : null
       if (!known) return
-      if (phase === 'reveal') sound.intermission(Math.max(0, 0.8 - (performance.now() - rang) / 1000))
+      const wait = Math.max(0, 0.8 - (performance.now() - rang) / 1000)
+      if (phase === 'vote' && open && !calls) sound.phones(wait)
+      if (phase === 'reveal') sound.intermission(wait)
       if (phase === 'podium') sound.podium()
     })
   })
@@ -199,9 +248,13 @@
   const countdown = $derived.by(() => {
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
-    if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro') return null
-    const total = publicInfo()?.rules.phases[phase] ?? 10
-    return { left: session.until(view.endsAt, phase), total }
+    if (phase !== 'vote' && phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star') return null
+    const { phases, duel: times, star: { time } } = publicInfo()?.rules ?? defaultRules
+    // The star is shown for as long as an answer.
+    const like = phase === 'star' ? 'reveal' : phase
+    const more = phase === 'ranking' && view.star ? time : 0
+    const total = duel && !duel.theme ? times.choice : phases[like] + more
+    return { left: session.until(view.endsAt, like, total), total }
   })
   const beat = $derived(countdown && beatAt(countdown.left))
   $effect(() => {
@@ -210,7 +263,7 @@
     untrack(() => {
       // The first one would cover the tune of the phase.
       if (!countdown || beat >= countdown.total || listening) return
-      sound.beat(phase === 'question' ? 'question' : 'between', beat, countdown.total)
+      sound.beat(phase === 'question' || phase === 'vote' ? 'question' : 'between', beat, countdown.total)
     })
   })
 
@@ -231,6 +284,11 @@
     if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button')?.blur()
   }
 </script>
+
+{#snippet star(open: number[] | null)}
+  {const { tiles, columns } = $derived((publicInfo()?.rules ?? defaultRules).star)}
+  <Star image={starPicture.image} {tiles} {columns} {open} />
+{/snippet}
 
 {#snippet folder()}
   <div class="folder">
@@ -271,12 +329,19 @@
 {:else}
   <div class={['stage', { lobby: phase === 'lobby', over: view.recap }]}>
     <header>
-      {#if view.round && playing}
+      {#if game && playing}
+        <b>{t('miniGame')}</b>
+        <span>{game.name}</span>
+      {:else if duel && playing}
+        <b>{t('duel')}</b>
+        {#if duel.theme}<span class="theme">{themeName(duel.theme)}</span>{/if}
+      {:else if view.round && playing}
         <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
         <span>{i18n.names.kinds[view.round.kind].name}</span>
         {const theme = $derived(view.round.theme ?? question?.theme)}
         {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
         {#if view.round.double}<b class="double">{t('double')}</b>{/if}
+        {#if view.round.pot}<b class="double">{t('pot')}</b>{/if}
         {#if view.progress}
           <span class="number">
             {t('question', { n: view.progress.index + 1, total: view.progress.total })}
@@ -296,7 +361,7 @@
           {#if view.paused.resumeAt}
             <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, 'resume'))}</p>
           {:else if view.paused.music}
-            <p>{t(musicProblem)}</p>
+            <p>{t(view.round?.kind === 'picture' ? 'pictureWait' : musicProblem)}</p>
             {#if lacksFolder}{@render folder()}{/if}
           {:else if view.paused.auto}
             <p class="soft">{t('pausedAuto')}</p>
@@ -305,7 +370,7 @@
         <!-- The absent first: they are the ones to look for. -->
         {@render crowd(view.people.toSorted((a, b) => Number(a.here) - Number(b.here)), !!view.solution)}
       {/if}
-      {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
+      {#if view.paused && phase !== 'reveal' && phase !== 'ranking' && phase !== 'star'}
         <!-- Nobody uses the pause to think. -->
       {:else if phase === 'lobby'}
         {#if needsFolder}
@@ -332,18 +397,93 @@
           {/if}
           {@render crowd(alone)}
         {/if}
+      {:else if view.interlude && game && phase === 'intro'}
+        <div class="big">
+          <h1 class="pop">{game.name}</h1>
+          <p>{game.rule}</p>
+          <Example game={view.interlude.game} />
+        </div>
+      {:else if duel && phase === 'intro'}
+        <div class="big">
+          <h1 class="pop">{t('duel')}</h1>
+          <Duel {duel} large />
+          {#if duel.theme}
+            <p class="theme pop">{themeName(duel.theme)}</p>
+          {:else}
+            <h2>{t('duelChooses', { name: duel.challenger.name })}</h2>
+            <p class="options">
+              {#each duel.options as theme (theme)}<span class="theme">{themeName(theme)}</span>{/each}
+            </p>
+          {/if}
+          <p>{t('duelRule', { n: (publicInfo()?.rules ?? defaultRules).duel.points })}</p>
+        </div>
       {:else if phase === 'intro' && view.round}
         <div class="big">
           <h1 class="pop">{i18n.names.kinds[view.round.kind].name}</h1>
           {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
-          <p>{i18n.names.kinds[view.round.kind].rule}</p>
+          {#if view.round.options}
+            <p class="versus">{view.round.options.join(t('orElse'))}</p>
+          {/if}
+          {#if view.round.pot}
+            {const { points: n, most } = $derived((publicInfo()?.rules ?? defaultRules).pot)}
+            <h2 class="pop">{t('potTitle', { n })}</h2>
+            <p>{t('potRule', { n, most })}</p>
+          {:else}<p>{i18n.names.kinds[view.round.kind].rule}</p>{/if}
         </div>
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
+      {:else if view.interlude && game && question}
+        {#if view.solution}
+          <div class="mini told">
+            <div>
+              <h1 class="question small">{game.name}</h1>
+              <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'miniSolution')}</p>
+              {#if view.solution.grid}
+                <Grid givens={question.givens!} solution={view.solution.grid} />
+              {:else if question.puzzle && view.solution.play}
+                {const rights = $derived(view.solution.play)}
+                <!-- The last sequence to repeat holds the ones before. -->
+                {const from = $derived(view.interlude.game === 'simon' ? rights.length - 1 : 0)}
+                <ul class={['answers', { lines: lines.includes(view.interlude.game) }]}>
+                  {#each question.puzzle.slice(from) as item, i (i)}
+                    <li><Item {item} given={[]} right={rights[from + i]!} /></li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
+            <div>
+              {#if view.race}<Race race={view.race} />{/if}
+              <Actions list={view.actions ?? []} most={mostLines} />
+            </div>
+          </div>
+        {:else}
+          <h1 class="question">{game.name}</h1>
+          <p>{game.rule}</p>
+          <div class="mini running">
+            <Example game={view.interlude.game} />
+            {#if view.race}<Race race={view.race} />{/if}
+          </div>
+        {/if}
       {:else if question}
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
-        <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
+        {#if duel}<Duel {duel} large />{/if}
+        {#if duel?.winner === null}<p class="wait"><b>{t('duelNobody')}</b></p>{/if}
+        <h1 class={['question', { small: phase === 'reveal' || phase === 'vote' || question.steps }]}>{question.text}</h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
+        {#if question.kind === 'picture' && drawn && (phase === 'reveal' || seconds > 0)}
+          {#if image}
+            <Picture
+              {image}
+              effect={drawn.effect}
+              seconds={phase === 'reveal' ? null : seconds}
+              limit={question.limit}
+              at={(publicInfo()?.rules ?? defaultRules).kinds.picture.at}
+            />
+          {:else}<p class="soft">{t('pictureComing')}</p>{/if}
+        {/if}
+        {#if question.flag}
+          <p class={['flag', { small: phase === 'reveal' }]}><Banner address={question.flag} /></p>
+        {/if}
         {#if question.hints}
           <ol class="hints">
             {#each question.hints.slice(0, hintsShown) as hint, i (i)}
@@ -351,8 +491,18 @@
             {/each}
           </ol>
         {/if}
+        {#if question.letter}
+          <LettersBoard
+            letter={question.letter}
+            categories={question.categories!}
+            doubts={view.doubts}
+            found={view.found}
+          />
+        {/if}
         {#if phase === 'reveal' && view.solution && view.spread}
-          {#if view.solution.grid}
+          {#if question.letter}
+            <!-- Above, by category. -->
+          {:else if view.solution.grid}
             <div class="solved">
               <Grid givens={question.givens!} solution={view.solution.grid} />
               <p>
@@ -381,16 +531,22 @@
                     {/each}
                   </ol>
                 </Axis>
+              {:else if view.solution.steps || view.solution.intruder}
+                {const { placed } = $derived(view.spread)}
+                <Found solution={view.solution} choices={question.choices}>
+                  {#snippet count(i)}{t('foundCount', { n: placed[i]! })}{/snippet}
+                </Found>
               {:else}
                 <strong>
                   {typeof view.solution.answer === 'boolean'
                     ? t(view.solution.answer ? 'true' : 'false')
                     : typeof view.solution.answer === 'number'
                       ? number(view.solution.answer, question.unit)
-                      : view.solution.answer}
+                      : choiceName(question, view.solution.answer!)}
                 </strong>
               {/if}
               {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
+              {#if view.solution.credit}<small>{t('credit', { credit: view.solution.credit })}</small>{/if}
             </div>
           {/if}
           {#if view.spread.closest.length > 0}
@@ -403,14 +559,16 @@
           {/if}
           {const most = $derived(Math.max(1, ...view.spread.choices.map(({ count }) => count)))}
           {#if view.spread.choices.length > 0}
-            <ul class="spread">
+            <ul class={['spread', { six: question.kind === 'list' }]}>
               {#each view.spread.choices as { label, count, right }, i (i)}
                 <li class={{ good: right }}>
                   <span class="label">
                     {#if typeof label === 'boolean'}{t(label ? 'true' : 'false')}
-                    {:else}<Mark index={i} />{label}{/if}
+                    {:else if question.kind === 'list'}{right ? '✓' : '✗'} {label}
+                    {:else}<Mark index={i} />{#if question.flags}<Banner address={question.flags[i]!} small />{/if}{choiceName(question, label)}{/if}
                   </span>
-                  <span class="bar {'abcd'[i]}" style:--share={count / most}></span>
+                  <span
+                    class="bar {question.kind === 'list' ? (right ? 'c' : 'b') : 'abcd'[i]}" style:--share={count / most}></span>
                   <b class="number">{count}</b>
                 </li>
               {/each}
@@ -430,7 +588,36 @@
           {#if view.shift}
             <p class="soft shift">{t(view.shift === 'up' ? 'harder' : 'easier')}</p>
           {/if}
+          {#if view.shared}<p><b>{sharedOut(view.shared)}</b></p>{/if}
           <Actions list={view.actions ?? []} most={mostLines} />
+          {#if view.tokens.length > 0}
+            {const { gain } = $derived((publicInfo()?.rules ?? defaultRules).tokens)}
+            <p class="tokens">
+              <span class="soft">{t('tokenShown', { gain: number(gain) })}</span>
+              {#each view.tokens.slice(0, mostLines) as { id, name, badge }, i (id)}
+                {i > 0 ? ', ' : ''}{#if badge !== null}<Badge {badge} />{/if}
+                <b>{name}</b>
+              {/each}
+              {#if view.tokens.length > mostLines}
+                {t('tokenOthers', { n: view.tokens.length - mostLines })}
+              {/if}
+            </p>
+          {/if}
+          {#if view.decided.length > 0}
+            <p class="soft">{t('teamsAnswered')}</p>
+            <ul class="typed teams-said">
+              {#each view.decided.slice(0, mostLines) as { name, badge, answer, right }, i (i)}
+                <li class={{ good: right }}>
+                  {right ? '✓' : '✗'} <Badge {badge} /> {name} 
+                  <b>
+                    {typeof answer === 'string'
+                      ? choiceName(question, answer)
+                      : t(answer ? 'true' : 'false')}
+                  </b>
+                </li>
+              {/each}
+            </ul>
+          {/if}
           {#if view.fallen.length > 0}
             <ul class="typed fallen">
               {#each view.fallen.slice(0, mostLines) as { name, badge, left, points }, i (i)}
@@ -444,7 +631,13 @@
               {/if}
             </ul>
           {/if}
-        {:else if question.kind === 'ladder'}
+        {:else if question.pick}
+          <ul class="items four flags">
+            {#each question.flags! as address, i (i)}
+              <li class="label"><Mark index={i} /><Banner {address} /></li>
+            {/each}
+          </ul>
+        {:else if question.kind === 'ladder' || question.kind === 'flags' || question.kind === 'duel' || (question.kind === 'risk' && view.round?.pot)}
           <ul class="items four">
             {#each question.choices! as choice, i (i)}
               <li class="label"><Mark index={i} />{choice}</li>
@@ -459,6 +652,29 @@
           </p>
           {#if lacksFolder}{@render folder()}{/if}
           <p class="where">{t('four')} · {t('typed')} — {t('onPhones')}</p>
+        {:else if question.kind === 'list'}
+          <ul class="items six">
+            {#each question.choices! as choice (choice)}<li>{choice}</li>{/each}
+          </ul>
+          <p class="where">{t('intruderHere')}</p>
+        {:else if question.kind === 'pair'}
+          <ul class="items three">
+            {#each question.choices! as choice, i (i)}
+              <li class="label"><Mark index={i} />{choiceName(question, choice)}</li>
+            {/each}
+          </ul>
+        {:else if question.steps}
+          {#if phase === 'reading'}
+            <Steps
+              steps={question.steps}
+              each={question.each!}
+              left={view.openAt ? Math.max(0, (view.openAt - session.now) / 1000) : 0}
+            />
+          {:else}
+            <p class="where">{t('typeInOrder', { n: question.steps.length })}</p>
+          {/if}
+        {:else if question.kind === 'picture'}
+          <p class="where">{t('typeOnPhones')}</p>
         {:else if question.kind === 'truefalse'}
           <p class="where">{t('true')} · {t('false')}</p>
         {:else if question.kind === 'risk'}
@@ -477,8 +693,36 @@
         {:else if question.unit}
           <p class="where">{t('aNumber')} ({question.unit})</p>
         {/if}
+      {:else if phase === 'star' && view.star?.result}
+        {const { answer, credit, by, points } = $derived(view.star.result)}
+        <div class="big">
+          <h2>★ {t('star')}</h2>
+          {@render star(null)}
+          <h1 class="pop">{answer}</h1>
+          <p><b>{by.length > 0 ? t('starFound', { names: someOf(by, mostLines), n: points }) : t('starNobody')}</b></p>
+          {#if credit}<small>{t('credit', { credit })}</small>{/if}
+        </div>
       {:else if phase === 'ranking'}
+        {#if view.star}
+          {const { text, open, points, named = 0 } = $derived(view.star)}
+          <div class="big starred">
+            <h2>★ {t('star')}</h2>
+            {@render star(open)}
+            <p>{text} <b class="number">{t('starWorth', { n: points })}</b></p>
+            <p class="soft">
+              {t('starPhones')}{#if named > 0}{' '}· {t(named === 1 ? 'starNamed1' : 'starNamed', { n: named })}{/if}
+            </p>
+          </div>
+        {/if}
         <div class="choice">
+          {#if view.duel}
+            <h2 class="pop">
+              {t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}
+            </h2>
+          {/if}
+          {#if view.nextInterlude}
+            <p>{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
+          {/if}
           {#if view.nextKind}
             <p class="soft">{t('nextRound')} : {i18n.names.kinds[view.nextKind].name}</p>
           {/if}
@@ -547,6 +791,8 @@
             · {t('extraTime')}
           {/if}
         </span>
+      {:else if countdown && phase === 'vote'}
+        <span class="number soft">{t('voted', { n: view.answered, total: view.expected })}</span>
       {/if}
     </div>
 
@@ -563,7 +809,7 @@
           {view.paused ? t('resume') : t('pause')}
         </button>
         <button onclick={() => act({ do: 'next' })}>{t('next')}</button>
-        {#if phase !== 'intro' && phase !== 'ranking'}
+        {#if phase !== 'intro' && phase !== 'ranking' && phase !== 'star'}
           <button onclick={() => act({ do: 'skip' })}>{t('skip')}</button>
         {/if}
       {/if}
@@ -683,6 +929,37 @@
 {/if}
 
 <style>
+  .mini {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+    gap: 1em 2em;
+    align-items: start;
+    width: 100%;
+  }
+  .mini > div {
+    display: grid;
+    gap: 0.6em;
+  }
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6em 1.2em;
+  }
+  /* Five grids and the ranking, without scrolling. */
+  @media (min-width: 1100px) {
+    .told {
+      grid-template-columns: 3fr 2fr;
+    }
+    .answers {
+      font-size: 0.8em;
+    }
+    .lines {
+      font-size: 1.15em;
+    }
+    .running {
+      font-size: 1.35em;
+    }
+  }
   .folder {
     display: grid;
     gap: 0.5em;
@@ -978,6 +1255,40 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14em, 40%)), 1fr));
     font-size: 1.15em;
   }
+  .six {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12em, 30%)), 1fr));
+  }
+  .items.six,
+  .three {
+    font-size: 1.15em;
+  }
+  .spread.six {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18em, 40%)), 1fr));
+    gap: 0.35em 1.5em;
+  }
+  .three {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+  }
+  .versus {
+    font-size: 1.9em;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .flag {
+    --flag: 30vh;
+    display: grid;
+    justify-items: center;
+  }
+  .flag.small {
+    --flag: 16vh;
+  }
+  .flags {
+    --flag: 19vh;
+  }
+  .flags li {
+    justify-content: center;
+    padding-block: 0.6em;
+  }
   .solved {
     display: flex;
     flex-wrap: wrap;
@@ -1007,6 +1318,9 @@
   }
   .label :global(svg) {
     fill: var(--sunken);
+  }
+  .three .label :global(svg) {
+    fill: var(--surface);
   }
   .label :global(.mark b) {
     color: var(--ink);
@@ -1045,6 +1359,29 @@
   .typed .good {
     color: var(--right);
     font-weight: 700;
+  }
+  /* The star on the left, the ranking on the right; one above the other on a narrow screen. */
+  @media (min-width: 1000px) {
+    main:has(> .starred) {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 1.5em;
+    }
+    .starred {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+  }
+  .starred {
+    gap: 0.5em;
+  }
+  /* Three columns there, for thirty players. */
+  .starred ~ .columns {
+    font-size: 0.8em;
+  }
+  .starred ~ .columns :global(ol) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11em), 1fr));
   }
   .choice {
     display: grid;

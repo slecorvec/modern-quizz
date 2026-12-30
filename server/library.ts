@@ -1,7 +1,9 @@
 import { join } from 'node:path'
+import { subKey } from '../shared/subthemes.ts'
 import { normalise } from '../shared/typed.ts'
 import {
   difficulties,
+  everyLevel,
   langs,
   typeOf,
   type AudioQuestion,
@@ -9,11 +11,13 @@ import {
   type Question,
   type Settings,
 } from '../shared/types.ts'
+import { Subthemes, type Subtheme } from './subthemes.ts'
 
 export interface Theme {
   id: string
   fr: string
   en: string
+  subthemes?: Subtheme[]
 }
 
 export interface Pack {
@@ -24,7 +28,7 @@ export interface Pack {
   attribution?: string
   /** Date on which the questions were taken from their source: 2026-12-28. */
   extracted?: string
-  /** Where the files of its blind test are. */
+  /** Where the files of its blind test and of its pictures are. */
   media?: string
   /** Questions by language. */
   questions: Record<string, Question[]>
@@ -41,10 +45,12 @@ export class Library {
   /** The tracks that a pack describes, by each of their names. */
   private readonly tracks = new Map<string, AudioQuestion>()
   private readonly titles = new WeakMap<AudioQuestion, string>()
+  private readonly subthemes: Subthemes
 
   constructor(themes: Theme[], packs: Pack[]) {
     this.themes = themes
     this.packs = packs
+    this.subthemes = new Subthemes(themes, packs.flatMap(({ questions }) => Object.entries(questions)))
     for (const pack of packs) {
       for (const [lang, questions] of Object.entries(pack.questions)) {
         for (const question of questions) {
@@ -65,12 +71,13 @@ export class Library {
     return this.byKey.get(`${lang}:${key}`)
   }
 
-  /** The sound file of a question, when it is on the server. */
+  /** The sound file or the picture of a question, when it is on the server. */
   file(lang: string, key: string): string | null {
     const question = this.get(lang, key)
-    if (question?.type !== 'audio' || !question.media) return null
-    const pack = this.packs.find(({ questions }) => questions[lang]?.includes(question))
-    return pack?.media ? join(pack.media, question.media) : null
+    if (question?.type !== 'audio' && question?.type !== 'picture') return null
+    const name = question.type === 'audio' ? question.media : question.file
+    const pack = name && this.packs.find(({ questions }) => questions[lang]?.includes(question))
+    return pack && pack.media ? join(pack.media, name) : null
   }
 
   /** The other names of a track known by its file only, when a pack describes the same one. */
@@ -103,6 +110,21 @@ export class Library {
     return { langs: known.join(), difficulty: described.difficulty }
   }
 
+  /** The sub-theme that the setup shows for a question; null when its theme has none. */
+  subOf(lang: string, question: Question): string | null {
+    return this.subthemes.of(lang, question)
+  }
+
+  /** Whether the theme and the sub-theme of a question are on. */
+  wanted({ lang, themes, without = [] }: Settings): (question: Question) => boolean {
+    const off = new Set(without)
+    return (question) => {
+      if (!themes.includes(question.theme)) return false
+      const sub = off.size > 0 ? this.subOf(lang, question) : null
+      return sub === null || !off.has(subKey(question.theme, sub))
+    }
+  }
+
   /** `within`: the levels of the questions, when they are not those of the difficulty. */
   available(
     settings: Settings,
@@ -110,8 +132,8 @@ export class Library {
     used: ReadonlySet<string>,
     within: readonly number[] = difficulties[settings.difficulty],
   ): Question[] {
-    // The rising ladder has its own difficulty.
-    const levels = kind === 'ladder' ? null : within
+    const levels = everyLevel(kind) ? null : within
+    const wanted = this.wanted(settings)
     return this.packs
       .filter((pack) => settings.packs.includes(pack.name))
       .flatMap((pack) => pack.questions[settings.lang] ?? [])
@@ -120,7 +142,7 @@ export class Library {
           question.type === typeOf[kind] &&
           // Zero: a track taken from a file name.
           (!levels || !question.difficulty || levels.includes(question.difficulty)) &&
-          settings.themes.includes(question.theme) &&
+          wanted(question) &&
           !used.has(question.key),
       )
   }

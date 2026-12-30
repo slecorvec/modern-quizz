@@ -13,7 +13,7 @@ const library = distinctLibrary()
 type Asked = (typeof questions)[number]
 const questions = library.packs
   .flatMap((pack) => pack.questions['fr'] ?? [])
-  .filter((question) => question.type !== 'order')
+  .filter((question) => 'answer' in question)
 
 /** A server for each test: phases that only end on demand, and a review file with one game. */
 const test = base.extend<{ kinds: Record<string, object>; folder: string; baseURL: string }>({
@@ -729,7 +729,7 @@ test.describe(() => {
     const file = review(folder)
     const { flags, claims, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
-    expect(first.key).toMatch(/^(general-knowledge|openquizzdb|video-games|wikidata)\/./)
+    expect(first.key).toMatch(/^(general-knowledge|openquizzdb|pop-culture|video-games|wikidata)\/./)
     expect(flags).toEqual([{ question: first.key, reason: null, ...dated }])
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())

@@ -1,0 +1,259 @@
+achar
+acorn squash
+Allium sativum
+almond
+Alphonso
+Ananas
+apple
+apricot
+apricot kernel
+areca nut
+artichoke
+asparagus
+aubergine|eggplant
+avocado
+banana
+basil
+beechnut
+beefsteak tomato
+beetroot|beet
+bell pepper
+berry
+bilberry
+blackberry
+blackcurrant
+black garlic
+blood orange
+blueberry
+bok choy|pak choi
+Brassica oleracea var. palmifolia
+Brassica rapa subsp. chinensis
+breadfruit
+broad bean
+broccoli
+Brussels sprout
+butternut squash
+cabbage
+calçot
+Camellia sinensis
+canned tomato
+cantaloupe
+carambola
+Carignan
+carrot
+cashew
+cashew nut
+cauliflower
+celeriac
+celery
+cereal legume
+chard
+chenpi
+cherry
+cherry tomato
+chestnut
+chickpea
+chicory
+chili|chilli
+Chinese cabbage
+Chinese pickles
+Citrus
+citrus fruit
+Citrus hystrix
+Cladosiphon okamuranus
+clementine
+coconut
+Colocasia esculenta
+Conference pear
+cooking banana
+corn
+courgette|zucchini
+cranberry
+cress
+Cripps Pink
+cucumber
+Cucurbita pepo subsp. pepo
+cumquat
+damson
+date
+dekopon
+dragon fruit
+dried apricot
+dried fruit
+dried persimmon
+durian
+edamame
+elderberry
+endive
+fennel
+fiddlehead fern
+fig
+Flavr Savr
+french bean
+galangal
+garlic
+gherkin
+ginger
+globe artichoke
+goji
+gooseberry
+gourd
+grape
+grapefruit
+grape leaves
+grated coconut
+green bean
+greengage
+Gros Michel banana
+guava
+Gulkand
+Hami melon
+hazelnut
+honeydew
+horseradish
+huckleberry
+iceberg lettuce
+jackfruit
+jalapeño
+Japanese radish
+Jerusalem artichoke
+jujube
+Kalamata
+kale
+kidney bean
+Kimchi
+kiwi
+kiwifruit
+kohlrabi
+kola nut
+kombu
+kumquat
+Lactuca sativa
+latundan banana
+leaf vegetable
+leek
+lemon
+lentil
+lettuce
+lime
+limequat
+lychee
+macadamia nut
+mandarin
+mandarin orange
+mangetout
+mango
+marrow
+McIntosh
+melon
+microgreen
+mixed pickle
+mulberry
+Muscat Blanc à Petits Grains
+mushroom
+Napa cabbage
+nectarine
+Nephelium lappaceum
+nut
+okra
+olive
+onion
+orange
+oroblanco
+Padrón peppers
+papaya
+parsnip
+passion fruit
+pattypan squash
+pea
+peach
+peanut
+pear
+pearl onion
+pepper
+persimmon
+pickle
+pickled cucumber
+pickled onion
+pineapple
+pineberry
+pistachio
+pitahaya
+plantain
+plum
+plum tomato
+pointed cabbage
+pomato
+pomegranate
+pomelo
+potato
+preserved lemon
+prune
+Prunus domestica
+pumpkin
+puntarelle
+quince
+radicchio
+radish
+raisin
+raspberry
+red cabbage
+redcurrant
+red onion
+Reinette
+rhubarb
+Ribes
+Riesling
+rocket
+romaine
+Romanesco broccoli
+root vegetable
+runner bean
+rutabaga
+Salzgurke
+sapote
+satsuma
+scallion
+shallot
+solo garlic
+Spaghetti squash
+spinach
+Spinacia oleracea
+spring onion
+sprouting
+square watermelon
+squash
+star fruit
+strawberry
+suan cai
+sugar-apple
+sultana
+sun-dried tomato
+swede
+sweetcorn
+sweet potato
+tamarind
+tangerine
+tomato
+torshi
+tropical fruit
+truffle
+tsukemono
+turnip
+ube
+ugli fruit
+umeboshi
+upland cress
+vanilla
+Victoria plum
+vine tomato
+walnut
+water chestnut
+watercress
+watermelon
+Welsh onion
+white cabbage
+Williams' bon chrétien
+winter squash
+yam
+yuzu

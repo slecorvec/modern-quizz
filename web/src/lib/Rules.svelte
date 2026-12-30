@@ -1,38 +1,49 @@
 <script lang="ts">
   import type { Options } from '../../../shared/messages.ts'
   import { defaultRules } from '../../../shared/rules.ts'
-  import type { Kind } from '../../../shared/types.ts'
-  import { i18n, share, t } from './i18n.svelte.ts'
+  import { voted, type Kind } from '../../../shared/types.ts'
+  import { i18n, number, share, t } from './i18n.svelte.ts'
   import { publicInfo } from './session.svelte.ts'
 
   /** What a player could not guess, for the settings of this game only. */
   let { options }: { options: Options } = $props()
 
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
-  const named = (kinds: Kind[]) =>
-    new Intl.ListFormat(i18n.lang).format(
-      kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
-    )
+  const named = (kinds: Kind[], ...others: string[]) =>
+    new Intl.ListFormat(i18n.lang).format([
+      ...kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
+      ...others,
+    ])
   const bonus = $derived(share(rules.speedBonus.share))
-  const falling = $derived(named(['hints']))
-  const costly = $derived(named(['risk', 'truefalse', 'music']))
+  const falling = $derived(named(['hints', 'picture']))
+  const memory = $derived(named(['chain']))
+  const costly = $derived(named(['risk', 'truefalse', 'music', 'list', 'pair', 'flags']))
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
+  const letters = $derived(named(['letters']))
+  /** Those where the best answer of a team is the one of a member. */
+  const usual = $derived(others.filter((kind) => kind !== 'letters'))
+  /** Where answering fast brings more. */
+  const quick = $derived(usual.some((kind) => !['hints', 'picture', 'chain'].includes(kind)))
   /** The ladder has none, and is alone in its game. */
   const acting = $derived(options.actions && others.length > 0)
-  const lowered = $derived(named(['risk', 'truefalse', 'music', 'hints']))
+  /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
+  const majority = $derived(named(options.kinds.filter(voted), ...(options.duels ? [t('ruleVoteDuel')] : [])))
+  const best = $derived(!usual.every(voted))
+  const lowered = $derived(named(['risk', 'music', 'list', 'flags', 'hints', 'picture']))
 </script>
 
 <div class="rules">
   <h2>{t('rules')}</h2>
   <ul>
-    {#if others.length > 0}
+    {#if quick || falling}
       <li>
         <b>{t('ruleSpeed')}</b>
         {#if !falling}{t('ruleSpeedMore', { n: bonus })}
-        {:else if others.length === 1}{t('ruleSpeedHints')}
+        {:else if !quick}{t('ruleSpeedHints')}
         {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
+        {#if memory}{t('ruleSpeedNone', { kinds: memory })}{/if}
       </li>
     {/if}
     {#if costly}
@@ -41,7 +52,29 @@
         {t('rulePenaltyMore', { kinds: costly })}
       </li>
     {/if}
+    {#if letters}
+      <li>
+        <b>{t('ruleLetters', { kind: letters })}</b>
+        {t('ruleLettersMore', rules.kinds.letters.points)}
+      </li>
+    {/if}
     {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderMore')}</li>{/if}
+    {#if options.games}<li><b>{t('ruleGames')}</b> {t('ruleGamesMore')}</li>{/if}
+    {#if options.duels}
+      <li><b>{t('ruleDuel')}</b> {t('ruleDuelMore', { n: rules.duel.points })}</li>
+    {/if}
+    {#if options.star}
+      <li><b>{t('ruleStar')}</b> {t('ruleStarMore')}</li>
+    {/if}
+    {#if options.pot}
+      <li><b>{t('rulePot')}</b> {t('rulePotMore', { n: rules.pot.points, most: rules.pot.most })}</li>
+    {/if}
+    {#if options.tokens}
+      <li>
+        <b>{t(rules.tokens.count === 1 ? 'ruleTokens1' : 'ruleTokens', { n: rules.tokens.count })}</b>
+        {t('ruleTokensMore', { gain: number(rules.tokens.gain) })}
+      </li>
+    {/if}
     {#if options.lastDouble}<li><b>{t('ruleDouble')}</b> {t('ruleDoubleMore')}</li>{/if}
     {#if options.mixed}
       {#if acting}<li><b>{t('ruleLast')}</b> {t('ruleLastGift')}</li>{/if}
@@ -52,15 +85,16 @@
   {#if options.teams}
     <h3>{t('ruleTeams')}</h3>
     <ul>
-      {#if others.length > 0}<li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>{/if}
+      {#if best}<li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>{/if}
       {#if lowered}
         <li>
           <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
           {t('ruleMatesMore', { kinds: lowered })}
-          {#if costly}{t('ruleAllWrong', { n: rules.penalty })}{/if}
+          {#if named(['risk', 'music', 'list', 'flags'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
-      {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderTeam')}</li>{/if}
+      {#if letters}<li><b>{t('ruleLetters', { kind: letters })}</b> {t('ruleLettersTeam')}</li>{/if}
+      {#if majority}<li><b>{t('ruleVote')}</b> {t('ruleVoteMore', { kinds: majority })}</li>{/if}
     </ul>
   {/if}
   {#if acting}
@@ -71,7 +105,9 @@
       <li><b>{t('steal')}</b> : {t('stealHelp', { n: share(rules.actions.stolen) })}</li>
       <li><b>{t('block')}</b> : {t('blockHelp')}</li>
     </ul>
+    <p><b>{t('ruleActionsOnce')}</b> {t('ruleActionsFree')}</p>
     <p>{t('ruleStake')}</p>
+    {#if options.duels}<p>{t('ruleDuelActions')}</p>{/if}
     {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
   {/if}
 </div>

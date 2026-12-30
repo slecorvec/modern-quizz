@@ -1,3 +1,5 @@
+import type { Category } from './letters.ts'
+import type { Puzzle } from './minigames.ts'
 import type { Sudoku } from './sudoku.ts'
 
 export const kinds = [
@@ -7,11 +9,31 @@ export const kinds = [
   'estimate',
   'timeline',
   'music',
+  'list',
+  'pair',
+  'chain',
+  'picture',
+  'flags',
   'sudoku',
+  'letters',
   'ladder',
 ] as const
 export type Kind = (typeof kinds)[number]
-export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'ladder'
+/** What the setup offers. The sudoku has become a mini-game: older games and settings still have it. */
+export const offeredKinds = kinds.filter((kind) => kind !== 'sudoku')
+/** What comes between two rounds, or between two questions of one, and is not a round. */
+export type Interlude = 'mini' | 'duel'
+export type Engine =
+  | 'choice'
+  | 'reveal'
+  | 'estimate'
+  | 'arrange'
+  | 'music'
+  | 'several'
+  | 'memory'
+  | 'game'
+  | 'letters'
+  | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
   truefalse: 'choice',
@@ -19,11 +41,29 @@ export const engineOf: Record<Kind, Engine> = {
   estimate: 'estimate',
   timeline: 'arrange',
   music: 'music',
+  list: 'several',
+  pair: 'choice',
+  chain: 'memory',
+  picture: 'reveal',
+  flags: 'choice',
   sudoku: 'game',
+  letters: 'letters',
   ladder: 'ladder',
 }
+/** Kinds that need no question: they do not fill a game by themselves when all the others are empty. */
+export const questionless = (kind: Kind | Interlude) =>
+  kind === 'sudoku' || kind === 'flags' || kind === 'letters'
 /** Kinds of rounds without a theme: nobody chooses one before them. */
-export const themeless = (kind: Kind) => kind === 'sudoku' || kind === 'ladder'
+export const themeless = (kind: Kind | Interlude) =>
+  questionless(kind) || kind === 'ladder' || kind === 'mini'
+/** Kinds whose number of questions cannot be set. */
+export const fixedSize = (kind: Kind) => kind === 'ladder' || kind === 'chain'
+/** Kinds whose questions are played whatever the difficulty of the game: they have their own. */
+export const everyLevel = (kind: Kind | Interlude) =>
+  kind === 'ladder' || kind === 'pair' || kind === 'chain'
+/** Kinds of rounds where a team gives a single answer, by majority. The two sides of a duel do too. */
+export const voted = (kind: Kind | Interlude) =>
+  kind === 'truefalse' || kind === 'pair' || kind === 'ladder'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -95,6 +135,46 @@ export interface AudioQuestion extends Common {
   /** In seconds. */
   start?: number
 }
+/** Avoid the intruder. */
+export interface ListQuestion extends Common {
+  type: 'list'
+  /** Five propositions that fit the text, and one that does not. */
+  fits: string[]
+  intruder: string
+}
+/** This one, that one or both. The questions of a group share their options and their `subtheme`. */
+export interface PairQuestion extends Common {
+  type: 'pair'
+  options: string[]
+  /** Which of the options: the first, the second, or both. */
+  answer: 'a' | 'b' | 'both'
+}
+/** One link of a chain of memory. */
+export interface Step {
+  text: string
+  answer: string
+  accept?: string[]
+}
+/** Chain of memory: the first ones are asked, as many as the difficulty wants. */
+export interface ChainQuestion extends Common {
+  type: 'chain'
+  steps: Step[]
+}
+/** A picture that gets clearer on the main screen. One source among `file`, `url` and `tmdb`. */
+export interface PictureQuestion extends Common {
+  type: 'picture'
+  answer: string
+  accept?: string[]
+  /** In the media folder of the pack. */
+  file?: string
+  /** On one of the hosts of `pictures.ts`. */
+  url?: string
+  /** Number of a film at TMDB: its poster. */
+  tmdb?: number
+  effect?: 'blur' | 'silhouette'
+  /** Author and licence, shown at the reveal. */
+  credit?: string
+}
 /** What a pack holds. */
 export type Question =
   | ChoiceQuestion
@@ -103,14 +183,54 @@ export type Question =
   | EstimateQuestion
   | OrderQuestion
   | AudioQuestion
+  | ListQuestion
+  | PairQuestion
+  | ChainQuestion
+  | PictureQuestion
 /** Drawn by the server: in no pack, and without a theme. */
 export interface SudokuQuestion extends Sudoku {
   type: 'sudoku'
   key: string
   text: string
   explanation?: undefined
+  /** As a mini-game: absent from a round of sudokus. */
+  mini?: true
 }
-export type Playable = Question | SudokuQuestion
+/** "Categories": drawn by the server too. */
+export interface LettersQuestion {
+  type: 'letters'
+  key: string
+  text: string
+  letter: string
+  categories: Category[]
+  explanation?: undefined
+}
+/** Drawn by the server too. The flags are named by the code of their country, which no screen receives. */
+export interface FlagQuestion {
+  type: 'flag'
+  key: string
+  text: string
+  difficulty: number
+  answer: string
+  wrong: string[]
+  explanation?: string
+  /** The flag that the question shows. */
+  shown?: string
+  /** Shown without its colours. */
+  grey?: boolean
+  /** The flag of each choice that is a country. */
+  flags?: Record<string, string>
+  /** The choices are the flags themselves. */
+  pick?: boolean
+}
+/** The other mini-games. */
+export interface MiniQuestion extends Puzzle {
+  type: 'mini'
+  key: string
+  text: string
+  explanation?: undefined
+}
+export type Playable = Question | SudokuQuestion | LettersQuestion | FlagQuestion | MiniQuestion
 export const typeOf: Record<Kind, Playable['type']> = {
   risk: 'choice',
   truefalse: 'truefalse',
@@ -118,7 +238,13 @@ export const typeOf: Record<Kind, Playable['type']> = {
   estimate: 'estimate',
   timeline: 'order',
   music: 'audio',
+  list: 'list',
+  pair: 'pair',
+  chain: 'chain',
+  picture: 'picture',
+  flags: 'flag',
   sudoku: 'sudoku',
+  letters: 'letters',
   ladder: 'choice',
 }
 
@@ -128,6 +254,8 @@ export interface Settings {
   rounds: number
   kinds: Kind[]
   themes: string[]
+  /** The sub-themes switched off, as `theme/sub-theme`: none in older games. */
+  without?: string[]
   packs: string[]
   lastDouble: boolean
   teams: boolean
@@ -139,13 +267,26 @@ export interface Settings {
   mixed?: boolean
   /** The difficulty follows the players. */
   adaptive?: boolean
+  /** Mini-games between the rounds, and inside them. Absent: none, as in older games. */
+  games?: boolean
+  /** The last side of a ranking can ask for a duel. Absent: no, as in older games. */
+  duels?: boolean
+  /** Bonus tokens, to place on a round. Absent: none, as in older games. */
+  tokens?: boolean
+  /** One round shares its points between those who are right. Absent: none, as in older games. */
+  pot?: boolean
+  /** A picture uncovered from one ranking to the next. Absent: none, as in older games. */
+  star?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }
 /** The most questions of a round that the setup can ask for. */
 export const mostQuestions = 20
+/** The same, for a kind: a group of `pair` holds twelve questions. */
+export const mostOf = (kind: Kind) => (kind === 'pair' ? 12 : mostQuestions)
 
 export type Answer =
+  /** `four` too for the three choices of `pair`. */
   | { mode: 'two' | 'four'; choice: number }
   | { mode: 'typed'; text: string }
   /** Blind test: one of the two may be empty. */
@@ -154,8 +295,18 @@ export type Answer =
   | { mode: 'number'; value: number }
   /** Positions of the items as they were dealt, in the player's order. */
   | { mode: 'order'; order: number[] }
+  /** Avoid the intruder: positions of the propositions tapped, as they were dealt. */
+  | { mode: 'picks'; picks: number[] }
+  /** Chain of memory: one text per question, empty where nothing was typed. */
+  | { mode: 'chain'; texts: string[] }
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
+  /** One per category, in their order; empty for none. */
+  | { mode: 'words'; words: string[] }
+  /** Rising ladder: leaves it with the points reached. */
+  | { mode: 'stop' }
+  /** Mini-game: what was answered, item by item, up to where the player got. */
+  | { mode: 'mini'; play: number[] }
   | { mode: 'pass' }
 
 export const lifelines = ['fifty', 'room', 'peek'] as const
@@ -169,6 +320,7 @@ export type Purchase =
   | { do: 'double'; price: number }
   | { do: (typeof attacks)[number]; target: string; price: number }
 export type Action = Purchase['do']
+export const actions = ['double', ...attacks] as const
 
 /** `partial`: a part of the points, in the rounds where every answer scores a little. */
 export type Verdict = 'right' | 'close' | 'partial' | 'wrong' | 'none'

@@ -9,7 +9,7 @@ import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { mergeRules } from '../shared/rules.ts'
 import type { Kind, Question } from '../shared/types.ts'
-import { join, kindNames, openGame, show } from './helpers.ts'
+import { join, kindNames, lowContrast, openGame, show } from './helpers.ts'
 
 const packs = loadLibrary([path(import.meta.dirname, '..', 'packs')]).library
 const french = packs.packs.flatMap((pack) => pack.questions['fr'] ?? [])
@@ -22,8 +22,12 @@ const length = (question: Question) =>
       ? [question.text, ...question.hints].join().length
       : question.type === 'order'
         ? [question.text, ...question.items.map(({ label }) => label)].join().length
-        : question.text.length
-const longest = (['choice', 'truefalse', 'hints', 'estimate', 'order'] as const).map((type) =>
+        : question.type === 'list'
+          ? [question.text, ...question.fits, question.intruder].join().length
+          : question.text.length
+const longest = (
+  ['choice', 'truefalse', 'hints', 'estimate', 'order', 'list', 'pair', 'chain'] as const
+).map((type) =>
   french
     .filter((question) => question.type === type)
     .filter((question) => !('typed' in question) || question.typed)
@@ -48,7 +52,11 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
         hints: { questions: 1, limit: limits.hints ?? 60 },
         estimate: { questions: 1, limit: 60 },
         timeline: { questions: 1, limit: 60 },
+        list: { questions: 1, limit: 60 },
+        pair: { questions: 1, limit: 60 },
+        chain: { limit: 60, each: 0.5 },
         sudoku: { questions: 1, limit: 60 },
+        letters: { questions: 1, limit: 60 },
         ladder: { questions: 1, limit: 60 },
       },
     })
@@ -151,8 +159,12 @@ for (const kind of all) {
 for (const [kind, difficulty] of [
   ['estimate', 'Normale'],
   ['timeline', 'Normale'],
+  ['list', 'Normale'],
+  ['pair', 'Normale'],
+  ['chain', 'Difficile'],
   ['sudoku', 'Normale'],
   ['sudoku', 'Difficile'],
+  ['letters', 'Normale'],
 ] as const) {
   test(`[UI-02] every answer in reach on a small phone: ${kind}, ${difficulty}`, async ({ browser }) => {
     const { host, code } = await openGame(browser, 'fr', 1, [], [kind], difficulty, true)
@@ -176,6 +188,16 @@ for (const [kind, difficulty] of [
     if (kind === 'sudoku') {
       await ana.locator('.grid button:enabled').first().click()
       await ana.locator('.pad button').first().click()
+    }
+    if (kind === 'list') await ana.locator('.picks button').first().click()
+    if (kind === 'chain') {
+      for (let n = 1; n < 7; n++) await button(ana, 'Suivante').click()
+      await ana.getByRole('textbox').fill('Danube')
+    }
+    if (kind === 'pair') return expect(found).toEqual([])
+    if (kind === 'letters') {
+      const letter = await host.locator('.letter').innerText()
+      for (const field of await ana.getByRole('textbox').all()) await field.fill(`${letter}ooooo`)
     }
     await expect(ana.getByRole('button', { name: /^Envoyer/ })).toBeEnabled()
     found.push(...(await outOfReach(ana)))
@@ -239,110 +261,6 @@ test('[UI-05] the language of each device', async ({ browser }) => {
 
 // --- Contrast --------------------------------------------------------------------------------
 
-/** Every visible text under the AA contrast, measured on what is really painted behind it. */
-function lowContrast(): string[] {
-  type Colour = [number, number, number, number]
-  interface Layer {
-    element: Element
-    colour: Colour
-  }
-  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
-  const parse = (css: string): Colour => {
-    canvas.clearRect(0, 0, 1, 1)
-    canvas.fillStyle = css
-    canvas.fillRect(0, 0, 1, 1)
-    const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data
-    return [r!, g!, b!, a! / 255]
-  }
-  const over = (top: Colour, under: Colour): Colour => {
-    const alpha = top[3] + under[3] * (1 - top[3])
-    const mix = (i: 0 | 1 | 2) =>
-      alpha && (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / alpha
-    return [mix(0), mix(1), mix(2), alpha]
-  }
-  const paint = (element: Element): Layer => {
-    const style = getComputedStyle(element)
-    const shape = element instanceof SVGGeometryElement
-    return { element, colour: parse(shape ? style.fill : style.backgroundColor) }
-  }
-  /** The outermost half-transparent parent: it fades as a whole. */
-  const fading = (element: Element, root: Element | null) => {
-    let found: Element | null = null
-    for (let e: Element | null = element; e && e !== root; e = e.parentElement) {
-      if (Number(getComputedStyle(e).opacity) < 1) found = e
-    }
-    return found
-  }
-  const render = (layers: Layer[], root: Element | null): Colour => {
-    let result: Colour = [0, 0, 0, 0]
-    for (let i = 0; i < layers.length; ) {
-      const group = fading(layers[i]!.element, root)
-      if (!group) {
-        result = over(layers[i++]!.colour, result)
-        continue
-      }
-      const inside: Layer[] = []
-      while (i < layers.length && group.contains(layers[i]!.element)) inside.push(layers[i++]!)
-      const [r, g, b, a] = render(inside, group)
-      result = over([r, g, b, a * Number(getComputedStyle(group).opacity)], result)
-    }
-    return result
-  }
-  const luminance = (colour: Colour) => {
-    const [r, g, b] = colour.slice(0, 3).map((value) => {
-      const part = value / 255
-      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
-    })
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
-  }
-
-  const found = new Set<string>()
-  const check = (
-    element: Element,
-    text: string,
-    box: DOMRect,
-    style: CSSStyleDeclaration,
-    fade = 1,
-  ) => {
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
-    const stack = document.elementsFromPoint(x, y)
-    const behind = stack.slice(stack.indexOf(element))
-    if (!stack.includes(element)) throw new Error(`Cannot see what is behind "${text}"`)
-    const layers = behind.reverse().map(paint)
-    const [r, g, b, a] = parse(style.color)
-    const back = render(layers, null)
-    const front = render([...layers, { element, colour: [r, g, b, a * fade] }], null)
-    const [low, high] = [luminance(front), luminance(back)].sort((p, q) => p - q)
-    const ratio = (high! + 0.05) / (low! + 0.05)
-    const size = parseFloat(style.fontSize)
-    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700)
-    if (ratio < (large ? 3 : 4.5)) found.add(`"${text}": ${ratio.toFixed(2)}`)
-  }
-  // Inactive controls are exempt from the criterion.
-  const dialog = document.querySelector('dialog:modal') ?? document.body
-  const seen = (element: Element) =>
-    dialog.contains(element) && element.checkVisibility() && !element.closest(':disabled')
-  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  while (texts.nextNode()) {
-    const text = texts.currentNode.textContent!.trim()
-    const element = texts.currentNode.parentElement!
-    if (!text || !seen(element) || element.closest('option, script, style')) continue
-    element.scrollIntoView({ block: 'center' })
-    const range = document.createRange()
-    range.selectNodeContents(texts.currentNode)
-    check(element, text, range.getClientRects()[0]!, getComputedStyle(element))
-  }
-  const fields = 'input[type=text], input[type=password]'
-  for (const input of document.querySelectorAll<HTMLInputElement>(fields)) {
-    if (!seen(input)) continue
-    input.scrollIntoView({ block: 'center' })
-    const own = getComputedStyle(input, input.value ? null : '::placeholder')
-    const fade = input.value ? 1 : Number(own.opacity)
-    check(input, input.value || input.placeholder, input.getBoundingClientRect(), own, fade)
-  }
-  scrollTo(0, 0)
-  return [...found]
-}
 const background = (page: Page) =>
   page.evaluate(() => {
     const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number)
@@ -444,9 +362,10 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
 
 test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
   const problems: string[] = []
-  const kinds: Kind[] = ['estimate', 'timeline', 'sudoku', 'ladder']
-  const { host, code } = await openGame(browser, 'fr', 4, [], kinds)
+  const kinds: Kind[] = ['estimate', 'timeline', 'sudoku', 'letters', 'ladder']
+  const { host, code } = await openGame(browser, 'fr', 5, [], kinds)
   const ana = await join(browser, 'fr', code, 'Ana')
+  const bob = await join(browser, 'fr', code, 'Bob')
   const look = async (phase: string) => {
     for (const page of [host, ana]) {
       for (const colorScheme of ['light', 'dark'] as const) {
@@ -458,8 +377,8 @@ test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
     }
   }
   await button(host, 'Lancer la partie').click()
-  for (let round = 1; round <= 4; round++) {
-    await expect(ana.getByText(`Manche ${round}/4`)).toBeVisible()
+  for (let round = 1; round <= 5; round++) {
+    await expect(ana.getByText(`Manche ${round}/5`)).toBeVisible()
     await next(host)
     await expect(ana.locator('section .pass')).toBeEnabled()
     const name = (await host.locator('header span').first().textContent())!
@@ -481,13 +400,30 @@ test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
       await button(ana, '50:50').click()
       await expect(ana.locator('.choice:visible')).toHaveCount(2)
     }
+    if (kind === 'letters') {
+      const letter = await host.locator('.letter').innerText()
+      await bob.getByRole('textbox').first().fill(`${letter}ooooo`)
+      await bob.getByRole('button', { name: /^Envoyer/ }).click()
+      await ana.getByRole('textbox').nth(1).fill(letter === 'B' ? 'Caaaa' : 'Baaaa')
+      await expect(ana.getByRole('alert')).toBeVisible()
+      await look('letters, misfit')
+      await ana.getByRole('textbox').nth(1).fill(`${letter}iiiii`)
+    } else if (kind === 'ladder') await bob.locator('.choice').first().click()
+    else await bob.locator('.pass').click()
     await look(`${kind}, begun`)
     if (kind === 'ladder') await ana.locator('.choice:visible').first().click()
     else await ana.getByRole('button', { name: /^Envoyer/ }).click()
+    if (kind === 'letters') {
+      await expect(ana.locator('li b')).toBeVisible()
+      await look('letters, vote')
+      await ana.getByRole('button', { name: /^Pas valable/ }).click()
+      await look('letters, voted')
+      await bob.getByRole('button', { name: /^Valable/ }).click()
+    }
     await expect(ana.locator('.verdict')).toBeVisible()
     await look(`${kind}, reveal`)
     await next(host)
-    if (round < 4) await next(host)
+    if (round < 5) await next(host)
   }
   await expect(host.locator('.podium')).toBeVisible()
   expect(problems).toEqual([])
@@ -604,10 +540,13 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await button(host, 'Lancer la partie').click()
   await expect(ana.getByText('Manche 1/2')).toBeVisible()
   await expect(look(ana)).toBeVisible()
+  // The main screen can be told a moment after the phone.
+  await expect.poll(() => seen(host, ana)).toHaveLength(2)
   const between = await seen(host, ana)
   await next(host)
   await expect(button(ana, 'Passer')).toBeEnabled()
   await expect(look(ana)).toHaveCount(0)
+  await expect.poll(() => seen(host, ana)).toHaveLength(2)
   const question = await seen(host, ana)
   expect(new Set([...site, ...between, ...question]).size).toBe(6)
 
@@ -616,20 +555,20 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await bob.getByLabel('Your nickname').fill('Bob')
   await button(bob, 'Play').click()
   await expect(bob.getByText('Look at the big screen')).toBeVisible()
-  expect(await seen(bob)).toEqual(between)
+  await expect.poll(() => seen(bob)).toEqual(between)
 
   await button(host, 'Pause').click()
   await expect(look(ana)).toBeVisible()
-  expect(await seen(host, ana)).toEqual(between)
+  await expect.poll(() => seen(host, ana)).toEqual(between)
   await button(host, 'Reprendre').click()
   await expect(ana.getByRole('heading', { name: /Reprise/ })).toBeVisible()
   await expect(look(ana)).toHaveCount(0)
   await expect(button(ana, 'Passer')).toBeEnabled()
-  expect(await seen(host, ana)).toEqual(question)
+  await expect.poll(() => seen(host, ana)).toEqual(question)
   await ana.locator('.choice').first().click()
   await expect(revealed(ana)).toBeVisible()
   await expect(look(ana)).toBeVisible()
-  expect(await seen(host, ana, bob)).toEqual(between)
+  await expect.poll(() => seen(host, ana, bob)).toEqual(between)
 
   // Ahead of Ana, who is then the last one: her phone matters.
   await button(host, 'Joueurs').click()
@@ -640,14 +579,14 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await expect(ana.getByText('Tu es dernier : choisis le prochain thème')).toBeVisible()
   await expect(look(ana)).toHaveCount(0)
   await expect(bob.getByText('Look at the big screen')).toBeVisible()
-  expect(await seen(host, ana, bob)).toEqual(between)
+  await expect.poll(() => seen(host, ana, bob)).toEqual(between)
   await ana.locator('.risks button').first().click()
   await expect(look(ana)).toBeVisible()
   await next(host)
   await play(host, ana)
   await expect(button(bob, 'Pass')).toBeEnabled()
   await expect(bob.getByText('Look at the big screen')).toHaveCount(0)
-  expect(await seen(host, ana, bob)).toEqual(question)
+  await expect.poll(() => seen(host, ana, bob)).toEqual(question)
   await next(host)
   await expect(revealed(host)).toBeVisible()
   await next(host)
@@ -660,8 +599,8 @@ test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => 
   const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse'])
   const vibrates = (able: boolean) => (page: Page) =>
     page.addInitScript((able) => {
-      const felt: number[] = []
-      const vibrate = (time: number) => felt.push(time) > 0
+      const felt: number[][] = []
+      const vibrate = (pattern: number[]) => felt.push(pattern) > 0
       Object.assign(window, { felt })
       Object.defineProperty(navigator, 'vibrate', { value: able ? vibrate : undefined })
     }, able)
@@ -669,7 +608,7 @@ test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => 
   const bob = await join(browser, 'fr', code, 'Bob', vibrates(false))
   const broken: Error[] = []
   bob.on('pageerror', (error) => broken.push(error))
-  const felt = () => ana.evaluate(() => (window as unknown as { felt: number[] }).felt.splice(0))
+  const felt = () => ana.evaluate(() => (window as unknown as { felt: number[][] }).felt.splice(0))
   const pause = async () => {
     await button(host, 'Pause').click()
     await expect(ana.getByRole('heading', { name: 'Pause' })).toBeVisible()
@@ -680,13 +619,14 @@ test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => 
   await expect(ana.getByText('Manche 1/2')).toBeVisible()
   expect(await felt()).toEqual([])
   await play(host, ana)
-  const [time, ...more] = await felt()
-  expect(time).toBeGreaterThan(0)
-  expect(time).toBeLessThanOrEqual(300)
+  // A pulse, a silence, a pulse.
+  const [pattern, ...more] = await felt()
+  expect(pattern).toHaveLength(3)
+  for (const pulse of [pattern![0], pattern![2]]) expect(pulse).toBeGreaterThanOrEqual(200)
   expect(more).toEqual([])
   await pause()
   await expect(button(ana, 'Passer')).toBeEnabled()
-  expect(await felt()).toEqual([time])
+  expect(await felt()).toEqual([pattern])
   await ana.locator('.choice').first().click()
   await expect(ana.getByText('Réponse envoyée')).toBeVisible()
   await pause()

@@ -11,6 +11,14 @@
     value === null ? '–' : `${number(Math.round(value * 10) / 10)} s`
   const signed = (points: number) =>
     points > 0 ? `+${points}` : points < 0 ? `−${-points}` : '0'
+  const duels = $derived.by(() => {
+    const { won, lost, nobody } = recap.duels ?? { won: 0, lost: 0, nobody: 0 }
+    return [
+      won > 0 && t(won > 1 ? 'duelsWonMore' : 'duelsWon', { n: won }),
+      lost > 0 && t(lost > 1 ? 'duelsLostMore' : 'duelsLost', { n: lost }),
+      nobody > 0 && t('duelsNobody', { n: nobody }),
+    ].filter(Boolean)
+  })
   const made = $derived(recap.actions.filter(({ team }) => team.id === me.side))
   const suffered = $derived(recap.actions.filter(({ team }) => team.id !== me.side))
 </script>
@@ -41,6 +49,7 @@
     {#if recap.streak > 1}
       <div><dt>{t('bestStreak')}</dt><dd>{recap.streak}</dd></div>
     {/if}
+    {#if recap.duels}<div><dt>{t('myDuels')}</dt><dd>{duels.join(', ')}</dd></div>{/if}
     {#if recap.bestKind}
       <div><dt>{t('bestKind')}</dt><dd>{i18n.names.kinds[recap.bestKind].name}</dd></div>
     {/if}
@@ -88,16 +97,25 @@
   <div class="card">
     <h2>{t('byRound')}</h2>
     <ol>
-      {#each recap.rounds as { index, kind, theme, points } (index)}
+      {#each recap.rounds as { index, kind, theme, points, token, pot } (index)}
         <li>
           <span class="number soft">{index + 1}</span>
           <span>
             {i18n.names.kinds[kind].name}
             {#if theme}<small>{themeName(theme)}</small>{/if}
+            {#if pot}<small>{t('pot')}</small>{/if}
+            {#if token}<small>{t('tokenUsed')}</small>{/if}
           </span>
           <b class="number">{signed(points)}</b>
         </li>
       {/each}
+      {#if recap.star}
+        <li>
+          <span class="soft">★</span>
+          <span>{t('star')}<small>{recap.star.answer}</small></span>
+          <b class="number">{signed(recap.star.points)}</b>
+        </li>
+      {/if}
     </ol>
   </div>
 {/if}

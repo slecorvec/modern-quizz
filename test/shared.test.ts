@@ -14,6 +14,7 @@ import { judgeTyped, normalise } from '../shared/typed.ts'
 import type { ChoiceQuestion, Question } from '../shared/types.ts'
 import { beatAt, rise } from '../web/src/lib/countdown.ts'
 import { betweenNotes, questionNotes, tunes, type Note } from '../web/src/lib/notes.ts'
+import { pulses, pulseWatch, type Moment } from '../web/src/lib/pulses.ts'
 import {
   ask,
   bool,
@@ -406,6 +407,14 @@ describe('plan', () => {
     expect(estimateSeconds(rules, ['sudoku'])).toBe(197)
     expect(estimateSeconds(rules, ['ladder'])).toBe(668)
     expect(estimateSeconds(rules, ['music'])).toBe(340.5)
+    expect(estimateSeconds(rules, ['list'])).toBe(213.5)
+    expect(estimateSeconds(rules, ['pair'])).toBe(175)
+    const chain = (['easy', 'normal', 'hard'] as const).map((difficulty) =>
+      estimateSeconds(rules, ['chain'], { difficulty }),
+    )
+    expect(chain).toEqual([95.5, 108, 120.5])
+    expect(estimateSeconds(rules, ['picture'])).toBe(165)
+    expect(estimateSeconds(rules, ['flags'])).toBe(217)
     const half = ['risk', 'hints', 'risk', 'truefalse'] as const
     expect(estimateSeconds(rules, [...half, ...half])).toBe(1924)
   })
@@ -654,5 +663,58 @@ describe('sounds', () => {
       expect(filter).toBeLessThanOrEqual(3000)
       if (wave === 'sawtooth') expect(filter).toBeLessThanOrEqual(1200)
     }
+  })
+})
+
+describe('vibrations of a phone', () => {
+  const asleep: Moment = { question: null, called: false, left: 0, limit: 0, attacked: false }
+  /** What a phone feels second by second, from the opening to the end, with the seconds left. */
+  function felt(watch: ReturnType<typeof pulseWatch>, limit: number, answered = -1, from = limit, id = 1) {
+    const list: [number, string][] = []
+    for (let left = from; left >= 0; left--) {
+      const pulse = watch({ ...asleep, question: id, called: left > answered && left > 0, left, limit })
+      if (pulse) list.push([left, pulse])
+    }
+    return list
+  }
+
+  it('[UI-15] at the opening, then five seconds before the end for who has not answered', () => {
+    const opening = [25, 'open']
+    expect(felt(pulseWatch(), 25)).toEqual([opening, [5, 'hurry']])
+    expect(felt(pulseWatch(), 25, 12)).toEqual([opening])
+    expect(felt(pulseWatch(), 10)).toEqual([[10, 'open']])
+    expect(felt(pulseWatch(), 11)).toEqual([[11, 'open'], [5, 'hurry']])
+    expect(felt(pulseWatch(), 25, -1, 4)).toEqual([[4, 'open']])
+    // One question after the other, on the same phone.
+    const watch = pulseWatch()
+    expect(felt(watch, 25)).toHaveLength(2)
+    expect(felt(watch, 25, -1, 25, 2)).toHaveLength(2)
+  })
+
+  it('[UI-15] once per question, even after a pause', () => {
+    const watch = pulseWatch()
+    const at = (left: number, called = true) =>
+      watch({ ...asleep, question: 1, called, left, limit: 25 })
+    expect([at(25), at(6), at(4), at(4, false), at(4), at(3), at(1)]).toEqual([
+      'open',
+      null,
+      'hurry',
+      null,
+      'open',
+      null,
+      null,
+    ])
+  })
+
+  it('[UI-15] an attack is felt once, and every pulse is long enough', () => {
+    const watch = pulseWatch()
+    const seen = [false, true, true, false, true].map((attacked) => watch({ ...asleep, attacked }))
+    expect(seen).toEqual([null, 'attacked', null, null, 'attacked'])
+    for (const pattern of Object.values(pulses)) {
+      const long = pattern.filter((_, i) => i % 2 === 0)
+      expect(Math.min(...long)).toBeGreaterThanOrEqual(200)
+    }
+    const shapes = Object.values(pulses).map(({ length }) => (length + 1) / 2)
+    expect(shapes).toEqual([2, 1, 3])
   })
 })

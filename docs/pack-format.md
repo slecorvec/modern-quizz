@@ -39,7 +39,9 @@ questions.
 | `deezer` | French and English | 0BSD: only the list of titles, see [music.md](music.md) |
 | `openquizzdb` | French | CC BY-SA 4.0 |
 | `trivia-api` | English | CC BY-NC 4.0: no commercial use |
+| `pictures` | French and English | CC0 for the questions; the pictures stay where they are, each under its own licence |
 | `wikidata` | French and English | CC0 |
+| `wikidata-lists` | French and English | CC0: the lists of *avoid the intruder*, added to the `wikidata` pack |
 | `wwtbm` | French | None stated by the authors of the dataset |
 
 An import only adds: the questions already in the pack stay as they are, corrections included, and
@@ -48,6 +50,10 @@ pack asks to put in order already. A new pack starts with the questions of the r
 pack, which it replaces: to get the repository's again, with its later corrections, delete the
 folder. The answers of the sites are kept in `data/import`, so an interrupted import resumes; delete
 this folder to ask again. OpenQuizzDB takes about ten minutes, on purpose: one request at a time.
+
+The items of `pictures` are chosen by hand, in `tools/sources/pictures.txt`; the Pokémon are the best
+known ones of each generation. `node tools/pictures.ts` asks each address of the pack whether it still
+answers with an image, in a quarter of an hour, and prints those that do not.
 
 To add a source, write a module in `tools/sources/` that turns its data into questions, with the
 licence of the source, and name it in `tools/import.ts`.
@@ -64,7 +70,7 @@ an import must leave out).
 | `id` | yes | Unique in the pack, never reused: flags refer to it |
 | `type` | yes | See below |
 | `theme` | yes | A theme identifier |
-| `subtheme` | no | Free text. Questions that share one are [spread out](spec.md#draw-of-the-questions) |
+| `subtheme` | no | Free text. Questions that share one are [spread out](spec.md#draw-of-the-questions); some are [offered at setup](#themes) |
 | `difficulty` | yes | 1 (very easy) to 5 (expert) |
 | `text` | yes | 140 characters at most |
 | `explanation` | no | Shown at the reveal, 200 characters at most |
@@ -84,7 +90,10 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (all three optional) |
 | `order` | Timeline | `direction` (sentence, 60 characters at most; "Du plus … au plus …" or "From the … to the …" names the two ends on the screens), `items`: five `label` (40) + `value` (20), in the right order |
 | `audio` | Music blind test | `media` or `deezer`, `start` (optional), `answer`, `accept`, `artist` and `acceptArtist` (songs), `wrong` (three, optional) |
-| `picture` | Hidden picture | `media`, `reveal` (`tiles` or `blur`), `answer`, `accept`, `credit` |
+| `list` | Avoid the intruder | `fits`: five labels (40) that fit the text; `intruder`: one (40) that does not |
+| `pair` | This one, that one or both | `options`: two labels (30), `answer`: `a`, `b` or `both`; `subtheme` is required: it names the group |
+| `chain` | Chain of memory | `steps`: seven `text` (100) + `answer` (40) + `accept` (optional), in the order asked; `text` is the title of the chain |
+| `picture` | Hidden picture | `file`, `url` or `tmdb`, `effect` (`blur` by default, or `silhouette`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |
 
 - `accept` lists other right answers (initials, usual name, surname alone, original title).
@@ -93,12 +102,26 @@ All statuses are played. A question found wrong is corrected or removed from the
   text asks for: a film, a series, a game, a country.
 - `media` is the name of a file of the `media` folder of the pack; `deezer`, the number of a track
   of Deezer, whose excerpt is then played online. One of them, not both. `start` is in seconds.
+- A `picture` has one source, and one only:
+  - `file`, the name of a file of the `media` folder of the pack, for a picture under a free licence. It
+    needs a `credit`: author and licence, shown at the reveal;
+  - `url`, an address in `https` that the main screen loads during the game. The code allows three hosts
+    (`shared/pictures.ts`): `upload.wikimedia.org`, `raw.githubusercontent.com` and
+    `shared.akamai.steamstatic.com`. `credit` is optional, and expected for Wikimedia Commons;
+  - `tmdb`, the number of a film at TMDB, for its poster. Without
+    [a key](install.md#film-posters), the question does not exist.
+- `effect`: `silhouette` needs a picture with a transparent background.
 - `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app
   [takes them](round-types.md#music-blind-test) from the other tracks of the same theme.
 - `typed`: `false` when the question cannot be answered without seeing its choices.
 - `tolerance` is the gap, in the unit, worth full points. Default: 5 % of the answer. A date needs
   its own, for example 2 (years), because 5 % of 1789 is 89 years.
 - `unit` follows the number on every screen; a year has none.
+- `fits` and `intruder` must be six different labels. The text is a statement or a category ("Pays d'Afrique").
+- Questions of `pair` with the same `theme` and the same `subtheme` make a *group*: the same `options`, in
+  the same order, at least 8 questions, 12 at most. A group is played alone in its round.
+- `steps` of a `chain` are very easy, each with a single short answer. The easy game asks the first five,
+  the normal one six. The `difficulty` is not used, nor is that of `pair`: 1 and any level will do.
 - `items` must have five different labels and values, shown at the reveal.
 
 ```json
@@ -128,6 +151,7 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 | `films`, `movies`, `series` | Films and series | `Film - Anything.mp3` or `Film.mp3` |
 | `games`, `jeux`, `jeux-video` | Video games | `Game - Anything.mp3` or `Game.mp3` |
 | `anthems`, `hymnes` | Geography | `Country - Anything.mp3` or `Country.mp3` |
+| `pubs`, `publicites`, `adverts`, `ads` | Adverts | `Brand - Anything.mp3` or `Brand.mp3` |
 
 - The formats are those that the browser of the main screen plays: `mp3`, `m4a`, `aac`, `ogg`,
   `oga`, `opus`, `flac`, `wav`.
@@ -145,5 +169,26 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 
 The first themes are: general knowledge, video games, films and series, geek culture, music,
 history, geography, science and mathematics, food, literature and comics, technology, myths and
-legends, celebrities, sport, Pokémon. They are a data file with a French and an English label; adding
+legends, celebrities, sport, Pokémon, adverts. They are a data file with a French and an English label; adding
 a theme needs no code.
+
+A theme can declare `subthemes`, which the setup offers from 20 questions on
+([rules](spec.md#sub-themes)):
+
+```json
+{
+  "id": "screen",
+  "fr": "Films et séries",
+  "en": "Films and series",
+  "subthemes": [
+    { "id": "star-wars", "fr": "Star Wars", "en": "Star Wars", "from": ["Star Wars", "Héros de « Star Wars »"] },
+    { "id": "directors", "fr": "Réalisateurs", "en": "Directors", "from": ["wd-director"] }
+  ]
+}
+```
+
+- `from` lists what belongs to the sub-theme: texts of `subtheme`, compared whatever their capitals,
+  accents and punctuation, or `wd-` and the name of a template of the `wikidata` pack.
+- The `subtheme` of a `pair` question names its group: it belongs to no sub-theme.
+- An `id` is unique in its theme, and never `rest`. When two sub-themes name the same text, the first one
+  has it.

@@ -17,19 +17,28 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Four hints | Questions pour un champion | Going for Gold |
 | Estimate | Le Juste Prix | The Price Is Right |
 | Timeline | Dans l'ordre | Timeline |
-| Small sudoku | Mini-sudoku | Mini sudoku |
+| Categories | Petit bac | Categories |
 | Rising ladder | Qui veut gagner des millions ? | Who Wants to Be a Millionaire? |
 | Music blind test | Blind test | Blind test |
+| Avoid the intruder | Les 12 coups de midi | Avoid the Intruder |
+| This one, that one or both | Burger Quiz | Salt or Pepper |
+| Chain of memory | Burger de la mort | Chain of Death |
+| Hidden picture | Image mystère | Mystery picture |
+| Fun with flags | Drapeaux | Fun with Flags |
 
 | Engine | Round types | Inspiration |
 | --- | --- | --- |
-| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
+| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), [Fun with flags](#fun-with-flags), [This one, that one or both](#this-one-that-one-or-both), One truth among inventions, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
+| **Several choices** (tap all those that fit) | [Avoid the intruder](#avoid-the-intruder) | Les 12 coups de midi |
+| **Memory** (look first, answer later) | [Chain of memory](#chain-of-memory) | Burger Quiz |
 | **Typed answer** ([tolerates spelling](#typed-answers)) | Rapid fire in 60 s, Music blind test, Missing lyrics, Whose voice, What is this sound, Film line, Riddle | Les 12 coups de midi, N'oubliez pas les paroles |
-| **Progressive reveal** (the prize falls with time or hints) | Hidden picture, Zoom out, Silhouette, Four hints | L'étoile mystérieuse, Questions pour un champion |
+| **Progressive reveal** (the prize falls with time or hints) | [Hidden picture](#hidden-picture), silhouettes included, Zoom out, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
-| **Letters** | Guess the word in six tries, Word games | Motus, Tout le monde a son mot à dire |
-| **Mini-game** (generated, no knowledge) | Small sudoku, Number or symbol sequence, Colour sequence to repeat, Memory cards, Look then answer, Spot the difference | |
+| **Letters** | [Categories](#categories), Guess the word in six tries, Word games | Petit bac, Motus, Tout le monde a son mot à dire |
+
+The [mini-games](#mini-games) are not rounds: they come between two of them, or inside one. Nor is the
+[duel](#duel), which comes after a ranking.
 
 ## Adaptations
 
@@ -37,18 +46,17 @@ the neutral names below, and so does the app where no show fits, or none in that
   they are typed, and compared with a tolerance for accents, case and small typing errors.
 - *Time-based prizes* follow the fair timing rules of the [specification](spec.md).
 - *Impossible list* (name five things) and *Mission under constraints* are set aside: they
-  need a human judge or much hand-written content.
+  need a human judge or much hand-written content. *Categories* has no judge either: word lists, then
+  the players themselves decide.
 - *Video* was excluded in the notes for fear of a failure during the game. It comes back
   as an option, on the main screen only, loaded before the round starts.
-- *Small sudoku.* A 4 × 4 grid (6 × 6 when hard), under a minute, tapped on the phone. Each
-  correct cell scores, so an unfinished grid still counts.
 
 ## Numbers for each round
 
 **[D]** Times and points come from the design notes, brought to a 100-point scale. **[P]** What
 the notes did not say is filled in. All of it is a starting point, to adjust after real games:
 see [Tuning](spec.md#tuning). **[D]** The number of questions can also be changed for
-one game, at setup, the *rising ladder* aside.
+one game, at setup, the *rising ladder* and the *chain of memory* aside.
 
 | Round | Questions | Limit | Points |
 | --- | --- | --- | --- |
@@ -57,20 +65,26 @@ one game, at setup, the *rising ladder* aside.
 | Four hints | 4 | 35 s | 100, 75, 50, 25: the hints come at 0, 6, 14 and 22 s |
 | Estimate | 5 | 25 s | 100, 75, 50, 25 up to a gap of 5, 10, 20, 40 % |
 | Timeline | 4 | 45 s | 20 for each of the 5 items at its exact place |
-| Small sudoku | 3 | 60 s | 100 shared between the cells to fill |
+| Categories | 2 letters | 75 s | For each of the 5 words, 20 when nobody else has it, 10 otherwise |
 | Rising ladder | 15 | 40 s | 50 to 2000: see [below](#rising-ladder) |
 | Music blind test | 10 | 25 s | 100 with four choices; typed: 75 for the artist, 75 for the title |
+| Avoid the intruder | 6 | 25 s | 20 for each of the 5 that fit, nothing with the intruder |
+| This one, that one or both | 8 | 8 s | 50 |
+| Chain of memory | 1 chain of 5, 6 or 7 questions | 10 s per question | 30 for each right answer at its place |
 | Hidden picture | 4 | 30 s | 100, then 70 after 10 s, 40 after 20 s, 10 after 25 s |
+| Fun with flags | 8 | 15 s | 100 |
 | Film clips | 6 | Clip + 15 s | 100 with four choices, 150 typed |
 
 - *Speed bonus*: up to half of the points earned, in every round except four hints and hidden
-  picture, where time already lowers the points.
+  picture, where time already lowers the points, the chain of memory, where only memory counts, and
+  [categories](#categories).
 - *Rounding*: the result of a question is rounded once, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** never in four
-  hints, estimate, timeline, sudoku and hidden picture.
+  hints, estimate, timeline, chain of memory, categories, mini-games and hidden picture.
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
+- *True or false*: **[D]** a team gives [one answer](spec.md#one-answer-for-the-team), by majority.
 - A question that makes no sense without its choices ("which of these…") offers no typed answer: the
   pack says so (`typed`). About 150 of the 2,404 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
@@ -90,10 +104,9 @@ one game, at setup, the *rising ladder* aside.
   example "The oldest" and "The newest", with an axis between them: on the phone while ordering, on the
   main screen, and at the reveal. **[P]** They are read in the `direction` sentence of the question; when it
   has another form, the sentence is shown instead.
-- *Small sudoku*: 4 × 4 with 10 cells to fill, 6 × 6 with 20 when hard. A wrong cell gives nothing.
-  The speed bonus needs a complete grid, **[P]** all right. Each grid has a single solution. The
-  blocks are 2 × 2, or 3 wide and 2 high. An unfinished grid can be sent.
-- *Music blind test*: see [below](#music-blind-test).
+- *Categories*: see [below](#categories).
+- *Music blind test*, *avoid the intruder*, *this one, that one or both*, *chain of memory*, *hidden picture* and
+  *fun with flags*: see [below](#music-blind-test).
 - The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
   others. It can also [follow the players](spec.md#adaptive-difficulty) during the game.
 
@@ -109,7 +122,7 @@ Everybody climbs at the same time, each side (a team, or a player alone) on its 
 - **[D]** Questions 5 and 10 are *safe levels*, as in the show: once reached, their points cannot be
   lost.
 - **[D]** At any question, a side can **stop** and keep the points it has reached. **[P]** It decides
-  after reading the question, with a button in the place of *Pass*. Stopping only at the safe levels
+  after reading the question, with a button in the place of *Pass*, or beside it in a team. Stopping only at the safe levels
   would be pointless: nobody risks anything there. Time running out counts as stopping.
 - **[D]** A wrong answer brings the side down to its last safe level, or to 0 before the first.
   **[P]** It has left the ladder, and there is no other penalty.
@@ -146,18 +159,81 @@ need be:
 - **[P]** An answer is final once sent, so a target cannot change it after being seen. *Peek* offers 30
   sides at most, those still climbing first, then the best ranked.
 
-**In teams. [D]** One ladder and one set of lifelines per team. A different member, the *candidate*,
-decides at each question. **[P]**
+**In teams. [D]** One ladder and one set of lifelines per team. Every member votes at each question, and
+the team gives [one answer](spec.md#one-answer-for-the-team), by majority. **[P]**
 
-- The turn goes round the members who are connected. Every phone of the team says whose turn it is.
-- The others tap what they think, once; the candidate sees who says what, live. Only the candidate
-  answers, stops, or uses a lifeline.
-- If the candidate says nothing, the choice of most of the others counts when the time is up, the first
-  given when equal. If nobody said anything, the team stops.
+- *Stop* is voted for like a choice. *Pass* is a blank vote. With nothing but blank votes, or without any
+  vote when the time is up, the team stops.
+- Any member who has not voted yet can use a lifeline: the first tap decides for the team, and all its
+  phones show the result. The extra time is for the whole team.
+- A *50:50* that removes a choice already voted for gives that member their vote back, and their phone
+  says so. In the same way, a lifeline that gives more time gives their vote back to those whose phone
+  had just sent a blank one, at the end of the time.
 - *Ask the room* counts the other sides only, every player of a team included. *Peek* shows what the
-  target team has decided, not the advice of its members.
+  target team has decided, once it has, not the votes of its members.
+- A team in the audience votes too, for 10 points in all.
 
 **[D]** The usual actions against the other players are off in this round.
+
+### Categories
+
+**[D]** The game known in France as *Petit bac*: one letter, five categories, 75 seconds. Everybody
+writes on their phone one word per category that starts with the letter. No theme, so nobody chooses
+one before it.
+
+**The draw. [P]** Two letters per round, each with its five categories.
+
+- **[D]** Letters that start few words never come: K, Q, W, X, Y and Z in French, Q, X, Y and Z in
+  English. Those that start many come more often. **[D]** Never the same letter twice in a game: when
+  none is left, the round is shortened, then another kind takes its place.
+- **[P]** Twenty categories: first name, country, city, animal, plant, fruit or vegetable, food, job,
+  sport, musical instrument, colour, object, clothes, part of the body, brand, famous person, film or
+  series, singer or band, video game, made-up character. **[D]** Those of the two letters of a round are
+  all different. **[P]** Those seen least in the game come first, and a category only comes with a letter
+  for which the word list has three words at least.
+
+**The words.**
+
+- **[D]** A word must start with the letter; accents, capitals and a leading article ("le", "la", "l'",
+  "the") are ignored. **[P]** Always: "Le Havre" is a word in H. The phone says at once that a word does
+  not fit, and does not send it; the server refuses it as well. **[P]** A word has two letters at least,
+  and 40 characters at most.
+- **[P]** One word is enough to send. The words are final once sent. At the limit, the phone sends what
+  is written, without the words that do not fit.
+- **[D]** The server looks each word up in its [word lists](#word-lists). A word found there is accepted
+  without a vote. **[P]** Tolerated: the plural, one error from six letters, digits aside, the surname
+  alone of a famous person, the title without what follows a colon or a dash.
+- **[D]** Identical answers, with the same tolerance, are one word.
+
+**The vote. [D]** The words that no list knows are put to the players, in a phase of their own, between
+the question and its reveal. It lasts 20 seconds at most, and ends as soon as everybody has voted.
+
+- **[D]** Each phone shows unknown words of the *other* sides, without a name, *valid* or *not valid*.
+  **[P]** Ten at most per person, shared out so that each word gets as many voters as the others.
+  A word that every side wrote has nobody to judge it: it is accepted.
+- **[D]** The majority decides. A tie, or no vote at all, accepts the word. **[P]** A vote can be changed
+  until the end of the phase.
+- **[D]** With a single side in the game, unknown words are accepted. **[P]** Without any word to vote on,
+  the phase does not exist.
+- **[D]** The main screen shows the words being judged, never who wrote them. **[P]** The author of a word
+  is told that it is being voted on, not by whom.
+- **[P]** Those who vote are the players connected when the vote opens. One who leaves is not waited for;
+  the votes already given count, unless the player is removed.
+
+**The points. [P]** 20 for a word that no other side has, 10 when another one has it, 0 when it is
+refused. No speed bonus, no penalty. **[D]** In a team, the best word of its members counts in each
+category: together, five members fill the holes of each other. Two members with the same word are one
+side: it is still worth 20.
+
+**[P]** The answer of a player is right with five words accepted, partly right with one to four, wrong
+with none.
+
+#### Word lists
+
+**[P]** One text file per category and language in `server/words/`, read once by the server and never
+sent to a screen. They are written by `npm run words` from [Wikidata](https://www.wikidata.org) (CC0),
+completed by hand in `tools/words/` where Wikidata has few ordinary words: objects, clothes, food, parts
+of the body. A word that is missing costs nothing but a vote.
 
 ### Music blind test
 
@@ -170,6 +246,13 @@ decides what is asked:
 | Films and series | The film or the series |
 | Video games | The game |
 | Geography | The country of an anthem |
+| Adverts | The brand |
+
+**[D]** Adverts are back, with their sound. The repository ships none, their rights belong to others: they come from the
+[folder of music](pack-format.md#a-folder-of-music) of whoever plays. **[P]** They are a theme of the blind test: four
+different brands are needed, and the wrong choices are the other brands of the folder. A brand with several adverts is
+asked for once in a game. Without any on the server, the setup shows this theme only once the music is said to be on
+the computer.
 
 **[P]** Any other theme asks for the answer of the pack, like *films and series*.
 
@@ -212,6 +295,204 @@ decides what is asked:
 - **[P]** The same title held by several sources is one track: it is played once in a game, from a
   file rather than online, and is never offered twice among the choices, even under another of its
   names.
+
+### Avoid the intruder
+
+**[D]** A statement and six propositions: five fit it, one is the intruder. Everybody plays at once.
+
+- **[P]** Each player taps those they are sure of, then sends. A second tap takes one back. Each one that
+  fits is worth 20 points, so the five of them 100, plus the speed bonus on what is won. With the intruder
+  among them, everything of the question is lost and the usual penalty applies.
+- **[P]** At the limit, the propositions tapped are sent: only what one is sure of is tapped, and the phone
+  says so. Nothing tapped is a pass. A page reloaded before that finds them again.
+- **[P]** The six propositions are in the same shuffled order for everybody, on the main screen too. No screen
+  is told how many a player has right before the reveal, nor which one is the intruder.
+- **[P]** In a team, the usual rule: the best member, lowered by each one who tapped the intruder.
+- The intruder is of the same nature as the others: a country among countries. It must be certainly wrong.
+
+### This one, that one or both
+
+**[D]** The round announces two options, then quick questions follow: is it the first one, the second one,
+or both? Three large buttons, 50 points like *true or false*.
+
+- **[P]** Each round plays one *group* of the packs: questions that share their two options. The two
+  options are shown at the introduction of the round, on every screen, and stay on the buttons, always in the
+  same order: the first, the second, both.
+- **[P]** A group is played once in a game. It is chosen among those with enough questions for a full
+  round, else the round is shorter. In rounds of one theme, a theme is offered when it has such a group.
+- **[P]** The difficulty of the game does not choose the questions: a group is short, and mixes the easy and
+  the odd on purpose. The answers still move the adaptive level.
+- **[P]** The penalty and the speed bonus are those of *true or false*, and so is the engine: the two never
+  follow each other.
+- **[P]** A team gives [one answer](spec.md#one-answer-for-the-team), by majority, as in *true or false*.
+
+### Chain of memory
+
+**[D]** The finale of memory: very easy questions in a row on the screens, and nobody can answer. Then the
+phones ask for all the answers, in the same order.
+
+- **[D]** 5, 6 or 7 questions in easy, normal or hard, 5 seconds each. **[P]** When the difficulty follows
+  the players, their level decides: 5 below the starting level of normal, 7 from that of hard.
+- **[D]** Then the answers are typed, 10 seconds each in all: 50, 60 or 70 seconds, to share as one likes.
+  **[P]** The questions are no longer shown, only their numbers. One can go back to an answer and change
+  it, or leave it empty, until everything is sent.
+- **[D]** 30 points for each right answer at its place, no penalty. **[P]** [Close](#typed-answers) counts
+  as right: memory is what is tested. No speed bonus. A right answer at another place is worth nothing.
+- **[D]** The phone shows the questions too, for who cannot see the main screen.
+- **[P]** At the limit, what is typed is sent, the answer being typed included. A page reloaded before that
+  finds it again.
+- **[P]** The round is one chain, whatever the length of the game. The difficulty of the game does not
+  choose the chain, only how much of it is asked.
+- **[P]** *Next* during the questions goes straight to the answers. A pause stops the questions, and they
+  go on from the same one.
+- **[P]** In a team, the member with the most right answers counts.
+- At the reveal, each question comes back with its answer, and how many players had it.
+### Hidden picture
+
+**[D]** The main screen shows a blurred picture that gets clearer; everybody types what it is on their
+phone. The subjects: personalities, films (their posters), video games, paintings, monuments, animals,
+dishes, and Pokémon.
+
+- **[P]** The picture is on the main screen only: the phones say to look at it. It starts to show when
+  the answers open, and gets clearer without a jump until the limit. A screen that asks for less motion
+  gets it in four steps instead, at the instants when the value falls.
+- **[P]** The blur is a share of the width of the picture, so that a television and a laptop hide as
+  much. The clear picture is never on the screen before the reveal, not even for an instant.
+- **[P]** *Silhouette*: a Pokémon can be a black shape instead, which takes its colours during the last
+  five seconds.
+- **[D]** A single try, the value falls with time as in *four hints*, and a wrong answer costs nothing.
+  Spelling is [tolerated](#typed-answers). **[P]** The value falls at the instants of the rules file
+  (`at`): the first one is 0, they go up, and the last one is before the limit. No margin after them: the
+  picture does not change at once, as a hint does. A rules file that changes the limit without them
+  keeps the same rhythm.
+- **[P]** At the reveal, the main screen shows the clear picture, the answer, and the credit of the
+  picture when it has one.
+- **[P]** The question waits for its picture as a blind test waits for its music: 10 seconds at most,
+  another one of the same theme when it cannot be loaded, nobody loses points, the round ends after
+  three failures in a row, and the game pauses when the main screen says nothing.
+- **[P]** The page of the main screen holds neither the address nor the name of the file, which would
+  give the answer to a curious eye.
+- **[D]** Pictures under copyright are accepted as long as they are public online. They are never in the
+  repository nor on the server: see [the specification](spec.md#9-question-packs).
+
+### Fun with flags
+
+**[D]** Everything about the flags of the world, drawn by the server: it needs no pack and has no theme.
+Four choices, 100 points, the speed bonus, and the penalty of the choice rounds. **[P]** In a team, each
+member answers alone: the team scores its best answer, lowered by the wrong ones, without a vote.
+
+**[P]** Five forms, mixed in each round. The same form never comes twice in a row:
+
+| Form | The question | The choices |
+| --- | --- | --- |
+| Which country | A flag | Four names |
+| Which flag | The name of a country | Four flags |
+| Without colours | A flag in shades of grey | Four names |
+| Detail | "Which of these countries has a star on its flag?", or has not, or a colour | Four names |
+| Story | A written question on the history or the meaning of a flag | Four texts |
+
+- **[P]** The flags are on the main screen and on the phones, and the choices too: nothing is asked
+  without them. At the reveal, each country has its flag next to its name.
+- **[P]** The difficulty is that of the country, from 1 (known by everybody) to 5, one more without the
+  colours. It follows that of the game, and the players when the game adapts.
+- **[P]** The wrong choices mislead more when the game is harder: in easy, countries as well known as
+  the right one; in normal, flags of the same part of the world or that look alike; in hard, those that
+  look most alike. Two flags that cannot be told apart, such as those of Chad and Romania, are never in
+  the same question.
+- **[P]** The question *without colours* leaves out the flags made of plain bands, which all look the same
+  then.
+- **[P]** A colour is only asked when it covers a good part of the flag, and the others have none of it;
+  a symbol, only when the flags in doubt are left out.
+- **[P]** No question comes twice in a game, and a country is not the answer again before the others that
+  suit the difficulty have been.
+- **[P]** The 194 states: the members of the United Nations, Palestine and the Vatican, without
+  Afghanistan, whose flag depends on who is asked.
+- **[P]** Nothing tells the country to a phone before the reveal: the address of a flag only holds the
+  number of the question and the place of the choice.
+
+### Mini-games
+
+**[D]** Small games generated by the app, of less than one minute, each at most once per game. When they
+come is in the [specification](spec.md#mini-games). **[P]** Everything below:
+
+| Mini-game | In French | What to do | Items: easy, normal, hard | Limit |
+| --- | --- | --- | --- | --- |
+| What comes next | La suite | Find the next number or symbol, among four | 5 series | 45 s |
+| Odd one out | L'intrus | Tap the cell that is not like the others | 5 grids, of 9 to 20 cells | 30 s |
+| Colour or word | Couleur ou mot | A colour name is written in another colour: tap the colour of the letters | 20 words | 40 s |
+| Mental arithmetic | Calcul mental | Tap the right result, among four | 10 operations | 45 s |
+| How many | Combien ? | Count one kind of symbol among others, four numbers | 5 pictures | 40 s |
+| Memory grid | Cases mémoire | Cells light up together, then go out: tap them, in any order | 3 grids: 9, 12, 15 cells in all | 40 s |
+| Repeat after me | Répète après moi | Four pads light up one after the other: repeat the order, longer and longer | 14, 18, 22 taps in 4 sequences | 50 s |
+| Same shape | Même forme | Find the shape that is the same, only turned; the others are mirrored or different | 5 shapes | 45 s |
+| Spot the difference | La différence | Two grids: tap the cell that changes in the second one | 5 pairs, of 9 to 16 cells | 45 s |
+| Small sudoku | Mini-sudoku | Each digit once per row, column and block | 10 cells of a 4 × 4 grid, 20 of a 6 × 6 one when hard | 60 s |
+
+- *Points*: 100 shared between the items; a cell or a tap is an item in the two memory games and in the
+  sudoku. The speed bonus needs all of them right. A wrong item gives nothing, and costs nothing.
+- Each item has **exactly one** right answer: two rules never lead to two different answers in *what comes
+  next*, no other choice is the shape turned in *same shape*.
+- The items come one after the other, at the pace of each player: a tap answers one, is final, and shows
+  the next. Nothing says whether it was right before the reveal. After the last item, the answer is sent
+  by itself; at the limit, what has been done is sent. The buttons of a new item cannot be tapped for a
+  fifth of a second, so that a double tap answers one item only.
+- A page reloaded finds its items again; a memory grid or a sequence that was being shown starts again,
+  and so it does after a pause.
+- *What comes next*: in easy, one step added, removed or doubled each time; then steps that grow or
+  alternate; in hard, two operations in turn or the sum of the last two. Two of the five series are made
+  of symbols, that repeat or turn.
+- *Memory grid*: shown for 1.5 to 2.5 seconds, longer when there are more cells.
+- *Repeat after me*: two lights per second. Each sequence is the one before with one more light. The pads
+  have a symbol as well as a colour.
+- *Small sudoku*: a wrong cell gives nothing. Each grid has a single solution. The blocks are 2 × 2, or
+  3 wide and 2 high. An unfinished grid can be sent.
+- In the rules file, a limit of zero leaves a mini-game out.
+
+### Duel
+
+**[D]** One question with four choices, between the last side of a ranking and one ahead. When it comes, and who
+plays, is in the [specification](spec.md#duels). **[P]** The numbers, in the rules file under `duel`:
+
+| | Value |
+| --- | --- |
+| Theme | 10 s to choose among three, then the theme stays at least 3 s on the screens |
+| Question | Limit and points of *choose your risk* |
+| First of the two who is right | 200 points, without a speed bonus. A team gives [one answer](spec.md#one-answer-for-the-team) |
+| The other one | 0 |
+| Any other player | 100 points when right, and up to 50 for speed; 0 when wrong |
+
+### Bonus tokens
+
+The [bonus tokens](spec.md#bonus-tokens) are not a round.
+
+- **[D]** 3 tokens per side for a game. The gains of a round played with one are multiplied by 1.5.
+- **[D]** Rounded once, with the speed bonus and the last round doubled: a right *true or false* at 5 s is worth
+  65.625 points; with a token in a doubled round, 197 (196.875). A wrong one costs 50 there, as without a token.
+
+### Shared pot
+
+The [shared pot](spec.md#shared-pot) is not a kind of round but a way to count one. **[P]** 300 points per question, 150 at
+most for one side:
+
+| Sides that are right | 1 or 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Points for each | 150 | 100 | 75 | 60 | 50 | 43 |
+
+### Mystery star
+
+The [mystery star](spec.md#mystery-star), over the whole game:
+
+- **[P]** 12 tiles, 50 points for each tile still there, three rounds at least.
+- **[D]** About 80 % of the tiles are gone at the last ranking: **[P]** 10 of the 12. After the ranking *k* of the *r* rankings of a game,
+  10 × *k* / *r* are gone, rounded up:
+
+| Rounds | Tiles still there at each ranking |
+| --- | --- |
+| 3 | 7, 2 |
+| 5 | 9, 7, 4, 2 |
+| 8 | 10, 9, 7, 6, 4, 3, 2 |
+
+- **[P]** Beyond 11 rounds, there are more rankings than tiles to remove: nothing leaves at some of them.
 
 ### Where is it?
 

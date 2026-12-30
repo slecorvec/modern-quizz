@@ -52,7 +52,7 @@ function rounds(library: Library, settings: Partial<Settings>) {
   browse(table, ({ state }) => {
     if (state.phase !== 'intro') return
     const { kind, theme, keys } = state.round!
-    list.push({ kind, theme, questions: keys.map((key) => library.get(state.settings.lang, key)!) })
+    list.push({ kind: kind as Kind, theme, questions: keys.map((key) => library.get(state.settings.lang, key)!) })
   })
   table.game.dispose()
   return list
@@ -190,7 +190,7 @@ describe('rounds that draw from every theme', () => {
     }
   })
 
-  it('[DRAW-05] leave nobody a theme to choose, but keep the free action', () => {
+  it('[DRAW-05] leave nobody a theme to choose, but keep the free actions', () => {
     const table = started({
       nicks: ['Ana', 'Bob', 'Cleo', 'Dan'],
       teams: { Reds: [0, 1], Blues: [2, 3] },
@@ -201,7 +201,7 @@ describe('rounds that draw from every theme', () => {
     expect(table.game.hostView().themeChoice).toBeNull()
     expect(view(table, 2).themeChoice).toBeNull()
     expect([view(table, 0).freeAction, view(table, 2).freeAction]).toEqual([false, true])
-    expect(table.state.teams.find(({ id }) => id === teamId(table, 'Blues'))!.free).toBe(true)
+    expect(table.state.teams.find(({ id }) => id === teamId(table, 'Blues'))!.free).toHaveLength(3)
     expect(view(table, 2).options.mixed).toBe(true)
     until(table, 'intro')
     expect(table.state.round).toMatchObject({ kind: 'truefalse', theme: null })
@@ -317,17 +317,30 @@ describe('number of questions', () => {
   })
 
   it('[SETUP-20] short, normal and long games', () => {
-    const order = ['risk', 'truefalse', 'hints', 'estimate', 'timeline', 'music', 'sudoku'] as const
-    const all = (length: 'short' | 'normal' | 'long', from = rules) => {
-      const sizes = sizesFor(from, length)
-      expect(sizes).not.toHaveProperty('ladder')
-      return order.map((kind) => sizes[kind])
+    const expected = {
+      risk: [4, 8, 12],
+      truefalse: [5, 10, 15],
+      hints: [2, 4, 6],
+      estimate: [3, 5, 8],
+      timeline: [2, 4, 6],
+      music: [5, 10, 15],
+      picture: [2, 4, 6],
+      flags: [4, 8, 12],
+      list: [3, 6, 9],
+      pair: [4, 8, 12],
+      sudoku: [2, 3, 5],
+      letters: [1, 2, 3],
     }
-    expect(all('short')).toEqual([4, 5, 2, 3, 2, 5, 2])
-    expect(all('normal')).toEqual([8, 10, 4, 5, 4, 10, 3])
-    expect(all('long')).toEqual([12, 15, 6, 8, 6, 15, 5])
+    for (const [i, length] of (['short', 'normal', 'long'] as const).entries()) {
+      const column = Object.entries(expected).map(([kind, sizes]) => [kind, sizes[i]])
+      // None for the rising ladder nor the chain of memory.
+      expect(sizesFor(rules, length)).toEqual(Object.fromEntries(column))
+    }
     const custom = mergeRules({ kinds: { truefalse: { questions: 16 }, hints: { questions: 1 } } })
-    const both = (length: 'short' | 'normal' | 'long') => all(length, custom).slice(1, 3)
+    const both = (length: 'short' | 'normal' | 'long') => {
+      const { truefalse, hints } = sizesFor(custom, length)
+      return [truefalse, hints]
+    }
     expect([both('short'), both('normal'), both('long')]).toEqual([[8, 1], [16, 1], [20, 2]])
   })
 })

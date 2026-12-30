@@ -102,6 +102,18 @@ export const inOrder = (...labels: string[]): Choose => ({ state }) => ({
   mode: 'order',
   order: labels.map((label) => state.current!.deal!.choices.indexOf(label)),
 })
+/** Avoid the intruder: the propositions tapped. */
+export const taps = (...labels: string[]): Choose => ({ state }) => ({
+  mode: 'picks',
+  picks: labels.map((label) => state.current!.deal!.choices.indexOf(label)),
+})
+/** Chain of memory: the answers typed, in the order asked. */
+export const chain = (...texts: string[]): Choose => () => ({ mode: 'chain', texts })
+/** This one, that one or both: the right answer, or another one of the three. */
+export const side = (shift = 0): Choose => ({ state }) => ({
+  mode: 'four',
+  choice: (Number(/\d+$/.exec(state.current!.key)![0]) + shift) % 3,
+})
 /** The solution, changed cell by cell among those to fill. */
 export const cells = (change: (right: number, i: number) => number): Choose => ({ state }) => {
   const { givens, solution } = readSudoku(state.current!.key)!
@@ -109,7 +121,14 @@ export const cells = (change: (right: number, i: number) => number): Choose => (
   return { mode: 'grid', cells: givens.map((n, at) => n || change(solution[at]!, i++)) }
 }
 export const solved = cells((right) => right)
+/** "Categories": the first words, the other categories left empty. */
+export const words = (...written: string[]): Choose => () => ({
+  mode: 'words',
+  words: Array.from({ length: 5 }, (_, i) => written[i] ?? ''),
+})
 export const nothing: Choose = () => ({ mode: 'pass' })
+/** Rising ladder. */
+export const stop: Choose = () => ({ mode: 'stop' })
 
 export const give = (table: Table, i: number, pick: Choose, seconds: number) =>
   table.game.answer(table.ids[i]!, table.state.current!.id, pick(table), seconds)

@@ -89,6 +89,7 @@ its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`), set the `d
 | `PUBLIC_URL` | address of the main screen | Address written in the QR code. |
 | `PACKS_DIR` | none | One more folder of [question packs](pack-format.md). Compose sets it. |
 | `MUSIC_DIR` | `music` in the data folder | Folder of [music](music.md) for the blind test. Compose sets it. |
+| `TMDB_KEY` | none | Key of TMDB, for the [film posters](#film-posters). Without it, there are no questions on posters. |
 | `KEEP_DAYS` | `30` | Days before a game nobody touches any more is deleted. |
 | `LOG_LEVEL` | `info` | What the [journal of the games](#journal-of-the-games) holds: `off`, `info` or `debug`. |
 | `PROXIES` | `1` | Reverse proxies between the phones and the server. `0` without any: the address given by the visitor is then ignored. |
@@ -108,6 +109,30 @@ Put your packs, one folder each ([format](pack-format.md)), in the `my-packs` fo
 Put the files of the blind test in the `my-music` folder next to `compose.yaml`, under
 [names that say what they are](pack-format.md#a-folder-of-music), then `docker compose restart`.
 [music.md](music.md) says where to find them, and how to do with or without Deezer.
+
+## Film posters
+
+The hidden pictures can be film posters. They come from [TMDB](https://www.themoviedb.org), which asks
+for a key. It is free for a use that earns nothing:
+
+1. Create an account on the site, then open *Settings*, *API*, and ask for a key as a developer. The
+   form asks what it is for: a private quiz.
+2. Copy either the *API key* or the *API read access token*: both work.
+3. Put it in the `.env` file next to `compose.yaml`, readable by you alone (`chmod 600 .env`), on a
+   line `TMDB_KEY=…`, then `docker compose up -d`.
+
+The server sends the key to TMDB only: it is in no journal and on no screen. The browser of the main
+screen then loads the poster from `image.tmdb.org`. The sentence that TMDB asks for appears at the bottom
+of the setup page.
+
+The server needs a way out to `api.themoviedb.org`. The one of `compose.traefik.yaml` has none, on
+purpose: leave the key out there, or give it a network with a way out.
+
+## The mystery star without a way out
+
+The server itself fetches the picture of the *mystery star* from `upload.wikimedia.org`. The one of
+`compose.traefik.yaml` cannot, on purpose: after three failures the game goes on without a star. There,
+use pictures of your own in the `media` folder of a pack (`my-packs`), or leave the setting off.
 
 ## Data
 

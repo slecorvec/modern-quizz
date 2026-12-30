@@ -426,6 +426,20 @@ describe('the scores by round', () => {
     expect(points(single, ana)).toEqual([view(single, ana).me.score])
   })
 
+  it('[RECAP-09] add up to the score when nothing has counted in the first round', () => {
+    const table = planned(['risk', 'risk', 'risk'], { risk: 1 }, { nicks: ['Ana', 'Bob'] })
+    until(table, 'question')
+    table.game.admin({ do: 'skip' })
+    while (table.state.roundIndex === 0) table.game.admin({ do: 'next' })
+    ask(table, [ana, right, 25], [bob, wrong, 5])
+    ask(table, [ana, right, 25], [bob, right, 25])
+    until(table, 'podium')
+    for (const i of [ana, bob]) {
+      expect(points(table, i).reduce((a, b) => a + b, 0)).toBe(view(table, i).me.score)
+    }
+    expect(view(table, ana).me.score).toBeGreaterThan(0)
+  })
+
   it('[RECAP-09] keep the first six, and leave out a round without a question', () => {
     const people = [...'ABCDEFGH']
     const table = planned(['risk', 'risk', 'risk'], { risk: 1 }, { nicks: people })
@@ -458,22 +472,17 @@ describe('on the rising ladder', () => {
     expect(recap(table)).toMatchObject({ questions: 5, answers: 10, share: 0.9 })
   })
 
-  it('[RECAP-11] the answer that counts is the one of the candidate', () => {
+  it('[RECAP-11] the answers that count are those that the team voted for', () => {
     const table = ladder({ teams: { Reds: [0, 1] } })
-    const candidate = () => (view(table, ana).climb!.mine ? ana : bob)
-    until(table, 'question')
-    const first = candidate()
-    ask(table, [ana, right, 3], [bob, right, 5])
-    until(table, 'question')
-    const second = candidate()
-    expect(second).not.toBe(first)
-    // What a phone sends by itself at the end of its time.
-    const { limit } = view(table, second).question!
-    ask(table, [first, right, 3], [second, nothing, limit])
+    ask(table, [ana, right, 5], [bob, right, 3])
+    ask(table, [ana, right, 3], [bob, wrong, 5])
+    ask(table, [ana, right, 5], [bob, wrong, 3])
     stop(table)
     const mates = own(table, ana).team!.mates.map(({ right, counted }) => [right, counted])
-    expect(mates[first]).toEqual([2, 1])
-    expect(mates[second]).toEqual([1, 0])
+    expect([mates[ana], mates[bob]]).toEqual([
+      [3, 2],
+      [1, 1],
+    ])
   })
 })
 

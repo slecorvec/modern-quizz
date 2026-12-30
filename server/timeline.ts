@@ -17,12 +17,23 @@ const text = (value: Any): string => {
   const known = Object.entries(value).filter(([, one]) => one !== undefined && one !== null)
   return known.map(([key, one]) => `${key}: ${text(one)}`).join(', ')
 }
+const rightOf = ({ answer, items, intruder, steps, grid, play }: Any): Any =>
+  answer ??
+  items?.map(({ label }: Any) => label) ??
+  (intruder && `all but ${intruder}`) ??
+  steps?.map((step: Any) => step.answer) ??
+  grid?.join('') ??
+  play?.flat()
+const said = (answer: Any) => (answer?.stop ? 'stop' : text(answer))
 const on = (target: string | null) => (target ? ` ${text(target)}` : '')
 const signed = (points: number) => (points > 0 ? `+${points}` : String(points))
 const seconds = (value: number) => `${Math.round(value * 100) / 100} s`
 const ranked = (list: Any[] = []) =>
   list.map(({ rank, name, score }) => `${rank}. ${name}: ${score} points`)
 const words = (list: string[] = []) => list.join(', ')
+
+const where = ({ round, after }: Any) =>
+  after === 0 ? `before round ${round}` : `in round ${round}, after question ${after}`
 
 /** Who, what, then what goes under it. */
 function tell(line: Line): [who: string, what: string, details?: string[]] {
@@ -50,22 +61,49 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       const sides = (f['sides'] as Any[]).map(({ name, members }) =>
         members ? `${name}: ${words(members)}` : `${name}, alone`,
       )
-      return [who, `starts. Rounds: ${words(f['plan'])}`, sides]
+      const games = ((f['games'] ?? []) as Any[]).map((one) => `${one.game} ${where(one)}`)
+      const more = games.length > 0 ? [`mini-games: ${words(games)}`] : []
+      if (f['pot']) more.push(`shared pot: round ${f['pot']}`)
+      return [who, `starts. Rounds: ${words(f['plan'])}`, [...more, ...sides]]
     }
+    case 'token':
+      return [who, `${f['on'] ? 'places' : 'takes back'} a bonus token on round ${f['round']}`]
+    case 'star':
+      return [who, `hides the mystery star: ${f['answer']} (${f['key']})`]
+    case 'star-lost':
+      return [who, `cannot have the picture of the star (${f['key']}): ${f['by'] ? `${f['by']} takes its place` : 'no star'}`]
+    case 'star-name':
+      return [who, `says that the star is ${said(f['text'])}: ${f['right'] ? 'right' : 'wrong'}`]
+    case 'star-found':
+      return [who, `STAR found by ${words(f['by'])}: ${signed(f['points'])}`, ranked(f['ranking'])]
+    case 'star-shown':
+      return [who, `STAR found by nobody: ${f['answer']}`]
+    case 'tokens-back':
+      return [who, `gives back the bonus token of ${words(f['sides'])}: round ${f['round']} ${f['reason']}`]
+    case 'duel':
+      return [who, `asks for a duel against ${f['target']}`]
+    case 'interlude':
+      if (f['kind'] === 'duel') {
+        const among = `theme for ${f['challenger']} among ${words(f['options'])}`
+        return [who, `DUEL ${f['challenger']} against ${f['opponent']}, ${where(f)}, ${among}`]
+      }
+      return [who, `MINI-GAME ${f['name']}, ${where(f)}`]
     case 'round': {
       const theme = f['theme'] ? `, theme ${f['theme']}` : ''
-      return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}`]
+      return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}${f['pot'] ? ', shared pot' : ''}`]
     }
     case 'question': {
       const { right } = f
-      const shown = ['choices', 'items', 'hints', 'givens', 'clue'].filter((key) => f[key])
+      const shown = ['choices', 'items', 'hints', 'steps', 'givens', 'letter', 'categories', 'clue'].filter(
+        (key) => f[key],
+      )
       return [
         who,
         `QUESTION ${f['question']}: ${f['text']}`,
         [
           `${f['key']},${f['theme'] ? ` theme ${f['theme']},` : ''} difficulty ${text(f['difficulty'])}, ${f['players']} players`,
           ...shown.map((key) => `${key}: ${text(f[key])}`),
-          `right: ${text(right.answer ?? right.items?.map(({ label }: Any) => label) ?? right.grid?.join(''))}`,
+          `right: ${text(rightOf(right))}`,
         ],
       ]
     }
@@ -76,10 +114,12 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
           ? f['silent']
             ? 'has answered nothing in time'
             : `passes, in ${seconds(f['seconds'])}`
-          : `answers ${text(f['answer'])} in ${seconds(f['seconds'])} (${f['mode']}, ${seconds(f['claimed'])} for the phone)`,
+          : f['mode'] === 'stop'
+            ? `wants to stop, in ${seconds(f['seconds'])}`
+            : `answers ${text(f['answer'])} in ${seconds(f['seconds'])} (${f['mode']}, ${seconds(f['claimed'])} for the phone)`,
       ]
     case 'not-counted':
-      return [who, `answers ${text(f['answer'])}: not counted, ${f['reason']}`]
+      return [who, `answers ${said(f['answer'])}: not counted, ${f['reason']}`]
     case 'reveal':
       return [
         who,
@@ -87,26 +127,54 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
         [
           ...(f['players'] as Any[]).map((one) => {
             const points = one.points === undefined ? '' : `, worth ${signed(one.points)}`
-            return `${one.player}: ${text(one.answer)}, ${one.verdict}${points}`
+            return `${one.player}: ${said(one.answer)}, ${one.verdict}${points}`
           }),
+          ...((f['words'] ?? []) as Any[]).map(
+            (one) => `${one.category}: ${text(one.text)}, by ${words(one.by)}, ${one.state}, ${one.points} points`,
+          ),
           ...((f['actions'] ?? []) as Any[]).map(
             (one) => `${one.team}: ${one.do}${on(one.target)}, paid ${one.paid}, moved ${one.points}`,
           ),
+          ...(f['pot'] ? [`pot: ${f['pot'].sides} sides right, ${f['pot'].points} points each`] : []),
+          ...(f['duel']
+            ? [`duel: ${f['duel'].winner ? `${f['duel'].winner} wins` : 'nobody wins'}`]
+            : []),
           ...(f['sides'] as Any[]).map((one) => {
             const step = one.level === undefined ? '' : `, level ${one.level}${one.left ? ` (${one.left})` : ''}`
-            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}`
+            const answer = one.decided === undefined ? '' : `, answer ${said(one.decided)}`
+            const token = one.token ? ', with a bonus token' : ''
+            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}${answer}${token}`
           }),
         ],
       ]
+    case 'vote':
+      return [
+        who,
+        `opens the vote of question ${f['question']}`,
+        [
+          ...(f['words'] as Any[]).map((one) => `${one.category}: ${text(one.text)}, by ${words(one.by)}`),
+          ...(f['voters'] as Any[]).map((one) => `${one.player} judges ${text(one.words)}`),
+        ],
+      ]
+    case 'voted':
+      return [who, `finds ${text(f['word'])} ${f['ok'] ? 'valid' : 'not valid'}`]
     case 'ranking': {
       const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
-      const free = f['free'] ? `, free action for ${f['free']}` : ''
-      return [who, `ranking. Next round: ${f['next']}${choice}${free}`, ranked(f['ranking'])]
+      const free = f['free'] ? `, free actions for ${f['free']}` : ''
+      const duel = f['duel'] ? `, a duel offered to ${f['duel']}` : ''
+      const star = f['star'] ? `. Star: ${f['star'].left} tiles, ${f['star'].points} points` : ''
+      return [who, `ranking. Next round: ${f['next']}${choice}${free}${duel}${star}`, ranked(f['ranking'])]
     }
     case 'level':
       return [who, `the level goes from ${f['from']} to ${f['to']}`, [`questions: ${words(f['keys'])}`]]
     case 'theme':
       return [who, f['drawn'] ? `draws the theme ${f['theme']}` : `chooses the theme ${f['theme']}`]
+    case 'duel-theme': {
+      const keys = `question ${words(f['keys'])}`
+      return [who, `${f['drawn'] ? 'draws' : 'chooses'} the theme ${f['theme']} for the duel, ${keys}`]
+    }
+    case 'duel-cancelled':
+      return [who, `cancels the duel: ${f['reason']}`]
     case 'cancelled':
       return [who, `cancels question ${f['question']} (${f['key']})`, ranked(f['ranking'])]
     case 'podium':

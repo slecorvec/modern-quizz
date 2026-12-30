@@ -2,9 +2,10 @@ import { appendFileSync, createReadStream, mkdirSync, readdirSync, rmSync, statS
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Standing } from '../shared/messages.ts'
+import { potShare } from '../shared/pot.ts'
 import type { Rules } from '../shared/rules.ts'
 import { pointsOf, type Deal } from '../shared/scoring.ts'
-import type { Answer, Playable } from '../shared/types.ts'
+import type { Answer, Playable, Verdict } from '../shared/types.ts'
 import type { GameState } from './game.ts'
 
 export const logLevels = ['off', 'info', 'debug'] as const
@@ -27,6 +28,7 @@ const printed: Record<string, string[]> = {
   restarted: ['phase'],
   started: ['plan'],
   round: ['round', 'kind', 'theme'],
+  interlude: ['name', 'round', 'after'],
   question: ['question', 'difficulty'],
   reveal: ['question'],
   cancelled: ['question'],
@@ -160,6 +162,9 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
   switch (answer.mode) {
     case 'pass':
       return null
+    case 'stop':
+      // Not a text: a choice could be the same word.
+      return { stop: true }
     case 'two':
     case 'four':
       return label(answer.choice)
@@ -169,12 +174,22 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
       return { artist: answer.artist, title: answer.title }
     case 'order':
       return answer.order.map(label)
+    case 'picks':
+      return answer.picks.map(label)
+    case 'chain':
+      return answer.texts
     case 'grid':
       return answer.cells.join('')
+    case 'words':
+      return answer.words
+    case 'mini':
+      return answer.play
     default:
       return answer.value
   }
 }
+
+const isRight = (verdict: Verdict) => verdict === 'right' || verdict === 'close'
 
 export const ranking = (standings: Standing[]) =>
   standings.map(({ rank, id, name, score }) => ({ rank, id, name, score }))
@@ -186,7 +201,8 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, double, deal, participants, outcomes, gains, finals, actions } = history.at(-1)!
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words, duel, tokens, pot } =
+    history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
   const nameOf = (one: string | null) => playerOf(one)?.nick ?? teamOf(one)?.name ?? null
@@ -194,11 +210,13 @@ export function revealed(
     question: id,
     key,
     double,
+    ...(pot !== undefined && { pot: { sides: pot, points: pot && potShare(rules, pot) } }),
     players: participants.flatMap((one) => {
       const player = playerOf(one)
       if (!player) return []
       const outcome = outcomes[one]
       const factor = double ? 2 : 1
+      const boost = tokens?.includes(player.team ?? one) ? rules.tokens.gain : 1
       return {
         id: one,
         player: player.nick,
@@ -206,9 +224,17 @@ export function revealed(
         answer: inClear(outcome?.answer, deal),
         verdict: outcome?.verdict ?? 'none',
         seconds: outcome?.seconds,
-        // What this answer is worth alone; on a ladder, only the side has points.
+        // What this answer is worth alone; on a ladder and in a duel, only the side has points. Words have
+        // their own.
         ...(outcome &&
-          !finals && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
+          kind !== 'ladder' &&
+          kind !== 'duel' &&
+          !words && {
+            points:
+              pot !== undefined && isRight(outcome.verdict)
+                ? potShare(rules, Math.max(1, pot), boost)
+                : pointsOf(rules, question, [outcome], factor, deal ?? undefined, boost).points,
+          }),
       }
     }),
     sides: [...teams, ...players.filter(({ team }) => !team)].map((side) => {
@@ -217,10 +243,9 @@ export function revealed(
       return {
         id: side.id,
         name: nameOf(side.id),
-        ...(finals && {
-          decided: inClear(finals[side.id], deal),
-          ...(climb && { by: nameOf(climb.candidate), level: climb.level, left: climb.left }),
-        }),
+        ...(finals && side.id in finals && { decided: inClear(finals[side.id], deal) }),
+        ...(finals && climb && { level: climb.level, left: climb.left }),
+        ...(tokens?.includes(side.id) && { token: true }),
         points,
         bonus,
         paid: paid(side.id),
@@ -228,6 +253,13 @@ export function revealed(
         change: delta + moved(side.id) - paid(side.id),
         score: side.score,
       }
+    }),
+    ...(duel && {
+      duel: {
+        challenger: nameOf(duel.challenger),
+        opponent: nameOf(duel.opponent),
+        winner: nameOf(duel.winner),
+      },
     }),
     actions: actions?.map((action) => ({
       ...action,

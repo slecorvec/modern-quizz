@@ -14,6 +14,7 @@ const themes: [theme: string, names: string[]][] = [
   ['screen', ['films', 'movies', 'series']],
   ['video-games', ['games', 'jeux', 'jeux-video']],
   ['geography', ['anthems', 'hymnes']],
+  ['adverts', ['adverts', 'ads', 'pubs', 'publicites']],
 ]
 export const folderThemes = themes.map(([theme]) => theme)
 /** What is asked in each theme; any other one needs its own text, in a pack. */
@@ -28,6 +29,7 @@ const texts: Record<string, Record<Lang, string>> = {
     en: 'Which video game is this music from?',
   },
   geography: { fr: 'De quel pays est-ce l’hymne ?', en: 'Which country has this anthem?' },
+  adverts: { fr: 'Quelle marque ?', en: 'Which brand?' },
 }
 export const maxLabel = 60
 
