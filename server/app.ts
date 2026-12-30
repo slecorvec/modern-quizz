@@ -108,20 +108,23 @@ export async function createApp(config: Config, library: Library, store: Store):
   }
 
   /** Several changes in the same instant are sent once. */
-  const pending = new Map<string, 'all' | 'hosts'>()
-  const publish = (code: string, to: 'all' | 'hosts') => {
-    if (!pending.has(code)) queueMicrotask(() => flush(code))
-    if (to === 'all' || !pending.has(code)) pending.set(code, to)
+  const pending = new Map<string, 'all' | Set<string>>()
+  /** `to`: everybody, or the main screens and these players only. */
+  const publish = (code: string, to: 'all' | string[]) => {
+    const known = pending.get(code)
+    if (!known) queueMicrotask(() => flush(code))
+    if (to === 'all' || known === 'all') pending.set(code, 'all')
+    else pending.set(code, new Set([...(known ?? []), ...to]))
   }
   const flush = (code: string) => {
-    const to = pending.get(code)
+    const to = pending.get(code)!
     pending.delete(code)
     const game = games.get(code)
     if (!game) return
     const views = game.views()
     for (const client of clients.get(code) ?? []) {
       if (client.host) send(client, { type: 'view', view: views.host() })
-      else if (client.player && to === 'all') {
+      else if (client.player && (to === 'all' || to.has(client.player))) {
         const view = views.player(client.player)
         if (view) send(client, { type: 'view', view })
         else {
@@ -142,7 +145,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     const { code } = state
     const game = new Game(state, library, config.rules, {
       changed: () => publish(code, 'all'),
-      progressed: () => publish(code, 'hosts'),
+      progressed: (players) => publish(code, players),
       prepare: (question) => {
         for (const client of clients.get(code) ?? []) {
           if (client.player) send(client, { type: 'prepare', question })
@@ -423,7 +426,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     if (view) send(client, { type: 'view', view })
     const next = game.questionView()
     if (next) send(client, { type: 'prepare', question: next })
-    publish(game.state.code, 'hosts')
+    publish(game.state.code, [])
   }
 
   const receive = (client: Client, message: ClientMessage) => {

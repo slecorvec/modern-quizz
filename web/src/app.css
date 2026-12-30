@@ -25,6 +25,25 @@
   line-height: 1.35;
   -webkit-text-size-adjust: 100%;
 }
+/* Look at the phones. */
+:root[data-mood='question'] {
+  --bg: light-dark(#cfe0ff, #0a2358);
+  --sunken: light-dark(#dce7fb, #0b1f4d);
+  --surface: light-dark(#ffffff, #14306f);
+  --soft: light-dark(#42517a, #b7c6ee);
+  --line: light-dark(#a3b9e4, #34519a);
+  --lamp-off: light-dark(#adc0e6, #2b4688);
+}
+/* Look at the main screen: the curtain of an intermission. */
+:root[data-mood='between'] {
+  --bg: light-dark(#f7d9d3, #36091c);
+  --sunken: light-dark(#fae6e2, #2a0615);
+  --surface: light-dark(#fffaf8, #511530);
+  --ink: light-dark(#3d0f1f, #fff1f3);
+  --soft: light-dark(#7a3344, #ecb9c7);
+  --line: light-dark(#dfa9a3, #843a57);
+  --lamp-off: light-dark(#e7b6b0, #6d2743);
+}
 *,
 ::before,
 ::after {

@@ -60,9 +60,13 @@ with them.
 - **[D]** The game runs by itself, and the admin can play too.
 - **[D]** The admin buttons are on the main screen, which never shows an answer before the
   question closes. The admin plays on their phone like anybody else.
+- **[D]** Colours and sounds say where to look: one mood while a question is open, when phones matter,
+  another one for everything between two questions, when the main screen does. Details:
+  [game-flow.md](game-flow.md#where-to-look).
 - **[D]** The admin can pause on any question, and flag the previous question. Each player can flag,
-  on their phone, the question whose result is on screen. A flag changes no score: it goes to the
-  [review file](game-flow.md#5-questions-to-review). **[P]** The admin can also skip a question, adjust a score, remove or rename a player. Details:
+  on their phone, the question whose result is on screen. One tap records it, and nothing else is
+  asked during the game. A flag changes no score: it goes to the
+  [review file](game-flow.md#5-questions-to-review), read outside the game. **[P]** The admin can also skip a question, adjust a score, remove or rename a player. Details:
   [game-flow.md](game-flow.md#4-admin-controls).
 - **[D]** A player whose typed answer was refused can tap "I was right". It does not contest the
   score, which never changes: it leaves a trace in the same file, to improve the questions later.
@@ -159,6 +163,9 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   result as it is, even when another member scores nothing. In four hints and hidden picture, wrong answers lower the gain, without a loss.
 - **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
   question, helped by the others. The two rules above do not apply there.
+- **[D]** Once a player has answered, their phone shows what each team-mate has done, live. Before,
+  it shows nothing: otherwise one would copy. Details:
+  [game-flow.md](game-flow.md#what-the-team-has-answered).
 - Effect: four team-mates who tap four different choices get 25 to 38 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
 

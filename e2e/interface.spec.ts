@@ -577,6 +577,120 @@ test('[UI-07] no animation when the system asks for less', async ({ browser }) =
   for (const page of [host, ana]) expect(await animated(page)).toBe(0)
 })
 
+// --- Where to look ---------------------------------------------------------------------------
+
+test('[UI-13] one mood for the question, another one in between', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse'])
+  const ana = await join(browser, 'fr', code, 'Ana')
+  const look = (page: Page) => page.getByText('Regarde l’écran')
+  /** The background of each screen, in light then in dark mode. */
+  const seen = async (...pages: Page[]) => {
+    const colours: string[] = []
+    for (const colorScheme of ['light', 'dark'] as const) {
+      for (const page of pages) {
+        await page.emulateMedia({ colorScheme })
+        colours.push(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+      }
+    }
+    // The main screen and the phones agree.
+    return [...new Set(colours)]
+  }
+  const site = await seen(host, ana)
+  expect(site).toHaveLength(2)
+  await expect(look(ana)).toHaveCount(0)
+
+  await button(host, 'Lancer la partie').click()
+  await expect(ana.getByText('Manche 1/2')).toBeVisible()
+  await expect(look(ana)).toBeVisible()
+  const between = await seen(host, ana)
+  await next(host)
+  await expect(button(ana, 'Passer')).toBeEnabled()
+  await expect(look(ana)).toHaveCount(0)
+  const question = await seen(host, ana)
+  expect(new Set([...site, ...between, ...question]).size).toBe(6)
+
+  const bob = await (await browser.newContext({ locale: 'en-GB' })).newPage()
+  await bob.goto(`/${code}`)
+  await bob.getByLabel('Your nickname').fill('Bob')
+  await button(bob, 'Play').click()
+  await expect(bob.getByText('Look at the big screen')).toBeVisible()
+  expect(await seen(bob)).toEqual(between)
+
+  await button(host, 'Pause').click()
+  await expect(look(ana)).toBeVisible()
+  expect(await seen(host, ana)).toEqual(between)
+  await button(host, 'Reprendre').click()
+  await expect(button(ana, 'Passer')).toBeEnabled()
+  expect(await seen(host, ana)).toEqual(question)
+  await ana.locator('.choice').first().click()
+  await expect(revealed(ana)).toBeVisible()
+  await expect(look(ana)).toBeVisible()
+  expect(await seen(host, ana, bob)).toEqual(between)
+
+  await next(host)
+  // Ana is the last one: her phone matters.
+  await expect(ana.getByText('Tu es dernier : choisis le prochain thème')).toBeVisible()
+  await expect(look(ana)).toHaveCount(0)
+  await expect(bob.getByText('Look at the big screen')).toBeVisible()
+  expect(await seen(host, ana, bob)).toEqual(between)
+  await ana.locator('.risks button').first().click()
+  await expect(look(ana)).toBeVisible()
+  await next(host)
+  await play(host, ana)
+  await expect(button(bob, 'Pass')).toBeEnabled()
+  await expect(bob.getByText('Look at the big screen')).toHaveCount(0)
+  expect(await seen(host, ana, bob)).toEqual(question)
+  await next(host)
+  await expect(revealed(host)).toBeVisible()
+  await next(host)
+  await expect(host.locator('.podium')).toBeVisible()
+  await expect(ana.getByText('Merci d’avoir joué !')).toBeVisible()
+  expect(await seen(host, ana)).toEqual(site)
+})
+
+test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse'])
+  const vibrates = (able: boolean) => (page: Page) =>
+    page.addInitScript((able) => {
+      const felt: number[] = []
+      const vibrate = (time: number) => felt.push(time) > 0
+      Object.assign(window, { felt })
+      Object.defineProperty(navigator, 'vibrate', { value: able ? vibrate : undefined })
+    }, able)
+  const ana = await join(browser, 'fr', code, 'Ana', vibrates(true))
+  const bob = await join(browser, 'fr', code, 'Bob', vibrates(false))
+  const broken: Error[] = []
+  bob.on('pageerror', (error) => broken.push(error))
+  const felt = () => ana.evaluate(() => (window as unknown as { felt: number[] }).felt.splice(0))
+  const pause = async () => {
+    await button(host, 'Pause').click()
+    await expect(ana.getByRole('heading', { name: 'Pause' })).toBeVisible()
+    await button(host, 'Reprendre').click()
+  }
+
+  await button(host, 'Lancer la partie').click()
+  await expect(ana.getByText('Manche 1/2')).toBeVisible()
+  expect(await felt()).toEqual([])
+  await play(host, ana)
+  const [time, ...more] = await felt()
+  expect(time).toBeGreaterThan(0)
+  expect(time).toBeLessThanOrEqual(300)
+  expect(more).toEqual([])
+  await pause()
+  await expect(button(ana, 'Passer')).toBeEnabled()
+  expect(await felt()).toEqual([time])
+  await ana.locator('.choice').first().click()
+  await expect(ana.getByText('Réponse envoyée')).toBeVisible()
+  await pause()
+  await expect(ana.getByText('Réponse envoyée')).toBeVisible()
+  await expect(button(bob, 'Passer')).toBeEnabled()
+  await bob.locator('.choice').first().click()
+  await expect(revealed(ana)).toBeVisible()
+  expect(await felt()).toEqual([])
+  expect(broken).toEqual([])
+})
+
 // --- Awake -----------------------------------------------------------------------------------
 
 test('[UI-09] the page asks to keep the screen on', async ({ browser }) => {

@@ -1,17 +1,20 @@
 <script lang="ts">
-  import type { ClimbView, Offer } from '../../../shared/messages.ts'
+  import type { ClimbView, MateView, Offer } from '../../../shared/messages.ts'
   import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
   import { readNumber } from '../../../shared/number.ts'
-  import { hintValue, placed } from '../../../shared/scoring.ts'
+  import { hintsAt, hintValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
+  import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Look from '../lib/Look.svelte'
   import Mark from '../lib/Mark.svelte'
+  import { setMood } from '../lib/mood.ts'
   import Order from '../lib/Order.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
@@ -62,11 +65,24 @@
   /** Of the choice of risk. */
   const worth = $derived(rules.kinds[question?.kind === 'music' ? 'music' : 'risk'].points)
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
-  const hintsShown = $derived(
-    question?.hints
-      ? Math.min(question.hints.length, 1 + Math.floor(seconds / (question.limit / 4)))
-      : 0,
+  const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
+
+  /** Null in the lobby and at the podium, which have the colours of the site. */
+  const mood = $derived(
+    !view || ['lobby', 'podium', 'closed'].includes(view.phase)
+      ? null
+      : asking && started && view.playing && !view.paused
+        ? 'question'
+        : 'between',
   )
+  $effect(() => setMood(mood))
+  $effect(() => () => setMood(null))
+  /** The answers are open and wait for this player. */
+  const called = $derived(session.open && !session.answered)
+  $effect(() => {
+    // Only offered by some browsers, and only once the page has been touched.
+    if (called) navigator.vibrate?.(200)
+  })
 
   // Each question starts from a blank screen.
   let shown = 0
@@ -194,6 +210,11 @@
     event.preventDefault()
     session.createTeam(teamName)
     teamName = ''
+  }
+  const doing = ({ did, answer }: MateView): string => {
+    if (did === 'waiting') return t('mateWaiting')
+    if (did === 'passed') return t('matePassed')
+    return answer ? given(answer) : t('mateAnswered')
   }
   const given = (answer: Answer): string => {
     if (answer.mode === 'pass') return ''
@@ -521,6 +542,7 @@
     </section>
   {:else if view.paused && !view.paused.resumeAt && view.phase !== 'reveal' && view.phase !== 'ranking'}
     <section class="center">
+      <Look />
       <h1>{t('paused')}</h1>
       {#if view.paused.auto}
         <p class="soft">{t(view.paused.music ? 'pausedMusic' : 'pausedAuto')}</p>
@@ -587,6 +609,7 @@
     </section>
   {:else if view.phase === 'intro' && view.round}
     <section class="center">
+      <Look />
       <p class="soft number">
         {t('round', { n: view.round.index + 1, total: view.round.total })}
       </p>
@@ -597,21 +620,19 @@
       {@render bought()}
     </section>
   {:else if view.phase === 'loading'}
-    <section class="center"><h1>{t('getReady')}</h1></section>
+    <section class="center"><Look /><h1>{t('getReady')}</h1></section>
   {:else if question && asking}
     <section
       class={['question', { sudoku: question.kind === 'sudoku', climb: view.climb && !session.answered }]}
       aria-label={question.text}
     >
-      {#if !started}
-        <p class="soft">{t('getReady')}</p>
-      {:else}
+      {#if mood === 'between'}<Look />{/if}
+      {#if started}
         <Lamps {left} total={question.limit} />
       {/if}
       <!-- A sudoku takes all the room, and its rule was given at the intro. -->
       {#if question.kind !== 'sudoku'}<h1>{question.text}</h1>{/if}
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
-      {#if question.direction}<p><b>{question.direction}</b></p>{/if}
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
@@ -627,7 +648,18 @@
           {#if given(session.answered)}
             <p>{t('yourAnswer')} : <b>{given(session.answered)}</b></p>
           {/if}
-          <p class="soft">{t('waitOthers')}</p>
+          {#if view.mates}
+            <ul class="card fellows">
+              {#each view.mates as mate (mate.nick)}
+                <li>
+                  <span>{mate.nick}</span>
+                  {#if mate.answer}<b>{doing(mate)}</b>{:else}<i class="soft">{doing(mate)}</i>{/if}
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="soft">{t('waitOthers')}</p>
+          {/if}
         </div>
       {:else if view.climb}
         {@render climbing(view.climb)}
@@ -663,6 +695,7 @@
         <div class="arrange">
           <Order
             items={question.items!}
+            direction={question.direction!}
             order={order.length > 0 ? order : question.items!.map((_, i) => i)}
             disabled={!session.open}
             onmove={(next) => (order = next)}
@@ -730,6 +763,7 @@
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
     {const { verdict, points, bonus, seconds, flagged, claim, mates } = $derived(view.result)}
     <section class="question reveal">
+      <Look />
       {#if view.playing}
         <div class="verdict pop {verdict}" role="status">
           <div>
@@ -784,14 +818,16 @@
           {#if own}
             <p><b>{t('wellPlaced', { n: own.filter(Boolean).length, total: own.length })}</b></p>
           {/if}
-          <ol class="ordered">
-            {#each items as { label, value }, i (i)}
-              <li>
-                {#if own}<b class={own[i] ? 'good' : 'bad'}>{own[i] ? '✓' : '✗'}</b>{/if}
-                <span>{label}</span> <b class="number">{value}</b>
-              </li>
-            {/each}
-          </ol>
+          <Axis direction={question.direction!}>
+            <ol class="ordered">
+              {#each items as { label, value }, i (i)}
+                <li>
+                  {#if own}<b class={own[i] ? 'good' : 'bad'}>{own[i] ? '✓' : '✗'}</b>{/if}
+                  <span>{label}</span> <b class="number">{value}</b>
+                </li>
+              {/each}
+            </ol>
+          </Axis>
         {:else if view.solution.grid}
           {const own = $derived(view.answer?.mode === 'grid' ? view.answer.cells : undefined)}
           {const grid = $derived(view.solution.grid)}
@@ -826,10 +862,11 @@
       {:else if claim === 'sent'}
         <p class="soft" role="status">{t('claimSent')}</p>
       {/if}
-      <Flag done={flagged} onflag={(reason) => session.flag(reason)} />
+      <Flag done={flagged} onflag={() => session.flag()} />
     </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
+      {#if view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side}<Look />{/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
       {#if view.freeAction}
@@ -1276,6 +1313,24 @@
     margin: auto;
     text-align: center;
   }
+  .fellows {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    min-width: min(16rem, 80vw);
+    text-align: left;
+  }
+  .fellows li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    line-height: 1.2;
+  }
+  .fellows :is(b, i) {
+    min-width: 0;
+    text-align: right;
+  }
   .verdict {
     display: flex;
     align-items: baseline;
@@ -1375,14 +1430,18 @@
     }
     /* The button takes the sixth place, after the five items. */
     .arrange {
-      grid-template: repeat(3, auto) / 1fr 1fr;
+      grid-template: repeat(4, auto) / 1fr 1fr;
       gap: 0.4rem;
     }
-    .arrange > :global(.order) {
-      grid-area: 1 / 1 / -1 / -1;
+    .arrange :global(.order) {
+      grid-area: 2 / 1 / -1 / -1;
+    }
+    /* The direction, when it is a sentence. */
+    .arrange > :global(p) {
+      grid-area: 1 / 1 / auto / -1;
     }
     .arrange > button {
-      grid-area: 3 / 2;
+      grid-area: 4 / 2;
       z-index: 1;
     }
     /* The grid is as high as the screen: everything else goes beside it. */

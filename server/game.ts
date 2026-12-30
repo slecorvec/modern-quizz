@@ -8,6 +8,7 @@ import type {
   FlagReason,
   HostView,
   LadderView,
+  MateView,
   Offer,
   Options,
   Phase,
@@ -202,8 +203,8 @@ export interface GameState {
 export interface GameEvents {
   /** Something visible changed: send the views again. */
   changed(): void
-  /** Only the number of answers changed: the main screen alone needs it. */
-  progressed(): void
+  /** An answer came: only the main screen, which counts them, and these players need it. */
+  progressed(players: string[]): void
   /** The next question can be loaded in advance. */
   prepare(question: QuestionView): void
   save(): void
@@ -538,7 +539,7 @@ export class Game {
     const here = state.players.map(({ id }) => (this.here(id, now) ? 1 : 0)).join('')
     if (here !== this.lastHere) {
       this.lastHere = here
-      this.events.progressed()
+      this.events.progressed([])
     }
     this.checkProgress()
   }
@@ -952,7 +953,7 @@ export class Game {
     const silent = answer.mode === 'pass' && claimed >= limit
     current.answers[id] = { answer, seconds, ...(silent && { silent }) }
     if (this.watched(id)) this.events.changed()
-    else this.events.progressed()
+    else this.events.progressed(this.informed(id))
     this.checkProgress()
     return true
   }
@@ -1580,6 +1581,31 @@ export class Game {
     return !!this.byId(id)!.team || current!.uses!.some((use) => use.do !== 'fifty')
   }
 
+  /** Who sees the answer of this player: the members of the team who have already answered. */
+  private informed(id: string): string[] {
+    const { team } = this.byId(id)!
+    if (!team) return []
+    const { answers } = this.state.current!
+    return this.members(team).flatMap((mate) => (mate.id !== id && answers[mate.id] ? [mate.id] : []))
+  }
+
+  /** Null for whoever has not answered: the server never tells them, so that nobody copies. */
+  private matesView({ id, team }: Player): MateView[] | null {
+    const { phase, current, round } = this.state
+    if (!team || !current || !asking.includes(phase) || round!.climbs || !current.answers[id]) {
+      return null
+    }
+    return this.members(team)
+      .filter((mate) => mate.id !== id)
+      .map(({ id: mate, nick }) => {
+        const answer = current.answers[mate]?.answer
+        if (!answer) return { nick, did: 'waiting', answer: null }
+        if (answer.mode === 'pass') return { nick, did: 'passed', answer: null }
+        const long = answer.mode === 'order' || answer.mode === 'grid'
+        return { nick, did: 'answered', answer: long ? null : answer }
+      })
+  }
+
   useLifeline(id: string, questionId: number, use: Use): ErrorCode | null {
     const { state } = this
     const { current, round, phase } = state
@@ -2011,6 +2037,7 @@ export class Game {
       },
       playing: participants.includes(id),
       answer: final ?? outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
+      mates: this.matesView(player),
       result: last && {
         verdict,
         points:

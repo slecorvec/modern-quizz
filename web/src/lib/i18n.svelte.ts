@@ -1,4 +1,4 @@
-import type { ErrorCode, FlagReason } from '../../../shared/messages.ts'
+import type { ErrorCode } from '../../../shared/messages.ts'
 import type { Difficulty, Kind, Lang } from '../../../shared/types.ts'
 
 const fr = {
@@ -46,6 +46,10 @@ const fr = {
   sent: 'Réponse envoyée',
   passed: 'Tu passes',
   waitOthers: 'On attend les autres.',
+  mateWaiting: 'en attente…',
+  matePassed: 'passe',
+  mateAnswered: 'a répondu',
+  lookUp: 'Regarde l’écran',
   nextOne: 'Tu joues dès la prochaine question.',
   right: 'Bonne réponse',
   close_: 'Presque parfait',
@@ -213,7 +217,6 @@ const fr = {
   flag: 'Signaler',
   flagTitle: 'Signaler la question précédente',
   flagDone: 'Signalée',
-  flagWhy: 'Pourquoi ? (facultatif)',
   sound: 'Son',
   soundOn: 'Son activé',
   soundOff: 'Son coupé',
@@ -298,6 +301,10 @@ const en: Record<Key, string> = {
   sent: 'Answer sent',
   passed: 'You passed',
   waitOthers: 'Waiting for the others.',
+  mateWaiting: 'waiting…',
+  matePassed: 'passes',
+  mateAnswered: 'has answered',
+  lookUp: 'Look at the big screen',
   nextOne: 'You play from the next question.',
   right: 'Right answer',
   close_: 'Nearly perfect',
@@ -464,7 +471,6 @@ const en: Record<Key, string> = {
   flag: 'Flag',
   flagTitle: 'Flag the previous question',
   flagDone: 'Flagged',
-  flagWhy: 'Why? (optional)',
   sound: 'Sound',
   soundOn: 'Sound on',
   soundOff: 'Sound off',
@@ -507,7 +513,6 @@ interface Named {
   difficulties: Record<Difficulty, string>
   langs: Record<Lang, string>
   errors: Record<ErrorCode, string>
-  reasons: Record<FlagReason, string>
 }
 
 const named: Record<Lang, Named> = {
@@ -561,13 +566,6 @@ const named: Record<Lang, Named> = {
       'lifeline-refused': 'Ce joker n’est plus possible.',
       removed: 'Tu as été retiré de la partie.',
     },
-    reasons: {
-      wrong: 'Réponse fausse',
-      ambiguous: 'Ambiguë',
-      wording: 'Mal écrite',
-      hard: 'Trop difficile',
-      other: 'Autre',
-    },
   },
   en: {
     kinds: {
@@ -618,13 +616,6 @@ const named: Record<Lang, Named> = {
       'target-taken': 'This team is already under attack: choose something else.',
       'lifeline-refused': 'This lifeline is not possible any more.',
       removed: 'You have been removed from the game.',
-    },
-    reasons: {
-      wrong: 'Wrong answer',
-      ambiguous: 'Ambiguous',
-      wording: 'Badly written',
-      hard: 'Too hard',
-      other: 'Other',
     },
   },
 }

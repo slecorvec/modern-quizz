@@ -211,12 +211,22 @@ export interface Me {
   recovery: string
 }
 
+/** What a team-mate has done with the running question. */
+export interface MateView {
+  nick: string
+  did: 'waiting' | 'passed' | 'answered'
+  /** In clear; null for an order or a grid, too long to be told. */
+  answer: Answer | null
+}
+
 export interface PlayerView extends CommonView {
   role: 'player'
   me: Me
   /** False when the player arrived while the question was running. */
   playing: boolean
   answer: Answer | null
+  /** Only for the member of a team who has answered: before, one would copy. */
+  mates: MateView[] | null
   result: {
     verdict: Verdict
     /** What the score of the side changed by, actions included. */

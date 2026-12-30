@@ -32,7 +32,13 @@
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
     "truefalse": { "questions": 10, "limit": 10, "points": 50 },
-    "hints": { "questions": 4, "limit": 40, "points": [100, 75, 50, 25], "margin": 3 },
+    "hints": {
+      "questions": 4,
+      "limit": 35,
+      "points": [100, 75, 50, 25],
+      "at": [0, 6, 14, 22],
+      "margin": 3
+    },
     "estimate": {
       "questions": 5,
       "limit": 25,

@@ -18,13 +18,15 @@ export function speedFactor(rules: Rules, seconds: number, limit: number): numbe
   return (limit - seconds) / (limit - fullSeconds)
 }
 
+/** How many of the hints are on the screens at a given time. */
+export const hintsAt = (rules: Rules, seconds: number): number =>
+  rules.kinds.hints.at.filter((at) => at <= seconds).length
+
 /** Value of a right answer to "four hints" at a given time. */
 export function hintValue(rules: Rules, seconds: number): number {
-  const { limit, points, margin } = rules.kinds.hints
-  const step = limit / points.length
+  const { points, margin } = rules.kinds.hints
   // A new hint lowers the value a little after it appears, so typing is not caught out.
-  const index = Math.floor(Math.max(0, seconds - margin) / step)
-  return points[Math.min(index, points.length - 1)]!
+  return points[Math.max(1, hintsAt(rules, seconds - margin)) - 1]!
 }
 
 /** For each item, in the right order: did the player put it at its place? */
