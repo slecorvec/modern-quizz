@@ -89,6 +89,7 @@ const fr = {
   duelChooses: '{name} choisit le thème',
   duelYours: 'Tu joues le duel : {n} points pour le premier qui trouve.',
   duelYoursTeam: 'Ton équipe joue le duel : {n} points pour la première qui trouve.',
+  duelTeamPlays: 'Ton équipe joue le duel : {n} points.',
   duelNotYours: 'Tu joues pour les points normaux, sans risque.',
   duelAnswered: 'A répondu',
   duelWon: 'Gagne le duel',
@@ -163,6 +164,7 @@ const fr = {
   ruleMatesMore: 'dans {kinds}.',
   ruleAllWrong: 'Si personne n’a juste et que quelqu’un se trompe : −{n} points, une seule fois.',
   ruleVote: 'Une réponse pour l’équipe',
+  ruleVoteDuel: 'un duel que ton équipe joue',
   ruleVoteMore:
     'dans {kinds} : la majorité gagne, le premier vote départage. Passer laisse le choix aux autres.',
   ruleLast: 'Le dernier du classement',
@@ -488,6 +490,7 @@ const en: Record<Key, string> = {
   duelChooses: '{name} chooses the theme',
   duelYours: 'You play the duel: {n} points for the first one who is right.',
   duelYoursTeam: 'Your team plays the duel: {n} points for the first one that is right.',
+  duelTeamPlays: 'Your team plays the duel: {n} points.',
   duelNotYours: 'You play for normal points, without any risk.',
   duelAnswered: 'Has answered',
   duelWon: 'Wins the duel',
@@ -562,6 +565,7 @@ const en: Record<Key, string> = {
   ruleMatesMore: 'in {kinds}.',
   ruleAllWrong: 'If nobody is right and somebody is wrong: −{n} points, only once.',
   ruleVote: 'One answer for the team',
+  ruleVoteDuel: 'a duel that your team plays',
   ruleVoteMore:
     'in {kinds}: the majority wins, the first vote decides when equal. Passing leaves the choice to the others.',
   ruleLast: 'The last of the ranking',

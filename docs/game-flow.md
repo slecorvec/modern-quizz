@@ -288,8 +288,8 @@ switched on, with the values of the rules file:
   actions do not apply to it;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
-  right; in *true or false* and the *rising ladder*, one answer for the team: the majority wins, the first
-  vote decides when equal, passing leaves the choice to the others;
+  right; in *true or false*, the *rising ladder* and a duel that the team plays, one answer for the team:
+  the majority wins, the first vote decides when equal, passing leaves the choice to the others;
 - **[D]** the last of the ranking, team or lone player, chooses the next theme, in rounds of one theme
   only, and has its actions for free, once each per round; **[P]** said when there are teams or actions;
 - **[D]** the actions: what each one does, and that a thief must score; they are bought during the

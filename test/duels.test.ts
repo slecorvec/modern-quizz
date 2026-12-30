@@ -324,6 +324,65 @@ it('[DUEL-07] the whole team plays the duel', () => {
   until(own, 'reveal')
   expect(everyone(own, gain)).toEqual([200, 200, 200, 0, 0])
   expect(own.state.history.at(-1)!.gains[teamId(own, 'Reds')]!.seconds).toBe(3)
+
+  // The time is that of the first vote for the answer of the team, not of its first vote.
+  const slow = table({ nicks, teams: { Reds: [0, 1, 2], Blues: [3, 4] }, settings: { teams: true } })
+  toRanking(slow, [100, 100, 100, 200])
+  expect(slow.game.challenge(slow.ids[0]!, teamId(slow, 'Blues'))).toBeNull()
+  next(slow)
+  ask(slow, [0, wrong, 1], [1, right, 5], [2, right, 6], [3, right, 4], [4, nothing, 2])
+  expect(everyone(slow, gain)).toEqual([0, 0, 0, 200, 200])
+  expect(slow.state.history.at(-1)!.gains[teamId(slow, 'Reds')]!.seconds).toBe(5)
+})
+
+it('[DUEL-27] a team gives one answer: spreading over the choices does not win', () => {
+  const nicks = ['Ana', 'Abe', 'Alf', 'Amy', 'Bob', 'Cleo', 'Cid', 'Cat', 'Coco']
+  /** Reds, the last ones, against Bob, who says nothing. Greens are not in the duel. */
+  const duel = (...given: Parameters<typeof ask>[1][]) => {
+    const teams = { Reds: [0, 1, 2, 3], Greens: [5, 6, 7, 8] }
+    const own = table({ nicks, teams, settings: { teams: true } })
+    toRanking(own, [100, 100, 100, 100, 300, 200])
+    expect(own.game.challenge(own.ids[0]!, own.ids[4]!)).toBeNull()
+    next(own)
+    ask(own, ...given)
+    return own
+  }
+  const others = ['Rhin', 'Elbe', 'Oder']
+  const wins = [0, 1, 2, 3].map((place) => {
+    const labels = others.toSpliced(place, 0, 'Danube')
+    const own = duel(...labels.map((label, i) => [i, four(label), i + 1] as [number, Choose, number]))
+    const decided = view(own, 0).result!.decided
+    expect(decided).toEqual({ mode: 'four', choice: host(own).question!.choices!.indexOf(labels[0]!) })
+    expect(view(own, 0).result!.verdict).toBe(place === 0 ? 'right' : 'wrong')
+    expect(score(own, 0)).toBe(place === 0 ? 300 : 100)
+    return host(own).duel!.winner
+  })
+  expect(wins).toEqual(['challenger', null, null, null])
+
+  const agreed = duel([0, right, 1], [1, wrong, 2], [2, wrong, 3])
+  expect([gain(agreed, 0), host(agreed).duel!.winner]).toEqual([0, null])
+  const blank = duel([0, nothing, 1], [1, nothing, 1], [2, right, 9], [3, nothing, 1])
+  expect([gain(blank, 0), host(blank).duel!.winner]).toEqual([200, 'challenger'])
+  const silent = duel([0, nothing, 1], [1, nothing, 1], [2, nothing, 9], [3, nothing, 1])
+  expect([gain(silent, 0), host(silent).duel!.winner]).toEqual([0, null])
+  expect(view(silent, 0).result).toMatchObject({ verdict: 'none', decided: null })
+
+  const gone = table({ nicks, teams: { Reds: [0, 1, 2, 3] }, settings: { teams: true } })
+  toRanking(gone, [100, 100, 100, 100, 300, 200, 200, 200, 200])
+  expect(gone.game.challenge(gone.ids[0]!, gone.ids[4]!)).toBeNull()
+  next(gone)
+  until(gone, 'question')
+  pass(gone, (gone.state.current!.openAt - Date.now()) / 1000 + 2)
+  give(gone, 0, right, 1)
+  give(gone, 1, wrong, 2)
+  gone.game.admin({ do: 'remove', player: gone.ids[0]! })
+  until(gone, 'reveal')
+  expect(host(gone).duel!.winner).toBeNull()
+
+  // The usual rule: the best answer, 100, lowered by 25 % for each wrong one.
+  const spread = duel([5, right, 25], [6, wrong, 1])
+  expect(gain(spread, 5)).toBe(75)
+  expect(view(spread, 5).result!.decided).toBeUndefined()
 })
 
 it('[DUEL-08] actions are for the question after the duel', () => {

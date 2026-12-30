@@ -259,7 +259,7 @@ plays, is in the [specification](spec.md#duels). **[P]** The numbers, in the rul
 | --- | --- |
 | Theme | 10 s to choose among three, then the theme stays at least 3 s on the screens |
 | Question | Limit and points of *choose your risk* |
-| First of the two who is right | 200 points, without a speed bonus |
+| First of the two who is right | 200 points, without a speed bonus. A team gives [one answer](spec.md#one-answer-for-the-team) |
 | The other one | 0 |
 | Any other player | 100 points when right, and up to 50 for speed; 0 when wrong |
 

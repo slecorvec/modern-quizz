@@ -661,6 +661,28 @@ it('[DUEL-20] the duels', () => {
   expect(told).toContain('duel: Ana wins')
   expect(told.match(/DUEL /g)).toHaveLength(2)
   expect(told).toMatch(/cancels/)
+
+  // A team that votes, against a lone player: its answer is told next to the votes.
+  const reds = written({
+    nicks: ['Ana', 'Abe', 'Alf', 'Bob'],
+    teams: { Reds: [0, 1, 2] },
+    settings: { kinds: ['truefalse'], rounds: 2, duels: true, teams: true, questions: { truefalse: 1 } },
+  })
+  reds.game.admin({ do: 'start' })
+  pass(reds, 0.25)
+  ask(reds, [3, bool(true), 1])
+  until(reds, 'ranking')
+  expect(reds.game.challenge(reds.ids[0]!, reds.ids[3]!)).toBeNull()
+  next(reds)
+  ask(reds, [0, four('Danube'), 1], [1, four('Rhin'), 2], [2, four('Rhin'), 3], [3, four('Danube'), 9])
+  const last = reds.of('reveal').at(-1)
+  expect(last.duel).toEqual({ challenger: 'Reds', opponent: 'Bob', winner: 'Bob' })
+  expect(last.sides.map((side: Any) => [side.name, side.decided, side.points])).toEqual([
+    ['Reds', 'Rhin', 0],
+    ['Bob', undefined, 200],
+  ])
+  expect(timeline(reds.folder, reds.state.code)).toMatch(/Reds: .*answer "Rhin"/)
+
   // The console of the server names nobody.
   const console = JSON.stringify(printed.mock.calls)
   expect(console).toContain('duel')

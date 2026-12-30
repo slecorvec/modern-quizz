@@ -186,6 +186,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 - **[P]** *True or false*: the points of the team are those of its answer, with the time of the first vote
   for it: the value and the speed bonus, or the penalty once. The members who voted otherwise change
   nothing. Only blank votes, or no vote at all: 0.
+- **[P]** In a [duel](#duels), the two sides that play it vote too. The other teams keep the usual rule: their
+  best answer, lowered by the wrong ones.
 - **[P]** What is said of a player (right answers, streak, average time) and the
   [adaptive difficulty](#adaptive-difficulty) follow the vote of each one, not the answer of the team.
 
@@ -382,8 +384,9 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
 - **[D]** The two sides play for double points: **[P]** 200 for the first of the two who is right, by the time
   measured on the phones, not by the order in which the answers arrive. The other one wins nothing and loses
   nothing; neither right, nobody wins. At exactly the same time, the side that asked for the duel wins.
-- **[D]** In a team, the whole side plays the duel, and its first right answer counts, whatever the others
-  have answered.
+- **[D]** In a team, the whole side plays the duel. **[P]** It gives
+  [one answer](#one-answer-for-the-team), by majority, with the time of the first vote for it. Why: with
+  its first right answer, a team whose members tapped the four choices always had the right one.
 - **[D]** The other players answer the same question, for the points of a question with four choices, speed
   bonus included, and without penalty. **[P]** In a team, wrong answers still lower the gain.
 - **[P]** A duel is an *interlude*, like a [mini-game](#mini-games): it is counted neither among the rounds nor
