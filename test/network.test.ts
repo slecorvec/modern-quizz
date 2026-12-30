@@ -1398,10 +1398,10 @@ describe.concurrent('actions', () => {
     expect(scoresOf(host)).toEqual({ Reds: 300, Blues: 160, Greens: 100 })
     await until(() => phones.every(({ player }) => player!.offer !== null), 'the offers')
 
-    // 50 × 0.75 × 1.5 rounded up to 60 for the second action of the Blues.
-    expect([bob.player!.offer!.price, gus.player!.offer!.price]).toEqual([60, 25])
+    expect([bob.player!.offer!.price, gus.player!.offer!.price]).toEqual([40, 25])
     expect(phones.flatMap(({ errors }) => errors)).toEqual([])
-    bob.client.send({ type: 'action', do: 'steal', target: ids.Reds, price: 60 })
+    // Whoever was first in the team, this one has not been used.
+    bob.client.send({ type: 'action', do: 'block', target: ids.Reds, price: 40 })
     gus.client.send({ type: 'action', do: 'block', target: ids.Reds, price: 25 })
     const answered = ({ player, errors }: Screen) => player!.bought !== null || errors.length > 0
     await until(() => [bob, gus].every(answered), 'both answered')
@@ -1419,7 +1419,7 @@ describe.concurrent('actions', () => {
     expect(host.host!.actions).toHaveLength(1)
     expect(scoresOf(host)).toEqual(
       winner === bob
-        ? { Reds: 300, Blues: 100, Greens: 100 }
+        ? { Reds: 300, Blues: 120, Greens: 100 }
         : { Reds: 300, Blues: 160, Greens: 75 },
     )
   })

@@ -58,6 +58,7 @@ import { firstLevel, nextLevel } from './level.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 import { counts, summarise, type Summary } from './recap.ts'
+import { freeAt, offerOf, paidBefore, priceAt, readFree } from './rights.ts'
 
 export const maxPlayers = 300
 /** The most sides that a phone is offered to peek at or to attack, and the most actions it is told of. */
@@ -75,8 +76,8 @@ interface Side {
   /** Total time and number of right answers: the average separates equal scores. */
   rightSeconds: number
   rightCount: number
-  /** Its next action costs nothing. */
-  free?: boolean
+  /** The actions that cost it nothing until the next ranking; `true` in the older saved games. */
+  free?: Action[] | boolean
 }
 
 interface Player extends Side {
@@ -292,6 +293,7 @@ export class Game {
     // Absent from the games saved before the actions.
     state.bought ??= []
     state.settings.actions ??= false
+    for (const side of [...state.players, ...state.teams]) side.free = readFree(side.free)
     // Absent from the games saved before the sudoku.
     state.lastTheme ??= state.round?.theme ?? null
     if (state.settings.adaptive) state.level ??= firstLevel(rules, state.settings.difficulty)
@@ -1402,11 +1404,11 @@ export class Game {
             chosen: options.length > 1 && chooser ? null : options[0]!,
             endsAt: Date.now() + rules.phases.themeChoice * 1000,
           }
-    // Nobody is there just after a restart: the free action already given is kept.
+    // Nobody is there just after a restart: the free actions already given are kept.
     if (present.length > 0) {
-      // Nothing could be bought during a ladder: the action given before it is not lost.
-      const unused = (side: Side) => state.round?.kind === 'ladder' && !!side.free
-      for (const side of ranked) side.free = side === last || unused(side)
+      // Nothing could be bought during a ladder: the actions given before it are not lost.
+      const kept = (side: Side) => (state.round?.kind === 'ladder' ? readFree(side.free) : [])
+      for (const side of ranked) side.free = freeAt(side === last, kept(side))
     }
     this.log('ranking', {
       ranking: ranking(this.standings()),
@@ -1673,25 +1675,15 @@ export class Game {
     const kind = next === state.roundIndex ? state.round!.kind : this.kindOfRound(next)
     // The ladder has its lifelines instead.
     if (kind === 'ladder') return offers
-    const paid = state.history
-      .filter(({ round }) => round === next)
-      .flatMap(({ actions = [] }) => actions.filter(({ free }) => !free))
+    const paid = paidBefore(state.history)
     const sides = this.ranked()
     const views = sides.map(({ id }) => this.sideView(id)!)
-    const { price: full, last, growth, step } = rules.actions
     sides.forEach((side, i) => {
       if (state.bought.some((action) => action.team === side.id)) return
-      const rank = 1 - ((1 - last) * i) / (sides.length - 1)
-      const uses = paid.filter((action) => action.team === side.id).length
-      // Without the noise of the divisions, which would add a step.
-      const exact = Number(((full * rank * (1 + growth * uses)) / step).toFixed(6))
-      const price = side.free ? 0 : Math.ceil(exact) * step
-      offers.set(side.id, {
-        price,
-        free: side.free ?? false,
-        possible: price <= side.score,
-        targets: views.slice(Math.max(0, i - maxTargets), i),
-      })
+      const targets = views.slice(Math.max(0, i - maxTargets), i)
+      const used = (kind: Action) => paid(side.id, kind)
+      const price = priceAt(rules, i, sides.length)
+      offers.set(side.id, offerOf(price, side.score, targets, readFree(side.free), used))
     })
     return offers
   }
@@ -1707,27 +1699,29 @@ export class Game {
       return null
     }
     const offer = this.offers().get(side.id)
-    if (!offer?.possible || offer.price > purchase.price) return 'action-refused'
+    if (!offer || offer.actions[purchase.do].why) return 'action-refused'
+    const { free } = offer.actions[purchase.do]
+    const price = free ? 0 : offer.price
+    if (price > purchase.price) return 'action-refused'
     const target = purchase.do === 'double' ? null : purchase.target
     if (target !== null) {
       if (!offer.targets.some((entry) => entry.id === target)) return 'action-refused'
       if (state.bought.some((action) => action.target === target)) return 'target-taken'
     }
-    const { price, free } = offer
     state.bought.push({ team: side.id, do: purchase.do, target, price, free, by: id, nick: player.nick })
     this.log('action', { ...this.who(id), do: purchase.do, target: this.nameOf(target), price, free })
-    side.free = false
+    if (free) side.free = readFree(side.free).filter((kind) => kind !== purchase.do)
     this.events.save()
     this.events.told(player.team ? this.members(player.team).map((mate) => mate.id) : [id])
     return null
   }
 
-  /** The question to come is cancelled, and its actions with it. */
+  /** The question to come is cancelled, and its actions with it: what was used can be used again. */
   private giveBack(lost: Bought[] = this.state.bought) {
     const { state } = this
-    for (const { team, free } of lost) {
+    for (const { team, do: kind, free } of lost) {
       const side = this.sides().find(({ id }) => id === team)
-      if (side && free) side.free = true
+      if (side && free) side.free = [...new Set([...readFree(side.free), kind])]
     }
     state.bought = state.bought.filter((action) => !lost.includes(action))
   }
@@ -2396,7 +2390,7 @@ export class Game {
       },
       offer: offers.get(side.id) ?? null,
       bought: this.boughtView(side.id),
-      freeAction: this.withActions() && !!side.free && !this.endsOnLadder(),
+      freeAction: this.withActions() && readFree(side.free).length > 0 && !this.endsOnLadder(),
       climb,
       podium: over ? standings.slice(0, 3) : null,
       recap: this.recap(standings)?.players.get(id) ?? null,

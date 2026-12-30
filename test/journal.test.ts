@@ -10,7 +10,7 @@ import { Journal, journalsIn, type Line, type LogLevel } from '../server/journal
 import { Store } from '../server/store.ts'
 import { defaultRules, mergeRules } from '../shared/rules.ts'
 import { pointsOf } from '../shared/scoring.ts'
-import { typeOf, type Answer, type Kind, type Playable, type Verdict } from '../shared/types.ts'
+import { actions, typeOf, type Answer, type Kind, type Playable, type Verdict } from '../shared/types.ts'
 import {
   ask,
   bool,
@@ -268,10 +268,11 @@ describe('a game read from its journal', () => {
       ask(table, [0, four('Danube'), 2], [1, four(n % 2 ? 'Rhin' : 'Danube'), 3], [2, four('Danube'), 4], [3, four('Oder'), 5])
       for (const i of [0, 2]) {
         const { offer } = table.game.playerView(table.ids[i]!)!
-        if (!offer?.possible) continue
+        // The first of the three that is still possible.
+        const act = actions.find((kind) => offer?.actions[kind].why === null)
+        if (!offer || !act) continue
         const { price, targets } = offer
-        const target = targets[0]?.id
-        const purchase = target ? { do: 'steal' as const, target, price } : { do: 'double' as const, price }
+        const purchase = act === 'double' ? { do: act, price } : { do: act, target: targets[0]!.id, price }
         expect(table.game.buy(table.ids[i]!, purchase)).toBeNull()
       }
       if (n === 1 && table.state.round!.kind === 'risk') {
@@ -518,7 +519,7 @@ it('[LOG-12] the theme of each question, the level and the free action', () => {
   for (const { theme } of asked) expect(told).toContain(`theme ${theme}`)
   expect(told).toContain('the level goes from 2 to 2.5')
   expect(told).toContain('the level goes from 2.5 to 2')
-  expect(told).toContain('free action for Bob')
+  expect(told).toContain('free actions for Bob')
 })
 
 it('[LOG-03] the answers that do not count, and why', () => {

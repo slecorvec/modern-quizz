@@ -71,6 +71,7 @@
       <li><b>{t('steal')}</b> : {t('stealHelp', { n: share(rules.actions.stolen) })}</li>
       <li><b>{t('block')}</b> : {t('blockHelp')}</li>
     </ul>
+    <p><b>{t('ruleActionsOnce')}</b> {t('ruleActionsFree')}</p>
     <p>{t('ruleStake')}</p>
     {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
   {/if}

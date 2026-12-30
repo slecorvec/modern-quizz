@@ -19,6 +19,8 @@
   import Order from '../lib/Order.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
+  import { vibration } from '../lib/vibration.svelte.ts'
+  import Vibrations from '../lib/Vibrations.svelte'
   import { i18n, number, ordinal, recall, remember, share, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
@@ -78,12 +80,13 @@
   )
   $effect(() => setMood(mood))
   $effect(() => () => setMood(null))
-  /** The answers are open and wait for this player. */
-  const called = $derived(session.open && !session.answered)
-  $effect(() => {
-    // Only offered by some browsers, and only once the page has been touched.
-    if (called) navigator.vibrate?.(200)
-  })
+  vibration.follow(() => ({
+    question: question?.id ?? null,
+    called: session.open && !session.answered,
+    left,
+    limit: question?.limit ?? 0,
+    attacked: view?.phase === 'reveal' && mine.some(({ target }) => target?.id === view.me.side),
+  }))
 
   // Each question starts from a blank screen.
   let shown = 0
@@ -165,7 +168,8 @@
   )
 
   function buy(kind: Action, target = '') {
-    const price = view?.offer?.price ?? 0
+    const it = view?.offer
+    const price = !it || it.actions[kind].free ? 0 : it.price
     session.buy(kind === 'double' ? { do: kind, price } : { do: kind, target, price })
     attack = null
   }
@@ -430,14 +434,28 @@
   {name}
 {/snippet}
 
+<!-- One action, with its state: what it costs, or why it is not possible. -->
+{#snippet deed(it: Offer, kind: Action, help: string)}
+  {const { free, why } = $derived(it.actions[kind])}
+  <button
+    disabled={!settled || why !== null}
+    onclick={() => (kind === 'double' ? buy(kind) : (attack = kind))}
+  >
+    <b>{t(names[kind])}</b>
+    <span class={['state', { free: free && !why }]}>
+      {#if why}{t(`no_${why}`, { n: it.price })}{:else}{@render price(it.price, free)}{/if}
+    </span>
+    <small>{help}</small>
+  </button>
+{/snippet}
+
 {#snippet offer(it: Offer)}
-  {const ready = $derived(settled && it.possible)}
   <div class="card action">
     <h2>{t('actionsTitle')}</h2>
     <p class="soft">{t('forNext')}</p>
     {#if attack}
       <p><b>{t(names[attack])}</b> : {t('whom')}</p>
-      <p>{@render price(it.price, it.free)}</p>
+      <p>{@render price(it.price, it.actions[attack].free)}</p>
       <div class={['targets', { many: it.targets.length > 6 }]}>
         {#each it.targets as target (target.id)}
           <button disabled={!settled} onclick={() => attack && buy(attack, target.id)}>
@@ -447,19 +465,9 @@
       </div>
       <button class="quiet" onclick={() => (attack = null)}>{t('back')}</button>
     {:else}
-      <p>{@render price(it.price, it.free)}</p>
-      <button disabled={!ready} onclick={() => buy('double')}>
-        <b>{t('double_')}</b> <small>{t('doubleHelp')}</small>
-      </button>
-      {#if it.targets.length > 0}
-        <button disabled={!ready} onclick={() => (attack = 'steal')}>
-          <b>{t('steal')}</b> <small>{t('stealHelp', { n: share(rules.actions.stolen) })}</small>
-        </button>
-        <button disabled={!ready} onclick={() => (attack = 'block')}>
-          <b>{t('block')}</b> <small>{t('blockHelp')}</small>
-        </button>
-      {/if}
-      {#if !it.possible}<p class="soft">{t('tooDear')}</p>{/if}
+      {@render deed(it, 'double', t('doubleHelp'))}
+      {@render deed(it, 'steal', t('stealHelp', { n: share(rules.actions.stolen) }))}
+      {@render deed(it, 'block', t('blockHelp'))}
     {/if}
     {#if session.error}
       <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
@@ -623,6 +631,7 @@
         <span class="soft">{t('recoveryHelp')}</span>
         <b>{view.me.recovery}</b>
       </p>
+      <Vibrations />
     </section>
   {:else if view.phase === 'intro' && view.round}
     <section class="center">
@@ -940,6 +949,7 @@
         <b>{view.me.recovery}</b>
       </p>
       <LangSwitch />
+      <Vibrations />
       <button onclick={() => menu?.close()}>{t('close')}</button>
     </div>
   </dialog>
@@ -1160,12 +1170,26 @@
     text-align: left;
     line-height: 1.2;
   }
+  /* The name and the state on one line, what it does below. */
+  .action button:has(.state) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.1rem 0.75rem;
+  }
+  .state {
+    justify-self: end;
+    text-align: right;
+  }
+  .state.free {
+    background: var(--lamp);
+    color: var(--on-lamp);
+    border-radius: 99px;
+    padding: 0.05rem 0.6rem;
+  }
   .action small {
+    grid-column: 1 / -1;
     font-weight: 500;
     min-width: 0;
-  }
-  .action button b {
-    flex: none;
   }
   .question {
     display: flex;

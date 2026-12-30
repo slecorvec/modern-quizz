@@ -186,8 +186,8 @@ the other players*, right after the result of the question, on every phone that 
 **[P]** cannot be undone.
 
 **[D]** There are no actions in the *rising ladder*, which has its own lifelines. **[P]** Nothing can be
-bought for it, and the free action of a side that was last before it is kept for the round after, if
-there is one: otherwise, nobody is told of it. An action already bought when a ladder comes, because the
+bought for it, and the free actions of a side that was last before it are kept for the round after, if
+there is one: otherwise, nobody is told of them. An action already bought when a ladder comes, because the
 round it was for has ended without a question, is given back.
 
 | Action | Effect | Can be lost when |
@@ -196,20 +196,23 @@ round it was for has ended without a question, is given back.
 | **Steal** | Takes half of the target's gain | The side or the target is wrong |
 | **Block** | Cancels the target's gain | The target is wrong anyway |
 
-- **[D]** An action is a stake, paid with the side's own points, and its price rises at each
-  use to discourage repetition.
+- **[D]** An action is a stake, paid with the side's own points. A side can use each one once per game:
+  one *double*, one *steal*, one *block*. **[P]** Whatever the target, and whoever buys in a team. The
+  price does not rise with the uses: the limit is what prevents repetition.
 - **[D]** The price depends on the rank: half price for the last side, full price for the
   first. Only a side ahead can be attacked, so the leader can only double.
-- **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last, evenly spread in between) ×
-  repetition (1, then 1.5, 2, 2.5…), rounded up to a multiple of 5. The repetition counts the actions
-  that the side has paid for in the round of the question to come, whatever they are. The rank is
-  counted among all the sides. A side that cannot pay cannot buy, and its phones say so.
+- **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last, evenly spread in between),
+  rounded up to a multiple of 5. The rank is counted among all the sides. A side that cannot pay
+  cannot buy.
+- **[P]** The phones always show the three actions, each with its state: its price, *free*, already
+  used, the points that are missing to pay for it, or nobody ahead to attack.
 - **[P]** A phone offers 30 targets at most: those just ahead, the best one first. With more sides
   ahead, offering the best ones would send everybody against the same few, who can only be attacked once.
 - **[P]** Rank, price and "ahead" are those of the ranking at the moment of buying, equal scores
   included: what the admin corrects afterwards does not change an action already bought.
 - **[P]** The stake is never given back, even after a correct answer, unless the question is
-  cancelled, never comes because the game is stopped, or loses a side that the action concerns.
+  cancelled, never comes because the game is stopped, or loses a side that the action concerns. The
+  right to use that action comes back with the stake, free or not.
 - **[P]** The stake leaves the score at the reveal of the question it was bought for, before the
   points of that question: a score going down earlier would tell who has bought. If a correction has
   left less than the stake, the side pays what it has.
@@ -229,31 +232,34 @@ round it was for has ended without a question, is given back.
   not even the admin; the side itself sees on its phones what was bought, at what price and, in a team,
   by whom. The main screen tells the eight that moved the most points when there are more.
 
-These rules were compared in a rough simulation (four uneven teams, 8 rounds of 6
-questions, actions picked at random). The strongest team, acting on every question, wins
-95 % of games when a flat stake is given back, 88 % when a rising one is, and 20 % with the
-rules above: repetition does not pay. The values are a starting point, to adjust after real
-games.
+These rules were compared in a rough simulation: four uneven teams, right 70, 60, 50 and 40 times out
+of 100, 8 rounds of 6 questions, the last one doubled, actions picked at random as soon as they are
+possible. The strongest team wins 82 % of games without actions, and 81 % with each action once per
+game: acting more than the others brings it nothing. The values are a starting point, to adjust after
+real games.
 
 ### Keeping the scores close
 
 - **[D]** After each round, the last side of the whole ranking gets an advantage, a team counting as
   one player. **[P]** It chooses the next theme, among up to three that have enough questions for the
-  next kind of round, and gets one free action. Without an answer after ten seconds, the app picks the
-  theme. Before a sudoku or a rising ladder, which have no theme, it only gets the free action.
+  next kind of round. Without an answer after ten seconds, the app picks the
+  theme. Before a sudoku or a rising ladder, which have no theme, it only gets the free actions below.
   **[P]** The same goes for a round that [draws from every theme](#draw-of-the-questions), which is the
   default: nobody chooses a theme before it.
-- **[P]** The free action is the next one that the side buys, until the end of the next round: it
-  costs nothing and does not count as a repetition. The other rules apply to it. Unused, it is lost
-  when the next ranking comes, unless a rising ladder has just been played; given back with a
-  cancelled question, it can be used again, but a side never holds more than one.
+- **[D]** The actions of that last side are free, and it has them again at each round instead of once
+  per game: each of the three once, until the next ranking. Before the first ranking, nobody is last.
+  **[P]** A free action does not use up the one that the side can pay for: once *steal* has been used for
+  nothing, it can still be bought, once per game. The other rules apply to it. Unused, the free actions
+  are lost when the next ranking comes, unless a rising ladder has just been played; given back with a
+  cancelled question, one can be used again, but a side never holds two of the same.
 - **[P]** Players who arrived after the start are not counted as last, nor is a side with nobody
   connected at that moment: the next one above is.
 - **[P]** The first of the ranking is never the last. When it is the only one left to be counted, nobody
-  is last: the app draws the theme, and nobody gets a free action. Alone in the game, a side still
+  is last: the app draws the theme, and nobody gets free actions. Alone in the game, a side still
   chooses its themes.
-- In the same simulation, this advantage is what brings the scores together; the actions
-  alone do not.
+- In the same simulation, this advantage is what brings the scores together: with the free actions, the
+  strongest team wins 77 % of games instead of 81 %, and the gap between the first and the last falls by
+  a fifth (1900 points instead of 2450; 2550 without any action).
 
 ## 8. Content and settings
 
@@ -311,7 +317,7 @@ games.
   - no theme comes twice while another one still has questions of that kind; those seen least since the
     start of the game come first. The rule on families comes next;
   - each question shows its own theme on both screens; the round has none;
-  - nobody chooses a theme before it. The last side still gets its free action.
+  - nobody chooses a theme before it. The last side still gets its free actions.
 - **[P]** In rounds of one theme, a theme whose questions of that kind all come from one template is
   only offered when no other theme is available: ten borders in a row are no round. A theme with a
   single `subtheme`, such as *Pokémon*, is not concerned: its questions are written one by one.
@@ -461,7 +467,7 @@ The fields are described in [pack-format.md](pack-format.md).
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
   and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
   each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the
-  theme, and who chose it; the ranking after each round, and who gets the free action; every command of the admin; pauses, flags and
+  theme, and who chose it; the ranking after each round, and who gets the free actions; every command of the admin; pauses, flags and
   "I was right"; the music that could not be played; the podium and the end.
 - **[P]** Read alone, the journal is enough to find the final scores again.
 - **[P]** One file per game, in the data folder, with one JSON object per line. After a restart, a game
