@@ -452,7 +452,8 @@ Its numbers are in [round-types.md](round-types.md#shared-pot).
 - **[D]** In a pot round, the points of each question are shared between the sides that are right.
 - **[P]** One round per game at most, from three sides up, drawn at the start among those of *choose your risk*,
   *true or false* and *four hints*. If it cannot be one when it begins, because another kind has taken its place or
-  fewer than three sides are left, a later round is drawn. The last round is never one when it is doubled.
+  fewer than three sides are left, a later round is drawn. The last round is never one when it is doubled. A game
+  that has drawn none of these three kinds has no pot.
 - **[P]** Both screens announce it at its intro, with the points to share.
 - **[P]** Each question shares 300 points: divided by the number of sides that are right, rounded, 150 at most for one
   side. Time does not count: no speed bonus, and in *four hints* the points do not fall. The usual penalty

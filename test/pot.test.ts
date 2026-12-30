@@ -79,8 +79,12 @@ it('[POT-01] one pot round at most, of a kind that can share its points', () => 
   const seen = new Set<string>()
   const library = testLibrary(40)
   for (let i = 0; i < 25; i++) {
-    const pots = potsOf(table({ library, settings: { kinds: every, rounds: 8 } }))
-    expect(pots).toHaveLength(1)
+    const own = table({ library, settings: { kinds: every, rounds: 8, lastDouble: true } })
+    // More kinds than rounds: now and then, none that can be a pot is drawn, or only for the doubled round.
+    const possible = own.state.plan.slice(0, -1).some((kind) => potKinds.includes(kind))
+    const pots = potsOf(own)
+    expect(pots).toHaveLength(possible ? 1 : 0)
+    if (!possible) continue
     expect(potKinds).toContain(pots[0]![1])
     seen.add(String(pots[0]![0]))
   }
