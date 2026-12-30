@@ -6,6 +6,8 @@ import {
   kindNames,
   openGame,
   realLibrary,
+  smallAnswers,
+  smallFits,
   smallItems,
   smallLibrary,
   stillPhases,
@@ -265,21 +267,21 @@ short('[SUDOKU-05] a grid begun, kept by a reload, and one finished', async ({ b
   await expect(bob.locator('.verdict')).toContainText('Bonne réponse')
 })
 
-test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
-  test.setTimeout(120_000)
+test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
+  test.setTimeout(180_000)
   const apart = ['ladder', 'music']
   const all = (Object.keys(kindNames.fr) as Kind[]).filter((kind) => !apart.includes(kind))
-  const { host, code } = await openGame(browser, 'fr', 6, ['Jouer en équipes'], all)
+  const { host, code } = await openGame(browser, 'fr', 9, ['Jouer en équipes'], all)
   const ana = await join(browser, 'fr', code, 'Ana')
   const bob = await join(browser, 'fr', code, 'Bob')
   await host.getByRole('button', { name: w.start }).click()
   const look = async (name: string) => {
-    await whole(host, `six-${name}-host`)
-    await whole(ana, `six-${name}`)
+    await whole(host, `nine-${name}-host`)
+    await whole(ana, `nine-${name}`)
   }
   const played = new Set<Kind>()
-  for (let round = 1; round <= 6; round++) {
-    await expect(ana.getByText(`Manche ${round}/6`)).toBeVisible()
+  for (let round = 1; round <= 9; round++) {
+    await expect(ana.getByText(`Manche ${round}/9`)).toBeVisible()
     const name = await host.locator('.big h1').innerText()
     const kind = all.find((kind) => kindNames.fr[kind] === name)!
     played.add(kind)
@@ -307,6 +309,17 @@ test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
       await arrange(ana, smallItems)
       await send(ana).click()
     }
+    if (kind === 'list') {
+      for (const name of smallFits) await button(ana, name).click()
+      await send(ana).click()
+    }
+    if (kind === 'pair') await button(ana, 'Les deux').click()
+    if (kind === 'chain') {
+      for (const answer of smallAnswers.slice(0, 6)) {
+        await ana.getByRole('textbox').fill(answer)
+        await ana.getByRole('textbox').press('Enter')
+      }
+    }
     if (kind === 'sudoku') {
       const givens = await digits(ana)
       const solution = solved(givens)
@@ -320,7 +333,7 @@ test('[FLOW-18] a full game with the six kinds', async ({ browser }) => {
     await expect(bob.locator('.solution')).toBeVisible()
     await look(`${kind}-reveal`)
     await next(host)
-    if (round === 6) break
+    if (round === 9) break
     await expect(host.locator('.choice')).toBeVisible()
     await look(`ranking-${round}`)
     await next(host)

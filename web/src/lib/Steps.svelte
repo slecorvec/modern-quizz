@@ -35,7 +35,7 @@
     display: grid;
     align-content: center;
     min-height: 3.6em;
-    font-size: 1.7em;
+    font-size: 1.9em;
     font-weight: 800;
     line-height: 1.2;
     text-wrap: balance;

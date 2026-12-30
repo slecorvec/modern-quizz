@@ -235,9 +235,9 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
   await expect(page.getByLabel('Difficulté qui s’adapte')).toBeChecked()
   const line = (name: string) => page.locator('.kind', { has: page.getByLabel(name) })
   const count = (name: string) => line(name).locator('output')
-  const { truefalse, ladder } = kindNames.fr
+  const { truefalse, ladder, chain } = kindNames.fr
   await page.getByLabel(ladder).check()
-  for (const kind of kinds) await expect(count(kind)).toHaveCount(kind === ladder ? 0 : 1)
+  for (const kind of kinds) await expect(count(kind)).toHaveCount([ladder, chain].includes(kind) ? 0 : 1)
   await expect(count(truefalse)).toHaveText('10')
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])

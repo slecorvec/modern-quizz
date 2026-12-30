@@ -134,6 +134,7 @@ export async function openGame(
   await host.getByRole('link', { name: w.newGame }).click()
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
+  for (let n = 8; n < rounds; n++) await host.getByRole('button', { name: '+1' }).click()
   for (const [kind, name] of Object.entries(kindNames[lang])) {
     await host.getByLabel(name).setChecked(kinds.includes(kind as Kind))
   }
@@ -296,6 +297,10 @@ export const smallThemes = ['Fleuves', 'Lacs', 'Mers', 'Monts', 'Villes']
 /** In the right order. */
 export const smallItems = ['Fourmi', 'Abeille', 'Chat', 'Chien', 'Élan']
 
+/** Of a chain of memory, in order. */
+export const smallAnswers = ['Danube', 'Mars', 'Bleu', 'Quatre', 'Lundi', 'Paris', 'Chat']
+export const smallFits = ['Loire', 'Seine', 'Rhône', 'Garonne', 'Meuse']
+
 /** Questions with known answers: two per kind and per theme, one of them with an explanation. */
 export function smallLibrary(langs = ['fr']): Library {
   const questions = smallThemes.flatMap((theme) =>
@@ -334,6 +339,19 @@ export function smallLibrary(langs = ['fr']): Library {
           type: 'order',
           direction: 'Du plus petit au plus grand',
           items: smallItems.map((label, i) => ({ label, value: `${i + 1} kg` })),
+        },
+        { ...common('liste'), type: 'list', fits: smallFits, intruder: 'Léman' },
+        {
+          ...common('paire'),
+          type: 'pair',
+          subtheme: 'mer-montagne',
+          options: ['Mer', 'Montagne'],
+          answer: 'both',
+        },
+        {
+          ...common('chaîne'),
+          type: 'chain',
+          steps: smallAnswers.map((answer, i) => ({ text: `Question facile ${i + 1} ?`, answer })),
         },
       ]
     }),

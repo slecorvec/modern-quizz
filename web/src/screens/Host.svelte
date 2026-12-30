@@ -348,7 +348,7 @@
         <div class="big"><h1>{t('getReady')}</h1></div>
       {:else if question}
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
-        <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
+        <h1 class={['question', { small: phase === 'reveal' || question.steps }]}>{question.text}</h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
         {#if question.hints}
           <ol class="hints">
@@ -422,7 +422,8 @@
                     {:else if question.kind === 'list'}{right ? '✓' : '✗'} {label}
                     {:else}<Mark index={i} />{choiceName(question, label)}{/if}
                   </span>
-                  <span class="bar {'abcd'[i]}" style:--share={count / most}></span>
+                  <span
+                    class="bar {question.kind === 'list' ? (right ? 'c' : 'b') : 'abcd'[i]}" style:--share={count / most}></span>
                   <b class="number">{count}</b>
                 </li>
               {/each}
@@ -1074,6 +1075,9 @@
   }
   .label :global(svg) {
     fill: var(--sunken);
+  }
+  .three .label :global(svg) {
+    fill: var(--surface);
   }
   .label :global(.mark b) {
     color: var(--ink);
