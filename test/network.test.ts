@@ -139,6 +139,7 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup
     webFolder: join(folder, 'none'),
     rules,
     keepDays: 30,
+    logLevel: 'off',
     proxies,
   }
   const app = await createApp(config, library, new Store(join(folder, 'quiz.sqlite')))

@@ -501,6 +501,22 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | OPS-08 | One of the saved games is damaged when the server starts, another one dates from a version without a key for the admin | It starts, says which games it left out, and the others are there | G6, I | network |
 | OPS-09 | Update the server, then open the page again on a phone that knew the older version | The new version is shown: the page itself is always asked again | I | network |
 
+## Journal
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| LOG-01 | Play a whole game alone with every kind of round and the last one doubled, then one in teams with actions and a ladder. In both, the admin adjusts a score and cancels a question after its reveal. Then stop a ladder in its middle. Read the journals only | It gives each answer of each player in clear, with its time, each question with its choices and right answer, and the points. The scores computed again from the answers of the first game, and from the changes written in the second, are those of the podium. The points kept from the ladder are written | S11 | unit |
+| LOG-02 | In a game: join, create a team, move, rename, remove, leave for more than 5 s and come back, choose a theme or let the app draw it, buy an action, use a lifeline, pause, resume, go on, adjust, flag, tap *I was right*, fail to play an excerpt, stop, close; ask for an action that is refused; let a new game take the place of an empty one | Each one has its line, with who did it, on what or whom, and why it was refused | S11 | unit |
+| LOG-03 | Answer after the reveal, after the limit, before the opening, with a choice that is not offered, then twice | Each one but the second of the two has a line with what was answered and the reason why it does not count. The repeated one is only written at `debug`: phones repeat themselves | S11 | unit |
+| LOG-04 | Play with `LOG_LEVEL` at `off`, absent, `debug`, then `loud` | No file, and nothing of the game printed. The events of the game, without the connections. With the connections, hidden pages, loaded questions, phases and invalid messages. The server refuses to start and names the setting | S11, I | network |
+| LOG-05 | Play at `debug` with a recovery, and with an address given by the proxy. Search the journal and what the server prints. Then ask the server for the file through the network | No key of the admin or of a player, no recovery code, no address. Nothing printed holds a nickname, a team name or an answer, but the main steps are there. The network does not give the file | S10, S11 | network |
+| LOG-06 | Type a nickname and an answer that hold line breaks, quotes, a false event, terminal commands and marks that reverse the text. Read the file, then print the timeline | One line per event, each of them valid, and no false event. No control character, in the file nor on the terminal, but the text can still be read | S11 | unit |
+| LOG-07 | Journals last written 29 and 31 days ago, at the start of the server, then while it runs. Then with `KEEP_DAYS=1` and 2 days, then with `LOG_LEVEL=off` | The older one is deleted each time, the other one stays. Deleted, at `off` too. No other file of the folder is touched | S10, S11, I | unit |
+| LOG-08 | The journal cannot be written | The game goes on to its podium, and the server says so once | S11 | unit |
+| LOG-09 | Two games had the same code, and the file of the older one was cut in the middle of a line. Run the command without a code, with that code in lower case, then with a code that no game had | The list of the games, the most recent first. The timeline of the most recent of the two: time, who, what. A clear message and a failure | S11, I | network |
+| LOG-10 | Restart the server in the middle of a game. Then another game gets the same code | The rest of the game is in the same file, and says that it restarted. The other game has its own file | S11 | unit |
+| LOG-11 | A game goes past the size limit of a journal. Then all the journals go past theirs | It stops writing, and its last line says so. The oldest ones are deleted | S11 | unit |
+
 ## By hand
 
 To do before a real game, on the real server, with one iPhone, one Android phone and a computer
