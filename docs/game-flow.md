@@ -115,7 +115,9 @@ clear, text, choice or value. For a timeline and a sudoku it only says that they
 
 - **[D]** Only to a player who has answered, **[P]** or passed: neither can answer any more. The server does not
   send it to the others, nor to another team, nor to the main screen.
-- **[D]** In every round but the *rising ladder*, which has its own line of advice.
+- **[D]** In every round, those where a team [votes](spec.md#one-answer-for-the-team) included.
+- **[P]** Where it votes, the phone says before the vote "one answer for the team: the majority wins, the
+  first vote decides when equal". On the *rising ladder*, what a lifeline shows then takes its place.
 
 ### Reveal
 
@@ -129,6 +131,10 @@ clear, text, choice or value. For a timeline and a sudoku it only says that they
   order with its values, and how many players placed each item. Sudoku: the solved grid and how many
   finished it. On the phones, each player sees what was right in their own answer.
 - **[P]** Choose your risk: the four choices with their counts, then the typed answers.
+- **[P]** True or false: how many players tapped each answer and, in teams, what each team has answered,
+  eight teams at most, the best ranked first.
+- **[P]** Where a team votes, its phones show whether the team is right and what it has answered, then what
+  their player has.
 - **[P]** Rising ladder: the four choices with their counts, and who left the ladder at this question,
   with their points. During the question, the main screen shows the ladder and how many are still
   climbing. It never tells that a lifeline was used, except for the extra time, without a name.
@@ -158,7 +164,7 @@ missing answer is a silence. A *sure* round is one where an answer is right or w
 *estimate*, *timeline* and *sudoku*, where each answer scores a part. The shares of right answers, the
 streaks, the hardest and the easiest question only look at the sure rounds. A close answer is right; a
 song of which only the artist or the title is right is not. The *rising ladder* is a sure round like
-the others, for its candidates, advisers and audience alike, but its times count nowhere, since one
+the others, for those who climb and for the audience alike, but its times count nowhere, since one
 takes the time to think, and its points only count in those of the round, since they come when a side
 leaves. A player removed from the game is named nowhere; their answers stay in the figures of the
 game. A player who arrived late counts from their first question.
@@ -188,8 +194,8 @@ game. A player who arrived late counts from their first question.
 
 **Best performing member**: the most right answers, then the most answers that counted for the team,
 then the shortest average time. None when all the members are equal, or when nobody scored. The answer
-that *counts* is the one whose points the team took; on the *rising ladder*, a right answer decided by
-the candidate. Nobody is ever shown as the worst.
+that *counts* is the one whose points the team took; where the team
+[votes](spec.md#one-answer-for-the-team), that of each member who voted for the right answer it gave. Nobody is ever shown as the worst.
 
 **Phones**: own rank and score, the first three, then
 
@@ -227,7 +233,8 @@ switched on, with the values of the rules file:
 - the last round counts double, losses included, when there are several;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
-  right;
+  right; in *true or false* and the *rising ladder*, one answer for the team: the majority wins, the first
+  vote decides when equal, passing leaves the choice to the others;
 - **[D]** the last of the ranking, team or lone player, chooses the next theme, in rounds of one theme
   only, and has its actions for free, once each per round; **[P]** said when there are teams or actions;
 - **[D]** the actions: what each one does, and that a thief must score; they are bought during the
@@ -235,7 +242,7 @@ switched on, with the values of the rules file:
   game; the stake is never given back, and is lower for those behind; only somebody ahead can be
   attacked. **[P]** Not said when the *rising ladder* is the only kind of round;
 - in the *rising ladder*: no speed bonus, a mistake brings back to the last safe level, stopping
-  keeps the points; in teams, another member decides at each question, and there are no actions.
+  keeps the points; there are no actions.
 
 ### Sounds
 
@@ -347,7 +354,7 @@ switched on, with the values of the rules file:
 | Whole team disconnected | **[P]** Scores zero; keeps its place in the ranking |
 | Main screen closed | **[P]** The game goes on; reopening shows the current phase |
 | **[D]** Server restart, as simple as possible | See below |
-| **[P]** Candidate of a team disconnected or removed during a question of the rising ladder | The advice of the others counts at the end of the question; the turn then goes to the next member connected |
+| **[P]** Member of a team disconnected or removed while the team [votes](spec.md#one-answer-for-the-team) | Not waited for. The vote already given by who is disconnected counts, not that of who is removed |
 | **[P]** Player joins during a rising ladder | In the audience until the end of the round |
 | Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
 | None left for a kind of round | **[P]** Another kind switched on takes its place, sudoku last; without any, the game goes to the podium early |

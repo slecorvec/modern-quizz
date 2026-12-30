@@ -1279,6 +1279,46 @@ describe.concurrent('what the team has answered', () => {
   })
 })
 
+describe.concurrent('the votes of a team', () => {
+  it('[VOTE-12] a phone reloaded after its vote, and another one before', async ({ expect }) => {
+    const rules = mergeRules({ kinds: { truefalse: { questions: 1, limit: 15 } } }, quick)
+    const settings = { kinds: ['truefalse'], teams: true } satisfies Partial<Settings>
+    const { host, port, code, phones } = await gather(['Ana', 'Bob', 'Cleo'], settings, rules)
+    const [ana, bob, cleo] = phones
+    await team('Reds', ana, bob, cleo)
+    host.admin({ do: 'start' })
+    await Promise.all(phones.map((phone) => phone.opened()))
+    const vote = (value: boolean): Answer => ({ mode: 'bool', value })
+    ana.client.answer(vote(false))
+    bob.client.answer(vote(true))
+    await until(() => ana.player!.mates?.[0]?.did === 'answered', 'Ana sees the vote of Bob')
+
+    const reload = async (phone: Screen) => {
+      phone.client.stop()
+      const again = new Screen(port, code, { delay: 5 })
+      again.key = phone.key
+      await until(() => again.player?.phase === 'question', 'back in the question')
+      return again
+    }
+    const [first, second] = [await reload(ana), await reload(cleo)]
+    expect(first.player!.answer).toEqual(vote(false))
+    expect(first.player!.mates).toMatchObject([
+      { nick: 'Bob', did: 'answered', answer: vote(true) },
+      { nick: 'Cleo', did: 'waiting' },
+    ])
+    first.client.answer(vote(true))
+    first.client.send({ type: 'answer', question: first.player!.question!.id, answer: vote(true), seconds: 1 })
+    expect(second.player).toMatchObject({ answer: null, mates: null })
+    expect(second.heard.join()).not.toMatch(/"value":(true|false)/)
+    await until(() => second.client.open, 'Cleo can vote')
+    second.client.answer(vote(false))
+    await host.phase('reveal')
+    await second.phase('reveal')
+    expect(second.player!.result!.decided).toEqual(vote(false))
+    expect(host.host!.spread!.choices.map(({ count }) => count)).toEqual([1, 2])
+  })
+})
+
 describe.concurrent('actions', () => {
   const nicks = ['Ana', 'Abe', 'Bob', 'Bea', 'Gus', 'Gil'] as const
 

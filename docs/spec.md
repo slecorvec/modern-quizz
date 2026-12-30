@@ -164,13 +164,30 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
 - **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
   result as it is, even when another member scores nothing. In four hints and hidden picture, wrong answers lower the gain, without a loss.
-- **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
-  question, helped by the others. The two rules above do not apply there.
+- **[D]** In *true or false* and in the *rising ladder*, a team gives a single answer, by
+  [majority](#one-answer-for-the-team). The two rules above do not apply there.
 - **[D]** Once a player has answered, their phone shows what each team-mate has done, live. Before,
   it shows nothing: otherwise one would copy. Details:
   [game-flow.md](game-flow.md#what-the-team-has-answered).
 - Effect: four team-mates who tap four different choices get 25 to 38 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
+
+#### One answer for the team
+
+- **[D]** In *true or false* and in the *rising ladder*, each member votes and the majority decides.
+  *Pass* is a blank vote: it leaves the choice to the others. When votes are equal, the first one given
+  decides. Why: with the best answer, two members who tapped *true* and *false* won about 47 points at
+  every question without knowing anything.
+- **[P]** A vote is final once tapped, and the first one is told by the time counted on the phones, not by
+  the order in which they reach the server.
+- **[P]** The team has decided as soon as every connected member has voted, else at the limit. An absent
+  member who comes back in time can still vote. The vote of a member who has left the screen counts, that of
+  a member removed from the game does not.
+- **[P]** *True or false*: the points of the team are those of its answer, with the time of the first vote
+  for it: the value and the speed bonus, or the penalty once. The members who voted otherwise change
+  nothing. Only blank votes, or no vote at all: 0.
+- **[P]** What is said of a player (right answers, streak, average time) and the
+  [adaptive difficulty](#adaptive-difficulty) follow the vote of each one, not the answer of the team.
 
 ### Actions
 

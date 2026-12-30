@@ -47,7 +47,6 @@ import { inClear, ranking, revealed, type Fields, type Log } from './journal.ts'
 import {
   drawLadder,
   held,
-  majority,
   newClimb,
   replacement,
   safe,
@@ -59,6 +58,7 @@ import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 import { counts, summarise, type Summary } from './recap.ts'
 import { freeAt, offerOf, paidBefore, priceAt, readFree } from './rights.ts'
+import { decide } from './votes.ts'
 
 export const maxPlayers = 300
 /** The most sides that a phone is offered to peek at or to attack, and the most actions it is told of. */
@@ -131,8 +131,11 @@ interface Outcome extends Given {
 interface Gain extends Omit<SideResult, 'counted'> {
   /** What the score really changed by: it never goes below zero. */
   delta: number
-  /** The player whose answer counted. Absent when none did, and from the games saved before the recap. */
-  by?: string
+  /**
+   * The player whose answer counted, or all those who voted for it. Absent when none did, and from the
+   * games saved before the recap.
+   */
+  by?: string | string[]
 }
 
 interface Asked {
@@ -153,8 +156,9 @@ interface Asked {
   /** Both absent from the games saved before the actions. */
   round?: number
   actions?: Played[]
-  /** Rising ladder: what each side decided, null for silence, and the climbs before that question. */
+  /** What each side decided, null for silence: on the rising ladder, and for the teams in true or false. */
   finals?: Record<string, Answer | null>
+  /** Rising ladder: the climbs before that question. */
   before?: Record<string, Climb>
   /** Adaptive difficulty: what it changed the level by. */
   shift?: number
@@ -609,7 +613,9 @@ export class Game {
     if (here !== this.lastHere) {
       this.lastHere = here
       this.notePresence(now)
-      this.events.progressed([])
+      // A side decides without its absent members, and may be looked at.
+      if (this.observed()) this.events.changed()
+      else this.events.progressed([])
     }
     this.checkProgress()
   }
@@ -635,15 +641,8 @@ export class Game {
 
   /** Participants who have not answered. */
   private silent(): string[] {
-    const { current, round } = this.state
-    if (!current) return []
-    return current.participants.filter((id) => {
-      const player = this.byId(id)
-      if (!player || current.answers[id]) return false
-      // On the ladder, nobody waits for the advice of a team that has decided.
-      const given = round?.climbs && this.decision(this.sideOf(player).id)
-      return !given || !!given.silent
-    })
+    const { current } = this.state
+    return current?.participants.filter((id) => this.byId(id) && !current.answers[id]) ?? []
   }
 
   // --- Rounds ----------------------------------------------------------------------------
@@ -1109,7 +1108,7 @@ export class Game {
     const { state } = this
     this.failures = 0
     state.current!.participants = state.players.map(({ id }) => id)
-    this.nextCandidates()
+    this.prepareClimbs()
     state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
     this.log('question', this.questionLine())
     this.enterUntil('reading', state.current!.openAt)
@@ -1169,7 +1168,7 @@ export class Game {
     current.answers[id] = { answer, seconds, ...(silent && { silent }) }
     const said = { mode: answer.mode, answer: inClear(answer, current.deal), claimed, seconds, silent }
     this.log('answer', { ...this.who(id), question: questionId, ...said })
-    if (this.watched(id)) this.events.changed()
+    if (this.observed()) this.events.changed()
     else this.events.progressed(this.informed(id))
     this.checkProgress()
     return true
@@ -1180,13 +1179,17 @@ export class Game {
     const question = this.question()
     const deal = this.state.current!.deal
     if (this.state.round!.climbs) {
+      const side = this.sideOf(this.byId(id)!).id
       if (answer.mode === 'pass') return true
+      if (answer.mode === 'stop') return this.state.round!.climbs[side]?.left === null
       if (answer.mode !== 'four' || deal!.choices[answer.choice] === undefined) return false
-      return this.choicesOf(this.sideOf(this.byId(id)!).id)?.includes(answer.choice) ?? true
+      return this.choicesOf(side)?.includes(answer.choice) ?? true
     }
     switch (answer.mode) {
       case 'pass':
         return true
+      case 'stop':
+        return false
       case 'bool':
         return question.type === 'truefalse'
       case 'two':
@@ -1322,8 +1325,14 @@ export class Game {
 
   /** Gives a side what its answers are worth. */
   private score(side: Side, asked: Asked, question: Playable) {
-    const given = Object.entries(asked.outcomes).filter(([, outcome]) => outcome.side === side.id)
+    let given = Object.entries(asked.outcomes).filter(([, outcome]) => outcome.side === side.id)
+    const votes = question.type === 'truefalse' ? this.votes(side.id, asked.outcomes) : null
+    if (votes && this.members(side.id).length > 0) {
+      ;(asked.finals ??= {})[side.id] = votes[0]?.answer ?? null
+    }
     if (given.length === 0) return
+    // The first vote for what the team has decided stands for all of them.
+    if (votes) given = given.filter(([id]) => id === votes[0]?.id)
     const { points, bonus, seconds, counted } = pointsOf(
       this.rules,
       question,
@@ -1334,7 +1343,7 @@ export class Game {
     const before = side.score
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, bonus, seconds, delta: side.score - before }
-    if (counted !== null) asked.gains[side.id]!.by = given[counted]![0]
+    if (counted !== null) asked.gains[side.id]!.by = votes?.map(({ id }) => id) ?? given[counted]![0]
     if (seconds !== null) {
       side.rightCount++
       side.rightSeconds += seconds
@@ -1826,27 +1835,11 @@ export class Game {
     return points * (this.isDouble() ? 2 : 1)
   }
 
-  /** In a team, the turn goes to the next member who is connected. */
-  private nextCandidates() {
+  private prepareClimbs() {
     const { current, round } = this.state
     if (!round?.climbs) return
     current!.before = structuredClone(round.climbs)
     current!.uses = []
-    for (const [side, climb] of Object.entries(round.climbs)) {
-      const members = this.members(side).map(({ id }) => id)
-      const last = members.indexOf(climb.candidate ?? '')
-      // Once the candidate is removed, the next member has taken their place in the list.
-      const after = last < 0 ? climb.turn : last + 1
-      const order = [...members.slice(after), ...members.slice(0, after)]
-      climb.candidate = order.find((id) => this.here(id)) ?? order[0] ?? side
-      climb.turn = Math.max(0, members.indexOf(climb.candidate))
-    }
-  }
-
-  /** Who decides for a side at this question; null once removed from the game. */
-  private candidateOf(side: string): string | null {
-    const candidate = this.state.round!.climbs![side]?.candidate ?? side
-    return this.byId(candidate) ? candidate : null
   }
 
   /** The two choices left to a side by its 50:50. */
@@ -1855,20 +1848,27 @@ export class Game {
     return uses?.some((use) => use.side === side && use.do === 'fifty') ? deal!.two : undefined
   }
 
-  /** What the candidate of a side has decided, if anything yet. */
-  private decision(side: string): Given | undefined {
-    const candidate = this.candidateOf(side)
-    return candidate === null ? undefined : this.state.current!.answers[candidate]
+  /** The members of a team, or a lone player. */
+  private voters(side: string): Player[] {
+    const alone = this.byId(side)
+    return alone ? [alone] : this.members(side)
   }
 
-  /** What a side says once the time is up: its candidate, else the advice of the others. */
-  private final(side: string): Answer | null {
-    const given = this.decision(side)
-    if (given && !given.silent) return given.answer
+  /** The votes for what a side answers, the first given first; none while they are all blank. */
+  private votes(side: string, answers: Record<string, Given> = this.state.current!.answers) {
+    return decide(
+      this.voters(side).flatMap(({ id }) => (answers[id] ? [{ ...answers[id], id }] : [])),
+    )
+  }
+
+  /** Have all the members who are here voted? The absent ones are not waited for. */
+  private hasDecided(side: string): boolean {
     const { answers } = this.state.current!
-    const advice = this.members(side).flatMap(({ id }) => answers[id] ?? [])
-    const choice = majority(advice, this.choicesOf(side))
-    return choice === null ? null : { mode: 'four', choice }
+    const voters = this.voters(side)
+    return (
+      voters.some(({ id }) => answers[id]) &&
+      voters.every(({ id }) => answers[id] || !this.here(id))
+    )
   }
 
   /** The time of a player: longer once their side waits for the answers of others. */
@@ -1888,11 +1888,9 @@ export class Game {
     return true
   }
 
-  /** Is the answer of this player on another phone too? */
-  private watched(id: string): boolean {
-    const { round, current } = this.state
-    if (!round!.climbs) return false
-    return !!this.byId(id)!.team || current!.uses!.some((use) => use.do !== 'fifty')
+  /** Rising ladder: does somebody look at the answers of the others? */
+  private observed(): boolean {
+    return !!this.state.current?.uses?.some((use) => use.do !== 'fifty')
   }
 
   /** Who sees the answer of this player: the members of the team who have already answered. */
@@ -1905,10 +1903,8 @@ export class Game {
 
   /** Null for whoever has not answered: the server never tells them, so that nobody copies. */
   private matesView({ id, team }: Player): MateView[] | null {
-    const { phase, current, round } = this.state
-    if (!team || !current || !asking.includes(phase) || round!.climbs || !current.answers[id]) {
-      return null
-    }
+    const { phase, current } = this.state
+    if (!team || !current || !asking.includes(phase) || !current.answers[id]) return null
     return this.members(team)
       .filter((mate) => mate.id !== id)
       .map(({ id: mate, nick }) => {
@@ -1938,23 +1934,42 @@ export class Game {
       return 'lifeline-refused'
     }
     climb.used.push(use.do)
-    current.uses!.push(
-      use.do === 'peek' ? { side, do: use.do, target: use.target } : { side, do: use.do },
-    )
+    const back = this.outdated(side, use.do)
+    current.uses!.push({
+      ...(use.do === 'peek' ? { do: use.do, target: use.target } : { do: use.do }),
+      side,
+      ...(back.length > 0 && { back }),
+    })
+    for (const mate of back) delete current.answers[mate]
     const target = use.do === 'peek' ? this.nameOf(use.target) : undefined
-    this.log('lifeline', { ...this.who(id), question: questionId, do: use.do, target })
+    const again = back.length > 0 ? back.map((mate) => this.nameOf(mate)) : undefined
+    this.log('lifeline', { ...this.who(id), question: questionId, do: use.do, target, again })
     this.events.save()
     this.events.changed()
     return null
   }
 
+  /**
+   * The members whose vote does not hold any more after a lifeline: for a choice that the 50:50 removes,
+   * or sent by a phone at the end of a time that has just been extended.
+   */
+  private outdated(side: string, lifeline: Use['do']): string[] {
+    const { answers, deal } = this.state.current!
+    return this.voters(side).flatMap(({ id }) => {
+      const { answer, silent } = answers[id] ?? {}
+      const removed = answer?.mode === 'four' && !deal!.two.includes(answer.choice)
+      return (lifeline === 'fifty' ? removed : silent) ? [id] : []
+    })
+  }
+
+  /** Any member of a team who has not voted yet: the first tap decides. */
   private canUse(player: Player, lifeline: Use['do']): boolean {
     const { round, current } = this.state
     const side = this.sideOf(player).id
     const climb = round!.climbs![side]
     if (!climb || climb.left || climb.used.includes(lifeline)) return false
     if (!current?.uses || current.answers[player.id]) return false
-    return this.candidateOf(side) === player.id && (lifeline === 'fifty' || this.sides().length > 1)
+    return lifeline === 'fifty' || this.sides().length > 1
   }
 
   /** Whom a side can peek at: those still climbing first, then the best ranked. */
@@ -1976,7 +1991,8 @@ export class Game {
     asked.before = state.current!.before!
     asked.finals = {}
     for (const side of this.sides()) {
-      const final = this.final(side.id)
+      const votes = this.votes(side.id)
+      const final = votes[0]?.answer ?? null
       asked.finals[side.id] = final
       const right = final?.mode === 'four' && final.choice === correct
       const climb = climbs![side.id]
@@ -1992,8 +2008,7 @@ export class Game {
       }
       side.score += points
       asked.gains[side.id] = { points, bonus: 0, seconds: null, delta: points }
-      const decided = asked.outcomes[this.candidateOf(side.id) ?? '']
-      if (right && decided && !decided.silent) asked.gains[side.id]!.by = this.candidateOf(side.id)!
+      if (right) asked.gains[side.id]!.by = votes.map(({ id }) => id)
     }
   }
 
@@ -2051,8 +2066,6 @@ export class Game {
     // The next question is dealt during the reveal: nothing is known of it yet.
     const current = asking.includes(state.phase) ? state.current : null
     const uses = current?.uses?.filter((use) => use.side === side) ?? []
-    const candidate = this.candidateOf(side)
-    const mates = this.members(side).filter(({ id }) => id !== player.id)
     const peeked = uses.find((use) => use.do === 'peek')
     return {
       left,
@@ -2060,8 +2073,6 @@ export class Game {
       now: climb ? this.kept(climb) : 0,
       ifRight: held(rules, level + 1) * factor,
       ifWrong: safe(rules, level) * factor,
-      candidate: player.team && candidate ? this.byId(candidate)!.nick : null,
-      mine: candidate === player.id,
       lifelines: lifelines.map((name) => ({
         do: name,
         used: used.includes(name),
@@ -2077,11 +2088,7 @@ export class Game {
       two: current ? (this.choicesOf(side) ?? null) : null,
       room: uses.some((use) => use.do === 'room') ? this.roomView(side) : null,
       peek: peeked ? this.peekView(peeked.target) : null,
-      advice: mates.flatMap(({ id, nick }) => {
-        const given = current?.answers[id]
-        if (!given || given.silent) return []
-        return [{ nick, choice: given.answer.mode === 'four' ? given.answer.choice : null }]
-      }),
+      again: uses.some((use) => use.do === 'fifty' && !!use.back?.includes(player.id)),
     }
   }
 
@@ -2105,16 +2112,23 @@ export class Game {
     const side = this.sides().find(({ id }) => id === target)
     if (!side) return null
     const name = this.teamView(target)?.name ?? this.byId(target)!.nick
-    const given = this.decision(target)
-    const mates = this.members(target).map(({ id }) => id)
-    // The advice may still be on its way when the candidate has said nothing.
-    if (!given || (given.silent && this.silent().some((id) => mates.includes(id)))) {
-      return { name, saw: 'waiting' }
-    }
-    const answer = this.final(target)
+    if (!this.hasDecided(target)) return { name, saw: 'waiting' }
+    const answer = this.votes(target)[0]?.answer
     if (answer?.mode === 'four') return { name, saw: answer.choice }
-    const climbs = this.state.round!.climbs![target]?.left === null
-    return { name, saw: answer && climbs ? 'stops' : 'silent' }
+    return { name, saw: answer ? 'stops' : 'silent' }
+  }
+
+  /** What each team has answered to a true or false. */
+  private decided({ kind, key, finals }: Asked): HostView['decided'] {
+    if (kind !== 'truefalse' || !finals) return []
+    const question = this.find(key)
+    return this.ranked().flatMap(({ id }) => {
+      const team = this.teamView(id)
+      const answer = finals[id]
+      if (!team || answer?.mode !== 'bool' || question?.type !== 'truefalse') return []
+      const { name, badge } = team
+      return [{ name, badge, answer: answer.value, right: answer.value === question.answer }]
+    })
   }
 
   /** Who left the ladder at the revealed question. */
@@ -2343,13 +2357,15 @@ export class Game {
     const participants = last ? last.participants : (state.current?.participants ?? [])
     const side = this.sideOf(player)
     const over = state.phase === 'podium' || state.phase === 'closed'
-    const final = last?.finals?.[side.id]
+    // Absent for a lone player in true or false, and for who arrived since.
+    const decided = last?.finals?.[side.id]
     const climb = this.climbView(player)
     let { question } = common
     if (climb && question && !last) question = { ...question, limit: this.limitOf(id) }
     let verdict = outcome?.verdict ?? 'none'
-    if (last?.finals) {
-      verdict = final ? judge(this.rules, this.find(last.key)!, final, last.deal!) : 'none'
+    if (last && decided !== undefined) {
+      const { key, deal } = last
+      verdict = decided ? judge(this.rules, this.find(key)!, decided, deal ?? undefined) : 'none'
     }
     const concerned = ({ team, target }: ActionView) => [team.id, target?.id].includes(side.id)
     const many = (common.actions?.length ?? 0) > maxTargets
@@ -2369,10 +2385,11 @@ export class Game {
         recovery: player.recovery,
       },
       playing: participants.includes(id),
-      answer: final ?? outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
+      answer: outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
       mates: this.matesView(player),
       result: last && {
         verdict,
+        ...(player.team && decided !== undefined && { decided }),
         points:
           (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last) - this.stake(side.id, last),
         bonus: this.speedBonus(side.id, last),
@@ -2414,7 +2431,7 @@ export class Game {
     if (common.ladder && question && state.phase !== 'reveal') {
       const sides = new Set(present.map((id) => this.sideOf(this.byId(id)!).id))
       expected = sides.size
-      answered = [...sides].filter((side) => this.decision(side)).length
+      answered = [...sides].filter((side) => this.hasDecided(side)).length
       // Longer when a lifeline has given more time to somebody.
       if (state.phase === 'question') {
         const limit = Math.round((state.endsAt! - current!.openAt) / 1000)
@@ -2437,6 +2454,7 @@ export class Game {
       expected,
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
       shift: state.phase === 'reveal' ? this.shiftOf(last!) : null,
+      decided: state.phase === 'reveal' ? this.decided(last!) : [],
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
       track: this.trackView(),
       startable: state.phase !== 'lobby' || this.canStart(),
@@ -2487,7 +2505,7 @@ export class Game {
         right: label === answer,
       }))
     }
-    const spoken = count((answer) => answer.mode !== 'pass')
+    const spoken = count(({ mode }) => mode !== 'pass' && mode !== 'stop')
     return {
       choices,
       typed: [...typed.values()].sort((a, b) => b.count - a.count).slice(0, 5),

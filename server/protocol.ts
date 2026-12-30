@@ -28,7 +28,7 @@ const answer = {
     object({ mode: word('number'), value: { type: 'number', minimum: 0, maximum: 1e15 } }),
     object({ mode: word('order'), order: digits(4, 5) }),
     object({ mode: word('grid'), cells: digits(6, 36) }),
-    object({ mode: word('pass') }),
+    object({ mode: { enum: ['stop', 'pass'] } }),
   ],
 }
 

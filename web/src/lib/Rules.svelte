@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Options } from '../../../shared/messages.ts'
   import { defaultRules } from '../../../shared/rules.ts'
-  import type { Kind } from '../../../shared/types.ts'
+  import { voted, type Kind } from '../../../shared/types.ts'
   import { i18n, share, t } from './i18n.svelte.ts'
   import { publicInfo } from './session.svelte.ts'
 
@@ -21,7 +21,10 @@
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
   /** The ladder has none, and is alone in its game. */
   const acting = $derived(options.actions && others.length > 0)
-  const lowered = $derived(named(['risk', 'truefalse', 'music', 'hints']))
+  /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
+  const majority = $derived(named(options.kinds.filter(voted)))
+  const best = $derived(!options.kinds.every(voted))
+  const lowered = $derived(named(['risk', 'music', 'hints']))
 </script>
 
 <div class="rules">
@@ -52,15 +55,15 @@
   {#if options.teams}
     <h3>{t('ruleTeams')}</h3>
     <ul>
-      {#if others.length > 0}<li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>{/if}
+      {#if best}<li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>{/if}
       {#if lowered}
         <li>
           <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
           {t('ruleMatesMore', { kinds: lowered })}
-          {#if costly}{t('ruleAllWrong', { n: rules.penalty })}{/if}
+          {#if named(['risk', 'music'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
-      {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderTeam')}</li>{/if}
+      {#if majority}<li><b>{t('ruleVote')}</b> {t('ruleVoteMore', { kinds: majority })}</li>{/if}
     </ul>
   {/if}
   {#if acting}

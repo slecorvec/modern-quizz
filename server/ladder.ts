@@ -1,6 +1,6 @@
 import type { Left } from '../shared/messages.ts'
 import type { Rules } from '../shared/rules.ts'
-import type { Answer, Lifeline, Question, Use } from '../shared/types.ts'
+import type { Lifeline, Question, Use } from '../shared/types.ts'
 
 /** The climb of a side, on the rising ladder. */
 export interface Climb {
@@ -9,16 +9,16 @@ export interface Climb {
   /** Null while it climbs. */
   left: Left | null
   used: Lifeline[]
-  /** The member who decides, or decided last. */
-  candidate: string | null
-  /** The place of the candidate in the team. */
-  turn: number
 }
 
 /** A lifeline used at the running question. */
-export type Used = Use & { side: string }
+export type Used = Use & {
+  side: string
+  /** The members who can vote again: what they had answered does not count any more. */
+  back?: string[]
+}
 
-export const newClimb = (): Climb => ({ level: 0, left: null, used: [], candidate: null, turn: 0 })
+export const newClimb = (): Climb => ({ level: 0, left: null, used: [] })
 
 /** Points held after that many right answers. */
 export const held = ({ kinds: { ladder } }: Rules, level: number) => ladder.points[level - 1] ?? 0
@@ -53,15 +53,3 @@ export function drawLadder(pool: Question[], count: number): Question[] {
 
 /** Another question in the place of a cancelled one. */
 export const replacement = (pool: Question[], level: number) => nearest(pool, level, new Map())
-
-/** The choice of most of the advisers, the first given when equal. */
-export function majority(advice: { answer: Answer; seconds: number }[], allowed?: number[]) {
-  const votes = new Map<number, { count: number; first: number }>()
-  for (const { answer, seconds } of advice) {
-    if (answer.mode !== 'four' || (allowed && !allowed.includes(answer.choice))) continue
-    const vote = votes.get(answer.choice) ?? { count: 0, first: seconds }
-    votes.set(answer.choice, { count: vote.count + 1, first: Math.min(vote.first, seconds) })
-  }
-  const [best] = [...votes].sort(([, a], [, b]) => b.count - a.count || a.first - b.first)
-  return best?.[0] ?? null
-}
