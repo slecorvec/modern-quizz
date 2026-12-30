@@ -20,6 +20,11 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
     }
     if (limit < 1) throw new Error(`rules.kinds.${kind}.limit: one second or more is expected`)
   }
+  for (const [game, limit] of Object.entries(rules.minigames.limits)) {
+    if (limit > 0 && limit < 1) {
+      throw new Error(`rules.minigames.limits.${game}: zero, or one second or more, is expected`)
+    }
+  }
   const { at, limit } = rules.kinds.hints
   if (at[0] !== 0 || at.some((time, i) => time >= (at[i + 1] ?? limit))) {
     throw new Error('rules.kinds.hints.at: from 0, each one later, the last one before the limit')

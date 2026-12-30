@@ -15,6 +15,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
 | Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
+| [Interlude](#interludes) | 8 s, then as a question | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
 | Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme | Own rank; theme choice and free action for the last |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
@@ -30,9 +31,29 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   rule.
 - **[D]** The phone of a member of a team who has answered shows what the others have done: see
   [below](#what-the-team-has-answered).
-- **[P]** In estimate, timeline and sudoku, which have no penalty, the phone sends at the limit what
-  is on its screen: the number typed, the order if an item was moved, the cells filled. A page
-  reloaded before that finds them again.
+- **[P]** In estimate, timeline and mini-games, which have no penalty, the phone sends at the limit what
+  is on its screen: the number typed, the order if an item was moved, the items answered, the cells
+  filled. A page reloaded before that finds them again.
+
+### Interludes
+
+A [mini-game](spec.md#mini-games) comes between the ranking of a round and the intro of the next one, or
+between two questions of a round. **[P]**
+
+1. *Intro*, 8 s, like that of a round: both screens say its name and its rule in one sentence. The main
+   screen shows an example, with its right answer.
+2. *Reading*, 3 s: the rule again. The mini-game itself only appears when the answers open, on every phone
+   at once.
+3. *Question*: the phones have the mini-game. The main screen keeps the rule and the example, with the time
+   left and how far each side has gone, the most advanced member speaking for a team: eight sides at most,
+   those furthest ahead. It says how much is done, never how much is right.
+4. *Reveal*: the main screen shows the solution and the ranking of the interlude, eight sides at most, with
+   what each one had right and its points. Each phone shows how many it had right, item by item.
+
+- Its screens say *Mini-game* in the place of the number of the round and of the question.
+- The ranking of a round says when a mini-game comes before the next round.
+- *Pause*, *Next*, *Skip* and *Flag* work as on a question. After *Skip* or a restart of the server, the game
+  goes on after the interlude: with the next question of the round, or with the next round.
 
 ## 2. Setup and lobby
 
@@ -45,7 +66,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
   questions end early. Eight rounds take about half an hour. The number of questions is the one set for
-  each kind.
+  each kind. Each mini-game adds intro + reading + 75 % of the average of their limits + reveal.
 - **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
   take one away and one to add one; three buttons set them all: *short*, *normal*, *long*.
 - **[D]** Each option, level of difficulty, kind of round, theme and pack of the setup explains what it
@@ -96,7 +117,7 @@ round that draws from every theme, each question shows its own, here and on the 
 - **[P]** Estimate shows the unit, and the clue if there is one; timeline the five items, in the same
   shuffled order as the phones, between the two ends of the axis; sudoku the grid to solve.
 - **[D]** While a question runs, nothing on the main screen tells who answered what; **[P]** only how many
-  did.
+  did, and in a mini-game how far each side has gone.
 
 ### Where to look
 
@@ -113,7 +134,7 @@ round that draws from every theme, each question shows its own, here and on the 
 ### What the team has answered
 
 **[D]** Once a player has answered, their phone lists their team-mates, live: waiting, passed, or the answer in
-clear, text, choice or value. For a timeline and a sudoku it only says that they have answered.
+clear, text, choice or value. For a timeline and a mini-game it only says that they have answered.
 
 - **[D]** Only to a player who has answered, **[P]** or passed: neither can answer any more. The server does not
   send it to the others, nor to another team, nor to the main screen.
@@ -156,7 +177,8 @@ any question that counts only has its podium.
 
 **What counts.** A question cancelled, or that no phone answered at all, does not count. A passed or
 missing answer is a silence. A *sure* round is one where an answer is right or wrong: all of them but
-*estimate*, *timeline* and *sudoku*, where each answer scores a part. The shares of right answers, the
+*estimate* and *timeline*, where each answer scores a part. The answers to a mini-game are in none of these
+figures, awards and shares; its points are in those of the round, and the actions played on it are listed. The shares of right answers, the
 streaks, the hardest and the easiest question only look at the sure rounds. A close answer is right; a
 song of which only the artist or the title is right is not. The *rising ladder* is a sure round like
 the others, for its candidates, advisers and audience alike, but its times count nowhere, since one
@@ -226,6 +248,7 @@ switched on, with the values of the rules file:
   instead;
 - a wrong answer costs 25 points, in which rounds; passing costs nothing;
 - the last round counts double, losses included, when there are several;
+- **[P]** mini-games may come at any time, and nothing can be lost in them;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
   right;
@@ -312,8 +335,9 @@ switched on, with the values of the rules file:
 - **[P]** There is one review file per server, which its owner gets with a command: flags, answers
   that players thought right (candidate variants) and each question's success rate. In estimate and
   timeline, a success is an answer worth all the points. A question skipped at the reveal does not
-  count, nor does a sudoku, which has nothing to correct; a sudoku flagged by the admin is written with its
-  whole grid. The file holds no nickname. It is the
+  count, nor does a mini-game, which has nothing to correct; one that is flagged is written with its name,
+  its difficulty and the number that draws it again, a sudoku with its whole grid. The file holds no
+  nickname. It is the
   input for correcting the packs.
 
 ## 6. Edge cases
@@ -335,7 +359,7 @@ switched on, with the values of the rules file:
 | **[P]** Candidate of a team disconnected or removed during a question of the rising ladder | The advice of the others counts at the end of the question; the turn then goes to the next member connected |
 | **[P]** Player joins during a rising ladder | In the audience until the end of the round |
 | Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
-| None left for a kind of round | **[P]** Another kind switched on takes its place, sudoku last; without any, the game goes to the podium early |
+| None left for a kind of round | **[P]** Another kind switched on takes its place; without any, the game goes to the podium early |
 | Connection lost | **[P]** The phone or the main screen says so within 10 seconds, even when the network vanishes without a word, and reconnects alone |
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 

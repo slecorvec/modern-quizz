@@ -27,6 +27,7 @@ const printed: Record<string, string[]> = {
   restarted: ['phase'],
   started: ['plan'],
   round: ['round', 'kind', 'theme'],
+  interlude: ['name', 'round', 'after'],
   question: ['question', 'difficulty'],
   reveal: ['question'],
   cancelled: ['question'],
@@ -171,6 +172,8 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
       return answer.order.map(label)
     case 'grid':
       return answer.cells.join('')
+    case 'mini':
+      return answer.play
     default:
       return answer.value
   }

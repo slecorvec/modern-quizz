@@ -1,6 +1,8 @@
+import type { MiniGame, MiniItem } from './minigames.ts'
 import type {
   Action,
   Answer,
+  Interlude,
   Kind,
   Lang,
   Lifeline,
@@ -25,8 +27,8 @@ export type Phase =
 /** A question as a screen may see it before it closes: never says which answer is right. */
 export interface QuestionView {
   id: number
-  kind: Kind
-  /** Its own when the round draws from every theme. Null for a sudoku and a rising ladder. */
+  kind: Kind | Interlude
+  /** Its own when the round draws from every theme. Null for a rising ladder and a mini-game. */
   theme: string | null
   text: string
   limit: number
@@ -43,6 +45,8 @@ export interface QuestionView {
   direction?: string
   /** Sudoku: zero in the cells to fill. */
   givens?: number[]
+  /** The other mini-games: what there is to do, one item after the other. */
+  puzzle?: MiniItem[]
   /** Blind test: the artist is asked too. */
   song?: boolean
 }
@@ -66,6 +70,8 @@ export interface Solution {
   items?: { label: string; value: string }[]
   /** Sudoku. */
   grid?: number[]
+  /** The other mini-games: for each item, what was to answer. */
+  play?: number[][]
   explanation?: string
 }
 
@@ -175,7 +181,7 @@ export interface ClimbView {
 }
 
 /** What the rules shown to the players depend on. */
-export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed'>
+export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games'>
 
 /** Somebody named in the summary of the game: a player, or a side. */
 export interface Named {
@@ -241,6 +247,24 @@ export interface PlayerRecap {
   actions: ActionView[]
 }
 
+/** Something that is not a round: a mini-game, for now. */
+export interface InterludeView {
+  kind: Interlude
+  game: MiniGame
+}
+
+/** How far each side is in a mini-game, the first ones only. */
+export interface Race {
+  /** What there is to answer. */
+  total: number
+  sides: (Named & {
+    /** Answers given, right or not; once revealed, right ones only. */
+    done: number
+    /** Null until the reveal. */
+    points: number | null
+  })[]
+}
+
 export interface CommonView {
   code: string
   lang: Lang
@@ -256,7 +280,12 @@ export interface CommonView {
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
   round: { index: number; total: number; kind: Kind; theme: string | null; double: boolean } | null
+  /** Null too during an interlude. */
   progress: { index: number; total: number } | null
+  /** What is being played in the place of a question of the round. */
+  interlude: InterludeView | null
+  /** What comes before the next round, or before the next question. */
+  nextInterlude: InterludeView | null
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: Solution | null
@@ -286,7 +315,7 @@ export interface Me {
 export interface MateView {
   nick: string
   did: 'waiting' | 'passed' | 'answered'
-  /** In clear; null for an order or a grid, too long to be told. */
+  /** In clear; null for an order, a grid or a mini-game, too long to be told. */
   answer: Answer | null
 }
 
@@ -343,6 +372,7 @@ export interface HostView extends CommonView {
   answered: number
   expected: number
   spread: Spread | null
+  race: Race | null
   /** The difficulty has just changed, for the questions to come. */
   shift: 'up' | 'down' | null
   /** Rising ladder: who left it at the revealed question. */
@@ -394,6 +424,8 @@ export type ClientMessage =
   | { type: 'visible'; visible: boolean }
   | { type: 'ready'; question: number }
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
+  /** Mini-game: how many answers the player has given so far. */
+  | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }

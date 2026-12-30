@@ -1,3 +1,4 @@
+import type { Puzzle } from './minigames.ts'
 import type { Sudoku } from './sudoku.ts'
 
 export const kinds = [
@@ -11,6 +12,10 @@ export const kinds = [
   'ladder',
 ] as const
 export type Kind = (typeof kinds)[number]
+/** What the setup offers. The sudoku has become a mini-game: older games and settings still have it. */
+export const offeredKinds = kinds.filter((kind) => kind !== 'sudoku')
+/** What comes between two rounds, or between two questions of one, and is not a round. */
+export type Interlude = 'mini'
 export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
@@ -23,7 +28,8 @@ export const engineOf: Record<Kind, Engine> = {
   ladder: 'ladder',
 }
 /** Kinds of rounds without a theme: nobody chooses one before them. */
-export const themeless = (kind: Kind) => kind === 'sudoku' || kind === 'ladder'
+export const themeless = (kind: Kind | Interlude) =>
+  kind === 'sudoku' || kind === 'ladder' || kind === 'mini'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -109,8 +115,17 @@ export interface SudokuQuestion extends Sudoku {
   key: string
   text: string
   explanation?: undefined
+  /** As a mini-game: absent from a round of sudokus. */
+  mini?: true
 }
-export type Playable = Question | SudokuQuestion
+/** The other mini-games. */
+export interface MiniQuestion extends Puzzle {
+  type: 'mini'
+  key: string
+  text: string
+  explanation?: undefined
+}
+export type Playable = Question | SudokuQuestion | MiniQuestion
 export const typeOf: Record<Kind, Playable['type']> = {
   risk: 'choice',
   truefalse: 'truefalse',
@@ -139,6 +154,8 @@ export interface Settings {
   mixed?: boolean
   /** The difficulty follows the players. */
   adaptive?: boolean
+  /** Mini-games between the rounds, and inside them. Absent: none, as in older games. */
+  games?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }
@@ -156,6 +173,8 @@ export type Answer =
   | { mode: 'order'; order: number[] }
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
+  /** Mini-game: what was answered, item by item, up to where the player got. */
+  | { mode: 'mini'; play: number[] }
   | { mode: 'pass' }
 
 export const lifelines = ['fifty', 'room', 'peek'] as const

@@ -469,7 +469,7 @@ describe('a game with every kind', () => {
       const over = { kinds: ['sudoku', 'truefalse', 'risk'] as Kind[], themes: ['one'], rounds: 6 }
       const table = lobby({ library, settings: over })
       const seen: Kind[] = []
-      browse(table, ({ state }) => state.phase === 'intro' && seen.push(state.round!.kind))
+      browse(table, ({ state }) => state.phase === 'intro' && seen.push(state.round!.kind as Kind))
       expect(seen).toHaveLength(6)
       expect(seen.filter((kind) => kind === 'risk')).toHaveLength(risks)
       expect(seen.filter((kind) => kind === 'truefalse')).toHaveLength(1)
