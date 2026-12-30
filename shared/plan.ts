@@ -1,3 +1,4 @@
+import { countPlaces, gamesFor } from './interludes.ts'
 import type { Rules } from './rules.ts'
 import {
   difficulties,
@@ -99,12 +100,18 @@ function planOthers(
 export function estimateSeconds(
   rules: Rules,
   plan: Kind[],
-  settings: Pick<Settings, 'questions'> = {},
+  settings: Pick<Settings, 'questions' | 'games'> & Partial<Pick<Settings, 'kinds'>> = {},
 ): number {
   const { intro, reading, reveal, ranking } = rules.phases
+  const games = gamesFor(rules, { kinds: plan, ...settings })
+  const places = plan.map((kind) => ({ kind, size: sizeOf(rules, settings, kind) }))
+  // Which ones come is only drawn at the start.
+  const usual = games.reduce((sum, game) => sum + rules.minigames.limits[game], 0) / games.length
+  const once = intro + reading + rules.earlyEndShare * usual + reveal
+  const minis = games.length > 0 ? countPlaces(places, games.length) * once : 0
   return plan.reduce((total, kind) => {
     const { limit } = rules.kinds[kind]
     const questions = sizeOf(rules, settings, kind)
     return total + intro + ranking + questions * (reading + rules.earlyEndShare * limit + reveal)
-  }, 0)
+  }, minis)
 }

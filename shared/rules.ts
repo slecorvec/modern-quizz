@@ -6,7 +6,7 @@ export const defaultRules: Rules = defaults
 
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
-  const rules = merge(base, custom, 'rules') as Rules
+  const rules = merge(base, withoutRetired(custom), 'rules') as Rules
   for (const kind of ['hints', 'picture'] as const) {
     const own = (custom as { kinds?: Record<string, { at?: unknown }> }).kinds?.[kind]
     if (!own || own.at !== undefined) continue
@@ -22,6 +22,11 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
       throw new Error(`rules.kinds.${kind}.questions: a whole number, one or more, is expected`)
     }
     if (limit < 1) throw new Error(`rules.kinds.${kind}.limit: one second or more is expected`)
+  }
+  for (const [game, limit] of Object.entries(rules.minigames.limits)) {
+    if (limit > 0 && limit < 1) {
+      throw new Error(`rules.minigames.limits.${game}: zero, or one second or more, is expected`)
+    }
   }
   for (const kind of ['hints', 'picture'] as const) {
     const { at, limit } = rules.kinds[kind]
@@ -47,6 +52,14 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   }
   if (rules.actions.stolen > 1) throw new Error('rules.actions.stolen: one at most is expected')
   return rules
+}
+
+/** `actions.growth` is gone: a file that still has it must not stop the server. */
+function withoutRetired(custom: unknown): unknown {
+  const { actions } = (custom ?? {}) as { actions?: unknown }
+  if (typeof actions !== 'object' || actions === null || !('growth' in actions)) return custom
+  const { growth: _, ...others } = actions
+  return { ...(custom as object), actions: others }
 }
 
 function merge(base: unknown, custom: unknown, path: string): unknown {

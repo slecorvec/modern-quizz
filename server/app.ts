@@ -280,13 +280,14 @@ export async function createApp(config: Config, library: Library, store: Store):
       extracted: pack.extracted,
       counts: Object.entries(pack.questions).flatMap(([lang, list]) => {
         const counts = new Map<string, number>()
-        for (const { type, theme, difficulty } of list) {
-          const key = `${type}|${theme}|${difficulty}`
+        for (const question of list) {
+          const { type, theme, difficulty } = question
+          const key = `${type}|${theme}|${difficulty}|${library.subOf(lang, question) ?? ''}`
           counts.set(key, (counts.get(key) ?? 0) + 1)
         }
         return [...counts].map(([key, count]) => {
-          const [type, theme, difficulty] = key.split('|')
-          return { lang, type, theme, difficulty: Number(difficulty), count }
+          const [type, theme, difficulty, sub] = key.split('|')
+          return { lang, type, theme, ...(sub && { sub }), difficulty: Number(difficulty), count }
         })
       }),
     })),
@@ -571,6 +572,8 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.seen(player, pagesOf(game, player).some(({ visible }) => visible))
       case 'ready':
         return game.markReady(player, message.question)
+      case 'progress':
+        return game.markProgress(player, message.question, message.done)
       case 'theme':
         return game.chooseTheme(player, message.theme)
       case 'team': {

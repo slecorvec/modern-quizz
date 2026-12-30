@@ -729,7 +729,7 @@ test.describe(() => {
     const file = review(folder)
     const { flags, claims, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
-    expect(first.key).toMatch(/^(general-knowledge|openquizzdb|video-games|wikidata)\/./)
+    expect(first.key).toMatch(/^(general-knowledge|openquizzdb|pop-culture|video-games|wikidata)\/./)
     expect(flags).toEqual([{ question: first.key, reason: null, ...dated }])
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())

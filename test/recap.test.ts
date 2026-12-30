@@ -458,22 +458,17 @@ describe('on the rising ladder', () => {
     expect(recap(table)).toMatchObject({ questions: 5, answers: 10, share: 0.9 })
   })
 
-  it('[RECAP-11] the answer that counts is the one of the candidate', () => {
+  it('[RECAP-11] the answers that count are those that the team voted for', () => {
     const table = ladder({ teams: { Reds: [0, 1] } })
-    const candidate = () => (view(table, ana).climb!.mine ? ana : bob)
-    until(table, 'question')
-    const first = candidate()
-    ask(table, [ana, right, 3], [bob, right, 5])
-    until(table, 'question')
-    const second = candidate()
-    expect(second).not.toBe(first)
-    // What a phone sends by itself at the end of its time.
-    const { limit } = view(table, second).question!
-    ask(table, [first, right, 3], [second, nothing, limit])
+    ask(table, [ana, right, 5], [bob, right, 3])
+    ask(table, [ana, right, 3], [bob, wrong, 5])
+    ask(table, [ana, right, 5], [bob, wrong, 3])
     stop(table)
     const mates = own(table, ana).team!.mates.map(({ right, counted }) => [right, counted])
-    expect(mates[first]).toEqual([2, 1])
-    expect(mates[second]).toEqual([1, 0])
+    expect([mates[ana], mates[bob]]).toEqual([
+      [3, 2],
+      [1, 1],
+    ])
   })
 })
 

@@ -33,6 +33,8 @@ const next = (host: Page) => button(host, w.next).click()
 const offer = (phone: Page) => phone.locator('.action:not([role=status])')
 const bought = (phone: Page) => phone.locator('.action[role=status]')
 const choice = (phone: Page, name: string) => offer(phone).getByRole('button', { name })
+/** What each of the three buttons says of itself. */
+const state = (phone: Page) => offer(phone).locator('.state')
 const done = (page: Page) => page.getByRole('list', { name: 'Actions' }).getByRole('listitem')
 /** The score of a team in the side column of the main screen. */
 const scoreOf = async (host: Page, team: string) =>
@@ -105,31 +107,35 @@ test('[ACTION-29] double, steal, and what every screen tells of it', async ({ br
   await give(host, greens, 50)
   await passed(host, phones)
 
-  const [double, steal, block] = [
-    /^Doubler\s+gain × 2$/,
-    /^Voler\s+50\s%\sdu gain d’un adversaire devant, à condition de marquer$/,
-    /^Bloquer\s+annule le gain d’un adversaire devant$/,
+  const french = (stake: number) => [
+    new RegExp(`^Doubler\\s+Mise : ${stake}\\s+gain × 2$`),
+    new RegExp(`^Voler\\s+Mise : ${stake}\\s+50\\s%\\sdu gain d’un adversaire devant, à condition de marquer$`),
+    new RegExp(`^Bloquer\\s+Mise : ${stake}\\s+annule le gain d’un adversaire devant$`),
   ]
-  for (const [phone, price, actions] of [
-    [ana, 'Mise : 50', [double]],
-    [alex, 'Mise : 50', [double]],
-    [bob, 'Mise : 40', [double, steal, block]],
-    [bill, 'Mise : 40', [double, steal, block]],
-    [cleo, 'Mise : 25', [double, steal, block]],
+  const alone = [
+    french(50)[0]!,
+    /^Voler\s+Personne devant\s+50\s%/,
+    /^Bloquer\s+Personne devant\s+annule/,
+  ]
+  for (const [phone, possible, actions] of [
+    [ana, 1, alone],
+    [alex, 1, alone],
+    [bob, 3, french(40)],
+    [bill, 3, french(40)],
+    [cleo, 3, french(25)],
     [
       carl,
-      'Stake: 25',
+      3,
       [
-        /^Double\s+your gain × 2$/,
-        /^Steal\s+50% of the gain of an opponent ahead, if you score$/,
-        /^Block\s+cancels the gain of an opponent ahead$/,
+        /^Double\s+Stake: 25\s+your gain × 2$/,
+        /^Steal\s+Stake: 25\s+50% of the gain of an opponent ahead, if you score$/,
+        /^Block\s+Stake: 25\s+cancels the gain of an opponent ahead$/,
       ],
     ],
   ] as const) {
-    await expect(offer(phone).locator('b.number')).toHaveText(price)
     await expect(offer(phone).getByRole('button')).toHaveText([...actions])
-    for (const action of await offer(phone).getByRole('button').all()) {
-      await expect(action).toBeEnabled()
+    for (const [i, action] of (await offer(phone).getByRole('button').all()).entries()) {
+      await expect(action).toBeEnabled({ enabled: i < possible })
     }
   }
   await shoot(bob, 'offer-390')
@@ -251,14 +257,16 @@ test('[ACTION-30] a team too poor, the leader, a team already attacked', async (
   await give(host, blues, 100)
   await passed(host, phones)
 
-  await expect(offer(cleo)).toContainText('Mise : 25')
   for (const action of ['Doubler', 'Voler', 'Bloquer']) {
     await expect(choice(cleo, action)).toBeDisabled()
+    await expect(choice(cleo, action)).toContainText('Il faut 25 points')
   }
-  await expect(offer(cleo)).toContainText('Pas assez de points pour miser.')
   for (const phone of [ana, alex]) {
-    await expect(offer(phone).getByRole('button')).toHaveText([/^Doubler/])
     await expect(choice(phone, 'Doubler')).toBeEnabled()
+    for (const attack of ['Voler', 'Bloquer']) {
+      await expect(choice(phone, attack)).toBeDisabled()
+      await expect(choice(phone, attack)).toContainText('Personne devant')
+    }
   }
   await shoot(cleo, 'too-poor-390')
 
@@ -314,8 +322,8 @@ test('[ACTION-31] actions at the setup, then a game without them', async ({ brow
   }
 })
 
-test('[ACTION-32] the free action of the last team', async ({ browser }) => {
-  const { host, teams, phones } = await threeTeams(browser, 2)
+test('[ACTION-32] the free actions of the last team', async ({ browser }) => {
+  const { host, teams, phones } = await threeTeams(browser, 3)
   const [[ana, alex], [bob, bill], [cleo, carl]] = teams
   await give(host, reds, 100)
   await give(host, blues, 50)
@@ -325,7 +333,7 @@ test('[ACTION-32] the free action of the last team', async ({ browser }) => {
   await expect(bought(alex)).toContainText('par Ana')
   await next(host)
 
-  const told = /^(Votre équipe a une action gratuite|Your team has a free action)/
+  const told = /^(Votre équipe a des actions gratuites|Your team has free actions)/
   for (const phone of phones) await expect(phone.locator('.huge')).toBeVisible()
   for (const phone of [cleo, carl]) await expect(phone.getByText(told)).toBeInViewport({ ratio: 1 })
   for (const phone of [ana, alex, bob, bill]) await expect(phone.getByText(told)).toHaveCount(0)
@@ -340,16 +348,15 @@ test('[ACTION-32] the free action of the last team', async ({ browser }) => {
   await expect(host.locator('.big h1')).toBeVisible()
   for (const phone of [ana, alex]) await expect(bought(phone)).toContainText('Mise : 50')
   await passed(host, phones)
-  // The second action of Reds in this round.
-  for (const [phone, price] of [
-    [ana, 'Mise : 75'],
-    [alex, 'Mise : 75'],
-    [bob, 'Mise : 40'],
-    [bill, 'Mise : 40'],
-    [cleo, 'Gratuit'],
-    [carl, 'Free'],
+  for (const [phone, ...states] of [
+    [ana, 'Déjà utilisée', 'Personne devant', 'Personne devant'],
+    [alex, 'Déjà utilisée', 'Personne devant', 'Personne devant'],
+    [bob, 'Mise : 40', 'Mise : 40', 'Mise : 40'],
+    [bill, 'Mise : 40', 'Mise : 40', 'Mise : 40'],
+    [cleo, 'Gratuit', 'Gratuit', 'Gratuit'],
+    [carl, 'Free', 'Free', 'Free'],
   ] as const) {
-    await expect(offer(phone).locator('b.number')).toHaveText(price)
+    await expect(state(phone)).toHaveText([...states])
   }
   // Without a single point, the last team can buy.
   await expect(cleo.locator('header')).toContainText(/\D0 pts/)
@@ -363,11 +370,44 @@ test('[ACTION-32] the free action of the last team', async ({ browser }) => {
   await button(ana, 'Vrai').click()
   await Promise.all(phones.filter((phone) => phone !== ana).map((p) => p.locator('.pass').click()))
   await revealed([host, ...phones])
-  // 50 points and up to half as much for the speed, twice in the last round, all of them blocked.
+  // 50 points and up to half as much for the speed, all of them blocked.
   await expect(done(host)).toHaveText(
-    new RegExp(`^\\s*${greens} bloque ${reds} : −1[0-5]\\d Gratuit$`),
+    new RegExp(`^\\s*${greens} bloque ${reds} : −(5\\d|6\\d|7[0-5]) Gratuit$`),
   )
   expect(await scoreOf(host, reds)).toBe(50)
+  await expect(state(cleo)).toHaveText(['Gratuit', 'Gratuit', 'Il faut 25 points'])
+})
+
+test('[ACTION-52] each button says its state', async ({ browser }) => {
+  test.slow()
+  const { host, teams, phones } = await threeTeams(browser, 2)
+  const [[ana], [bob], [cleo, carl]] = teams
+  await give(host, reds, 300)
+  await give(host, blues, 200)
+  await passed(host, phones)
+  await choice(bob, 'Doubler').click()
+  await expect(bought(bob)).toContainText('Mise : 40')
+  await passed(host, phones)
+  await next(host)
+  await cleo.locator('.risks button').first().click()
+  await next(host)
+  await passed(host, phones)
+
+  const look = async (phone: Page, states: string[], possible: number, name: string) => {
+    await phone.setViewportSize({ width: 320, height: 568 })
+    await expect(state(phone)).toHaveText(states)
+    const all = offer(phone).getByRole('button')
+    // The buttons that have just appeared cannot be tapped yet: a possible one is waited for.
+    if (possible > 0) await expect(offer(phone).locator('button:enabled')).toHaveCount(possible)
+    for (const button of await all.all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+    }
+    await whole(phone, name)
+  }
+  await look(bob, ['Déjà utilisée', 'Mise : 40', 'Mise : 40'], 2, 'states-used')
+  await look(ana, ['Mise : 50', 'Personne devant', 'Personne devant'], 1, 'states-first')
+  await look(cleo, ['Gratuit', 'Gratuit', 'Gratuit'], 3, 'states-free')
+  await look(carl, ['Free', 'Free', 'Free'], 3, 'states-free-en')
 })
 
 test('[ACTION-43] one team and two lone players', async ({ browser }) => {
@@ -393,13 +433,11 @@ test('[ACTION-43] one team and two lone players', async ({ browser }) => {
     [max, 25],
   ] as const) {
     await expect(offer(phone).getByRole('heading', { name: title })).toBeInViewport({ ratio: 1 })
-    await expect(offer(phone).locator('b.number')).toHaveText(`Mise : ${price}`)
+    await expect(state(phone).first()).toHaveText(phone === max ? 'Il faut 25 points' : `Mise : ${price}`)
     // Nothing between the result and the actions.
     await expect(phone.locator('.verdict + .action')).toHaveCount(1)
   }
-  await expect(offer(max)).toContainText('Pas assez de points pour miser.')
   await expect(choice(max, 'Doubler')).toBeDisabled()
-  await expect(offer(lou)).not.toContainText('Pas assez de points')
   await whole(lou, 'offer-alone')
   await whole(ana, 'offer-team')
 

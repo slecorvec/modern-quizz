@@ -1,3 +1,4 @@
+import type { Puzzle } from './minigames.ts'
 import type { Sudoku } from './sudoku.ts'
 
 export const kinds = [
@@ -13,6 +14,10 @@ export const kinds = [
   'ladder',
 ] as const
 export type Kind = (typeof kinds)[number]
+/** What the setup offers. The sudoku has become a mini-game: older games and settings still have it. */
+export const offeredKinds = kinds.filter((kind) => kind !== 'sudoku')
+/** What comes between two rounds, or between two questions of one, and is not a round. */
+export type Interlude = 'mini'
 export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
@@ -27,10 +32,12 @@ export const engineOf: Record<Kind, Engine> = {
   ladder: 'ladder',
 }
 /** Kinds of rounds without a theme: nobody chooses one before them. */
-export const themeless = (kind: Kind) =>
-  kind === 'sudoku' || kind === 'ladder' || kind === 'flags'
+export const themeless = (kind: Kind | Interlude) =>
+  kind === 'sudoku' || kind === 'ladder' || kind === 'flags' || kind === 'mini'
 /** Those that the server makes itself: they never run out, and need no pack. */
 export const endless = (kind: Kind) => kind === 'sudoku' || kind === 'flags'
+/** Kinds of rounds where a team gives a single answer, by majority. */
+export const voted = (kind: Kind | Interlude) => kind === 'truefalse' || kind === 'ladder'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -132,6 +139,8 @@ export interface SudokuQuestion extends Sudoku {
   key: string
   text: string
   explanation?: undefined
+  /** As a mini-game: absent from a round of sudokus. */
+  mini?: true
 }
 /** Drawn by the server too. The flags are named by the code of their country, which no screen receives. */
 export interface FlagQuestion {
@@ -151,7 +160,14 @@ export interface FlagQuestion {
   /** The choices are the flags themselves. */
   pick?: boolean
 }
-export type Playable = Question | SudokuQuestion | FlagQuestion
+/** The other mini-games. */
+export interface MiniQuestion extends Puzzle {
+  type: 'mini'
+  key: string
+  text: string
+  explanation?: undefined
+}
+export type Playable = Question | SudokuQuestion | FlagQuestion | MiniQuestion
 export const typeOf: Record<Kind, Playable['type']> = {
   risk: 'choice',
   truefalse: 'truefalse',
@@ -171,6 +187,8 @@ export interface Settings {
   rounds: number
   kinds: Kind[]
   themes: string[]
+  /** The sub-themes switched off, as `theme/sub-theme`: none in older games. */
+  without?: string[]
   packs: string[]
   lastDouble: boolean
   teams: boolean
@@ -182,6 +200,8 @@ export interface Settings {
   mixed?: boolean
   /** The difficulty follows the players. */
   adaptive?: boolean
+  /** Mini-games between the rounds, and inside them. Absent: none, as in older games. */
+  games?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }
@@ -199,6 +219,10 @@ export type Answer =
   | { mode: 'order'; order: number[] }
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
+  /** Rising ladder: leaves it with the points reached. */
+  | { mode: 'stop' }
+  /** Mini-game: what was answered, item by item, up to where the player got. */
+  | { mode: 'mini'; play: number[] }
   | { mode: 'pass' }
 
 export const lifelines = ['fifty', 'room', 'peek'] as const
@@ -212,6 +236,7 @@ export type Purchase =
   | { do: 'double'; price: number }
   | { do: (typeof attacks)[number]; target: string; price: number }
 export type Action = Purchase['do']
+export const actions = ['double', ...attacks] as const
 
 /** `partial`: a part of the points, in the rounds where every answer scores a little. */
 export type Verdict = 'right' | 'close' | 'partial' | 'wrong' | 'none'

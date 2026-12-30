@@ -12,7 +12,7 @@ import { readNumber } from '../shared/number.ts'
 import { planKinds } from '../shared/plan.ts'
 import { defaultRules as rules } from '../shared/rules.ts'
 import { makeSudoku, readSudoku, solve, type Sudoku } from '../shared/sudoku.ts'
-import { engineOf, kinds, type Answer, type Kind } from '../shared/types.ts'
+import { engineOf, kinds, offeredKinds, type Answer, type Kind } from '../shared/types.ts'
 import {
   ask,
   browse,
@@ -226,6 +226,9 @@ describe('timeline', () => {
       'Du plus court au plus long': ['Le plus court', 'Le plus long'],
       'De la plus courte à la plus longue': ['La plus courte', 'La plus longue'],
       'Du plus bas au plus haut': ['Le plus bas', 'Le plus haut'],
+      'Du plus petit au plus grand': ['Le plus petit', 'Le plus grand'],
+      'De la plus petite à la plus grande': ['La plus petite', 'La plus grande'],
+      'Du plus jeune au plus âgé': ['Le plus jeune', 'Le plus âgé'],
       'From the oldest to the newest': ['The oldest', 'The newest'],
       'From the shortest to the longest': ['The shortest', 'The longest'],
       'From the lowest to the highest': ['The lowest', 'The highest'],
@@ -349,7 +352,7 @@ describe('small sudoku', () => {
     expect(gain(table, 0)).toBe(100)
   })
 
-  it('[SUDOKU-06] no theme before it, but the free action of the last team', () => {
+  it('[SUDOKU-06] no theme before it, but the free actions of the last team', () => {
     for (let game = 0; game < 10; game++) {
       const table = lobby({
         nicks: players(4),
@@ -414,19 +417,23 @@ describe('small sudoku', () => {
 describe('a game with every kind', () => {
   it('[FLOW-16] each kind comes, and the same engine never twice in a row', { timeout: 30_000 }, () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
-    const all = kinds.filter((kind) => kind !== 'ladder')
     const over = {
-      kinds: all,
       themes: library.themes.map(({ id }) => id),
       packs: library.packs.map(({ name }) => name),
     }
-    for (const rounds of [9, 11, 16]) {
+    const offered = offeredKinds.filter((kind) => kind !== 'ladder')
+    const cases = [
+      ...[8, 10, 15].map((rounds) => ({ rounds, all: offered })),
+      // The settings of an older game.
+      ...[9, 11, 16].map((rounds) => ({ rounds, all: kinds.filter((kind) => kind !== 'ladder') })),
+    ]
+    for (const { rounds, all } of cases) {
       for (let i = 0; i < 60; i++) {
-        const table = started({ library, settings: { ...over, rounds } })
+        const table = started({ library, settings: { ...over, kinds: all, rounds } })
         const { plan } = table.state
         table.game.dispose()
         expect(plan).toHaveLength(rounds)
-        expect(new Set(plan).size).toBe(9)
+        expect(new Set(plan).size).toBe(all.length)
         const engines = plan.map((kind) => engineOf[kind])
         expect(engines.filter((engine, n) => engine === engines[n - 1])).toEqual([])
         const times = (kind: Kind) => plan.filter((it) => it === kind).length
@@ -469,7 +476,7 @@ describe('a game with every kind', () => {
       const over = { kinds: ['sudoku', 'truefalse', 'risk'] as Kind[], themes: ['one'], rounds: 6 }
       const table = lobby({ library, settings: over })
       const seen: Kind[] = []
-      browse(table, ({ state }) => state.phase === 'intro' && seen.push(state.round!.kind))
+      browse(table, ({ state }) => state.phase === 'intro' && seen.push(state.round!.kind as Kind))
       expect(seen).toHaveLength(6)
       expect(seen.filter((kind) => kind === 'risk')).toHaveLength(risks)
       expect(seen.filter((kind) => kind === 'truefalse')).toHaveLength(1)

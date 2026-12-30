@@ -39,7 +39,22 @@
     "reach": 1
   },
   "teams": { "size": 5, "wrongCost": 0.25, "floor": 0.25 },
-  "actions": { "price": 50, "last": 0.5, "growth": 0.5, "step": 5, "stolen": 0.5 },
+  "actions": { "price": 50, "last": 0.5, "step": 5, "stolen": 0.5 },
+  "minigames": {
+    "points": 100,
+    "limits": {
+      "sequence": 45,
+      "odd": 30,
+      "stroop": 40,
+      "sums": 45,
+      "count": 40,
+      "positions": 40,
+      "simon": 50,
+      "rotation": 45,
+      "difference": 45,
+      "sudoku": 60
+    }
+  },
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
     "truefalse": { "questions": 10, "limit": 10, "points": 50 },

@@ -92,6 +92,8 @@ const trivia: Download = async (url) => {
 /** Forty items in each table: value, group, year and number follow the number of the item. */
 const facts: Download = async (_, form) => {
   const query = form!['query']!
+  // Geography has its own answers, in geography.test.ts.
+  if (query.includes('VALUES ?item')) return JSON.stringify({ results: { bindings: [] } })
   const value = (text: string | number) => ({ value: String(text) })
   const uri = (n: number) => value(`http://www.wikidata.org/entity/Q${n}`)
   // The year of a book is never shown.
@@ -115,6 +117,7 @@ const facts: Download = async (_, form) => {
       ...(query.includes('?year') && {
         year: value(n === 1 && !valued ? -489 : 1900 + n * 2),
       }),
+      ...(query.includes('?place') && { at: value(`Point(${n * 2} ${n})`) }),
       ...(query.includes('?number') && { least: value(60_000 * n), most: value(60_000 * n) }),
       ...(query.includes('?word') && { word: value(words[i % 5] ?? letters(n + 500)), words: value(1) }),
     }
@@ -237,6 +240,8 @@ describe('the import', () => {
       ...{ 'event-line': 'history', 'album-year': 'music', 'album-line': 'music' },
       ...{ 'singer-line': 'music', 'physicist-line': 'science' },
       ...{ 'language-year': 'technology', 'language-line': 'technology', 'site-year': 'technology' },
+      ...{ languages: 'technology', sites: 'technology', directed: 'screen', singing: 'music' },
+      ...{ writers: 'books', actors: 'people', footballers: 'sport', rulers: 'history' },
     }
     const met = new Set<string>()
     for (const question of en) {
@@ -255,13 +260,15 @@ describe('the import', () => {
       }
       if (kind === 'year') expect(answer, key).toBe(String(1900 + 2 * n))
       if (kind === 'written') expect(answer, key).toBe(said(`written by ${letters(n + 300)} en`))
+      if (kind === 'directed') expect(answer, key).toBe(said(`directed by ${letters(n + 300)} en`))
+      if (kind === 'singing') expect(answer, key).toBe(said(`an album by ${letters(n + 300)} en`))
       if (kind === 'symbol') expect(answer, key).toBe(said(`${letters(n + 500)} is the symbol`))
       if (kind === 'myth') {
         expect(answer, key).toBe(said(['greek', 'roman', 'norse', 'hindu', 'egyptian'][(n - 1) % 5]!))
       }
     }
     expect(met).toEqual(new Set(Object.keys(themeOf)))
-    for (const type of ['films', 'written', 'myth']) {
+    for (const type of ['films', 'written', 'myth', 'directed', 'singing', 'writers', 'languages']) {
       const statements = fr.filter(({ key }) => key.includes(`wd-${type}-`))
       expect(new Set(statements.map(answerOf)), type).toEqual(new Set([true, false]))
     }
@@ -269,8 +276,50 @@ describe('the import', () => {
     expect(fr.filter(({ key }) => key.includes('border'))).toEqual([])
     for (const question of fr) {
       const { key } = question
-      const [, type, a, b] = /wd-(films|games|mangas|heroes)-Q(\d+)-Q(\d+)/.exec(key) ?? []
+      const [, type, a, b] = /wd-(films|games|mangas|heroes|writers|actors|footballers|rulers|languages|sites)-Q(\d+)-Q(\d+)/.exec(key) ?? []
       if (type) expect(answerOf(question), key).toBe(Number(a) < Number(b))
+    }
+  })
+
+  it('[PACK-19] offers the countries nearby as wrong choices of a capital', async () => {
+    const { fr } = await wikidata.load(facts)
+    const capitals = fr!.filter(({ id }) => id.startsWith('wd-capital-'))
+    expect(capitals.length).toBeGreaterThan(20)
+    // Country n is on the diagonal, at n degrees: its neighbours are the numbers next to it.
+    const numberOf = new Map(Array.from({ length: 40 }, (_, i) => [`${letters(i + 1)} français`, i + 1]))
+    for (const { id, answer, wrong } of capitals) {
+      const at = numberOf.get(String(answer).toLowerCase())!
+      const far = wrong!.map((name) => Math.abs((numberOf.get(name.toLowerCase()) ?? 99) - at))
+      expect(Math.max(...far), id).toBeLessThanOrEqual(6)
+    }
+  })
+
+  it('[PACK-20] gives an answer that is far too long a wrong choice nearly as long', async () => {
+    const long = 'Nintendo Entertainment Analysis'
+    const lengths = [long, 'Atari', 'Namco', 'Capcom', 'Konami', 'Taito', 'Sega', 'Digital Illusions Creative']
+    const { fr, en } = await wikidata.load(async (_, form) => {
+      const query = form!['query']!
+      const value = (text: string | number) => ({ value: String(text) })
+      const games = query.includes('wd:Q7889')
+      const bindings = lengths.flatMap((maker, i) =>
+        games
+          ? {
+              ...{ item: value(`http://x/Q${i + 1}`), item_fr: value(letters(i)), item_en: value(letters(i)) },
+              ...{ value: value(`http://x/Q${i + 101}`), value_fr: value(maker), value_en: value(maker) },
+              ...{ links: value(100 - i), year: value(1990 + i * 3) },
+            }
+          : [],
+      )
+      return JSON.stringify({ results: { bindings } })
+    })
+    for (const list of [fr!, en!]) {
+      const studios = list.filter(({ id }) => id.startsWith('wd-studio-'))
+      expect(studios).toHaveLength(lengths.length)
+      for (const { answer, wrong } of studios) {
+        expect(new Set([answer, ...wrong!]).size).toBe(4)
+        const longest = Math.max(...wrong!.map((name) => name.length))
+        expect(String(answer).length, String(answer)).toBeLessThanOrEqual(1.6 * longest)
+      }
     }
   })
 

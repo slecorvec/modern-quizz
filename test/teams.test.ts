@@ -370,10 +370,6 @@ describe('what the team has answered', () => {
 
     give(table, 0, first, 1)
     give(table, 1, nothing, 1)
-    if (kind === 'ladder') {
-      expect(Object.keys(table.state.current!.answers)).toHaveLength(2)
-      return expect(mates()).toEqual(none)
-    }
     give(table, 4, second, 1)
     give(table, 6, second, 1)
     const told = (pick: Choose): MateView['answer'] =>

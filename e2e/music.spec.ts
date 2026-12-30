@@ -4,7 +4,7 @@ import { dirname, join as path } from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
 import type { Kind, Question } from '../shared/types.ts'
-import { join, kindNames, openGame, stillPhases, whole, withServer, words } from './helpers.ts'
+import { accepted, acceptance, choose, join, openGame, stillPhases, whole, withServer, words } from './helpers.ts'
 
 const w = words.fr
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -153,9 +153,7 @@ async function openOwn(browser: Browser, kinds: Kind[], without: string[]) {
   const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 720 } })
   const host = await context.newPage()
   await host.goto('/new')
-  for (const [kind, name] of Object.entries(kindNames.fr)) {
-    await host.getByLabel(name).setChecked(kinds.includes(kind as Kind))
-  }
+  await choose(host, 'fr', kinds)
   // Without the folder of the admin, nothing can be played.
   await expect(button(host, w.create)).toBeDisabled()
   await host.getByLabel('Ma musique est sur cet ordinateur').check()
@@ -203,6 +201,23 @@ brief('[MUSIC-14] the music of the folder chosen by the admin', async ({ browser
   expect(sent).toHaveLength(2)
   for (const text of sent) expect(text).toMatch(new RegExp(`^/api/games/${code}/tracks \\{"paths":\\[`))
   expect(sent.join().length).toBeLessThan(1000)
+})
+
+offline('[UI-18] a real browser accepts to vibrate for a blind test', async ({ browser }) => {
+  const { host, code } = await open(browser, ['music'], ['Films et séries'], 1, true)
+  const bob = await join(browser, 'fr', code, 'Bob', acceptance)
+  await picker(host).setInputFiles(cinema())
+  await button(host, w.start).click()
+  for (const _ of [1, 2]) {
+    await next(host)
+    await expect(host.getByText('Écoute…')).toBeVisible()
+    await next(host)
+    await answering(bob)
+    await heard(host)
+    expect(await accepted(bob)).toEqual([true])
+    await next(host)
+    await expect(bob.locator('.solution')).toBeVisible()
+  }
 })
 
 offline('[MUSIC-15] the folder is chosen again after a reload', async ({ browser }) => {

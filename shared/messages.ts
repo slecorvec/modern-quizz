@@ -1,6 +1,8 @@
+import type { MiniGame, MiniItem } from './minigames.ts'
 import type {
   Action,
   Answer,
+  Interlude,
   Kind,
   Lang,
   Lifeline,
@@ -25,8 +27,8 @@ export type Phase =
 /** A question as a screen may see it before it closes: never says which answer is right. */
 export interface QuestionView {
   id: number
-  kind: Kind
-  /** Its own when the round draws from every theme. Null for a sudoku and a rising ladder. */
+  kind: Kind | Interlude
+  /** Its own when the round draws from every theme. Null for a rising ladder and a mini-game. */
   theme: string | null
   text: string
   limit: number
@@ -43,6 +45,8 @@ export interface QuestionView {
   direction?: string
   /** Sudoku: zero in the cells to fill. */
   givens?: number[]
+  /** The other mini-games: what there is to do, one item after the other. */
+  puzzle?: MiniItem[]
   /** Blind test: the artist is asked too. */
   song?: boolean
   /** Flags: the address of the one that the question shows, and those of the choices. */
@@ -80,6 +84,8 @@ export interface Solution {
   items?: { label: string; value: string }[]
   /** Sudoku. */
   grid?: number[]
+  /** The other mini-games: for each item, what was to answer. */
+  play?: number[][]
   explanation?: string
   /** Hidden picture: its author and its licence. */
   credit?: string
@@ -127,12 +133,15 @@ export interface ActionView {
   points: number
 }
 
-/** What a side can buy for the next question. */
+/** What a side can do for the next question. */
 export interface Offer {
+  /** Of what is not free. */
   price: number
-  free: boolean
-  /** False when the side cannot pay. */
-  possible: boolean
+  /**
+   * `why` it is not possible: already used in this game, nobody ahead, or not enough points; null when
+   * it is.
+   */
+  actions: Record<Action, { free: boolean; why: 'used' | 'first' | 'dear' | null }>
   /** The sides just ahead, the best one first. */
   targets: SideView[]
 }
@@ -173,10 +182,6 @@ export interface ClimbView {
   /** Points it would have after a right answer, then after a wrong one. */
   ifRight: number
   ifWrong: number
-  /** Who decides at this question; null for a player alone. */
-  candidate: string | null
-  /** This phone decides. */
-  mine: boolean
   lifelines: { do: Lifeline; used: boolean; possible: boolean }[]
   /** Whom to peek at; only for who can. */
   targets: { id: string; name: string; badge: number | null }[]
@@ -186,12 +191,12 @@ export interface ClimbView {
   room: { counts: number[]; total: number } | null
   /** A choice, a stop, silence, or not known yet. */
   peek: { name: string; saw: number | 'stops' | 'silent' | 'waiting' } | null
-  /** What the other members of the team think; null for "I don't know". */
-  advice: { nick: string; choice: number | null }[]
+  /** The 50:50 has removed what this player had voted for: they can vote again. */
+  again: boolean
 }
 
 /** What the rules shown to the players depend on. */
-export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed'>
+export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games'>
 
 /** Somebody named in the summary of the game: a player, or a side. */
 export interface Named {
@@ -257,6 +262,24 @@ export interface PlayerRecap {
   actions: ActionView[]
 }
 
+/** Something that is not a round: a mini-game, for now. */
+export interface InterludeView {
+  kind: Interlude
+  game: MiniGame
+}
+
+/** How far each side is in a mini-game, the first ones only. */
+export interface Race {
+  /** What there is to answer. */
+  total: number
+  sides: (Named & {
+    /** Answers given, right or not; once revealed, right ones only. */
+    done: number
+    /** Null until the reveal. */
+    points: number | null
+  })[]
+}
+
 export interface CommonView {
   code: string
   lang: Lang
@@ -272,7 +295,12 @@ export interface CommonView {
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
   round: { index: number; total: number; kind: Kind; theme: string | null; double: boolean } | null
+  /** Null too during an interlude. */
   progress: { index: number; total: number } | null
+  /** What is being played in the place of a question of the round. */
+  interlude: InterludeView | null
+  /** What comes before the next round, or before the next question. */
+  nextInterlude: InterludeView | null
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: Solution | null
@@ -302,7 +330,7 @@ export interface Me {
 export interface MateView {
   nick: string
   did: 'waiting' | 'passed' | 'answered'
-  /** In clear; null for an order or a grid, too long to be told. */
+  /** In clear; null for an order, a grid or a mini-game, too long to be told. */
   answer: Answer | null
 }
 
@@ -311,11 +339,15 @@ export interface PlayerView extends CommonView {
   me: Me
   /** False when the player arrived while the question was running. */
   playing: boolean
+  /** The player's own, whatever the team has decided. */
   answer: Answer | null
   /** Only for the member of a team who has answered: before, one would copy. */
   mates: MateView[] | null
   result: {
+    /** Of the side, in the rounds where a team votes. */
     verdict: Verdict
+    /** What the team has answered, there; null when it has said nothing. Absent elsewhere. */
+    decided?: Answer | null
     /** What the score of the side changed by, actions included. */
     points: number
     /** The part of the gain of the side that speed brought. */
@@ -332,7 +364,7 @@ export interface PlayerView extends CommonView {
   offer: Offer | null
   /** The action of the side for the question to come: its own phones only. */
   bought: BoughtView | null
-  /** The next action of the side costs nothing. */
+  /** The side has free actions left. */
   freeAction: boolean
   climb: ClimbView | null
   podium: Standing[] | null
@@ -359,8 +391,11 @@ export interface HostView extends CommonView {
   answered: number
   expected: number
   spread: Spread | null
+  race: Race | null
   /** The difficulty has just changed, for the questions to come. */
   shift: 'up' | 'down' | null
+  /** True or false: what each team has answered at the revealed question. */
+  decided: { name: string; badge: number; answer: boolean; right: boolean }[]
   /** Rising ladder: who left it at the revealed question. */
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Of the running question, or of the next one as soon as it is known. */
@@ -414,6 +449,8 @@ export type ClientMessage =
   | { type: 'visible'; visible: boolean }
   | { type: 'ready'; question: number }
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
+  /** Mini-game: how many answers the player has given so far. */
+  | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }

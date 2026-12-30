@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test'
 import {
   join,
+  choose,
   kindNames,
   smallLibrary,
   smallThemes,
@@ -29,9 +30,7 @@ async function create(browser: Browser, rounds: number, change?: (host: Page) =>
   await host.goto('/new')
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
-  for (const name of Object.values(kindNames.fr)) {
-    await host.getByLabel(name).setChecked(name === kindNames.fr.truefalse)
-  }
+  await choose(host, 'fr', ['truefalse'])
   await change?.(host)
   await host.getByRole('button', { name: w.create }).click()
   await host.waitForURL(/\/host\/[A-Z]{4}$/)
@@ -60,7 +59,7 @@ test('[DRAW-10] each question of a round has its own theme', async ({ browser })
   await team(cleo, 'Les Bleus')
   await dan.getByRole('button', { name: 'Rejoindre Les Bleus' }).click()
   await button(ana, 'Règles').click()
-  await expect(ana.getByRole('dialog')).toContainText('Le dernier du classement gagne une action gratuite.')
+  await expect(ana.getByRole('dialog')).toContainText('Le dernier du classement a ses actions gratuites.')
   await expect(ana.getByRole('dialog')).not.toContainText('thème')
   await button(ana, 'Fermer').click()
   await button(host, w.start).click()
@@ -95,7 +94,7 @@ test('[DRAW-10] each question of a round has its own theme', async ({ browser })
 
   await next(host)
   await expect(host.getByText(/Prochaine manche/)).toBeVisible()
-  await expect(cleo.getByText(/action gratuite/)).toBeVisible()
+  await expect(cleo.getByText(/actions gratuites/)).toBeVisible()
   for (const phone of phones) await expect(phone.locator('section button')).toHaveCount(0)
   await expect(host.getByText(/choisit le prochain thème/)).toHaveCount(0)
   await next(host)

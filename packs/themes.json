@@ -2,76 +2,1195 @@
   {
     "id": "general",
     "fr": "Culture générale",
-    "en": "General knowledge"
+    "en": "General knowledge",
+    "subthemes": [
+      {
+        "id": "expressions",
+        "fr": "Expressions et proverbes",
+        "en": "Sayings and proverbs",
+        "from": [
+          "Expressions et proverbes"
+        ]
+      },
+      {
+        "id": "politics",
+        "fr": "Politique",
+        "en": "Politics",
+        "from": [
+          "Politique",
+          "Titres officiels"
+        ]
+      },
+      {
+        "id": "objects",
+        "fr": "Objets et maison",
+        "en": "Objects and home",
+        "from": [
+          "Objets du quotidien",
+          "Objets et accessoires",
+          "Dans la maison",
+          "Pièces de la maison",
+          "Bien-être dans la maison",
+          "Emballages",
+          "Céramique et poterie"
+        ]
+      },
+      {
+        "id": "traditions",
+        "fr": "Traditions",
+        "en": "Traditions",
+        "from": [
+          "Traditions",
+          "Joyeux Noël"
+        ]
+      },
+      {
+        "id": "daily-life",
+        "fr": "Vie pratique",
+        "en": "Everyday life",
+        "from": [
+          "Vie pratique"
+        ]
+      },
+      {
+        "id": "law",
+        "fr": "Lois françaises",
+        "en": "French law",
+        "from": [
+          "Lois et règlements français",
+          "Profession avocat"
+        ]
+      },
+      {
+        "id": "brands",
+        "fr": "Marques et slogans",
+        "en": "Brands and slogans",
+        "from": [
+          "Marques et enseignes",
+          "Marques et slogans",
+          "Slogans publicitaires"
+        ]
+      },
+      {
+        "id": "records",
+        "fr": "Records",
+        "en": "Records",
+        "from": [
+          "Records (hors sport)"
+        ]
+      },
+      {
+        "id": "cars",
+        "fr": "Voitures",
+        "en": "Cars",
+        "from": [
+          "Automobile",
+          "Constructeur automobile",
+          "Constructeurs auto",
+          "Marques automobiles",
+          "Modèles de voiture",
+          "Slogans automobiles",
+          "Pick-up",
+          "Mains sur le volant",
+          "Transport motorisé",
+          "Moyens de transport"
+        ]
+      },
+      {
+        "id": "numbers",
+        "fr": "Défis chiffrés",
+        "en": "Number challenges",
+        "from": [
+          "Défi chiffré #01",
+          "Défi chiffré #02",
+          "Défi chiffré #03",
+          "Défi chiffré #04",
+          "Défi chiffré #05",
+          "Défi chiffré #06",
+          "Défi chiffré #07",
+          "Défi chiffré #08",
+          "Défi chiffré #09",
+          "Défi chiffré #10",
+          "Défi chiffré #11",
+          "Défi chiffré #12",
+          "Défi chiffré #13",
+          "Défi chiffré #14",
+          "Défi chiffré #15",
+          "Défi chiffré #16",
+          "Défi chiffré #17"
+        ]
+      }
+    ]
   },
   {
     "id": "video-games",
     "fr": "Jeux vidéo",
-    "en": "Video games"
+    "en": "Video games",
+    "subthemes": [
+      {
+        "id": "nintendo",
+        "fr": "Nintendo",
+        "en": "Nintendo",
+        "from": [
+          "Nintendo",
+          "Game Boy Advance"
+        ]
+      },
+      {
+        "id": "playstation-xbox",
+        "fr": "PlayStation et Xbox",
+        "en": "PlayStation and Xbox",
+        "from": [
+          "PlayStation et Xbox",
+          "PlayStation 2"
+        ]
+      },
+      {
+        "id": "consoles",
+        "fr": "Consoles",
+        "en": "Consoles",
+        "from": [
+          "Consoles"
+        ]
+      },
+      {
+        "id": "blizzard",
+        "fr": "Blizzard",
+        "en": "Blizzard",
+        "from": [
+          "Blizzard",
+          "« World of Warcraft »",
+          "WOW pour les pros"
+        ]
+      },
+      {
+        "id": "dofus",
+        "fr": "Dofus",
+        "en": "Dofus",
+        "from": [
+          "Dofus"
+        ]
+      },
+      {
+        "id": "strategy",
+        "fr": "Jeux de stratégie",
+        "en": "Strategy games",
+        "from": [
+          "Jeux de stratégie (RTS, Civilization, Dawn of War…)"
+        ]
+      },
+      {
+        "id": "creatures",
+        "fr": "Jeux de créatures",
+        "en": "Creature games",
+        "from": [
+          "Jeux de créatures (Pokémon, Animal Crossing, Palworld…)"
+        ]
+      },
+      {
+        "id": "retro",
+        "fr": "Rétrogaming",
+        "en": "Retro games",
+        "from": [
+          "Rétrogaming (sans arcade)"
+        ]
+      },
+      {
+        "id": "characters",
+        "fr": "Personnages et licences",
+        "en": "Characters and series",
+        "from": [
+          "Personnages et licences",
+          "« Final Fantasy »",
+          "Personnages de « Final Fantasy »"
+        ]
+      },
+      {
+        "id": "dates",
+        "fr": "Studios et dates de sortie",
+        "en": "Studios and release dates",
+        "from": [
+          "wd-studio",
+          "wd-games",
+          "wd-game"
+        ]
+      }
+    ]
   },
   {
     "id": "screen",
     "fr": "Films et séries",
-    "en": "Films and series"
+    "en": "Films and series",
+    "subthemes": [
+      {
+        "id": "star-wars",
+        "fr": "Star Wars",
+        "en": "Star Wars",
+        "from": [
+          "Star Wars",
+          "Héros de « Star Wars »"
+        ]
+      },
+      {
+        "id": "disney",
+        "fr": "Disney et Pixar",
+        "en": "Disney and Pixar",
+        "from": [
+          "Disney et Pixar",
+          "Animaux Disney",
+          "Princesses Disney",
+          "« Le Roi Lion »",
+          "« Toy Story »",
+          "Héros de « Toy Story »",
+          "Vers l'infini et au-delà"
+        ]
+      },
+      {
+        "id": "simpsons",
+        "fr": "Les Simpson",
+        "en": "The Simpsons",
+        "from": [
+          "Les Simpson"
+        ]
+      },
+      {
+        "id": "kaamelott",
+        "fr": "Kaamelott",
+        "en": "Kaamelott",
+        "from": [
+          "Kaamelott"
+        ]
+      },
+      {
+        "id": "cartoons",
+        "fr": "Dessins animés",
+        "en": "Cartoons",
+        "from": [
+          "Dessins animés",
+          "Dessins animés de notre enfance",
+          "Personnages de Bob l'éponge",
+          "Sous les mers"
+        ]
+      },
+      {
+        "id": "cult-films",
+        "fr": "Films cultes",
+        "en": "Cult films",
+        "from": [
+          "Films cultes",
+          "« Jurassic Park »",
+          "« Le Cinquième Élément »",
+          "Zorg",
+          "« Men in Black »",
+          "« Le Grand Bleu »",
+          "Robots du cinéma",
+          "Alien Passagers",
+          "Androïdes dans « Alien »",
+          "Actrices dans la saga « Alien »"
+        ]
+      },
+      {
+        "id": "french-comedies",
+        "fr": "Comédies françaises",
+        "en": "French comedies",
+        "from": [
+          "Comédies françaises",
+          "« Les Visiteurs »",
+          "« Les Visiteurs 2 »",
+          "« Le Père Noël est une ordure »",
+          "Louis de Funès",
+          "Dany Boon",
+          "Brice de Nice",
+          "Les Nuls",
+          "Omar Sy",
+          "François Damiens"
+        ]
+      },
+      {
+        "id": "actors",
+        "fr": "Acteurs et actrices",
+        "en": "Actors",
+        "from": [
+          "Belles du cinéma",
+          "Bruce Willis au cinéma",
+          "Gary Oldman",
+          "George Clooney",
+          "Jack Nicholson",
+          "Jennifer Lawrence",
+          "Johnny Depp au cinéma",
+          "Leonardo DiCaprio",
+          "Marilyn Monroe",
+          "Marion Cotillard",
+          "Sharon Stone",
+          "Brad Pitt au cinéma",
+          "Christoph Waltz",
+          "Clint Eastwood",
+          "Films avec Charlize Theron",
+          "Keanu Reeves",
+          "Louise Bourgoin",
+          "Sandra Bullock",
+          "Scarlett Johansson",
+          "Léa Seydoux"
+        ]
+      },
+      {
+        "id": "directors",
+        "fr": "Réalisateurs",
+        "en": "Directors",
+        "from": [
+          "wd-director",
+          "wd-directed",
+          "Réalisatrices",
+          "Steven Spielberg",
+          "Quentin Tarantino",
+          "Ron Howard"
+        ]
+      },
+      {
+        "id": "film-dates",
+        "fr": "Dates et durées des films",
+        "en": "Dates and lengths of films",
+        "from": [
+          "wd-films",
+          "wd-film",
+          "wd-duration"
+        ]
+      },
+      {
+        "id": "series",
+        "fr": "Séries",
+        "en": "Series",
+        "from": [
+          "Séries des années 2000 et suivantes",
+          "Séries des années 80-90",
+          "Anciennes séries télé #1",
+          "Anciennes séries télé #2",
+          "Anciennes séries télé #3",
+          "Anciennes séries télé #4",
+          "Animaux de séries télé",
+          "Belles de séries télé",
+          "« Breaking Bad »",
+          "Série « Breaking Bad »",
+          "Génériques de séries télés",
+          "Héros de « Game of Thrones »",
+          "Univers « Game of Thrones »",
+          "« La Casa de Papel »",
+          "Prénoms de séries télés",
+          "Séries américaines",
+          "« X-Files » : la série",
+          "Héros de séries télés",
+          "wd-episodes",
+          "wd-episode"
+        ]
+      },
+      {
+        "id": "television",
+        "fr": "Émissions de télé",
+        "en": "TV shows",
+        "from": [
+          "Jean-Pierre Foucault",
+          "Jeux télévisés #1",
+          "Jeux télévisés #2",
+          "Jeux télévisés #3",
+          "Patrick Sébastien",
+          "Présentateurs du JT",
+          "« Secret Story »",
+          "Télé-réalité",
+          "Animateurs télé",
+          "Christophe Dechavanne",
+          "Au royaume des Miss"
+        ]
+      }
+    ]
   },
   {
     "id": "geek",
     "fr": "Culture geek",
-    "en": "Geek culture"
+    "en": "Geek culture",
+    "subthemes": [
+      {
+        "id": "harry-potter",
+        "fr": "Harry Potter",
+        "en": "Harry Potter",
+        "from": [
+          "Harry Potter"
+        ]
+      },
+      {
+        "id": "lord-of-the-rings",
+        "fr": "Le Seigneur des anneaux",
+        "en": "The Lord of the Rings",
+        "from": [
+          "Le Seigneur des anneaux"
+        ]
+      },
+      {
+        "id": "marvel",
+        "fr": "Marvel",
+        "en": "Marvel",
+        "from": [
+          "Marvel"
+        ]
+      },
+      {
+        "id": "dc-comics",
+        "fr": "DC Comics",
+        "en": "DC Comics",
+        "from": [
+          "DC Comics"
+        ]
+      },
+      {
+        "id": "manga",
+        "fr": "Mangas et animes",
+        "en": "Manga and anime",
+        "from": [
+          "wd-mangaka",
+          "wd-mangas",
+          "wd-manga",
+          "wd-anime",
+          "wd-volumes",
+          "wd-volume",
+          "« Dragon Ball »",
+          "« Dragon Ball Z »",
+          "« One Piece »",
+          "Sport dans les manga"
+        ]
+      },
+      {
+        "id": "heroes",
+        "fr": "Dates des héros",
+        "en": "Dates of heroes",
+        "from": [
+          "wd-heroes",
+          "wd-hero"
+        ]
+      },
+      {
+        "id": "board-games",
+        "fr": "Jeux de société",
+        "en": "Board games",
+        "from": [
+          "Jeux de société",
+          "Jeux de société et jeux de rôle"
+        ]
+      }
+    ]
   },
   {
     "id": "music",
     "fr": "Musique",
-    "en": "Music"
+    "en": "Music",
+    "subthemes": [
+      {
+        "id": "albums",
+        "fr": "Albums",
+        "en": "Albums",
+        "from": [
+          "wd-album",
+          "wd-singing",
+          "Albums de France Gall",
+          "Albums du groupe The Cure"
+        ]
+      },
+      {
+        "id": "births",
+        "fr": "Dates de naissance",
+        "en": "Dates of birth",
+        "from": [
+          "wd-singers",
+          "wd-singer"
+        ]
+      },
+      {
+        "id": "french-songs",
+        "fr": "Chanson française",
+        "en": "French songs",
+        "from": [
+          "Chanteurs français",
+          "Chansons de France Gall",
+          "Charles Aznavour",
+          "La musique de Johnny",
+          "Serge Gainsbourg",
+          "Variété française #1",
+          "Variété française #2",
+          "Tubes eighties français",
+          "Groupes eighties français",
+          "Disco français",
+          "Aya Nakamura",
+          "Jul",
+          "Rappeurs français",
+          "Stromae"
+        ]
+      },
+      {
+        "id": "eighties",
+        "fr": "Années 80, disco et new wave",
+        "en": "The 80s, disco and new wave",
+        "from": [
+          "Années 80",
+          "Depeche Mode",
+          "Titres de Depeche Mode",
+          "Que du disco",
+          "Tubes disco",
+          "Titres new wave",
+          "Groupes new wave",
+          "Tubes eighties anglais",
+          "The Cure"
+        ]
+      },
+      {
+        "id": "nineties",
+        "fr": "Années 90 et 2000",
+        "en": "The 90s and 2000s",
+        "from": [
+          "Années 90",
+          "Années 2000",
+          "Britney Spears",
+          "Eminem",
+          "Linkin Park",
+          "Titres de Linkin Park",
+          "Shakira"
+        ]
+      }
+    ]
   },
   {
     "id": "history",
     "fr": "Histoire",
-    "en": "History"
+    "en": "History",
+    "subthemes": [
+      {
+        "id": "france",
+        "fr": "Histoire de France",
+        "en": "History of France",
+        "from": [
+          "Histoire de France",
+          "Château de Chambord",
+          "Monarchie",
+          "Histoire du Louvre"
+        ]
+      },
+      {
+        "id": "ancient",
+        "fr": "Antiquité et Moyen Âge",
+        "en": "Ancient times and Middle Ages",
+        "from": [
+          "Antiquité",
+          "Égypte ancienne",
+          "Toutânkhamon",
+          "Gladiateurs",
+          "Codex du papyrus",
+          "Moyen Âge",
+          "Au temps des parchemins",
+          "Dans les murs du château",
+          "La vie de château"
+        ]
+      },
+      {
+        "id": "dates",
+        "fr": "Grandes dates",
+        "en": "Great dates",
+        "from": [
+          "wd-events",
+          "wd-event",
+          "wd-year",
+          "Dates du XXe siècle",
+          "Dates historiques"
+        ]
+      },
+      {
+        "id": "rulers",
+        "fr": "Rois et reines",
+        "en": "Kings and queens",
+        "from": [
+          "wd-rulers",
+          "Rois, reines et empires"
+        ]
+      }
+    ]
   },
   {
     "id": "geography",
     "fr": "Géographie",
-    "en": "Geography"
+    "en": "Geography",
+    "subthemes": [
+      {
+        "id": "capitals",
+        "fr": "Capitales",
+        "en": "Capitals",
+        "from": [
+          "wd-capital",
+          "wd-capcity",
+          "Capitales"
+        ]
+      },
+      {
+        "id": "countries",
+        "fr": "Pays",
+        "en": "Countries",
+        "from": [
+          "wd-border",
+          "wd-larger",
+          "wd-peopled",
+          "wd-continent",
+          "wd-equator",
+          "wd-coast",
+          "Pays",
+          "Des pays à visiter",
+          "Allemagne",
+          "Autriche",
+          "Belgique",
+          "Bulgarie",
+          "Canada",
+          "Chypre",
+          "Danemark",
+          "Finlande",
+          "Grèce",
+          "Irlande",
+          "Italie",
+          "Japon",
+          "Géographie du Japon",
+          "Luxembourg",
+          "Portugal",
+          "Roumanie",
+          "Drapeaux"
+        ]
+      },
+      {
+        "id": "cities",
+        "fr": "Villes",
+        "en": "Cities",
+        "from": [
+          "wd-town",
+          "wd-north",
+          "wd-west",
+          "Auroville",
+          "Bruxelles ma Belle",
+          "Central Park",
+          "Eau de Paris",
+          "Istanbul",
+          "Mouscron",
+          "Paris de nos jours",
+          "Promenade à Nice",
+          "Surnoms des villes",
+          "Ville de Paris",
+          "Ville de Rome",
+          "Ville de Vannes",
+          "Villes de France",
+          "Villes du monde",
+          "Visite à Londres",
+          "Week-end à Rome"
+        ]
+      },
+      {
+        "id": "waters",
+        "fr": "Fleuves, mers et îles",
+        "en": "Rivers, seas and islands",
+        "from": [
+          "wd-length",
+          "wd-longer",
+          "wd-mouth",
+          "wd-shore",
+          "wd-isle",
+          "Fleuves, mers et océans",
+          "Grands lacs de la planète",
+          "La Durance",
+          "Les îles du Globe",
+          "Méditerranée",
+          "Méditerranée côté Français",
+          "Appel du large"
+        ]
+      },
+      {
+        "id": "mountains",
+        "fr": "Montagnes",
+        "en": "Mountains",
+        "from": [
+          "wd-height",
+          "wd-higher",
+          "wd-summit",
+          "Montagnes"
+        ]
+      },
+      {
+        "id": "languages",
+        "fr": "Langues et monnaies",
+        "en": "Languages and currencies",
+        "from": [
+          "wd-tongue",
+          "wd-money",
+          "Langues et monnaies"
+        ]
+      },
+      {
+        "id": "sights",
+        "fr": "Monuments et lieux à visiter",
+        "en": "Monuments and sights",
+        "from": [
+          "Monuments",
+          "Monuments d'Italie",
+          "Grands monuments",
+          "Mont Saint-Michel",
+          "Ponts en longueur",
+          "Sites touristiques",
+          "Grandes randonnées",
+          "Grandes vacances",
+          "Tours du monde"
+        ]
+      }
+    ]
   },
   {
     "id": "science",
     "fr": "Sciences et mathématiques",
-    "en": "Science and mathematics"
+    "en": "Science and mathematics",
+    "subthemes": [
+      {
+        "id": "animals",
+        "fr": "Animaux",
+        "en": "Animals",
+        "from": [
+          "Animaux et insectes",
+          "Animaux de la savane",
+          "Animaux en chiffres",
+          "Animaux et habitats",
+          "Abeilles du rucher",
+          "Secrets de la ruche",
+          "Autres noms des chiens",
+          "Races de chien",
+          "Chasse aux insectes",
+          "Chevaux",
+          "Chevaux au quotidien",
+          "Des milliards de fourmis",
+          "Girafe au long cou",
+          "Langue fourchue",
+          "Nos amis les chats",
+          "Oiseaux",
+          "Petits animaux",
+          "Petits mammifères",
+          "Requins des Océans",
+          "Rusé comme un renard"
+        ]
+      },
+      {
+        "id": "nature",
+        "fr": "Nature et plantes",
+        "en": "Nature and plants",
+        "from": [
+          "Nature et environnement",
+          "Abracadabricot",
+          "Alerte climat",
+          "Arbres fruitiers",
+          "Croquer dans la pomme",
+          "Exploration de l'amandier",
+          "Fleurs de nos jardins",
+          "Forêt de Chambord",
+          "Forêt équatoriale",
+          "Forêts de France",
+          "Jardin japonais",
+          "Pomme de terre",
+          "Vertus médicinales",
+          "Volcans en activité",
+          "Voyage en eaux souterraines"
+        ]
+      },
+      {
+        "id": "body",
+        "fr": "Corps humain et santé",
+        "en": "Human body and health",
+        "from": [
+          "Corps humain",
+          "Santé et bien-être",
+          "Transit intestinal",
+          "Magnésium et santé"
+        ]
+      },
+      {
+        "id": "physics",
+        "fr": "Physique et chimie",
+        "en": "Physics and chemistry",
+        "from": [
+          "wd-element",
+          "wd-symbol",
+          "Physique et chimie",
+          "Chimie",
+          "Symboles chimiques",
+          "Aluminium",
+          "Nikola Tesla",
+          "Instruments de mesure",
+          "Unités de mesure"
+        ]
+      },
+      {
+        "id": "scientists",
+        "fr": "Grands physiciens",
+        "en": "Great physicists",
+        "from": [
+          "wd-physicists",
+          "wd-physicist"
+        ]
+      }
+    ]
   },
   {
     "id": "food",
     "fr": "Gastronomie",
-    "en": "Food"
+    "en": "Food",
+    "subthemes": [
+      {
+        "id": "drinks",
+        "fr": "Boissons",
+        "en": "Drinks",
+        "from": [
+          "Boissons",
+          "Bières belges",
+          "Boissons hors des frontières",
+          "Boissons sans alcool",
+          "Café au lait",
+          "Ça se boit en Italie",
+          "Coca-Cola Company",
+          "Variantes du Coca-Cola",
+          "Cocktails à base de gin",
+          "Une larme de gin",
+          "Eaux minérales",
+          "Garçon un café",
+          "Irish coffee",
+          "Marques de boisson",
+          "Marques de café",
+          "Marques de jus de fruits",
+          "Rendez-vous au bar",
+          "Tisanes et infusions",
+          "Vins de France",
+          "Vins du monde",
+          "Vocabulaire du vin"
+        ]
+      },
+      {
+        "id": "cooking",
+        "fr": "Cuisines et plats",
+        "en": "Cooking and dishes",
+        "from": [
+          "Cuisines du monde",
+          "Cuisine étrangère",
+          "Cuisine italienne",
+          "Gastronomie italienne",
+          "Gastronomie belge",
+          "C'est bon, c'est belge !",
+          "Gastronomie des régions françaises",
+          "Saveurs du Périgord",
+          "Manger au Mont Saint-Michel",
+          "Folklore dans nos assiettes",
+          "Des pâtes, oui !",
+          "Fromages de France",
+          "Fromages enveloppés",
+          "Techniques et ustensiles",
+          "Déjeuner du matin"
+        ]
+      },
+      {
+        "id": "sweets",
+        "fr": "Desserts, fruits et épices",
+        "en": "Desserts, fruit and spices",
+        "from": [
+          "Chocolatissimo",
+          "Desserts gourmands",
+          "Plaisirs sucrés",
+          "Pommes à savourer",
+          "Datte medjool",
+          "Herbes et épices",
+          "Ingrédients et épices",
+          "Plantes aromatiques"
+        ]
+      }
+    ]
   },
   {
     "id": "books",
     "fr": "Littérature et BD",
-    "en": "Literature and comics"
+    "en": "Literature and comics",
+    "subthemes": [
+      {
+        "id": "tintin",
+        "fr": "Tintin",
+        "en": "Tintin",
+        "from": [
+          "Tintin",
+          "Albums de Tintin",
+          "Personnages dans Tintin"
+        ]
+      },
+      {
+        "id": "asterix",
+        "fr": "Astérix",
+        "en": "Asterix",
+        "from": [
+          "Astérix"
+        ]
+      },
+      {
+        "id": "comics",
+        "fr": "Bande dessinée",
+        "en": "Comics",
+        "from": [
+          "BD belge",
+          "Bienvenue chez les Schtroumpfs",
+          "Manga",
+          "Super-héroïnes"
+        ]
+      },
+      {
+        "id": "authors",
+        "fr": "Qui a écrit quoi ?",
+        "en": "Who wrote what?",
+        "from": [
+          "wd-author",
+          "wd-written"
+        ]
+      },
+      {
+        "id": "births",
+        "fr": "Dates de naissance",
+        "en": "Dates of birth",
+        "from": [
+          "wd-writers"
+        ]
+      },
+      {
+        "id": "classics",
+        "fr": "Auteurs et classiques",
+        "en": "Authors and classics",
+        "from": [
+          "Classiques littéraires",
+          "Auteurs",
+          "Auteurs classiques",
+          "Surnoms des auteurs",
+          "Personnages et citations",
+          "Citations littéraires",
+          "Théâtre"
+        ]
+      }
+    ]
   },
   {
     "id": "technology",
     "fr": "Technologie et informatique",
-    "en": "Technology"
+    "en": "Technology",
+    "subthemes": [
+      {
+        "id": "languages",
+        "fr": "Langages informatiques",
+        "en": "Computer languages",
+        "from": [
+          "wd-language",
+          "wd-languages"
+        ]
+      },
+      {
+        "id": "sites",
+        "fr": "Sites et services",
+        "en": "Sites and services",
+        "from": [
+          "wd-site",
+          "wd-sites",
+          "Réseaux sociaux",
+          "Instagram",
+          "Snapchat Challenge",
+          "Applications web"
+        ]
+      },
+      {
+        "id": "computing",
+        "fr": "Informatique et Internet",
+        "en": "Computing and the Internet",
+        "from": [
+          "Informatique et Internet",
+          "Internet et réseaux",
+          "Linux",
+          "Au coeur d'OpenBSD",
+          "Dictionnaire du web",
+          "Franglais du net",
+          "Secrets du web",
+          "Ordinateurs",
+          "Systèmes d’exploitation et logiciels"
+        ]
+      }
+    ]
   },
   {
     "id": "myths",
     "fr": "Mythes et légendes",
-    "en": "Myths and legends"
+    "en": "Myths and legends",
+    "subthemes": [
+      {
+        "id": "gods",
+        "fr": "Dieux et déesses",
+        "en": "Gods and goddesses",
+        "from": [
+          "wd-myth",
+          "Mythologie grecque",
+          "Mythologie romaine",
+          "Mythologies asiatiques"
+        ]
+      }
+    ]
   },
   {
     "id": "people",
     "fr": "People et célébrités",
-    "en": "Celebrities"
+    "en": "Celebrities",
+    "subthemes": [
+      {
+        "id": "stars",
+        "fr": "Acteurs et stars",
+        "en": "Actors and stars",
+        "from": [
+          "wd-actors",
+          "Acteurs",
+          "Anecdotes de célébrités",
+          "Beaux gosses",
+          "Brad Pitt en privé",
+          "Bruce Willis en privé",
+          "Clint Eastwood",
+          "Johnny Depp en privé",
+          "Kim Kardashian",
+          "Mannequins français",
+          "Mannequins sur les écrans",
+          "Meghan Markle",
+          "Pamela Anderson",
+          "Boissons de stars",
+          "Stars mondiales #1",
+          "Stars mondiales #2",
+          "Stars mondiales #3"
+        ]
+      },
+      {
+        "id": "comedians",
+        "fr": "Animateurs et humoristes",
+        "en": "Hosts and comedians",
+        "from": [
+          "Animateurs",
+          "Humoristes",
+          "Florence Foresti",
+          "Jean-Marie Bigard",
+          "Michèle Laroque",
+          "Valérie Lemercier"
+        ]
+      }
+    ]
   },
   {
     "id": "sport",
     "fr": "Sport",
-    "en": "Sport"
+    "en": "Sport",
+    "subthemes": [
+      {
+        "id": "football",
+        "fr": "Football",
+        "en": "Football",
+        "from": [
+          "wd-footballers",
+          "Coupe du monde de football",
+          "FC Barcelone",
+          "Foot 2000-2010",
+          "Foot 2010-2020",
+          "Gardiens de but au football",
+          "Histoire du foot",
+          "Kylian Mbappé",
+          "Antoine Griezmann",
+          "Russia 2018",
+          "Stades de Ligue 1"
+        ]
+      },
+      {
+        "id": "olympics",
+        "fr": "Jeux olympiques",
+        "en": "Olympic Games",
+        "from": [
+          "Jeux olympiques",
+          "Rio 2016",
+          "Sportifs aux Jeux olympiques"
+        ]
+      }
+    ]
   },
   {
     "id": "pokemon",
     "fr": "Pokémon",
-    "en": "Pokémon"
+    "en": "Pokémon",
+    "subthemes": [
+      {
+        "id": "gen-1",
+        "fr": "Génération 1",
+        "en": "Generation 1",
+        "from": [
+          "Génération 1"
+        ]
+      },
+      {
+        "id": "gen-2",
+        "fr": "Génération 2",
+        "en": "Generation 2",
+        "from": [
+          "Génération 2"
+        ]
+      },
+      {
+        "id": "gen-3",
+        "fr": "Génération 3",
+        "en": "Generation 3",
+        "from": [
+          "Génération 3"
+        ]
+      },
+      {
+        "id": "gen-4",
+        "fr": "Génération 4",
+        "en": "Generation 4",
+        "from": [
+          "Génération 4"
+        ]
+      },
+      {
+        "id": "gen-5",
+        "fr": "Génération 5",
+        "en": "Generation 5",
+        "from": [
+          "Génération 5"
+        ]
+      },
+      {
+        "id": "gen-6",
+        "fr": "Génération 6",
+        "en": "Generation 6",
+        "from": [
+          "Génération 6"
+        ]
+      },
+      {
+        "id": "gen-7",
+        "fr": "Génération 7",
+        "en": "Generation 7",
+        "from": [
+          "Génération 7"
+        ]
+      },
+      {
+        "id": "gen-8",
+        "fr": "Génération 8",
+        "en": "Generation 8",
+        "from": [
+          "Génération 8"
+        ]
+      },
+      {
+        "id": "gen-9",
+        "fr": "Génération 9",
+        "en": "Generation 9",
+        "from": [
+          "Génération 9"
+        ]
+      }
+    ]
   }
 ]

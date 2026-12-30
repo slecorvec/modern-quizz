@@ -2,10 +2,11 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { templateOf } from '../server/draw.ts'
 import { loadLibrary } from '../server/packs.ts'
 import rules from '../shared/rules.json' with { type: 'json' }
 import { judgeTyped, normalise } from '../shared/typed.ts'
-import type { Settings } from '../shared/types.ts'
+import type { Question, Settings } from '../shared/types.ts'
 import { browse, lobby, phase } from './engine.ts'
 
 const own = new URL('../packs', import.meta.url).pathname
@@ -100,6 +101,64 @@ it('[PACK-16] have a full round of Pokémon riddles in every difficulty', () => 
   const riddles = library.packs.flatMap((pack) => pack.questions['fr'] ?? [])
   const answers = riddles.flatMap((q) => (q.theme === 'pokemon' && q.type === 'choice' ? q.answer : []))
   expect(new Set(answers).size).toBe(answers.length)
+})
+
+describe('the questions made from Wikidata', () => {
+  const { library } = loadLibrary([own])
+  const pack = library.packs.find(({ name }) => name === 'wikidata')!
+  const statements = (lang: string, theme: string) =>
+    pack.questions[lang]!.filter((entry) => entry.type === 'truefalse' && entry.theme === theme)
+  const share = (list: Question[]) => list.filter((one) => one.type === 'truefalse' && one.answer).length / list.length
+  const choice = (lang: string, id: string) => {
+    const found = library.get(lang, `wikidata/wd-capital-${id}`)
+    if (found?.type !== 'choice') throw new Error(id)
+    return found.wrong
+  }
+
+  it('[PACK-18] have 250 true or false of geography, from ten templates, half of them true', () => {
+    for (const lang of ['fr', 'en']) {
+      const list = statements(lang, 'geography')
+      expect(list.length, lang).toBeGreaterThanOrEqual(250)
+      expect(share(list), lang).toBeGreaterThanOrEqual(0.45)
+      expect(share(list), lang).toBeLessThanOrEqual(0.55)
+      const templates = Map.groupBy(list, templateOf)
+      expect(templates.size, lang).toBeGreaterThanOrEqual(10)
+      for (const [name, own] of templates) {
+        expect(own.length, `${lang} ${name}`).toBeLessThanOrEqual(list.length / 4)
+        expect(share(own), `${lang} ${name}`).toBeGreaterThanOrEqual(0.35)
+        expect(share(own), `${lang} ${name}`).toBeLessThanOrEqual(0.65)
+      }
+      expect(new Set(list.map(({ text }) => normalise(text))).size, lang).toBe(list.length)
+      for (const { text } of list) expect(text).not.toMatch(/undefined| (de|à) les? |\bque [AEIOUÉ]/)
+    }
+  })
+
+  it('[PACK-19] offer countries nearby as wrong choices of a capital', () => {
+    // Wellington, then Tbilisi.
+    const oceania = ['Australia', 'Vanuatu', 'Solomon Islands', 'Fiji', 'Samoa', 'Tonga', 'Papua New Guinea', 'Tuvalu']
+    const caucasus = ['Armenia', 'Azerbaijan', 'Russia', 'Turkey', 'Iran', 'Iraq', 'Syria']
+    expect(oceania).toEqual(expect.arrayContaining(choice('en', 'Q664')))
+    expect(caucasus).toEqual(expect.arrayContaining(choice('en', 'Q230')))
+  })
+
+  it('[PACK-20] do not show the right choice by its length', () => {
+    for (const lang of ['fr', 'en']) {
+      const list = pack.questions[lang]!.filter((entry) => entry.type === 'choice')
+      const long = list.filter(({ answer, wrong }) => answer.length > 1.6 * Math.max(...wrong.map((one) => one.length)))
+      expect(long.length / list.length, lang).toBeLessThanOrEqual(0.02)
+    }
+  })
+
+  it('[PACK-21] have true or false in eleven other themes, of two templates in most', () => {
+    const two = ['science', 'history', 'books', 'screen', 'music', 'geek', 'technology']
+    const one = ['video-games', 'myths', 'people', 'sport']
+    for (const lang of ['fr', 'en']) {
+      for (const theme of [...two, ...one]) {
+        const templates = new Set(statements(lang, theme).map(templateOf))
+        expect(templates.size, `${lang} ${theme}`).toBeGreaterThanOrEqual(two.includes(theme) ? 2 : 1)
+      }
+    }
+  })
 })
 
 describe('a broken pack', () => {

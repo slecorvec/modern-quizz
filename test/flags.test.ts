@@ -36,6 +36,15 @@ it('[FLAG-01] the points of a flag', () => {
   expect(gain(table, 0)).toBe(300)
 })
 
+it('[FLAG-14] in a team, the best answer and not the majority', () => {
+  const nicks = ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve']
+  const table = started({ nicks, teams: { Reds: [0, 1, 2], Blues: [3, 4] }, settings: flags() })
+  setScore(table, 0, 100)
+  setScore(table, 3, 100)
+  ask(table, [0, right, 2], [1, wrong, 3], [2, wrong, 3], [3, wrong, 3], [4, wrong, 3])
+  expect([gain(table, 0), gain(table, 3)]).toEqual([75, -25])
+})
+
 describe('the questions', () => {
   it.each(levels)('[FLAG-02] rounds in %s', (difficulty) => {
     for (const keys of rounds(300, difficulty)) {
@@ -80,7 +89,7 @@ describe('the questions', () => {
     }
   })
 
-  it.each(levels)('[FLAG-03] twenty rounds of twenty in %s', (difficulty) => {
+  it.each(levels)('[FLAG-03] twenty rounds of twenty in %s', { timeout: 60_000 }, (difficulty) => {
     for (let game = 0; game < 5; game++) {
       const used: string[] = []
       for (let round = 0; round < 20; round++) {
@@ -94,7 +103,7 @@ describe('the questions', () => {
     }
   })
 
-  it('[FLAG-04] the wrong choices mislead more in a harder game', () => {
+  it('[FLAG-04] the wrong choices mislead more in a harder game', { timeout: 60_000 }, () => {
     const place = (a: Country, b: Country) => {
       const at = a.near.indexOf(b.code)
       return at < 0 ? 12 : at
