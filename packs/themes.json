@@ -556,6 +556,11 @@
     ]
   },
   {
+    "id": "adverts",
+    "fr": "Publicités",
+    "en": "Adverts"
+  },
+  {
     "id": "history",
     "fr": "Histoire",
     "en": "History",

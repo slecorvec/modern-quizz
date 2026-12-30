@@ -559,6 +559,7 @@ The fields are described in [pack-format.md](pack-format.md).
      only holds the list of titles, as a pack that is switched off at setup like any other.
 - **[P]** Shortcut for the first two: files named `Artist - Title.mp3` in a folder, and the app
   builds the questions: see [pack-format.md](pack-format.md#a-folder-of-music).
+- **[D]** Adverts come from these folders only: the repository holds neither their sound nor a list of them.
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which
   shows the title. Playing them in the blind test departs from them, on the owner's decision. To
   respect them, switch the pack off or delete the folder `packs/deezer`.

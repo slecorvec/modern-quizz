@@ -181,13 +181,25 @@
     }
     return counts
   })
-  const allThemes = $derived(publicInfo()?.themes ?? [])
+  /** Themes that only a folder can fill, such as the adverts: nothing to show without one. */
+  const folderOnly = $derived.by(() => {
+    const stocked = new Set(setup?.packs.flatMap((pack) => pack.counts.map(({ theme }) => theme)))
+    return (publicInfo()?.themes ?? []).flatMap(({ id }) => folderThemes.includes(id) && !stocked.has(id) ? id : [])
+  })
+  const allThemes = $derived(
+    (publicInfo()?.themes ?? []).filter(({ id }) => settings.ownMusic || !folderOnly.includes(id)),
+  )
+  function setOwnMusic(on: boolean) {
+    settings.ownMusic = on
+    for (const theme of folderOnly) setTheme(theme, on)
+  }
   const inTheme = (theme: string) =>
     kinds.reduce((sum, kind) => sum + (stock.get(kind)!.get(theme) ?? 0), 0)
   /** What the box says of a theme and of a pack. */
   const aboutTheme = (theme: string) => {
     const has = kinds.filter((kind) => kind !== 'ladder' && stock.get(kind)!.has(theme))
     const list = new Intl.ListFormat(i18n.lang).format(has.map((kind) => i18n.names.kinds[kind].name))
+    if (has.length === 0 && folderOnly.includes(theme)) return t('tipFolderTheme')
     return has.length === 0 ? t('tipNoTheme') : t('tipTheme', { n: inTheme(theme), kinds: list })
   }
   const aboutPack = ({ author, attribution, counts }: Setup['packs'][number]) => {
@@ -382,7 +394,11 @@
             </label>
             {#if settings.kinds.includes('music')}
               <label class="chip" data-tip={t('tipOwnMusic')}>
-                <input type="checkbox" bind:checked={settings.ownMusic} />
+                <input
+                  type="checkbox"
+                  checked={settings.ownMusic}
+                  onchange={({ currentTarget }) => setOwnMusic(currentTarget.checked)}
+                />
                 {t('ownMusic')}
               </label>
             {/if}
@@ -469,7 +485,7 @@
                 class={[
                   'chip',
                   'theme',
-                  { empty: inTheme(id) === 0, partial, unfolded: unfolded === id },
+                  { empty: inTheme(id) === 0 && !folderOnly.includes(id), partial, unfolded: unfolded === id },
                 ]}
               >
                 <label data-tip={aboutTheme(id)}>
@@ -480,7 +496,7 @@
                     onchange={() => setTheme(id, !all)}
                   />
                   <span id="theme-{id}">{themeName(id)}</span>
-                  <small class="number">{inTheme(id)}</small>
+                  <small class="number">{folderOnly.includes(id) ? '?' : inTheme(id)}</small>
                 </label>
                 {#if subsOf(id).length > 0}
                   <Subthemes
@@ -765,6 +781,14 @@
       }
       .columns > .stack {
         gap: 0.75rem;
+      }
+      /* The name of a short choice is on its line: a floating legend is laid out as any other element. */
+      .columns > .stack:first-child fieldset {
+        align-items: center;
+      }
+      .columns > .stack:first-child legend {
+        float: left;
+        margin: 0 0.35rem 0 0;
       }
       .line .stepper button {
         min-height: 40px;

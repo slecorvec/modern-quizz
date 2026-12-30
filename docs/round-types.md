@@ -172,6 +172,13 @@ decides what is asked:
 | Films and series | The film or the series |
 | Video games | The game |
 | Geography | The country of an anthem |
+| Adverts | The brand |
+
+**[D]** Adverts are back, with their sound. The repository ships none, their rights belong to others: they come from the
+[folder of music](pack-format.md#a-folder-of-music) of whoever plays. **[P]** They are a theme of the blind test: four
+different brands are needed, and the wrong choices are the other brands of the folder. A brand with several adverts is
+asked for once in a game. Without any on the server, the setup shows this theme only once the music is said to be on
+the computer.
 
 **[P]** Any other theme asks for the answer of the pack, like *films and series*.
 

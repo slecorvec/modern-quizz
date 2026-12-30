@@ -86,7 +86,8 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const { themes, packs } = realLibrary()
   const offered = {
     'Types de manches': kinds,
-    Thèmes: themes.map(({ fr }) => fr),
+    // The adverts only come from a folder: [AD-05].
+    Thèmes: themes.flatMap(({ id, fr }) => (id === 'adverts' ? [] : fr)),
     'Packs de questions': packs.map(({ title }) => title),
   }
   for (const kind of kinds) {

@@ -492,6 +492,16 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | MUSIC-34 | A theme with songs only known in French and others known everywhere, at levels 1 to 3, some by the same artist. Draw the choices of the same song many times in easy, normal and hard; then once that artist's other songs have been played | Easy: the songs of every other artist come. Normal: only those known in the same languages, the nearest level first. Hard: always one by the same artist and two by another one; then three artists, as in normal | R | unit |
 | MUSIC-35 | A theme with four tracks at the levels of the game and two others at another level; play until nothing is left. Then the same without the two others | Four different choices each time. The two others only come once fewer than three unplayed titles are left, before any title already played; then titles already played | R | unit |
 
+## Adverts
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| AD-01 | Read files in folders called `pubs`, `Publicités`, `adverts` and `ads`, at any depth, with a slogan after the brand, a number in front; then one without a letter in its name | The theme *adverts* and the brand alone; the last one is left out | R, K | unit |
+| AD-02 | Put adverts of six brands on the server, two of them for the same one, and play a blind test on this theme, in French, then in English | "Quelle marque ?", "Which brand?". Four different brands of the folder, the right one once. Each brand asked for once. A small spelling mistake is accepted. No phone receives the name of the file, nor which choice is right | R, S3 | unit |
+| AD-03 | The same with three brands, in four files; then the folder of the admin with four brands, then three | The theme is never offered, and a game that has nothing else does not start; it starts; it does not | R, S9 | unit |
+| AD-04 | Look for adverts in the repository | No question of the theme *adverts* in its packs, and no sound file | S9 | unit |
+| AD-05 | In the setup, look for *Publicités*, then tick *Ma musique est sur cet ordinateur*, untick it, tick it again; keep this theme only, choose a folder on the main screen, and play a question on a phone of 320 px | Absent at first; there and ticked; absent; there. The box of the option says how to name the files. The main screen says how many adverts it found. "Quelle marque ?" and four brands; nothing overflows | R, G2 | e2e |
+
 ## Hidden picture
 
 A *picture* is a file of a pack, an address, or the poster of a film. "Loaded" is said by the main screen.
