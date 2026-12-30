@@ -82,7 +82,10 @@
   .send {
     width: 100%;
   }
-  @media (max-height: 420px) and (orientation: landscape) {
+  @media (orientation: landscape) and (max-height: 500px) {
+    .help {
+      display: none;
+    }
     .picks {
       grid-template-columns: repeat(3, 1fr);
       margin-top: 0;

@@ -22,8 +22,12 @@ const length = (question: Question) =>
       ? [question.text, ...question.hints].join().length
       : question.type === 'order'
         ? [question.text, ...question.items.map(({ label }) => label)].join().length
-        : question.text.length
-const longest = (['choice', 'truefalse', 'hints', 'estimate', 'order'] as const).map((type) =>
+        : question.type === 'list'
+          ? [question.text, ...question.fits, question.intruder].join().length
+          : question.text.length
+const longest = (
+  ['choice', 'truefalse', 'hints', 'estimate', 'order', 'list', 'pair', 'chain'] as const
+).map((type) =>
   french
     .filter((question) => question.type === type)
     .filter((question) => !('typed' in question) || question.typed)
@@ -48,6 +52,9 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
         hints: { questions: 1, limit: limits.hints ?? 60 },
         estimate: { questions: 1, limit: 60 },
         timeline: { questions: 1, limit: 60 },
+        list: { questions: 1, limit: 60 },
+        pair: { questions: 1, limit: 60 },
+        chain: { limit: 60, each: 0.5 },
         sudoku: { questions: 1, limit: 60 },
         ladder: { questions: 1, limit: 60 },
       },
@@ -151,6 +158,9 @@ for (const kind of all) {
 for (const [kind, difficulty] of [
   ['estimate', 'Normale'],
   ['timeline', 'Normale'],
+  ['list', 'Normale'],
+  ['pair', 'Normale'],
+  ['chain', 'Difficile'],
   ['sudoku', 'Normale'],
   ['sudoku', 'Difficile'],
 ] as const) {
@@ -177,6 +187,12 @@ for (const [kind, difficulty] of [
       await ana.locator('.grid button:enabled').first().click()
       await ana.locator('.pad button').first().click()
     }
+    if (kind === 'list') await ana.locator('.picks button').first().click()
+    if (kind === 'chain') {
+      for (let n = 1; n < 7; n++) await button(ana, 'Suivante').click()
+      await ana.getByRole('textbox').fill('Danube')
+    }
+    if (kind === 'pair') return expect(found).toEqual([])
     await expect(ana.getByRole('button', { name: /^Envoyer/ })).toBeEnabled()
     found.push(...(await outOfReach(ana)))
     expect(found).toEqual([])
