@@ -529,17 +529,18 @@ where noted, by hand.
   | `general-knowledge` | fr | 0BSD | 240 questions, validated: choice, true or false, four hints |
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
   | `pokemon` | fr | 0BSD | 168: choice, all wordplay |
+  | `pop-culture` | fr | 0BSD | 494 in twelve sub-themes, from Harry Potter to board games: choice, true or false, four hints, estimate, timeline |
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
   | `wikidata` | fr, en | CC0 | 1,316 in each language: choice, true or false, estimate, timeline |
 
-  English has no *four hints* question yet, and only `wikidata` gives it *true or false*. *Estimate*
-  and *timeline* only come from `wikidata`, in both languages.
+  English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
+  and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.
 - **[D]** *Pokémon* is a theme of its own, made of riddles: the clue plays on the French name of a
   Pokémon, which is the answer. **[P]** One riddle per Pokémon, and a full round of *choose your
   risk* in every difficulty. They are in French, since the puns do not translate.
-- The *rising ladder* uses the `choice` questions. In French, every level has some, 131 at level 5; in
+- The *rising ladder* uses the `choice` questions. In French, every level has some, 134 at level 5; in
   English, only levels 2 to 4.
 - **[D]** *Geek culture* needs more questions, in every kind of round: it comes first when questions
   are added.
