@@ -693,6 +693,28 @@ describe('playing', () => {
     expect(place(own)).toEqual([0, 1, 3])
   })
 
+  it('[MINI-16] in a round of hidden pictures, so is the next one', () => {
+    const rules = mergeRules({ kinds: { picture: { questions: 3 } } })
+    const own = table({ rules, settings: { kinds: ['picture'] } }, { after: 1 })
+    ask(own)
+    expect(host(own).revealed).toMatchObject({ id: own.state.history.at(-1)!.id })
+    expect(host(own).picture).toBeNull()
+    next(own)
+    expect(host(own).picture).toBeNull()
+    ask(own, [0, perfect, 1])
+    expect(host(own).revealed).toBeNull()
+    const { picture } = host(own)
+    expect(picture).toMatchObject({ id: own.state.current!.id })
+    own.playsMusic = false
+    next(own)
+    pass(own, 5)
+    expect(phase(own)).toBe('loading')
+    own.game.markTrack(picture!.id, true)
+    until(own, 'question')
+    expect(place(own)).toEqual([0, 1, 3])
+    expect(host(own).picture).toEqual(picture)
+  })
+
   it('[MINI-17] a game saved before the mini-games', () => {
     let own = started({ settings: { kinds: ['sudoku'], rounds: 2 }, rules: four4() })
     ask(own, [0, solved, 5])

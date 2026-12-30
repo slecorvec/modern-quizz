@@ -32,6 +32,7 @@ export const words = {
     rounds: '−1',
     oneTheme: 'Une manche = un seul thème',
     games: 'Mini-jeux',
+    duels: 'Duels',
   },
   en: {
     newGame: 'Create a game',
@@ -52,6 +53,7 @@ export const words = {
     rounds: '−1',
     oneTheme: 'One round = one theme',
     games: 'Mini-games',
+    duels: 'Duels',
   },
 }
 /** The names of the kinds of rounds, as the screens show them. */
@@ -63,6 +65,8 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'Le Juste Prix',
     timeline: 'Dans l’ordre',
     music: 'Blind test',
+    picture: 'Image mystère',
+    flags: 'Drapeaux',
     sudoku: 'Mini-sudoku',
     letters: 'Petit bac',
     ladder: 'Qui veut gagner des millions ?',
@@ -74,6 +78,8 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'The Price Is Right',
     timeline: 'Timeline',
     music: 'Blind test',
+    picture: 'Mystery picture',
+    flags: 'Fun with Flags',
     sudoku: 'Mini sudoku',
     letters: 'Categories',
     ladder: 'Who Wants to Be a Millionaire?',
@@ -114,12 +120,13 @@ export async function fits(page: Page, name: string) {
   if (name.includes('host')) await expect(page.locator('nav')).toBeInViewport({ ratio: 1 })
 }
 
-/** On the setup page: these kinds of rounds only, and mini-games only when they are what is tested. */
-export async function choose(host: Page, lang: Lang, kinds: Kind[], games = false) {
+/** On the setup page: these kinds of rounds only, and mini-games or duels only when they are what is tested. */
+export async function choose(host: Page, lang: Lang, kinds: Kind[], games = false, duels = false) {
   for (const kind of offeredKinds) {
     await host.getByLabel(kindNames[lang][kind]).setChecked(kinds.includes(kind))
   }
   await host.getByLabel(words[lang].games).setChecked(games)
+  await host.getByLabel(words[lang].duels).setChecked(duels)
 }
 
 /** Changes the settings that the setup page sends: those of an older one, for instance. */
@@ -140,6 +147,7 @@ export async function openGame(
   /** Rounds that draw from every theme: the default of the setup. */
   mixed = false,
   games = false,
+  duels = false,
 ) {
   const w = words[lang]
   const host = await (
@@ -152,7 +160,7 @@ export async function openGame(
   const older = kinds.includes('sudoku')
   // Rounds of sudoku only come from an older page: this one needs another kind to create a game, and
   // a library may have no question of that kind at the difficulty wanted.
-  await choose(host, lang, older ? [...kinds, 'truefalse'] : kinds, games)
+  await choose(host, lang, older ? [...kinds, 'truefalse'] : kinds, games, duels)
   const levels: Record<string, string> = { Facile: 'easy', Normale: 'normal', Difficile: 'hard' }
   const level = older && difficulty ? { difficulty: levels[difficulty] } : {}
   if (older) await sends(host, (settings) => ({ ...settings, ...level, kinds }))
@@ -266,6 +274,8 @@ export interface Own {
   /** The real packs by default. */
   library?: Library
   publicUrl?: string
+  /** Of TMDB, for the posters of films. */
+  tmdbKey?: string
   /** Name under which the browsers open the server. */
   name?: string
 }
@@ -291,11 +301,11 @@ export function distinctLibrary() {
 }
 
 /** The tests of the returned function each have their own server, for the cases that need one. */
-export const withServer = ({ rules, library, publicUrl, name = '127.0.0.1' }: Own) =>
+export const withServer = ({ rules, library, publicUrl, tmdbKey, name = '127.0.0.1' }: Own) =>
   base.extend({
     baseURL: async ({}, use) => {
       const folder = mkdtempSync(path(tmpdir(), 'quiz-e2e-'))
-      const env = { DATA_DIR: folder, PUBLIC_URL: publicUrl }
+      const env = { DATA_DIR: folder, PUBLIC_URL: publicUrl, TMDB_KEY: tmdbKey }
       const config = { ...readConfig(env), rules: mergeRules(rules ?? {}) }
       const store = new Store(path(folder, 'quiz.sqlite'))
       const app = await createApp(config, library ?? realLibrary(), store)

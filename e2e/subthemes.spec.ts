@@ -44,12 +44,19 @@ for (const [lang, locale, names] of [
   test(`[SETUP-23] the number of questions of a game, before choosing its length, in ${lang}`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ locale, baseURL: baseURL! })
     await openSetup(page, lang)
-    // French: 43 questions for one round of each of the seven kinds, then one more of choose your risk: 51.
-    // English has no question for the four hints.
     for (const text of await numbers(page, names)) expect(text).toMatch(/\d+ questions$/)
-    if (lang === 'fr') {
-      const [short, medium, long] = await numbers(page, names)
-      expect([short, medium, long]).toEqual(['Court 26 questions', 'Moyen 51 questions', 'Long 77 questions'])
+    if (lang === 'en') {
+      // One round of each of the eight kinds, without the four hints, that have no English question:
+      // 8 + 10 + 5 + 4 + 10 + 4 + 8 + 2 = 51 in medium.
+      expect(await numbers(page, names)).toEqual(['Short 26 questions', 'Medium 51 questions', 'Long 77 questions'])
+    } else {
+      // Nine kinds, 28, 55 and 83 questions in all, for eight rounds: one of the two without a theme is left
+      // out, the flags, 4, 8 and 12 questions, or categories, 1, 2 and 3.
+      for (const [i, [least, most]] of [[24, 27], [47, 53], [71, 80]].entries()) {
+        const [, count] = /≈ (\d+) questions$/.exec((await numbers(page, names))[i]!)!
+        expect(Number(count)).toBeGreaterThan(least!)
+        expect(Number(count)).toBeLessThan(most!)
+      }
     }
     const { truefalse, risk } = kindNames[lang]
     for (const name of offeredNames(lang)) {

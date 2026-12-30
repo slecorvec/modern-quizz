@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { offeredKinds, questionless } from '../shared/types.ts'
 import {
   join,
   kindNames,
@@ -70,17 +71,19 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
-  const [teams, actions, games, double] = [
+  const [teams, actions, games, duels, double] = [
     'Jouer en équipes',
     'Actions entre joueurs',
     w.games,
+    w.duels,
     'Dernière manche doublée',
-  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator, Locator]
+  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator, Locator, Locator]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')
   await expect(page.getByRole('radio', { name: 'Normale' })).toBeChecked()
   await expect(teams).toBeChecked()
   await expect(actions).toBeChecked()
   await expect(games).toBeChecked()
+  await expect(duels).toBeChecked()
   await expect(double).toBeChecked()
 
   const { themes, packs } = realLibrary()
@@ -95,12 +98,14 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
   )
-  boxes.push(teams, actions, games, double)
+  boxes.push(teams, actions, games, duels, double)
   await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
     kinds.length,
   )
   await expect(page.getByLabel(kindNames.fr.sudoku)).toHaveCount(0)
-  await expect(page.locator('label', { hasText: kindNames.fr.letters })).toContainText('sans thème')
+  for (const kind of offeredKinds.filter(questionless)) {
+    await expect(page.locator('label', { hasText: kindNames.fr[kind] })).toContainText('sans thème')
+  }
   for (const box of boxes) {
     const before = await box.isChecked()
     await box.setChecked(!before)

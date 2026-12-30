@@ -56,6 +56,7 @@
       "sudoku": 60
     }
   },
+  "duel": { "points": 200, "choice": 10, "shown": 3 },
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
     "truefalse": { "questions": 10, "limit": 10, "points": 50 },
@@ -81,6 +82,13 @@
       "excerpt": 15,
       "start": 30
     },
+    "picture": {
+      "questions": 4,
+      "limit": 30,
+      "points": [100, 70, 40, 10],
+      "at": [0, 10, 20, 25]
+    },
+    "flags": { "questions": 8, "limit": 15, "points": 100 },
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
     "letters": {
       "questions": 2,

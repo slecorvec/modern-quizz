@@ -10,10 +10,11 @@ import type {
 } from '../shared/messages.ts'
 import { labelOf } from '../shared/tracks.ts'
 import type { Kind, Playable } from '../shared/types.ts'
+import { duelsOf } from './duel.ts'
 import type { GameState } from './game.ts'
 
 type Asked = GameState['history'][number]
-/** A question of a round: an interlude says nothing of what a player knows. */
+/** A question of a round: a mini-game says nothing of what a player knows, and a duel has its own stakes. */
 type Quiz = Asked & { kind: Kind }
 type Player = GameState['players'][number]
 
@@ -174,7 +175,7 @@ function extremes(history: Quiz[], { find }: Source): Pick<Recap, 'hardest' | 'e
 
 export function summarise(state: GameState, standings: Standing[], source: Source): Summary {
   const all = state.history.filter(counts)
-  const history = all.filter((asked): asked is Quiz => asked.kind !== 'mini')
+  const history = all.filter((asked): asked is Quiz => asked.kind !== 'mini' && asked.kind !== 'duel')
   if (history.length === 0) return { game: null, players: new Map() }
 
   const sideNamed = ({ name, team }: Standing): Named => ({ name, badge: team?.badge ?? null })
@@ -261,6 +262,8 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
     .sort((a, b) => b.points - a.points || a.paid - b.paid)
   if (action) awards.push({ for: 'action', action })
 
+  const duels = all.flatMap(({ duel }) => duel ?? [])
+
   const teams = standings.flatMap((side) => {
     if (!side.team) return []
     const members = tallies.filter(({ player }) => player.team === side.id)
@@ -297,6 +300,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       judged.length > 0
         ? judged.filter(({ verdict }) => isRight(verdict)).length / judged.length
         : null,
+    duels: duels.length,
     awards,
     best: teams
       .slice(0, mostTeams)
@@ -329,6 +333,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       id,
       {
         rounds: roundsOf(id),
+        duels: duelsOf(duels, id),
         actions: actions.filter(({ team, target }) => team.id === id || target?.id === id),
       },
     ]),
@@ -342,7 +347,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
           ...{ right, partial, missed, silent, average, streak, bestQuestion },
           bestKind: bestKind(one),
           team: player.team ? (ofTeam.get(player.team) ?? null) : null,
-          ...(ofSide.get(player.team ?? player.id) ?? { rounds: [], actions: [] }),
+          ...(ofSide.get(player.team ?? player.id) ?? { rounds: [], duels: null, actions: [] }),
         },
       ]
     }),

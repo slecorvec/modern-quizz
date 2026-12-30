@@ -1,4 +1,4 @@
-import type { ClientMessage, ErrorCode, Options, ServerMessage, View } from './messages.ts'
+import type { ClientMessage, ErrorCode, Options, QuestionView, ServerMessage, View } from './messages.ts'
 import type { Answer } from './types.ts'
 
 /** What the browser's WebSocket offers and this file uses. */
@@ -16,6 +16,8 @@ export interface ClientOptions {
   hello: () => ClientMessage
   onChange: () => void
   onError?: (code: ErrorCode) => void
+  /** Loads what a question shows, before this screen says that it is ready for it. */
+  prepare?: (question: QuestionView) => Promise<void>
   /** The key that brings this phone back; null when it is worth nothing any more. */
   onKey?: (key: string | null) => void
 }
@@ -155,8 +157,7 @@ export class QuizClient {
       case 'pong':
         return this.measure(message.at, message.now)
       case 'prepare':
-        // Only text for now, already here: media will be loaded before saying so.
-        return this.send({ type: 'ready', question: message.question.id })
+        return void this.prepare(message.question)
       case 'welcome':
         this.online = true
         this.view = null
@@ -177,6 +178,12 @@ export class QuizClient {
         this.settle()
         return this.options.onChange()
     }
+  }
+
+  private async prepare(question: QuestionView) {
+    // At once when it is only text.
+    if (question.flag || question.flags) await this.options.prepare?.(question)
+    this.send({ type: 'ready', question: question.id })
   }
 
   // --- Clock -----------------------------------------------------------------------------

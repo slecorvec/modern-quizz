@@ -70,6 +70,7 @@
     mixed: true,
     adaptive: true,
     games: true,
+    duels: true,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -211,6 +212,7 @@
       ? 1
       : 0,
   )
+  /** The flags are drawn by the server: they need neither a question nor a theme. */
   const themesOf = (kind: Kind) => {
     const known = settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
     if (questionless(kind)) return 1
@@ -284,9 +286,9 @@
 
   {#if setup}
     <section class="card stack">
-      <h2>{t('newGame')}</h2>
       <div class="columns">
         <div class="stack">
+          <h2>{t('newGame')}</h2>
           <div class="line" data-tip={t('tipRounds')}>
             <label for="rounds">{t('rounds')}</label>
             <span class="stepper">
@@ -360,6 +362,10 @@
               <input type="checkbox" bind:checked={settings.games} />
               {t('withGames')}
             </label>
+            <label class="chip" data-tip={t('tipDuels')}>
+              <input type="checkbox" bind:checked={settings.duels} />
+              {t('withDuels')}
+            </label>
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}
@@ -400,8 +406,8 @@
                   />
                   <span id="kind-{kind}">{i18n.names.kinds[kind].name}</span>
                   <small>
-                    {#if kind === 'ladder' && count > 0}{t('onceOnly')}
-                    {:else if questionless(kind)}{t('noTheme')}
+                    {#if questionless(kind)}{t('noTheme')}
+                    {:else if kind === 'ladder' && count > 0}{t('onceOnly')}
                     {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
                   </small>
                 </label>
@@ -480,7 +486,8 @@
               </div>
             {/each}
           </fieldset>
-
+        </div>
+        <div class="stack bottom">
           <fieldset>
             <legend>{t('packs')}</legend>
             {#each setup.packs as pack (pack.name)}
@@ -494,18 +501,18 @@
               </label>
             {/each}
           </fieldset>
-        </div>
-        <div class="line end">
-          {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}
-          {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-          <button
-            class="main"
-            data-tip={t('tipCreate')}
-            disabled={busy || minutes === 0}
-            onclick={create}
-          >
-            {t('create')}
-          </button>
+          <div class="line end">
+            {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}
+            {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+            <button
+              class="main"
+              data-tip={t('tipCreate')}
+              disabled={busy || minutes === 0}
+              onclick={create}
+            >
+              {t('create')}
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -515,6 +522,10 @@
           <p>{attribution}{#if extracted}{' '}{t('extracted', { date: day(extracted) })}{/if}</p>
         {/if}
       {/each}
+      <!-- Word for word what TMDB asks for. -->
+      {#if publicInfo()?.posters}
+        <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      {/if}
     </footer>
   {:else}
     <p class="soft">{problem || t('connecting')}</p>
@@ -684,18 +695,34 @@
   }
   /* The whole setup without scrolling, on a laptop. */
   @media (min-width: 1100px) {
+    main {
+      padding-bottom: 0.5rem;
+    }
     .columns {
-      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 2.2fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
       column-gap: 2.5rem;
     }
-    .content {
-      grid-area: 1 / 2 / -1;
+    /* The packs and the button share the last rows. */
+    .bottom {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      column-gap: 2.5rem;
+      border-top: 2px solid var(--line);
+      padding-top: var(--gap);
     }
     .end {
-      align-self: end;
+      max-width: 20rem;
+      border: 0;
+      padding: 0;
     }
+    /* One source after the other, and not one per line. */
     footer {
-      gap: 0.1rem;
+      display: block;
+    }
+    footer p {
+      display: inline;
+      margin-right: 0.75em;
     }
     /* A mouse needs less room than a finger. */
     @media (pointer: fine) {
@@ -703,7 +730,9 @@
         min-height: 34px;
         padding-inline: 0.7rem;
       }
-      .content fieldset {
+      .content fieldset,
+      .bottom fieldset,
+      .options {
         gap: 0.4rem;
       }
       .kind,
@@ -722,7 +751,13 @@
         min-height: 30px;
       }
       legend button {
-        min-height: 32px;
+        min-height: 26px;
+      }
+      .columns > .stack {
+        gap: 0.75rem;
+      }
+      .line .stepper button {
+        min-height: 40px;
       }
     }
   }

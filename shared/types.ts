@@ -9,6 +9,8 @@ export const kinds = [
   'estimate',
   'timeline',
   'music',
+  'picture',
+  'flags',
   'sudoku',
   'letters',
   'ladder',
@@ -17,7 +19,7 @@ export type Kind = (typeof kinds)[number]
 /** What the setup offers. The sudoku has become a mini-game: older games and settings still have it. */
 export const offeredKinds = kinds.filter((kind) => kind !== 'sudoku')
 /** What comes between two rounds, or between two questions of one, and is not a round. */
-export type Interlude = 'mini'
+export type Interlude = 'mini' | 'duel'
 export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'letters' | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
@@ -26,12 +28,15 @@ export const engineOf: Record<Kind, Engine> = {
   estimate: 'estimate',
   timeline: 'arrange',
   music: 'music',
+  picture: 'reveal',
+  flags: 'choice',
   sudoku: 'game',
   letters: 'letters',
   ladder: 'ladder',
 }
 /** Kinds that need no question: they do not fill a game by themselves when all the others are empty. */
-export const questionless = (kind: Kind | Interlude) => kind === 'sudoku' || kind === 'letters'
+export const questionless = (kind: Kind | Interlude) =>
+  kind === 'sudoku' || kind === 'flags' || kind === 'letters'
 /** Kinds of rounds without a theme: nobody chooses one before them. */
 export const themeless = (kind: Kind | Interlude) =>
   questionless(kind) || kind === 'ladder' || kind === 'mini'
@@ -108,6 +113,21 @@ export interface AudioQuestion extends Common {
   /** In seconds. */
   start?: number
 }
+/** A picture that gets clearer on the main screen. One source among `file`, `url` and `tmdb`. */
+export interface PictureQuestion extends Common {
+  type: 'picture'
+  answer: string
+  accept?: string[]
+  /** In the media folder of the pack. */
+  file?: string
+  /** On one of the hosts of `pictures.ts`. */
+  url?: string
+  /** Number of a film at TMDB: its poster. */
+  tmdb?: number
+  effect?: 'blur' | 'silhouette'
+  /** Author and licence, shown at the reveal. */
+  credit?: string
+}
 /** What a pack holds. */
 export type Question =
   | ChoiceQuestion
@@ -116,6 +136,7 @@ export type Question =
   | EstimateQuestion
   | OrderQuestion
   | AudioQuestion
+  | PictureQuestion
 /** Drawn by the server: in no pack, and without a theme. */
 export interface SudokuQuestion extends Sudoku {
   type: 'sudoku'
@@ -134,6 +155,24 @@ export interface LettersQuestion {
   categories: Category[]
   explanation?: undefined
 }
+/** Drawn by the server too. The flags are named by the code of their country, which no screen receives. */
+export interface FlagQuestion {
+  type: 'flag'
+  key: string
+  text: string
+  difficulty: number
+  answer: string
+  wrong: string[]
+  explanation?: string
+  /** The flag that the question shows. */
+  shown?: string
+  /** Shown without its colours. */
+  grey?: boolean
+  /** The flag of each choice that is a country. */
+  flags?: Record<string, string>
+  /** The choices are the flags themselves. */
+  pick?: boolean
+}
 /** The other mini-games. */
 export interface MiniQuestion extends Puzzle {
   type: 'mini'
@@ -141,7 +180,7 @@ export interface MiniQuestion extends Puzzle {
   text: string
   explanation?: undefined
 }
-export type Playable = Question | SudokuQuestion | LettersQuestion | MiniQuestion
+export type Playable = Question | SudokuQuestion | LettersQuestion | FlagQuestion | MiniQuestion
 export const typeOf: Record<Kind, Playable['type']> = {
   risk: 'choice',
   truefalse: 'truefalse',
@@ -149,6 +188,8 @@ export const typeOf: Record<Kind, Playable['type']> = {
   estimate: 'estimate',
   timeline: 'order',
   music: 'audio',
+  picture: 'picture',
+  flags: 'flag',
   sudoku: 'sudoku',
   letters: 'letters',
   ladder: 'choice',
@@ -175,6 +216,8 @@ export interface Settings {
   adaptive?: boolean
   /** Mini-games between the rounds, and inside them. Absent: none, as in older games. */
   games?: boolean
+  /** The last side of a ranking can ask for a duel. Absent: no, as in older games. */
+  duels?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }

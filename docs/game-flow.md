@@ -17,7 +17,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Vote | 20 s, in *categories* only, when a word is unknown | The words being judged, without a name | Words of the others: valid or not |
 | Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
 | [Interlude](#interludes) | 8 s, then as a question | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
-| Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme | Own rank; theme choice and free actions for the last |
+| Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme, duel asked for | Own rank; theme choice, free actions and duel for the last |
+| [Duel](#duel), when asked for | 8 to 13 s, then as a question | Who against whom, the theme, then the question | The same; the opponent chooses the theme |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
@@ -54,9 +55,29 @@ between two questions of a round. **[P]**
 - The main screen shows all of it without scrolling, on a screen of 1920 × 1080.
 - Its screens say *Mini-game* in the place of the number of the round and of the question.
 - The ranking of a round says when a mini-game comes before the next round.
-- The vote of *categories* belongs to its question: a mini-game only comes after the reveal of the words.
+- The vote of *categories* belongs to its question: a mini-game or a duel only comes after the reveal of
+  the words.
 - *Pause*, *Next*, *Skip* and *Flag* work as on a question. After *Skip* or a restart of the server, the game
   goes on after the interlude: with the next question of the round, or with the next round.
+
+### Duel
+
+A [duel](spec.md#duels) comes right after the ranking where it was asked for. **[P]**
+
+1. *Ranking*: the phone of the last side has a button, *Ask for a duel*, below the choice of the theme. It opens
+   the list of the opponents. Once one is picked, both screens say who challenges whom.
+2. *Intro*: **[D]** both names are large on the main screen, with the rule. The phones of the opponent have the
+   three themes; the others see them, and who chooses. Once the theme is known, it is shown for 3 s at
+   least, the intro lasting 8 s at least.
+3. *Reading* and *question*: **[D]** both names stay large above the question and its choices, each one marked once
+   it has answered, never with what. **[P]** A team has answered when all its connected members have.
+4. *Reveal*: that of a question with four choices, with the winner of the duel. Each phone says who has won.
+
+- **[D]** On the phones, the two sides see that they play the duel, and the others that they play for normal
+  points.
+- The screens say *Duel* in the place of the number of the round and of the question.
+- *Pause*, *Next*, *Skip* and *Flag* work as on a question. *Next* while the opponent chooses draws the theme. After
+  *Skip*, the game goes on without the duel.
 
 ## 2. Setup and lobby
 
@@ -70,7 +91,8 @@ between two questions of a round. **[P]**
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
   questions end early. *Categories* adds 75 % of the vote. Eight rounds take about half an hour. The
   number of questions is the one set for each kind. Each mini-game adds intro + reading + 75 % of the
-  average of their limits + reveal.
+  average of their limits + reveal. The duels are not in it, since nobody knows whether they will be asked
+  for; the setup says that each one adds about 40 seconds.
 - **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
   take one away and one to add one; three buttons set them all: *short*, *medium*, *long*. Each of
   the three shows the number of questions of the whole game with it, for the current settings.
@@ -124,12 +146,13 @@ round that draws from every theme, each question shows its own, here and on the 
 
 - **[D]** Exception: in *choose your risk* and *music blind test*, the choices are not shown on
   the main screen before the reveal, otherwise the free answer is given away.
+- **[P]** A hidden picture is on the main screen only, a flag on every screen.
 - **[P]** Estimate shows the unit, and the clue if there is one; timeline the five items, in the same
   shuffled order as the phones, between the two ends of the axis; sudoku the grid to solve; categories
   the letter, very large, and the five categories.
 - **[D]** While a question runs, nothing on the main screen tells who answered what; **[P]** only how many
-  did, and in a mini-game how far each side has gone. During the vote of *categories*, how many have
-  finished voting.
+  did, in a mini-game how far each side has gone, and in a duel which of the two sides have answered.
+  During the vote of *categories*, how many have finished voting.
 
 ### Where to look
 
@@ -139,7 +162,7 @@ round that draws from every theme, each question shows its own, here and on the 
   on a phone that has nothing left to vote on. The lobby and the podium keep the colours of the
   site.
 - **[D]** In the second mood, the phone says "Look at the big screen", **[P]** except to who must
-  choose the next theme on it, and while the game is about to resume: it is time to take the phone. A player who arrived during the question has that mood until the next one.
+  choose a theme on it, and while the game is about to resume: it is time to take the phone. A player who arrived during the question has that mood until the next one.
 - The [sounds](#sounds) and the [vibrations](#vibrations) follow the same rule.
 
 ### What the team has answered
@@ -199,21 +222,21 @@ any question that counts only has its podium.
 
 **What counts.** A question cancelled, or that no phone answered at all, does not count. A passed or
 missing answer is a silence. A *sure* round is one where an answer is right or wrong: all of them but
-*estimate*, *timeline* and *categories*, where each answer scores a part. The answers to a mini-game are in
-none of these figures, awards and shares; its points are in those of the round, and the actions played on
-it are listed. The shares of right answers, the streaks, the hardest and the easiest question only look at
-the sure rounds. A close answer is right; a song of which only the artist or the title is right is not.
-The *rising ladder* is a sure round like the others, for those who climb and for the audience alike, but
-its times count nowhere, since one takes the time to think, and its points only count in those of the
-round, since they come when a side leaves. **[P]** The times of *categories* do not count either, and in a
-team its points are not the best question of anybody: several members make them. A player removed from the
-game is named nowhere; their answers stay in the figures of the game. A player who arrived late counts
-from their first question.
+*estimate*, *timeline* and *categories*, where each answer scores a part. The answers to a mini-game or
+to a duel are in none of these figures, awards and shares: in a duel, not everybody plays for the same
+thing. Its points are in those of the round, and the actions played on a mini-game are listed. The shares of
+right answers, the streaks, the hardest and the easiest question only look at the sure rounds. A close
+answer is right; a song of which only the artist or the title is right is not. The *rising ladder* is a
+sure round like the others, for those who climb and for the audience alike, but its times count nowhere,
+since one takes the time to think, and its points only count in those of the round, since they come when a
+side leaves. **[P]** The times of *categories* do not count either, and in a team its points are not the
+best question of anybody: several members make them. A player removed from the game is named nowhere;
+their answers stay in the figures of the game. A player who arrived late counts from their first question.
 
 **Main screen**, all of it visible without scrolling on a screen of 1920 × 1080:
 
 - the first three and the full ranking, as before; a long ranking scrolls in its own frame;
-- the number of questions, of answers given, and the share of right ones among these;
+- the number of questions, of answers given, and the share of right ones among these; the number of duels, if any;
 - the scores after each round, as a line for each of the first six, with its name and score at its
   end, from two rounds played. Someone who arrived late starts from zero when they arrived;
 - the awards, each only when it means something. Equal results share it, up to three; beyond, nobody
@@ -243,6 +266,7 @@ that *counts* is the one whose points the team took; where the team
 - own answers: right, partly right, wrong, silences; average time of the right ones, longest streak;
   best kind of round, from three questions of it, a partly right answer counting for half; best
   question, the one where their own answer brought the most points;
+- the duels of the side, if any: how many won, how many lost, and how many that nobody won;
 - the points of each round, what the actions and the admin changed included: their sum is the score;
 - in a team: for each member, right answers, average time and how many times their answer counted, the
   best one highlighted. Only the phones of that team receive these details;
@@ -273,6 +297,8 @@ switched on, with the values of the rules file:
 - a wrong answer costs 25 points, in which rounds; passing costs nothing;
 - the last round counts double, losses included, when there are several;
 - **[P]** mini-games may come at any time, and nothing can be lost in them;
+- the duel: who can ask for one and when, what the first of the two wins, what the others play for, and that
+  actions do not apply to it;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
   right; in *true or false* and the *rising ladder*, one answer for the team: the majority wins, the first
@@ -394,6 +420,8 @@ switched on, with the values of the rules file:
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
 | Team that disappears, its last member removed, or lone player removed, after an action was bought by it or against it | **[P]** The action is cancelled, and can be used again; its stake is given back |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
+| Side of a [duel](spec.md#duels) disconnected | **[P]** The duel goes on without it: the server draws the theme, the other one can still win. An absent side is not offered as an opponent |
+| Side of a duel removed | **[P]** Before the duel, the last side can pick another opponent. Once it has begun, until its reveal, it is cancelled as by *Skip* |
 | Phone asleep at the start of a question | **[P]** Not waited for; joins with the time left. Its time starts when it shows the question, within [the limits](spec.md#5-fair-response-time-on-an-uneven-network) of the server |
 | Same player in several tabs | **[P]** Here as long as one of them is on screen |
 | Phone asleep in general | **[P]** The page asks to keep the screen on, where allowed |
@@ -405,7 +433,7 @@ switched on, with the values of the rules file:
 | Player leaves during the vote of *categories* | **[P]** Not waited for; the votes already given count. Removed by the admin: their votes and their words go with them |
 | *Skip* during the vote | **[P]** Cancels the question, like during the question itself |
 | Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
-| None left for a kind of round | **[P]** Another kind switched on takes its place, *categories* last; without any, the game goes to the podium early |
+| None left for a kind of round | **[P]** Another kind switched on takes its place, those that need no question last; without any, the game goes to the podium early |
 | Connection lost | **[P]** The phone or the main screen says so within 10 seconds, even when the network vanishes without a word, and reconnects alone |
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 

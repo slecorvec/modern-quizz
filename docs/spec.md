@@ -1,7 +1,7 @@
 # Specification
 
 **Status: 1.9, 2026-12-30**, from version 1.0 validated by the owner on 2026-12-27 and their
-decisions since. Stage 1 of section 12 is implemented, and the music blind test of stage 2. **V1**
+decisions since. Stage 1 of section 12 is implemented, and the music blind test and the hidden picture of stage 2. **V1**
 is the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
@@ -264,7 +264,8 @@ real games.
 - **[D]** After each round, the last side of the whole ranking gets an advantage, a team counting as
   one player. **[P]** It chooses the next theme, among up to three that have enough questions for the
   next kind of round. Without an answer after ten seconds, the app picks the
-  theme. Before *categories* or a rising ladder, which have no theme, it only gets the free actions below.
+  theme. Before *fun with flags*, *categories* or a rising ladder, which have no theme, it only gets the
+  free actions below.
   **[P]** The same goes for a round that [draws from every theme](#draw-of-the-questions), which is the
   default: nobody chooses a theme before it.
 - **[D]** The actions of that last side are free, and it has them again at each round instead of once
@@ -278,6 +279,7 @@ real games.
 - **[P]** The first of the ranking is never the last. When it is the only one left to be counted, nobody
   is last: the app draws the theme, and nobody gets free actions. Alone in the game, a side still
   chooses its themes.
+- **[D]** That last side can also ask for a [duel](#duels), at each ranking.
 - In the same simulation, this advantage is what brings the scores together: with the free actions, the
   strongest team wins 77 % of games instead of 81 %, and the gap between the first and the last falls by
   a fifth (1900 points instead of 2450; 2550 without any action).
@@ -287,7 +289,7 @@ real games.
 - **[D]** Kinds of rounds: classic questions, music blind test, film clips with a line to
   guess, pictures from films, series and comics to recognise. Very short
   [mini-games](#mini-games) are scattered between them. **[D]** Since then, *categories*, a word game.
-- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, each
+- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, each
   theme, each kind of round (video, blind test, pictures…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
@@ -308,8 +310,8 @@ real games.
 - **[P]** The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *categories*, which has none. In rounds of one theme, the last side of the ranking
-  chooses it. The first theme is drawn.
+  two themes, and than *categories* and *fun with flags*, which have none. In rounds of one theme, the last
+  side of the ranking chooses it. The first theme is drawn.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
   off by default. It ignores the difficulty of the game, since its own rises. It is offered only when
@@ -327,7 +329,9 @@ real games.
   for a full round comes once, shorter; after that, a kind that still has a full round takes its place.
 - **[P]** A film clip is fully loaded by the main screen before its round starts. If it
   cannot be played, the question is replaced and nobody loses points. The same goes for the music of
-  a blind test, loaded before its question.
+  a blind test and for a hidden picture, loaded before their question.
+- **[P]** [*Fun with flags*](round-types.md#fun-with-flags) needs no question from a pack either. Like a
+  sudoku, it never makes up for the lack of questions of the other kinds.
 
 ### Mini-games
 
@@ -366,6 +370,51 @@ Their rules and numbers are in [round-types.md](round-types.md#mini-games).
   exception, *colour or word*, whose very subject is the colour: its four colours also differ in
   lightness, and passing costs nothing.
 
+### Duels
+
+The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-types.md](round-types.md#duel).
+
+- **[D]** At each round ranking, the last side can ask for a duel, for nothing. It picks its opponent among
+  the sides ahead, or does nothing. The duel is one question with four choices, played right after the
+  ranking, before the next round. **[P]** The last side is the one that
+  [chooses the theme and has the free actions](#keeping-the-scores-close): there is no duel when nobody is last.
+- **[D]** A setting switches the duels on or off, on by default in the setup. **[P]** A game saved without it
+  has none.
+- **[D]** In a team, the first member who taps decides, **[P]** and it cannot be undone. A phone offers twelve
+  opponents at most: those just ahead who are connected, the best one first.
+- **[P]** Asking for a duel changes nothing to the ranking: it lasts as long, and the last side still chooses the
+  next theme. Whoever has not picked an opponent when it ends has no duel.
+- **[P]** The opponent chooses the theme of the question among three, in ten seconds, during the intro of the
+  duel; else the server draws it. The three are drawn among those that have a question left, without the theme
+  of the next round when there are others. A single one is not chosen. In a team, the first tap decides.
+- **[D]** The question is never one already used in the game, and has the difficulty of the game. **[P]** It is
+  taken among those of *choose your risk*, even when that kind is off, as near as possible to the
+  [adaptive level](#adaptive-difficulty). It does not change that level.
+- **[D]** The two sides play for double points: **[P]** 200 for the first of the two who is right, by the time
+  measured on the phones, not by the order in which the answers arrive. The other one wins nothing and loses
+  nothing; neither right, nobody wins. At exactly the same time, the side that asked for the duel wins.
+- **[D]** In a team, the whole side plays the duel, and its first right answer counts, whatever the others
+  have answered.
+- **[D]** The other players answer the same question, for the points of a question with four choices, speed
+  bonus included, and without penalty. **[P]** In a team, wrong answers still lower the gain.
+- **[P]** A duel is an *interlude*, like a [mini-game](#mini-games): it is counted neither among the rounds nor
+  among the questions, and is never doubled. Its points are in the score at once, and in those of the round
+  that it comes before.
+- **[P]** [Actions](#actions) do not apply to a duel: neither paid, nor lost. Those bought before it are for the
+  next question of the game after it, even when the duel is cancelled. The phones say so where they say what an
+  action is for. The free actions of the last side can still be used at the reveal of the duel.
+- **[P]** When a mini-game is planned at the same place, the duel comes first, then the mini-game, then the round.
+- **[P]** No duel is offered when it would take a question that the next round, or a *rising ladder* to come,
+  needs.
+- **[P]** Cancelled by the admin, by a restart of the server while it is being played, or because one of its two
+  sides has been removed, a duel gives no point to anybody and does not come back: the ranking where it
+  was asked for is over, and another one comes after the next round. If a side is removed before the duel
+  begins, the last side can pick somebody else.
+- In the [simulation](#actions) of the actions, with a duel at each ranking against a side ahead drawn at random,
+  the strongest team wins 80 % of games instead of 77 %, and the gap between the first and the last goes back up from
+  1900 points to 2150. The last side, right 40 times out of 100, wins 32 % of its duels. A duel is a chance to
+  come back at once, not a help on average: over a game, it brings more to those ahead.
+
 ### Sub-themes
 
 - **[D]** A theme can hold sub-themes: *Harry Potter* in *geek culture*, the generations of
@@ -377,6 +426,8 @@ Their rules and numbers are in [round-types.md](round-types.md#mini-games).
   switched like a sub-theme. A theme with nothing to separate has none.
 - **[P]** A question whose sub-theme is off is never asked, whatever the kind of round, nor is a title of
   the blind test offered as a wrong choice. The music of a folder has no sub-theme: it is in the rest.
+  Hidden pictures follow it too, the one that replaces another included. *Fun with flags* has no theme,
+  so no sub-theme either: it stays whole, whatever is off.
 - **[P]** The theme stays the unit of the draw: with a single sub-theme on, it comes as often as another
   one. A theme with none on is off.
 - **[P]** A game saved without this setting has every sub-theme on.
@@ -455,6 +506,18 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[D]** The app also reads the packs of a folder put next to it.
 - **[D]** Music and film clips are **never** in the repository. **[P]** The same goes for any
   copyrighted picture; freely licensed pictures can be in the repository, with their credit.
+- **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted as long as they are
+  found publicly online. A pack only holds their address; the browser of the main screen loads them
+  during the game, like the excerpts of Deezer. **[P]** Three hosts are allowed, in the code: Wikimedia
+  Commons, the files of GitHub, for the pictures of PokéAPI, and the public pictures of Steam. A
+  picture of Commons is credited at the reveal.
+- **[P]** The posters come from [TMDB](https://www.themoviedb.org), whose official service gives their
+  address to the server. It takes a free key, given by whoever installs the app
+  ([how](install.md#film-posters)): without one, there is no question on a poster. The key is never
+  written in a journal nor sent to a screen. TMDB asks for a sentence on the page: it is there as soon
+  as there is a key.
+- **[P]** The flags are drawings in the public domain, from
+  [country-flags](https://github.com/hampusborgos/country-flags), kept in the repository.
 - **[D]** The music of a blind test comes from three places, which can be mixed:
   1. a folder of the admin's computer, chosen on the main screen: the files never leave the
      computer, the server only receives their names;
@@ -472,9 +535,9 @@ The fields are described in [pack-format.md](pack-format.md).
 ## 10. Privacy and safety
 
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the
-  database, no tracker, no third-party request from the pages. **[D]** One
-  exception: the main screen asks Deezer for its excerpts, when the online blind test is on. The
-  phones never do.
+  database, no tracker, no third-party request from the pages. **[D]** Two
+  exceptions: the main screen asks Deezer for its excerpts, when the online blind test is on, and the
+  sites named in [section 9](#9-question-packs) for the hidden pictures. The phones never do.
 - **[P]** The music files of the server are only given to the main screen of a game, one at a time,
   when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
@@ -540,7 +603,8 @@ The fields are described in [pack-format.md](pack-format.md).
   adds what helps to understand a network problem: connections, pages hidden or shown, phones that
   have loaded a question, phases with their end, messages refused as invalid.
 - **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
-  teams; the plan of the game, with its mini-games; each round and its questions; each mini-game; each question with its choices as they are
+  teams; the plan of the game, with its mini-games; each round and its questions; each mini-game; each duel, who
+  asked for it, against whom, its theme and its winner; each question with its choices as they are
   shown, its theme, its right answer and its difficulty; each change of the level of an
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
   and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
@@ -578,7 +642,7 @@ where noted, by hand.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
    5. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
-2. **Media rounds**, after a working V1: music blind test (done), hidden picture, **[D]** film
+2. **Media rounds**, after a working V1: music blind test and hidden picture (done), **[D]** film
    clips. Their content is prepared in a separate session.
 3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
@@ -586,7 +650,7 @@ where noted, by hand.
 
 ## 13. To prepare
 
-- **[D]** Pictures and film clips: chosen and prepared in a separate session.
+- **[D]** Film clips: chosen and prepared in a separate session.
 - Music: [music.md](music.md) says where to find it and how to prepare it.
 - **Questions of the repository**, one pack per source:
 
@@ -594,12 +658,13 @@ where noted, by hand.
   | --- | --- | --- | --- |
   | `general-knowledge` | fr | 0BSD | 240 questions, validated: choice, true or false, four hints |
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
-  | `pokemon` | fr | 0BSD | 168: choice, all wordplay |
+  | `pokemon` | fr | 0BSD | 168: choice, all wordplay, in nine sub-themes: the generations |
   | `pop-culture` | fr | 0BSD | 494 in twelve sub-themes, from Harry Potter to board games: choice, true or false, four hints, estimate, timeline |
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
   | `wikidata` | fr, en | CC0 | 1,856 in each language: choice, true or false, estimate, timeline |
+  | `pictures` | fr, en | CC0, the pictures at their own sites | 1,024 in each language: hidden picture, from 94 paintings to 180 Pokémon by subject |
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
   and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.
@@ -644,6 +709,6 @@ where noted, by hand.
 
 - **[P]** From the owner's design notes: teams playing in turns, the race-style finale,
   the 500-point entry threshold, power tokens, jokers (the lifelines of the rising ladder aside) and
-  sabotages, duels, perfect round
+  sabotages, perfect round
   bonus, and answers judged aloud by a host. The rules above replace them.
 - **[P]** Player accounts, native apps, a public marketplace of packs.

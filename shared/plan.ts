@@ -78,10 +78,12 @@ function planOthers(
     }
     if (allowed.length === 0) allowed = pool
     const fresh = allowed.filter(({ used }) => used === 0)
-    // Two kinds left with the same engine would have to follow each other: one of them comes now.
+    // More than half of the kinds left after this one would have the same engine, and two of them would
+    // have to follow each other: one comes now.
+    const unused = pool.filter(({ used }) => used === 0)
     const pressing = fresh.filter(({ kind }) => {
-      const others = pool.filter((entry) => entry.used === 0 && entry.kind !== kind)
-      return others.length <= 2 && others.some((entry) => engineOf[entry.kind] === engineOf[kind])
+      const alike = unused.filter((entry) => engineOf[entry.kind] === engineOf[kind])
+      return alike.length > Math.ceil((unused.length - 1) / 2)
     })
     if (pool.length >= 4 && pressing.length > 0) allowed = pressing
     else if (fresh.length > 0) allowed = fresh

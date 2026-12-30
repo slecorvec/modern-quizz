@@ -698,6 +698,50 @@ describe('in a game', () => {
     secondLetter(restarted)
   })
 
+  it('[BAC-32] a duel before a round, and none during its vote', () => {
+    let table = played({ nicks: ['Ana', 'Bob', 'Cleo'], settings: { rounds: 2, duels: true } })
+    const mini = { kind: 'mini' as const, game: 'sums' as const, keys: [miniKey('sums', 'normal', 1)] }
+    table.state.interludes = [{ ...mini, round: 1, after: 0 }]
+    setScore(table, 0, 300)
+    setScore(table, 1, 200)
+    until(table, 'ranking')
+    const [ana, , cleo] = table.ids as [string, string, string]
+    expect(view(table, 2).rivals).toHaveLength(2)
+    expect(table.game.hostView().themeChoice).toBeNull()
+    expect(table.game.challenge(cleo, ana)).toBeNull()
+    until(table, 'intro')
+    expect(table.game.hostView().duel).toMatchObject({ challenger: { name: 'Cleo' }, opponent: { name: 'Ana' } })
+    ask(table, [2, four('Danube'), 3])
+    expect([gain(table, 2), table.state.history.at(-1)!.kind]).toEqual([200, 'duel'])
+
+    until(table, 'intro')
+    expect(table.game.hostView()).toMatchObject({ duel: null, interlude: { game: 'sums' } })
+    until(table, 'reveal')
+    until(table, 'intro')
+    expect(table.game.hostView()).toMatchObject({ duel: null, interlude: null, round: { index: 1, kind: 'letters', theme: null } })
+    force(table)
+    write(table, ['Laaaa'], ['', 'Lbbbb'], ['', '', 'Lcccc'])
+    const quiet = () => {
+      expect(phase(table)).toBe('vote')
+      expect(table.game.hostView()).toMatchObject({ duel: null, duelAhead: false })
+      expect(table.ids.map((_, i) => view(table, i).rivals)).toEqual(table.ids.map(() => null))
+      expect(table.game.challenge(cleo, table.ids[1]!)).toBe('duel-refused')
+    }
+    quiet()
+    table = reopen(table, JSON.stringify(table.state))
+    table.game.admin({ do: 'resume' })
+    pass(table, 3)
+    quiet()
+    vote(table, 1, 'Lcccc', false)
+    table.game.admin({ do: 'remove', player: table.ids.shift()! })
+    expect(judged(table, 0)).toEqual(['Lcccc'])
+    expect(table.game.hostView().doubts!.flatMap(({ words }) => words)).toEqual(['Lbbbb', 'Lcccc'])
+    vote(table, 1, 'Lbbbb', true)
+    expect(phase(table)).toBe('reveal')
+    expect(states(table)).toEqual({ Lbbbb: 'accepted', Lcccc: 'refused' })
+    expect([score(table, 0), score(table, 1)]).toEqual([220, 200])
+  })
+
   it('[BAC-28] no theme, no choice before it, and the free actions of the last side', () => {
     for (let game = 0; game < 10; game++) {
       const table = lobby({

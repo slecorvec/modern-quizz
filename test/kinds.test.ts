@@ -12,7 +12,7 @@ import { readNumber } from '../shared/number.ts'
 import { planKinds } from '../shared/plan.ts'
 import { defaultRules as rules } from '../shared/rules.ts'
 import { makeSudoku, readSudoku, solve, type Sudoku } from '../shared/sudoku.ts'
-import { engineOf, kinds, type Answer, type Kind } from '../shared/types.ts'
+import { engineOf, kinds, offeredKinds, questionless, type Answer, type Kind } from '../shared/types.ts'
 import {
   ask,
   browse,
@@ -417,15 +417,19 @@ describe('small sudoku', () => {
 describe('a game with every kind', () => {
   it('[FLOW-16] each kind comes, and the same engine never twice in a row', { timeout: 30_000 }, () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
-    const seven = kinds.filter((kind) => kind !== 'ladder' && kind !== 'letters')
     const over = {
       themes: library.themes.map(({ id }) => id),
       packs: library.packs.map(({ name }) => name),
     }
-    const eight = [...seven, 'letters' as const]
-    for (const [rounds, all] of [[7, seven], [9, seven], [14, seven], [8, eight], [16, eight]] as const) {
+    const offered = offeredKinds.filter((kind) => kind !== 'ladder')
+    const cases = [
+      ...[9, 11, 17].map((rounds) => ({ rounds, all: offered })),
+      // The settings of an older game.
+      ...[10, 12, 18].map((rounds) => ({ rounds, all: kinds.filter((kind) => kind !== 'ladder') })),
+    ]
+    for (const { rounds, all } of cases) {
       for (let i = 0; i < 60; i++) {
-        const table = started({ library, settings: { ...over, kinds: [...all], rounds } })
+        const table = started({ library, settings: { ...over, kinds: all, rounds } })
         const { plan } = table.state
         table.game.dispose()
         expect(plan).toHaveLength(rounds)
@@ -434,8 +438,8 @@ describe('a game with every kind', () => {
         expect(engines.filter((engine, n) => engine === engines[n - 1])).toEqual([])
         const times = (kind: Kind) => plan.filter((it) => it === kind).length
         for (const kind of all) expect(times(kind)).toBeGreaterThanOrEqual(times('sudoku'))
-        for (const kind of seven) {
-          if (kind !== 'sudoku') expect(times(kind)).toBeGreaterThanOrEqual(times('letters'))
+        for (const kind of all) {
+          if (!questionless(kind)) expect(times(kind)).toBeGreaterThanOrEqual(times('letters'))
         }
       }
     }
@@ -502,6 +506,10 @@ describe('a game with every kind', () => {
     until(table, 'ranking')
   })
 
+  const flagTexts = {
+    fr: expect.stringMatching(/drapeau/i),
+    en: expect.stringMatching(/flag/i),
+  }
   it('[SETUP-12] every question is in the language chosen', () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const over = {
@@ -522,6 +530,10 @@ describe('a game with every kind', () => {
           if (question.kind === 'letters') {
             expect(question.text).toMatch(lang === 'fr' ? /^La lettre [A-Z]$/ : /^The letter [A-Z]$/)
             return
+          }
+          if (question.kind === 'flags') {
+            // Written by the server.
+            return expect(question.text).toEqual(flagTexts[lang])
           }
           expect(own).toContain(question.text)
           if (other.has(question.text)) return

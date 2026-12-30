@@ -194,7 +194,7 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words } =
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words, duel } =
     history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
@@ -215,9 +215,11 @@ export function revealed(
         answer: inClear(outcome?.answer, deal),
         verdict: outcome?.verdict ?? 'none',
         seconds: outcome?.seconds,
-        // What this answer is worth alone; on a ladder, only the side has points. Words have their own.
+        // What this answer is worth alone; on a ladder and in a duel, only the side has points. Words have
+        // their own.
         ...(outcome &&
           kind !== 'ladder' &&
+          kind !== 'duel' &&
           !words && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
       }
     }),
@@ -236,6 +238,13 @@ export function revealed(
         change: delta + moved(side.id) - paid(side.id),
         score: side.score,
       }
+    }),
+    ...(duel && {
+      duel: {
+        challenger: nameOf(duel.challenger),
+        opponent: nameOf(duel.opponent),
+        winner: nameOf(duel.winner),
+      },
     }),
     actions: actions?.map((action) => ({
       ...action,

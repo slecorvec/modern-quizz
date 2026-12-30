@@ -203,9 +203,6 @@ describe('the packs of the repository', () => {
   const folder = new URL('../packs', import.meta.url).pathname
   const { library } = loadLibrary([folder])
 
-  /** Questions that are being written, in another change: they count from 20 on. */
-  const announced = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => normalise(`Génération ${n}`)))
-
   it('[THEME-06] have a list of sub-themes that holds together', () => {
     const themes = JSON.parse(readFileSync(`${folder}/themes.json`, 'utf8')) as Theme[]
     const all = library.packs.flatMap(({ questions }) => Object.values(questions).flat())
@@ -226,7 +223,7 @@ describe('the packs of the repository', () => {
         for (const text of from) {
           const name = text.startsWith('wd-') ? text : normalise(text)
           if (named.has(name)) problems.push(`${id}: ${text} twice`)
-          if (!known.has(name) && !announced.has(name)) problems.push(`${id}: ${text} is nowhere`)
+          if (!known.has(name)) problems.push(`${id}: ${text} is nowhere`)
           named.add(name)
         }
       }
@@ -258,7 +255,7 @@ describe('the packs of the repository', () => {
         const own = questions.filter((one) => one.theme === theme && library.subOf('fr', one) === only)
         const played: Kind[] = []
         for (const kind of kinds) {
-          if (kind === 'sudoku') continue
+          if (questionless(kind)) continue
           for (const mixed of [true, false]) {
             const packs = library.packs.map(({ name }) => name)
             const settings = { kinds: [kind], themes: [theme], packs, without, mixed, rounds: 3, adaptive: true }
@@ -271,7 +268,7 @@ describe('the packs of the repository', () => {
             for (const key of seen) expect(own, `${only}, ${kind}`).toContain(library.get('fr', key))
           }
         }
-        // Everything but music comes from the questions written for these sub-themes.
+        // Everything but music and pictures comes from the questions written for these sub-themes.
         const expected: Kind[] = ['risk', 'hints', 'truefalse', 'ladder', 'estimate', 'timeline']
         expect(new Set(played), only).toEqual(new Set(expected))
       }

@@ -353,6 +353,8 @@ describe('what the team has answered', () => {
     sudoku: [solved, solved],
     letters: [words('Aaa', 'Bbb'), words('', 'Ccc')],
     // The choices of a blind test are drawn.
+    picture: [typed('Big Ben'), typed('Eiffel')],
+    flags: [() => ({ mode: 'four', choice: 1 }), () => ({ mode: 'four', choice: 2 })],
     music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
     ladder: [four('Rhin'), four('Danube')],
   }

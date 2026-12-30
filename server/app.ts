@@ -9,14 +9,17 @@ import { Ajv } from 'ajv'
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMessage, ErrorCode, ServerMessage } from '../shared/messages.ts'
+import { pictureHosts, posterHost } from '../shared/pictures.ts'
 import type { Settings } from '../shared/types.ts'
 import type { Config } from './config.ts'
+import { drawingOf } from './flags.ts'
 import { Game } from './game.ts'
 import { Journal } from './journal.ts'
 import type { Library } from './library.ts'
 import { clientMessage, gameSettings, trackNames } from './protocol.ts'
 import { makeCode } from './random.ts'
 import type { Store } from './store.ts'
+import { Posters } from './tmdb.ts'
 
 interface Client {
   socket: WebSocket
@@ -46,6 +49,12 @@ const soundTypes: Record<string, string> = {
   '.opus': 'audio/ogg',
   '.flac': 'audio/flac',
   '.wav': 'audio/wav',
+}
+const pictureTypes: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
 }
 /** The page that asks Deezer where an excerpt is. It runs apart: it sees nothing of the game. */
 const deezerScript = `
@@ -233,6 +242,10 @@ export async function createApp(config: Config, library: Library, store: Store):
   const http = fastify({ bodyLimit: 16 * 1024, forceCloseConnections: true })
   await http.register(rateLimit, { global: false })
 
+  const posters = config.tmdbKey ? new Posters(config.tmdbKey, config.tmdbService) : null
+  const pictures = [...pictureHosts, ...(posters ? [posterHost] : [])]
+    .map((host) => `https://${host}`)
+    .join(' ')
   http.addHook('onSend', async (_request, reply) => {
     // The page of Deezer has its own.
     if (reply.hasHeader('content-security-policy')) return
@@ -240,7 +253,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     reply.header('referrer-policy', 'no-referrer')
     reply.header(
       'content-security-policy',
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+      `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${pictures}; ` +
         "connect-src 'self' ws: wss:; media-src 'self' blob: https://*.dzcdn.net; frame-ancestors 'none'; base-uri 'none'",
     )
   })
@@ -252,6 +265,8 @@ export async function createApp(config: Config, library: Library, store: Store):
     publicUrl: config.publicUrl,
     themes: library.themes,
     rules: config.rules,
+    // TMDB asks for a sentence on the page.
+    posters: posters !== null,
   }))
 
   /** What the setup screen needs: never the questions themselves. */
@@ -334,6 +349,33 @@ export async function createApp(config: Config, library: Library, store: Store):
       .header('cache-control', 'no-store')
       .type(soundTypes[extname(file).toLowerCase()] ?? 'application/octet-stream')
       .send(createReadStream(file))
+  })
+
+  /** Hidden picture: the file of a question, or the address of its poster, for the main screen only. */
+  http.get('/api/games/:code/picture/:question', track, async (request, reply) => {
+    const game = owned(request)
+    if (!game) return reply.code(403).send({ error: 'not-admin' })
+    const source = game.pictureSource(Number((request.params as { question: string }).question))
+    reply.header('cache-control', 'no-store')
+    if (source?.tmdb !== undefined) {
+      const url = await posters?.get(source.tmdb, source.lang)
+      return url ? { url } : reply.code(404).send({ error: 'not-found' })
+    }
+    if (!source?.file || !existsSync(source.file)) return reply.code(404).send({ error: 'not-found' })
+    return reply
+      .type(pictureTypes[extname(source.file).toLowerCase()] ?? 'application/octet-stream')
+      .send(createReadStream(source.file))
+  })
+
+  /** A flag of a question: `shown`, `colours` once it is revealed, or the number of a choice. */
+  http.get('/api/games/:code/flag/:question/:place', (request, reply) => {
+    const { code, question, place } = request.params as Record<string, string>
+    const flag = games.get(code!)?.flagAt(Number(question), place!)
+    if (!flag) return reply.code(404).send({ error: 'not-found' })
+    return reply
+      .header('cache-control', 'private, max-age=3600')
+      .type('image/svg+xml')
+      .send(drawingOf(flag.code, flag.grey))
   })
 
   http.get('/deezer', (_request, reply) =>
@@ -435,7 +477,7 @@ export async function createApp(config: Config, library: Library, store: Store):
 
   const fail = (client: Client, code: ErrorCode) => send(client, { type: 'error', code })
 
-  type Request = Extract<ClientMessage, { type: 'join' | 'team' | 'action' | 'lifeline' | 'admin' }>
+  type Request = Extract<ClientMessage, { type: 'join' | 'team' | 'duel' | 'action' | 'lifeline' | 'admin' }>
   /** None of these messages holds a key. */
   const refuse = (client: Client, asked: Request, error: ErrorCode) => {
     const game = client.game!
@@ -536,6 +578,12 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.markProgress(player, message.question, message.done)
       case 'theme':
         return game.chooseTheme(player, message.theme)
+      case 'duel': {
+        if (message.do === 'theme') return game.chooseDuelTheme(player, message.theme)
+        const problem = game.challenge(player, message.target)
+        if (problem) refuse(client, message, problem)
+        return
+      }
       case 'team': {
         const problem =
           message.do === 'create'

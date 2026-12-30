@@ -6,10 +6,11 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { loadLibrary } from '../server/packs.ts'
 import { normalise } from '../shared/typed.ts'
-import type { Question } from '../shared/types.ts'
+import type { PictureQuestion, Question } from '../shared/types.ts'
 import { extractedOn, mergePack } from '../tools/pack.ts'
 import { downloader, shorten, type Download, type Draft, type Source } from '../tools/source.ts'
 import { openQuizzDb } from '../tools/sources/openquizzdb.ts'
+import { pictures } from '../tools/sources/pictures.ts'
 import { triviaApi } from '../tools/sources/trivia-api.ts'
 import { wikidata } from '../tools/sources/wikidata.ts'
 import { wwtbm } from '../tools/sources/wwtbm.ts'
@@ -519,3 +520,120 @@ it.each(['2026-13-45', '2026-02-31', '2026', '28/12/2026'])(
     expect(problems.filter((problem) => /odd: pack left out: .*extracted/.test(problem))).toHaveLength(1)
   },
 )
+
+/** One fact of Wikidata on an item: what it is, its text and the language of it. */
+type Fact = [item: string, links: number, what: string, text: string, lang?: string]
+const table = (rows: Record<string, string | number | undefined>[]) =>
+  JSON.stringify({
+    results: {
+      bindings: rows.map((row) =>
+        Object.fromEntries(
+          Object.entries(row).flatMap(([name, value]) => (value === undefined ? [] : [[name, { value: `${value}` }]])),
+        ),
+      ),
+    },
+  })
+const photo = (name: string) => `http://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}`
+
+const chosenFacts: Fact[] = [
+  // Two pictures and other names; the name in every language is under `mul`.
+  ['Q937', 300, 'name', 'Albert Einstein', 'mul'],
+  ['Q937', 300, 'other', 'Al Bert', 'fr'],
+  ['Q937', 300, 'other', 'Barack Obama', 'fr'],
+  ['Q937', 300, 'image', photo('Small one.jpg')],
+  ['Q937', 300, 'image', photo('LeadersNuclearSummit.JPG')],
+  ['Q76', 200, 'name', 'Barack Obama', 'mul'],
+  ['Q76', 200, 'image', photo('Obama.jpg')],
+  // Without a French name, without a picture, with a drawing only.
+  ['Q207', 190, 'name', 'George W. Bush', 'en'],
+  ['Q207', 190, 'image', photo('Bush.jpg')],
+  ['Q5284', 180, 'name', 'Bill Gates', 'mul'],
+  ['Q615', 170, 'name', 'Lionel Messi', 'mul'],
+  ['Q615', 170, 'image', photo('Messi.svg')],
+  ['Q12418', 100, 'name', 'La Joconde', 'fr'],
+  ['Q12418', 100, 'name', 'Mona Lisa', 'en'],
+  ['Q12418', 100, 'maker', 'Léonard de Vinci', 'fr'],
+  ['Q12418', 100, 'maker', 'Leonardo da Vinci', 'en'],
+  ['Q12418', 100, 'image', photo('Mona Lisa.jpg')],
+  ['Q44578', 100, 'name', 'Titanic', 'mul'],
+  ['Q44578', 100, 'film', '597'],
+]
+const sizes: Record<string, [width: number, author?: string, licence?: string]> = {
+  'Small one.jpg': [300, 'Nobody'],
+  'LeadersNuclearSummit.JPG': [2000, 'A  Photographer', 'Q18199165'],
+  'Obama.jpg': [700],
+  'Bush.jpg': [2000],
+  'Messi.svg': [2000],
+  'Mona Lisa.jpg': [2000],
+}
+/** One in each generation, one of them told twice, and one without a French name. */
+const numbers = [25, 152, 252, 387, 494, 650, 722, 810, 906]
+const pokemonFacts: Fact[] = [
+  ...numbers.flatMap((number, i): Fact[] => [
+    [`Q9${number}`, 50 - i, 'name', `Fr${number}`, 'fr'],
+    [`Q9${number}`, 50 - i, 'name', `En${number}`, 'en'],
+    [`Q9${number}`, 50 - i, 'number', `${number}`],
+  ]),
+  ['Q8025', 10, 'name', 'Fr25 again', 'mul'],
+  ['Q8025', 10, 'number', '25'],
+  ['Q8026', 10, 'name', 'En26', 'en'],
+  ['Q8026', 10, 'number', '26'],
+]
+const pictureSites: Download = async (url, form) => {
+  const query = form!['query']!
+  const answer = (facts: Fact[]) =>
+    table(facts.map(([id, links, what, text, lang = '']) => ({ item: `http://x/${id}`, links, what, text, lang })))
+  if (url.includes('commons')) {
+    return table(
+      Object.entries(sizes)
+        .filter(([name]) => query.includes(`<${photo(name)}>`))
+        .map(([name, [width, author, licence]]) => ({
+          ...{ image: photo(name), width, author },
+          licence: licence && `http://x/${licence}`,
+        })),
+    )
+  }
+  expect(url).toBe('https://query.wikidata.org/sparql')
+  if (query.includes('wdt:P1685 ?any')) return answer(pokemonFacts)
+  if (query.includes('wd:Q18199165')) {
+    return table([{ item: 'http://x/Q18199165', text: 'Creative Commons Attribution-ShareAlike 4.0 International' }])
+  }
+  return answer(chosenFacts.filter(([id]) => new RegExp(`wd:${id}\\b`).test(query)))
+}
+
+describe('the import of the pictures', () => {
+  it('[PICT-18] keeps the items with two names and a photo, once each', async () => {
+    const { pack, report } = await play(pictures, pictureSites)
+    expect(report['fr']).toEqual({ kept: 0, added: 4 + numbers.length, left: {} })
+    const own = (lang: 'fr' | 'en', theme: string) => pack.questions[lang]!.filter((one) => one.theme === theme)
+    for (const lang of ['fr', 'en'] as const) {
+      expect(own(lang, 'people')).toMatchObject([
+        { answer: 'Albert Einstein', difficulty: 1, credit: 'A Photographer, CC BY-SA 4.0, Wikimedia Commons' },
+        { answer: 'Barack Obama', credit: 'Obama.jpg, Wikimedia Commons' },
+      ])
+    }
+    // Films are played with a key only.
+    const drafts = await pictures.load(pictureSites)
+    expect(drafts.fr!.filter(({ theme }) => theme === 'screen')).toMatchObject([{ answer: 'Titanic', tmdb: 597 }])
+    // The real folder of this file: the first two characters of the MD5 of its name.
+    const [einstein, obama] = own('fr', 'people') as { url: string; accept: string[] }[]
+    const file = 'LeadersNuclearSummit.JPG'
+    expect(einstein!.url).toBe(`https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/${file}/960px-${file}`)
+    expect(obama!.url).toMatch(/\/500px-Obama\.jpg$/)
+    // The other names are accepted, without the answer of another question.
+    expect(einstein!.accept).toEqual(['Einstein', 'Al Bert'])
+    expect(own('fr', 'general')).toMatchObject([
+      {
+        ...{ answer: 'La Joconde', accept: ['Mona Lisa'] },
+        ...{ explanation: 'Peint par Léonard de Vinci.' },
+        credit: 'Léonard de Vinci, domaine public, Wikimedia Commons',
+      },
+    ])
+    for (const [lang, prefix] of [['fr', 'Fr'], ['en', 'En']] as const) {
+      expect(own(lang, 'pokemon').map((one) => [(one as PictureQuestion).answer, one.subtheme])).toEqual(
+        numbers.map((number, i) => [`${prefix}${number}`, `Génération ${i + 1}`]),
+      )
+    }
+    expect(own('fr', 'pokemon')[0]).toMatchObject({ accept: ['En25'], effect: 'silhouette' })
+  })
+})

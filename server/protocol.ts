@@ -68,6 +68,8 @@ export const clientMessage = {
     object({ type: word('vote'), question: integer, word: integer, ok: { type: 'boolean' } }),
     object({ type: word('progress'), question: integer, done: { type: 'integer', minimum: 0 } }),
     object({ type: word('theme'), theme: text(60) }),
+    object({ type: word('duel'), do: word('ask'), target: text(40) }),
+    object({ type: word('duel'), do: word('theme'), theme: text(60) }),
     object({ type: word('team'), do: word('create'), name: text(64) }),
     object({ type: word('team'), do: word('join'), team: text(40) }),
     object({ type: word('team'), do: word('leave') }),
@@ -114,8 +116,9 @@ export const gameSettings = object({
   mixed: { type: 'boolean' },
   adaptive: { type: 'boolean' },
   games: { type: 'boolean' },
+  duels: { type: 'boolean' },
   questions,
-}, ['without', 'ownMusic', 'mixed', 'adaptive', 'games', 'questions'])
+}, ['without', 'ownMusic', 'mixed', 'adaptive', 'games', 'duels', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

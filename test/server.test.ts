@@ -169,9 +169,10 @@ describe.concurrent('server', () => {
     }
     for (const { name, counts } of packs) {
       const file = join(root, 'packs', name, 'questions.fr.json')
-      const list = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { questions: unknown[] }).questions : []
+      const list = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { questions: { tmdb?: number }[] }).questions : []
       const told = counts.filter(({ lang }) => lang === 'fr').reduce((sum, { count }) => sum + count, 0)
-      expect(told, name).toBe(list.length)
+      // This server has no key of TMDB: the films do not exist.
+      expect(told, name).toBe(list.filter(({ tmdb }) => tmdb === undefined).length)
     }
 
     const create = (without: unknown) =>

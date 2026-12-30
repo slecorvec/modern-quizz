@@ -48,8 +48,8 @@ export function totalOf(
     // Never the same one twice in a game.
     let letters = Object.keys(letterWeights[settings.lang]).length
     const has = (kind: Kind) => {
-      if (kind === 'sudoku') return Infinity
       if (kind === 'letters') return letters
+      if (questionless(kind)) return Infinity
       return kind === 'ladder' ? weight(kind) : sum(kind, left)
     }
     const fills = (kind: Kind) =>
@@ -62,11 +62,10 @@ export function totalOf(
     for (const planned of planKinds(settings.rounds, available, seeded(i + 1))) {
       let kind: Kind | undefined = planned
       if ((seen.has(planned) && !themeless(planned)) || has(planned) === 0) {
-        const spare = (['letters', 'sudoku'] as const).filter((one) => settings.kinds.includes(one))
         const others = [planned, ...settings.kinds.filter((one) => one !== planned && !themeless(one))]
         kind =
           others.find((one) => !themeless(one) && fills(one)) ??
-          [...others, ...spare].find((one) => has(one) > 0)
+          [...others, ...settings.kinds.filter(questionless)].find((one) => has(one) > 0)
         if (kind !== planned) exact = false
       }
       seen.add(planned)
@@ -77,7 +76,7 @@ export function totalOf(
         asked = Math.min(asked, letters)
         letters -= asked
         if (asked < size(kind)) exact = false
-      } else if (kind !== 'sudoku') {
+      } else if (!questionless(kind)) {
         const themes = left.get(kind)!
         if (!settings.mixed) {
           const other = [...themes].filter(([theme]) => theme !== last)

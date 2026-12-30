@@ -9,6 +9,7 @@ services:
       KEEP_DAYS: ${KEEP_DAYS:-}
       LOG_LEVEL: ${LOG_LEVEL:-}
       PROXIES: ${PROXIES:-}
+      TMDB_KEY: ${TMDB_KEY:-}
       PACKS_DIR: /packs
       MUSIC_DIR: /music
     ports:
