@@ -39,13 +39,16 @@ function library() {
     })),
   )
 }
-/** A server where that mini-game is the only one, in a round of two questions: it comes between them. */
-const only = (game: MiniGame, limit = 600) =>
+/**
+ * A server where that mini-game is the only one, in a round of two questions: it comes between them.
+ * In rounds of one question, it comes before the second round.
+ */
+const only = (game: MiniGame, limit = 600, questions = 2) =>
   withServer({
     library: library(),
     rules: {
       phases: stillPhases,
-      kinds: { truefalse: { questions: 2, limit: 600 } },
+      kinds: { truefalse: { questions, limit: 600 } },
       minigames: {
         limits: Object.fromEntries(miniGames.map((other) => [other, other === game ? limit : 0])),
       },
@@ -296,4 +299,26 @@ only('sums')('[MINI-24] a double tap answers one item only', async ({ browser })
     await expect(ana.locator('.play [inert]')).toHaveCount(0)
     await expect(ana.locator('.play .done')).toHaveCount(done)
   }
+})
+
+only('odd', 600, 1)('[MINI-29] announced in the ranking, and to who buys an action', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 2, ['Jouer en équipes'], ['truefalse'], undefined, true, true)
+  const [ana, bob] = [await join(browser, 'fr', code, 'Ana'), await join(browser, 'fr', code, 'Bob')]
+  await button(host, w.start).click()
+  await expect(host.locator('.big h1')).toBeVisible()
+  await next(host)
+  await expect(host.locator('h1.question')).toBeVisible()
+  await next(host)
+  await button(ana, 'Vrai').click()
+  await button(bob, w.pass).click()
+  await expect(ana.getByText('Pour le mini-jeu qui arrive')).toBeVisible()
+  await expect(ana.getByText('Pour la prochaine question')).toHaveCount(0)
+  await next(host)
+  for (const page of [host, ana, bob]) {
+    await expect(page.getByText('D’abord, un mini-jeu : L’intrus')).toBeVisible()
+  }
+  await whole(host, 'mini-ranking-host')
+  await whole(ana, 'mini-ranking')
+  await next(host)
+  await expect(host.locator('h1')).toHaveText('L’intrus')
 })

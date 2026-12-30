@@ -288,6 +288,9 @@ The cases above also hold for the sudoku as a kind of round, in the games and se
 | MINI-24 | Tap twice, very quickly, on the same place of two items that follow each other | Only one item is answered | G3 | e2e |
 | MINI-25 | Look at the screens of a mini-game in light and in dark mode | An automatic check finds no contrast below AA | G3 | e2e |
 | MINI-26 | Print the timeline of a game with a mini-game inside a round and one before a round; flag one | Where each one is planned, then a line for each, its right answers and those of the players. The review file has the key that draws it again, and no success rate for it | S8, S11 | unit |
+| MINI-27 | A mini-game planned after the third question of a round that turns out to have three questions, then one | It comes after the second one; then not at all, and the game goes on | S8 | unit |
+| MINI-28 | Ten players in a mini-game | The main screen shows eight of them: those furthest ahead, then those with the most points | G1 | unit |
+| MINI-29 | Two rounds of one question, with actions, in French; look at the reveal and at the ranking before a mini-game | The ranking of both screens announces the mini-game before the next round. The phones say that an action is for the mini-game that comes next | S7, G1 | e2e |
 
 ## Rising ladder
 

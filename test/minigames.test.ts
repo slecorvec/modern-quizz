@@ -717,6 +717,43 @@ describe('playing', () => {
     expect(rounds).toBe(1)
   })
 
+  it('[MINI-27] a round shorter than planned', () => {
+    const three = table({ rules: mergeRules({ kinds: { truefalse: { questions: 3 } } }) })
+    plant(three, { round: 1, after: 3 })
+    const steps: string[] = []
+    while (phase(three) !== 'podium') {
+      if (phase(three) === 'question') steps.push(mini(three) ?? place(three).slice(0, 2).join('.'))
+      next(three)
+    }
+    expect(steps).toEqual(['0.0', '0.1', '0.2', '1.0', '1.1', 'sums', '1.2'])
+
+    // Four statements for the first round, one is left for the second.
+    const one = table({ library: testLibrary(5, ['one']), settings: { themes: ['one'] } })
+    plant(one, { round: 1, after: 3 })
+    const asked: string[] = []
+    while (phase(one) !== 'podium') {
+      if (phase(one) === 'question') asked.push(mini(one) ?? String(host(one).round!.index))
+      next(one)
+    }
+    expect(asked).toEqual(['0', '0', '0', '0', '1'])
+  })
+
+  it('[MINI-28] eight sides at most', () => {
+    const nicks = Array.from({ length: 10 }, (_, i) => `P${i}`)
+    const own = table({ nicks }, { after: 1 })
+    toMini(own)
+    until(own, 'question')
+    const { id } = own.state.current!
+    own.ids.forEach((player, i) => own.game.markProgress(player, id, i))
+    const first = () => host(own).race!.sides.map(({ name, done }) => [name, done])
+    expect(first()).toEqual([9, 8, 7, 6, 5, 4, 3, 2].map((i) => [`P${i}`, i]))
+    own.ids.forEach((_, i) => {
+      give(own, i, play((right) => right.map((value, at) => (at < 10 - i ? value : (value + 1) % 4))), 1)
+    })
+    until(own, 'reveal')
+    expect(first()).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`P${i}`, 10 - i]))
+  })
+
   it('[MINI-19] counted in the duration', () => {
     const seconds = (rounds: number, over: Partial<Settings>, rules = defaultRules) => {
       const plan: Kind[] = Array.from({ length: rounds }, () => 'truefalse')
