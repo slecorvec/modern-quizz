@@ -173,12 +173,19 @@ export const show = (page: Page, visible: boolean) =>
     document.dispatchEvent(new Event('visibilitychange'))
   }, visible)
 
+/** What follows its own size, like the curve of the scores, is drawn again one frame after a resize. */
+const drawn = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+
 /** Nothing sticks out sideways and no text is cut, whatever the width. */
 export async function whole(page: Page, name: string) {
   const before = page.viewportSize()!
   const wrong: Record<string, string[]> = {}
   for (const size of name.includes('host') ? [...sizes, television] : sizes) {
     await page.setViewportSize(size)
+    await drawn(page)
     const found = await page.evaluate(() => {
       const width = document.documentElement.clientWidth
       const out: string[] = []

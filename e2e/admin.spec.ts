@@ -377,9 +377,10 @@ test.describe(() => {
     const sounds = (await heard(host)).filter(({ shown }) => !(parseInt(shown) > 8))
     const shown = sounds.map(({ shown }) => shown)
     const seconds = ['8 s', '7 s', '6 s', '5 s', '4 s', '3 s', '2 s', '1 s']
-    // "Time's up" rings at 0, or while the last answers are awaited, when no time is shown.
+    // "Time's up" is told by its notes: a slow screen may already show the reveal when it rings.
+    const last = shown.lastIndexOf('1 s')
+    expect(sounds.slice(last + 1, last + 5).map(({ pitch }) => Math.round(pitch))).toEqual([392, 311, 262, 196])
     const end = (text: string) => text === '0 s' || text === 'other'
-    expect(sounds.filter(({ shown }) => end(shown)).map(({ timbre }) => timbre)).toContain('triangle')
     expect([...new Set(shown)].filter((text) => !end(text))).toEqual([...seconds, 'reveal', 'podium'])
     // The tune of the opening is over after one second.
     const clock = sounds.filter(({ shown, timbre }) => timbre === 'triangle' && parseInt(shown) < 8)
