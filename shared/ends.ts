@@ -23,7 +23,7 @@ export function endsOf(direction: string): [first: string, last: string] | null 
   const named = french.exec(text)
   if (named) {
     const end = (link: string, words: string) =>
-      capital(articles[link.toLowerCase().replace("'", '’')]! + words)
+      capital(articles[link.toLowerCase().replaceAll("'", '’')]! + words)
     return [end(named[1]!, named[2]!), end(named[3]!, named[4]!)]
   }
   const said = english.exec(text)
