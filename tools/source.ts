@@ -6,7 +6,7 @@ import type { Lang } from '../shared/types.ts'
 /** A question as written in a pack, before the schema has checked it. */
 export interface Draft {
   id: string
-  type: 'choice' | 'truefalse' | 'estimate' | 'order' | 'audio' | 'picture' | 'list'
+  type: 'choice' | 'truefalse' | 'estimate' | 'order' | 'audio' | 'clip' | 'year' | 'picture' | 'list'
   theme: string
   subtheme?: string
   difficulty: number
@@ -19,6 +19,8 @@ export interface Draft {
   artist?: string
   acceptArtist?: string[]
   deezer?: number
+  /** Video rounds. */
+  youtube?: string
   /** Hidden picture: an address, or a film of TMDB. */
   url?: string
   tmdb?: number

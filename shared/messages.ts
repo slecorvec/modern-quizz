@@ -75,12 +75,12 @@ export interface PictureView {
   effect: 'blur' | 'silhouette'
 }
 
-/** Blind test: where the main screen finds the next excerpt. It gives the answer away. */
+/** Blind test and clips: where the main screen finds the next excerpt. It gives the answer away. */
 export interface TrackView {
   /** Of its question. */
   id: number
-  from: 'server' | 'deezer' | 'local'
-  /** The number at Deezer, or the path in the folder of the admin. */
+  from: 'server' | 'deezer' | 'local' | 'youtube'
+  /** The number at Deezer, the video at YouTube, or the path in the folder of the admin. */
   ref: string | null
   /** In seconds; null: for the main screen to choose. */
   start: number | null

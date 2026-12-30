@@ -1,7 +1,8 @@
 # Specification
 
-**Status: 1.9, 2026-12-30**, from version 1.0 validated by the owner on 2026-12-27 and their
-decisions since. Stage 1 of section 12 is implemented, and the music blind test and the hidden picture of stage 2. **V1**
+**Status: 1.10, 2026-12-30**, from version 1.0 validated by the owner on 2026-12-27 and their
+decisions since. Stage 1 of section 12 is implemented, and stage 2: the music blind test, the hidden
+picture, film clips, year of a song and *witness*. **V1**
 is the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
@@ -63,6 +64,8 @@ with them.
 - **[D]** Colours and sounds say where to look: one mood while a question is open, when phones matter,
   another one for everything between two questions, when the main screen does. Details:
   [game-flow.md](game-flow.md#where-to-look).
+- **[D]** During a clip, the mood of the main screen stays until the end of the excerpt, although the
+  answers are open.
 - **[D]** The admin can pause on any question, and flag the previous question. Each player can flag,
   on their phone, the question whose result is on screen. One tap records it, and nothing else is
   asked during the game. A flag changes no score: it goes to the
@@ -77,7 +80,8 @@ with them.
   where they join, then behind a button of their screen during the whole game.
 - **[P]** The player screen shows the question too, so a player who cannot see the main
   screen can follow. In Live, sound and video play on the main screen only; in Open, they
-  play on the phone.
+  play on the phone. In [*witness*](round-types.md#clips), no screen shows the question during the
+  excerpt.
 
 ## 4. Joining, leaving, coming back
 
@@ -110,7 +114,9 @@ with them.
    screen, after the reading phase, and the tap, both read on the phone. Network travel time is
    not in it. On a phone that was asleep or was reloaded, it starts when the question appears.
    When a sound or a clip is played by the main screen, the time starts with it: the question waits
-   until the main screen has loaded it. **[D]** The player
+   until the main screen has loaded it. In *witness*, the time starts after the excerpt, when the
+   answers open. For a clip, the question waits 45 seconds at most, since an advertisement may come
+   first; then the game pauses. **[D]** The player
   sees this time at the reveal, and the points that it brought.
 4. **Check on the server.** The server compares the claimed time with the time elapsed on its own
    clock: never longer, and shorter by 3 seconds at most. Beyond that, it uses the nearest
@@ -143,8 +149,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   break-even point is 33; above it, a player who knows nothing would be better off not
   playing, against the rule below.
 - **[D]** Everybody can score a little, even on an unknown theme. **[P]** How: the choice of
-  risk, partial points (near estimate, partly ordered timeline, hints that lower the
-  prize, each word of *categories*; no penalty there), and themes that never come twice in a row,
+  risk, partial points (near estimate or year of a song, partly ordered timeline, hints that
+  lower the prize, each word of *categories*; no penalty there), and themes that never come twice in a row,
   **[P]** unless a single one is left. When rounds [draw from every theme](#draw-of-the-questions), it
   is within a round.
 - **[D]** The last round counts double: on or off, chosen by the admin. **[P]** On by default. Gains
@@ -164,8 +170,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 - **[D]** After each question, the team scores its best answer, lowered according to the
   number of wrong answers in the team. **[P]** Minus a quarter for each wrong answer, with a
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
-- **[P]** Estimate, timeline, chain of memory and mini-games have no wrong answer: the team scores its best member's
-  result as it is, even when another member scores nothing. **[D]** In *categories*, it scores the best
+- **[P]** Estimate, year of a song, timeline, chain of memory and mini-games have no wrong answer: the team
+  scores its best member's result as it is, even when another member scores nothing. **[D]** In *categories*, it scores the best
   word of its members in each category. In four hints and hidden picture, wrong answers lower the gain,
   without a loss.
 - **[D]** In *true or false* and in the *rising ladder*, **[P]** and in *this one, that one or both*, a team
@@ -289,8 +295,9 @@ real games.
 
 ## 8. Content and settings
 
-- **[D]** Kinds of rounds: classic questions, music blind test, film clips with a line to
-  guess, pictures from films, series and comics to recognise. Very short
+- **[D]** Kinds of rounds: classic questions, music blind test, film clips to recognise, songs
+  whose year is to guess, questions on what an excerpt has just shown (*witness*), pictures from
+  films, series and comics to recognise. Very short
   [mini-games](#mini-games) are scattered between them. **[D]** Since then, *categories*, a word game.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, bonus
   tokens, shared pot, mystery star, each theme, each kind of round (video, blind test, pictures…).
@@ -303,7 +310,8 @@ real games.
   [rules](round-types.md#numbers-for-each-round). A shortcut sets them all: short (half), medium, long
   (half as many again), rounded, 20 at most. **[D]** Each of the three says, before it is chosen, how
   many questions the whole game will have with it. **[P]** The number has an "≈" when the draw of the
-  kinds, or a lack of questions, can change it. A
+  kinds, or a lack of questions, can change it,
+  and with *witness*, where several questions can be about one video, which is played once. A
   chain of memory counts for one question.
 - **[D]** A theme can have [sub-themes](#sub-themes), each switched on or off.
 - **[D]** Each element of the setup page explains what it does: see
@@ -333,9 +341,9 @@ real games.
 - **[D]** The questions of a game are all in one language, French or English, chosen at setup.
 - **[P]** Only rounds that have content for the chosen settings are offered. A kind that has too little
   for a full round comes once, shorter; after that, a kind that still has a full round takes its place.
-- **[P]** A film clip is fully loaded by the main screen before its round starts. If it
-  cannot be played, the question is replaced and nobody loses points. The same goes for the music of
-  a blind test and for a hidden picture, loaded before their question.
+- **[P]** A clip is started, silent, by the main screen just before its question, then played from
+  the right instant. If it cannot be played, the question is replaced and nobody loses points. The
+  same goes for the music of a blind test and for a hidden picture, loaded before their question.
 - **[P]** [*Fun with flags*](round-types.md#fun-with-flags) needs no question from a pack either. Like
   *categories*, it makes up for the lack of questions of the other kinds, but after those that have some.
 
@@ -510,7 +518,7 @@ The one of *Les 12 coups de midi*. Its numbers are in [round-types.md](round-typ
 - **[P]** A group of *this one, that one or both* is not a sub-theme, although its questions name it in
   `subtheme`: it is always in the rest.
 - **[P]** A question whose sub-theme is off is never asked, whatever the kind of round, nor is a title of
-  the blind test offered as a wrong choice. The music of a folder has no sub-theme: it is in the rest.
+  the blind test or of the film clips offered as a wrong choice. The music of a folder has no sub-theme: it is in the rest.
   Hidden pictures follow it too, the one that replaces another included. *Fun with flags* has no theme,
   so no sub-theme either: it stays whole, whatever is off.
 - **[P]** The theme stays the unit of the draw: with a single sub-theme on, it comes as often as another
@@ -588,7 +596,7 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[D]** Questions come from modules, one per source: a command downloads them and writes a pack,
   which the host can keep outside the repository. **[P]** An import never changes nor brings back a
   question corrected or removed in the pack, and never happens during a game: a game needs no
-  external service.
+  external service, the online blind test, the clips and the hidden pictures aside.
 - **[D]** The app also reads the packs of a folder put next to it.
 - **[D]** Music and film clips are **never** in the repository. **[P]** The same goes for any
   copyrighted picture; freely licensed pictures can be in the repository, with their credit.
@@ -616,16 +624,27 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which
   shows the title. Playing them in the blind test departs from them, on the owner's decision. To
   respect them, switch the pack off or delete the folder `packs/deezer`.
+- **[D]** Clips are played online, from YouTube, by the browser of the admin, whose settings apply
+  (Premium, ad blocker). Nothing is downloaded: a pack only holds the identifiers of videos. The
+  terms of YouTube forbid hiding any part of its player. *Film clips* crops it, because the title
+  would give the answer: it departs from them, on the owner's decision. To respect them, switch the
+  pack off or delete the folder `packs/youtube-films`. The other rounds show the whole player.
 - For a public event, whoever organises it checks the rights first: see
   [prior-art.md](prior-art.md#music-and-film-clips).
 
 ## 10. Privacy and safety
 
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the
-  database, no tracker, no third-party request from the pages. **[D]** Two
-  exceptions: the main screen asks Deezer for its excerpts, when the online blind test is on, and the
-  sites named in [section 9](#9-question-packs) for the hidden pictures. The phones never do. **[P]** The
-  picture of the [mystery star](#mystery-star) is asked by the server itself, to `upload.wikimedia.org` only, with nothing
+  database, no tracker, no third-party request from the pages. **[D]** The
+  exceptions, for the main screen only: it asks Deezer for its excerpts when the online blind test
+  is on, YouTube for its clips when a round of clips is on, and the sites named in
+  [section 9](#9-question-packs) for the hidden pictures. YouTube may then use its cookies.
+  The phones never contact any of them. **[P]** YouTube,
+  which asks for it, and Deezer learn the domain of the site, never the address of the game; the
+  sites of the pictures learn neither. The player of YouTube is a
+  script of theirs in the page of the main screen: whoever hosts the application trusts it with the games
+  that this browser administers. No other page may load it. The picture of the
+  [mystery star](#mystery-star) is asked by the server itself, to `upload.wikimedia.org` only, with nothing
   about the game or its players.
 - **[P]** The music files of the server are only given to the main screen of a game, one at a time,
   when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
@@ -636,8 +655,8 @@ The fields are described in [pack-format.md](pack-format.md).
   admin or of a player, a recovery code, or an address. What the server prints, which Docker keeps for
   as long as it likes, has no nickname, no team name and no answer.
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to
-  a phone before the question closes. In *choose your risk* and *music blind test*, a phone gets
-  the four choices with the question, without which one is right: asking the server for them after
+  a phone before the question closes. In *choose your risk*, *music blind test*, *film clips* and
+  *witness*, a phone gets the four choices with the question, without which one is right: asking the server for them after
   the choice of risk would cost time on a slow network. In *categories*, nothing says who wrote the words
   put to the vote.
 - **[P]** Anyone can create a game, so the server protects itself, with limits set in `rules.json`:
@@ -699,7 +718,7 @@ The fields are described in [pack-format.md](pack-format.md).
   and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
   each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
   theme, and who chose it; the ranking after each round, and who gets the free actions; every command of the admin; pauses, flags and
-  "I was right"; the music that could not be played; the podium and the end.
+  "I was right"; the music, the clips and the pictures that could not be played; the podium and the end.
 - **[P]** Read alone, the journal is enough to find the final scores again.
 - **[P]** One file per game, in the data folder, with one JSON object per line. After a restart, a game
   goes on in the same file. A command lists the games, and prints one of them as a timeline.
@@ -732,15 +751,17 @@ where noted, by hand.
    5. **[D]** *Avoid the intruder*, *this one, that one or both*, *chain of memory*: one full game with them.
    6. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
-2. **Media rounds**, after a working V1: music blind test and hidden picture (done), **[D]** film
-   clips. Their content is prepared in a separate session.
+2. **Media rounds**, after a working V1: music blind test, hidden picture, **[D]** film clips, year
+   of a song and *witness* (done).
 3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
-4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it), then other round types.
+4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it) and clips of video games from
+   Steam, then other round types.
 
 ## 13. To prepare
 
-- **[D]** Film clips: chosen and prepared in a separate session.
+- Clips are imported from Wikidata. **[P]** The questions of *witness* are
+  [written by hand](pack-format.md#writing-a-witness-question).
 - Music: [music.md](music.md) says where to find it and how to prepare it.
 - **Questions of the repository**, one pack per source:
 
@@ -756,6 +777,9 @@ where noted, by hand.
   | `wikidata` | fr, en | CC0 | 2,224 in each language: choice, true or false, estimate, timeline, 368 lists for *avoid the intruder* |
   | `pictures` | fr, en | CC0, the pictures at their own sites | 1,024 in each language: hidden picture, from 94 paintings to 180 Pokémon by subject |
   | `game-shows` | fr, en | 0BSD | in French 86 lists, 29 groups of 12 items for *this one, that one or both* and 43 *chains of memory*; in English 10 groups and 17 chains |
+
+  The videos of the rounds of clips are in three more packs: `youtube-films`, `youtube-years` and
+  `youtube-witness`.
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
   and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.

@@ -10,6 +10,7 @@ import { triviaApi } from './sources/trivia-api.ts'
 import { wikidata } from './sources/wikidata.ts'
 import { wikidataLists } from './sources/wikidata-lists.ts'
 import { wwtbm } from './sources/wwtbm.ts'
+import { youtubeFilms, youtubeYears } from './sources/youtube.ts'
 
 const sources: Record<string, Source> = {
   deezer,
@@ -19,6 +20,8 @@ const sources: Record<string, Source> = {
   wikidata,
   'wikidata-lists': wikidataLists,
   wwtbm,
+  'youtube-films': youtubeFilms,
+  'youtube-years': youtubeYears,
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url))

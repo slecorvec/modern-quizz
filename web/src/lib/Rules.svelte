@@ -17,7 +17,9 @@
   const bonus = $derived(share(rules.speedBonus.share))
   const falling = $derived(named(['hints', 'picture']))
   const memory = $derived(named(['chain']))
-  const costly = $derived(named(['risk', 'truefalse', 'music', 'list', 'pair', 'flags']))
+  const costly = $derived(
+    named(['risk', 'truefalse', 'music', 'film', 'witness', 'list', 'pair', 'flags']),
+  )
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
@@ -31,7 +33,8 @@
   /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
   const majority = $derived(named(options.kinds.filter(voted), ...(options.duels ? [t('ruleVoteDuel')] : [])))
   const best = $derived(!usual.every(voted))
-  const lowered = $derived(named(['risk', 'music', 'list', 'flags', 'hints', 'picture']))
+  const penalised: Kind[] = ['risk', 'music', 'film', 'witness', 'list', 'flags']
+  const lowered = $derived(named([...penalised, 'hints', 'picture']))
 </script>
 
 <div class="rules">
@@ -90,7 +93,7 @@
         <li>
           <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
           {t('ruleMatesMore', { kinds: lowered })}
-          {#if named(['risk', 'music', 'list', 'flags'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
+          {#if named(penalised)}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
       {#if letters}<li><b>{t('ruleLetters', { kind: letters })}</b> {t('ruleLettersTeam')}</li>{/if}

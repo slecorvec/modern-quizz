@@ -55,9 +55,11 @@ export const placed = (items: { label: string }[], order: number[], dealt: strin
  * there is to win. Null for the others, and for an intruder: it is a wrong answer like any other.
  */
 function part(rules: Rules, question: Playable, answer: Answer, deal?: Deal) {
-  if (question.type === 'estimate') {
-    const { points, steps, tolerance, limit } = rules.kinds.estimate
-    const unit = question.tolerance ?? question.answer * tolerance
+  if (question.type === 'estimate' || question.type === 'year') {
+    const { points, steps, tolerance, limit } = rules.kinds[question.type]
+    // A share of the answer, or years.
+    const usual = question.type === 'year' ? tolerance : question.answer * tolerance
+    const unit = question.tolerance ?? usual
     const gap = answer.mode === 'number' ? Math.abs(answer.value - question.answer) : Infinity
     // A gap equal to a step is within it, whatever the noise of the subtraction.
     const step = steps.findIndex((times) => gap <= times * unit + question.answer * 1e-9)
@@ -145,6 +147,10 @@ export function judge(rules: Rules, question: Playable, answer: Answer, deal?: D
     case 'picture':
       if (answer.mode !== 'typed') return 'wrong'
       return judgeTyped(answer.text, [question.answer, ...(question.accept ?? [])])
+    case 'witness':
+      if (answer.mode !== 'four') return 'wrong'
+      return deal?.choices[answer.choice] === question.answer ? 'right' : 'wrong'
+    case 'clip':
     case 'audio': {
       if (answer.mode === 'four') {
         return deal?.choices[answer.choice] === labelOf(question) ? 'right' : 'wrong'
@@ -199,13 +205,16 @@ function exactPoints(
   if (question.type === 'truefalse') {
     value = rules.kinds.truefalse.points
     limit = rules.kinds.truefalse.limit
+  } else if (question.type === 'audio' || question.type === 'clip') {
+    const { points, limit: most } = rules.kinds[question.type === 'clip' ? 'film' : 'music']
+    value = answer.mode === 'four' ? points.four : points.typed
+    limit = most
+  } else if (question.type === 'witness') {
+    value = rules.kinds.witness.points
+    limit = rules.kinds.witness.limit
   } else if (question.type === 'pair') {
     value = rules.kinds.pair.points
     limit = rules.kinds.pair.limit
-  } else if (question.type === 'audio') {
-    const { points, limit: most } = rules.kinds.music
-    value = answer.mode === 'four' ? points.four : points.typed
-    limit = most
   } else if (question.type === 'flag') {
     value = rules.kinds.flags.points
     limit = rules.kinds.flags.limit
@@ -250,7 +259,7 @@ export function pointsOf(
   let best: (Judged & { points: number; at: number }) | null = null
   let loss = 0
   let wrong = 0
-  const penalised = !['estimate', 'order', 'chain', 'sudoku', 'mini'].includes(question.type)
+  const penalised = !['estimate', 'year', 'order', 'chain', 'sudoku', 'mini'].includes(question.type)
   for (const [at, judged] of answers.entries()) {
     const { answer, verdict, seconds } = judged
     const points = exactPoints(rules, question, answer, verdict, seconds, deal)

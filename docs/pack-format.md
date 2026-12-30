@@ -37,6 +37,8 @@ questions.
 | Source | Language | Licence |
 | --- | --- | --- |
 | `deezer` | French and English | 0BSD: only the list of titles, see [music.md](music.md) |
+| `youtube-films` | French and English | CC0: facts of Wikidata and identifiers of videos, for *film clips* |
+| `youtube-years` | French and English | CC0: the same, for *year of a song* |
 | `openquizzdb` | French | CC BY-SA 4.0 |
 | `trivia-api` | English | CC BY-NC 4.0: no commercial use |
 | `pictures` | French and English | CC0 for the questions; the pictures stay where they are, each under its own licence |
@@ -94,12 +96,19 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `pair` | This one, that one or both | `options`: two labels (30), `answer`: `a`, `b` or `both`; `subtheme` is required: it names the group |
 | `chain` | Chain of memory | `steps`: seven `text` (100) + `answer` (40) + `accept` (optional), in the order asked; `text` is the title of the chain |
 | `picture` | Hidden picture | `file`, `url` or `tmdb`, `effect` (`blur` by default, or `silhouette`), `answer`, `accept`, `credit` |
-| `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |
+| `clip` | Film clips | `youtube`, `start` (optional), `answer`, `accept`, `wrong` (three, optional) |
+| `year` | Year of a song | `youtube`, `start` (optional), `answer` (year, 1000 to 2100), `tolerance` (optional, 2 by default) |
+| `witness` | Witness | `youtube`, `start`, `answer`, `wrong` (three) |
 
 - `accept` lists other right answers (initials, usual name, surname alone, original title).
   Small typing errors are not listed: the [tolerance](round-types.md#typed-answers) covers them.
 - `answer` in `audio` is the title of the song, with its `artist`; without `artist`, it is what the
   text asks for: a film, a series, a game, a country.
+- `youtube` is the identifier of a video of YouTube, its 11 characters. It is played online, never
+  downloaded.
+- `start` of a `clip` or `year`, when absent, is 30 % of the duration that the player gives: the end of
+  a trailer often shows its title.
+- `wrong` in `clip`, when absent, is taken from the other clips of the same theme.
 - `media` is the name of a file of the `media` folder of the pack; `deezer`, the number of a track
   of Deezer, whose excerpt is then played online. One of them, not both. `start` is in seconds.
 - A `picture` has one source, and one only:
@@ -136,6 +145,34 @@ All statuses are played. A question found wrong is corrected or removed from the
   "wrong": ["Rhin", "Elbe", "Oder"],
   "explanation": "Il sépare les anciennes villes de Buda et de Pest.",
   "status": "unverified"
+}
+```
+
+## Writing a witness question
+
+No import writes them: each one comes from somebody who watched the video.
+
+1. Choose a video that can be embedded: YouTube lets its owner forbid it, and the game then replaces
+   the question.
+2. Note the `start`, in seconds, where the excerpt begins.
+3. Ask about what is seen between `start` and `start` + 15 s, never about what comes before or after.
+4. Watch that excerpt again and check the four answers on screen: `answer` is visible, and none of the
+   three `wrong` is also right.
+
+The fields, with a made-up video identifier:
+
+```json
+{
+  "id": "witness-0001",
+  "type": "witness",
+  "theme": "screen",
+  "difficulty": 2,
+  "text": "De quelle couleur est la voiture ?",
+  "youtube": "XXXXXXXXXXX",
+  "start": 42,
+  "answer": "Rouge",
+  "wrong": ["Bleue", "Verte", "Jaune"],
+  "status": "validated"
 }
 ```
 

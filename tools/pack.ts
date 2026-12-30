@@ -21,8 +21,9 @@ const read = (path: string): unknown => {
 }
 
 /** Same question, whatever its spelling, spaces and punctuation. */
-const signature = ({ text, answer, artist = '', items, fits }: Draft) =>
-  `${normalise(text)}|${normalise(artist)}|${normalise(String(answer ?? fits ?? items?.map(({ label }) => label)))}`
+const signature = ({ text, type, explanation = '', answer, artist = '', items, fits }: Draft) =>
+  // Every song asked by its year has the same text: only the explanation tells them apart.
+  `${normalise(text)}|${normalise(type === 'year' ? explanation : artist)}|${normalise(String(answer ?? fits ?? items?.map(({ label }) => label)))}`
 
 /** The items of a timeline, told apart by what is asked of them. */
 const placedItems = ({ text, items = [] }: Draft) =>

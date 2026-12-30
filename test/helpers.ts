@@ -3,6 +3,8 @@ import type { Difficulty, Question, Settings } from '../shared/types.ts'
 
 /** What the chains of the test library expect. */
 export const links = ['Danube', 'Paris', 'Seven', 'Monday', 'Blue', 'Dog', 'Winter']
+/** Eleven characters, as at YouTube, that no test finds by chance. */
+export const videoOf = (name: string) => name.padEnd(11, '_')
 
 /** Themes with enough questions of each kind; "small" has one single true or false. */
 export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Library {
@@ -88,6 +90,29 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
           accept: ['Eiffel'],
           url: `https://upload.wikimedia.org/${theme}/${i}.jpg`,
           credit: 'Ada, CC BY 4.0',
+        },
+        {
+          ...base,
+          key: `t/${theme}-f${i}`,
+          type: 'clip',
+          answer: `Film ${i} ${theme}`,
+          youtube: videoOf(`f${i}${theme}`),
+        },
+        {
+          ...base,
+          key: `t/${theme}-y${i}`,
+          type: 'year',
+          answer: 1984,
+          youtube: videoOf(`y${i}${theme}`),
+        },
+        {
+          ...base,
+          key: `t/${theme}-w${i}`,
+          type: 'witness',
+          answer: 'Red',
+          wrong: ['Blue', 'Green', 'White'],
+          youtube: videoOf(`w${i}${theme}`),
+          start: 12.5,
         },
       )
     }

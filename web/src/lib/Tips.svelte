@@ -30,7 +30,9 @@
     const { width, height } = box.getBoundingClientRect()
     const { clientWidth, clientHeight } = document.documentElement
     const below = around.bottom + margin
-    const top = below + height + margin <= clientHeight ? below : around.top - height - margin
+    const lowest = clientHeight - height - margin
+    // The element itself may be out of the screen, once the page has moved.
+    const top = below <= lowest ? below : Math.min(around.top - height - margin, lowest)
     box.style.left = `${Math.max(margin, Math.min(around.left, clientWidth - width - margin))}px`
     box.style.top = `${Math.max(margin, top)}px`
   }

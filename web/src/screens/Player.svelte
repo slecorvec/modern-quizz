@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ClimbView, MateView, Offer, SideView } from '../../../shared/messages.ts'
-  import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
+  import { isClip, type Action, type Answer, type Lifeline } from '../../../shared/types.ts'
   import { fitsLetter } from '../../../shared/letters.ts'
   import { readNumber } from '../../../shared/number.ts'
   import { countRight, cut, totalOf } from '../../../shared/minigames.ts'
@@ -91,7 +91,10 @@
   /** By this phone's clock: the server's word may be late. */
   const started = $derived(session.open || view?.phase === 'question' || view?.phase === 'holding')
   /** Of the choice of risk. */
-  const worth = $derived(rules.kinds[question?.kind === 'music' ? 'music' : 'risk'].points)
+  const risky = $derived(
+    question?.kind === 'music' || question?.kind === 'film' ? question.kind : 'risk',
+  )
+  const worth = $derived(rules.kinds[risky].points)
   /** Before the answers: a chain of memory shows its questions. */
   const toOpen = $derived(view?.openAt ? Math.max(0, (view.openAt - session.now) / 1000) : 0)
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
@@ -124,14 +127,22 @@
   /** Shared pot: the running question, or the round about to begin. */
   const pot = $derived(!!view?.round?.pot && !view.interlude && !duel)
   const potTitle = $derived(t('potTitle', { n: rules.pot.points }))
-  /** A duel has its four choices at once, and so has a pot. */
-  const taken = $derived(question?.kind === 'duel' || pot ? 'four' : mode)
+  /** A duel has its four choices at once, and so have a pot and a witness. */
+  const taken = $derived(['duel', 'witness'].includes(question?.kind ?? '') || pot ? 'four' : mode)
+
+  /** Witness: the question comes after the excerpt. */
+  const secret = $derived(question?.kind === 'witness' && !started)
+  /** The excerpt plays on the main screen, although the answers are already open. */
+  const watching = $derived(
+    (question?.kind === 'film' || question?.kind === 'year') &&
+      seconds < rules.kinds[question.kind].excerpt,
+  )
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
   const mood = $derived(
     !view || ['lobby', 'podium', 'closed'].includes(view.phase)
       ? null
-      : voting || (asking && started && view.playing && !view.paused)
+      : voting || (asking && started && !watching && view.playing && !view.paused)
         ? 'question'
         : 'between',
   )
@@ -143,7 +154,8 @@
       ? { question: -question!.id, called: true, left: voteLeft, limit: rules.phases.vote }
       : {
           question: question?.id ?? null,
-          called: session.open && !session.answered,
+          // Not before the end of an excerpt: there is something to look at.
+          called: session.open && !session.answered && !watching,
           left,
           limit: question?.limit ?? 0,
         }),
@@ -185,12 +197,12 @@
     written: string[]
     play: number[]
   }
-  const unfinished = ['estimate', 'timeline', 'list', 'chain', 'sudoku', 'letters', 'mini']
+  const unfinished = ['estimate', 'year', 'timeline', 'list', 'chain', 'sudoku', 'letters', 'mini']
   // svelte-ignore state_referenced_locally
   const draftName = `quiz.draft.${code}`
   const typedNumber = $derived(readNumber(text))
   const draft = $derived.by((): Answer | null => {
-    if (question?.kind === 'estimate' && typedNumber !== null) {
+    if ((question?.kind === 'estimate' || question?.kind === 'year') && typedNumber !== null) {
       return { mode: 'number', value: typedNumber }
     }
     if (question?.kind === 'timeline' && order.length > 0) return { mode: 'order', order }
@@ -409,9 +421,9 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input
         type="text"
-        inputmode="decimal"
+        inputmode={question?.kind === 'year' ? 'numeric' : 'decimal'}
         aria-label={t('yourAnswer')}
-        placeholder={t('aNumber')}
+        placeholder={t(question?.kind === 'year' ? 'aYear' : 'aNumber')}
         bind:value={text}
         maxlength="20"
         autocomplete="off"
@@ -695,7 +707,13 @@
       <Look />
       <h1>{t('paused')}</h1>
       {#if view.paused.auto}
-        {const lacks = $derived(view.round?.kind === 'picture' ? 'pausedPicture' : 'pausedMusic')}
+        {const lacks = $derived(
+          view.round?.kind === 'picture'
+            ? 'pausedPicture'
+            : isClip(view.round?.kind)
+              ? 'pausedClip'
+              : 'pausedMusic',
+        )}
         <p class="soft">{t(view.paused.music ? lacks : 'pausedAuto')}</p>
       {/if}
     </section>
@@ -823,7 +841,7 @@
           duelling: duel,
         },
       ]}
-      aria-label={game?.name ?? question.text}
+      aria-label={game?.name ?? (secret ? t('watchClip') : question.text)}
     >
       {#if mood === 'between'}<Look />{/if}
       {#if started}
@@ -833,7 +851,7 @@
       {#if game && !started}
         <h1>{game.name}</h1>
         <p>{game.rule}</p>
-      {:else if !question.givens && !question.puzzle}<h1>{question.text}</h1>{/if}
+      {:else if !question.givens && !question.puzzle}<h1>{secret ? t('watchClip') : question.text}</h1>{/if}
       <!-- For who arrived late too: it is only to be looked at. -->
       {#if question.steps && !started}
         <Steps steps={question.steps} each={question.each!} left={toOpen} />
@@ -850,6 +868,8 @@
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
+      {:else if secret}
+        <!-- The main screen is all there is to look at. -->
       {:else if session.answered}
         <div class="done pop" role="status">
           <h2>
@@ -959,7 +979,7 @@
             </button>
           {/each}
         </div>
-      {:else if question.kind === 'estimate'}
+      {:else if question.kind === 'estimate' || question.kind === 'year'}
         {@render estimate(question.unit)}
       {:else if question.kind === 'timeline'}
         <div class="arrange">
@@ -999,7 +1019,7 @@
           <button disabled={!session.open} onclick={() => risk('four')}>
             {t('four')} <b class="number">{worth.four}</b>
           </button>
-          {#if question.typed || question.kind === 'music'}
+          {#if question.typed || risky !== 'risk'}
             <button disabled={!session.open} onclick={() => risk('typed')}>
               {t('typed')} <b class="number">{worth.typed}</b>
             </button>

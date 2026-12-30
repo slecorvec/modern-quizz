@@ -1,4 +1,4 @@
-import type { AudioQuestion, Difficulty, Question } from '../shared/types.ts'
+import type { Difficulty, Question, TitledQuestion } from '../shared/types.ts'
 import { shuffle } from './random.ts'
 
 /** The template of a question made from Wikidata: `border` for `wikidata/wd-border-Q142-Q31`. */
@@ -118,9 +118,9 @@ function arrange(drawn: Question[], before: Question | undefined, rising: boolea
   return arranged
 }
 
-/** Blind test: a title that can be offered as a wrong choice. */
+/** Blind test and film clips: a title that can be offered as a wrong choice. */
 export interface Title {
-  question: AudioQuestion
+  question: TitledQuestion
   label: string
   /** 0: could still be asked in this game; 1: only at another level; 2: already played. */
   rank: 0 | 1 | 2

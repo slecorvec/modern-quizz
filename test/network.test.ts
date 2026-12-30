@@ -123,6 +123,9 @@ const quick = mergeRules({
     estimate: { questions: 1, limit: 4 },
     timeline: { questions: 1, limit: 4 },
     music: { questions: 1, limit: 4 },
+    film: { questions: 1, limit: 4 },
+    year: { questions: 1, limit: 4 },
+    witness: { questions: 1, limit: 4, excerpt: 1 },
     list: { questions: 1, limit: 4 },
     pair: { questions: 1, limit: 4 },
     chain: { limit: 1, each: 0.2 },
@@ -310,7 +313,13 @@ const good = (view: PlayerView, play?: (view: PlayerView) => number[]): Answer =
     const artist = `Band ${'abcdefghijklmnopqrstuvwxyz'[Number(n) % 26]!.repeat(4)}`
     return { mode: 'song', artist, title: `Song ${n} ${theme}` }
   }
-  return { mode: 'four', choice: question!.choices!.indexOf('Danube') }
+  if (question?.kind === 'film') {
+    const [theme, n] = question.text.replace('?', '').split(' ')
+    return { mode: 'typed', text: `Film ${n} ${theme}` }
+  }
+  if (question?.kind === 'year') return { mode: 'number', value: 1984 }
+  const right = question?.kind === 'witness' ? 'Red' : 'Danube'
+  return { mode: 'four', choice: question!.choices!.indexOf(right) }
 }
 
 /** A game, its main screen and its phones, in the lobby. */
@@ -1104,7 +1113,7 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(17)
+      expect(acknowledged.size).toBe(20)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
@@ -1112,8 +1121,8 @@ describe.concurrent('bad network', () => {
     }
     const { stats } = review(folder)
     // Without the sudoku nor the letters.
-    expect(stats).toHaveLength(15)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 15)
+    expect(stats).toHaveLength(18)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 18)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
@@ -1137,7 +1146,7 @@ describe.concurrent('bad network', () => {
         expect((view as PlayerView).result).toBeNull()
       }
       expect(text).not.toMatch(/Duna"|Napoléon|Eiffel|wikimedia|CC BY|"Why"|explanation|accept|wrong|kilos|solution":\{/)
-      expect(text).not.toMatch(/tolerance|sudoku\//)
+      expect(text).not.toMatch(/tolerance|sudoku\/|youtube|"track"/)
       // The intruder of a list, an answer of a chain: but for what this phone has typed itself.
       const { answer: _, ...others } = message.type === 'view' ? (message.view as PlayerView) : {}
       const told = message.type === 'view' ? others : message

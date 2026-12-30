@@ -9,6 +9,9 @@ export const kinds = [
   'estimate',
   'timeline',
   'music',
+  'film',
+  'year',
+  'witness',
   'list',
   'pair',
   'chain',
@@ -29,6 +32,7 @@ export type Engine =
   | 'estimate'
   | 'arrange'
   | 'music'
+  | 'clip'
   | 'several'
   | 'memory'
   | 'game'
@@ -41,6 +45,9 @@ export const engineOf: Record<Kind, Engine> = {
   estimate: 'estimate',
   timeline: 'arrange',
   music: 'music',
+  film: 'clip',
+  year: 'clip',
+  witness: 'clip',
   list: 'several',
   pair: 'choice',
   chain: 'memory',
@@ -50,6 +57,10 @@ export const engineOf: Record<Kind, Engine> = {
   letters: 'letters',
   ladder: 'ladder',
 }
+/** Kinds whose questions wait for something that the main screen plays: a sound or a video. */
+export const clipKinds = ['film', 'year', 'witness'] as const satisfies readonly Kind[]
+export const isClip = (kind: Kind | Interlude | undefined) => clipKinds.some((one) => one === kind)
+export const isPlayed = (kind: Kind | Interlude | undefined) => kind === 'music' || isClip(kind)
 /** Kinds that need no question: they do not fill a game by themselves when all the others are empty. */
 export const questionless = (kind: Kind | Interlude) =>
   kind === 'sudoku' || kind === 'flags' || kind === 'letters'
@@ -135,6 +146,41 @@ export interface AudioQuestion extends Common {
   /** In seconds. */
   start?: number
 }
+/** A video of YouTube, played online by the main screen. */
+interface Filmed extends Common {
+  /** Its eleven characters. */
+  youtube: string
+  /** In seconds; a share of the video by default, except in a witness question. */
+  start?: number
+}
+/** Film clips: what the video comes from. */
+export interface ClipQuestion extends Filmed {
+  type: 'clip'
+  answer: string
+  accept?: string[]
+  /** Taken from the other clips of the theme when absent. */
+  wrong?: string[]
+  artist?: undefined
+  acceptArtist?: undefined
+}
+/** The year in which a song came out. */
+export interface YearQuestion extends Filmed {
+  type: 'year'
+  answer: number
+  /** Gap worth all the points, in years; the one of the rules by default. */
+  tolerance?: number
+}
+/** What was seen in the excerpt: asked after it. */
+export interface WitnessQuestion extends Filmed {
+  type: 'witness'
+  start: number
+  answer: string
+  wrong: string[]
+}
+/** Known by its title, that the choices offer among others. */
+export type TitledQuestion = AudioQuestion | ClipQuestion
+/** Those of the kinds that are played: `isPlayed`. */
+export type PlayedQuestion = TitledQuestion | YearQuestion | WitnessQuestion
 /** Avoid the intruder. */
 export interface ListQuestion extends Common {
   type: 'list'
@@ -183,6 +229,9 @@ export type Question =
   | EstimateQuestion
   | OrderQuestion
   | AudioQuestion
+  | ClipQuestion
+  | YearQuestion
+  | WitnessQuestion
   | ListQuestion
   | PairQuestion
   | ChainQuestion
@@ -238,6 +287,9 @@ export const typeOf: Record<Kind, Playable['type']> = {
   estimate: 'estimate',
   timeline: 'order',
   music: 'audio',
+  film: 'clip',
+  year: 'year',
+  witness: 'witness',
   list: 'list',
   pair: 'pair',
   chain: 'chain',

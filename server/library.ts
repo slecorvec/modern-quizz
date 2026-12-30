@@ -8,8 +8,10 @@ import {
   typeOf,
   type AudioQuestion,
   type Kind,
+  type PlayedQuestion,
   type Question,
   type Settings,
+  type TitledQuestion,
 } from '../shared/types.ts'
 import { Subthemes, type Subtheme } from './subthemes.ts'
 
@@ -34,17 +36,18 @@ export interface Pack {
   questions: Record<string, Question[]>
 }
 
-const trackName = (lang: string, { theme, artist = '', answer }: AudioQuestion) =>
-  [lang, theme, normalise(artist), normalise(answer)].join('|')
+type Name = Pick<AudioQuestion, 'theme' | 'artist' | 'answer'> & Pick<TitledQuestion, 'type'>
+const trackName = (lang: string, { type, theme, artist = '', answer }: Name) =>
+  [type, lang, theme, normalise(artist), normalise(answer)].join('|')
 
 /** Every question of the server, and the ones a given game may still use. */
 export class Library {
   readonly themes: Theme[]
   readonly packs: Pack[]
   private readonly byKey = new Map<string, Question>()
-  /** The tracks that a pack describes, by each of their names. */
-  private readonly tracks = new Map<string, AudioQuestion>()
-  private readonly titles = new WeakMap<AudioQuestion, string>()
+  /** The tracks and the film clips that a pack describes, by each of their names. */
+  private readonly tracks = new Map<string, TitledQuestion>()
+  private readonly titles = new WeakMap<PlayedQuestion, string>()
   private readonly subthemes: Subthemes
 
   constructor(themes: Theme[], packs: Pack[]) {
@@ -55,7 +58,8 @@ export class Library {
       for (const [lang, questions] of Object.entries(pack.questions)) {
         for (const question of questions) {
           this.byKey.set(`${lang}:${question.key}`, question)
-          if (question.type !== 'audio' || question.difficulty === 0) continue
+          if (question.type !== 'audio' && question.type !== 'clip') continue
+          if (question.difficulty === 0) continue
           for (const answer of [question.answer, ...(question.accept ?? [])]) {
             for (const artist of [question.artist, ...(question.acceptArtist ?? [])]) {
               const name = trackName(lang, { ...question, answer, ...(artist && { artist }) })
@@ -92,18 +96,22 @@ export class Library {
     }
   }
 
-  /** What two tracks of the same title have in common, whatever their source and their names. */
-  titleOf(lang: string, question: AudioQuestion): string {
+  /**
+   * What two tracks, or two clips, of the same title have in common, whatever their source and their
+   * names. The answer of the other videos is not their title: the same video is.
+   */
+  titleOf(lang: string, question: PlayedQuestion): string {
     let title = this.titles.get(question)
     if (title === undefined) {
-      const name = trackName(lang, question)
+      const titled = question.type === 'audio' || question.type === 'clip'
+      const name = titled ? trackName(lang, question) : `youtube|${question.youtube}`
       this.titles.set(question, (title = this.tracks.get(name)?.key ?? name))
     }
     return title
   }
 
   /** The languages in which a track is known, and its level, when a pack describes it. */
-  known(lang: string, question: AudioQuestion): { langs: string; difficulty: number } | null {
+  known(lang: string, question: TitledQuestion): { langs: string; difficulty: number } | null {
     const described = this.tracks.get(trackName(lang, question))
     if (!described) return null
     const known = langs.filter((other) => this.get(other, described.key))

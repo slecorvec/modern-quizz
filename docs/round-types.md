@@ -20,6 +20,9 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Categories | Petit bac | Categories |
 | Rising ladder | Qui veut gagner des millions ? | Who Wants to Be a Millionaire? |
 | Music blind test | Blind test | Blind test |
+| Film clips | Quel film ? | Which film? |
+| Year of a song | Quelle année ? | Which year? |
+| Witness | Témoin | Witness |
 | Avoid the intruder | Les 12 coups de midi | Avoid the Intruder |
 | This one, that one or both | Burger Quiz | Salt or Pepper |
 | Chain of memory | Burger de la mort | Chain of Death |
@@ -35,6 +38,7 @@ the neutral names below, and so does the app where no show fits, or none in that
 | **Progressive reveal** (the prize falls with time or hints) | [Hidden picture](#hidden-picture), silhouettes included, Zoom out, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
+| **Clip** (a video of YouTube plays on the main screen) | [Film clips, Year of a song, Witness](#clips) | |
 | **Letters** | [Categories](#categories), Guess the word in six tries, Word games | Petit bac, Motus, Tout le monde a son mot à dire |
 
 The [mini-games](#mini-games) are not rounds: they come between two of them, or inside one. Nor is the
@@ -49,7 +53,7 @@ The [mini-games](#mini-games) are not rounds: they come between two of them, or 
   need a human judge or much hand-written content. *Categories* has no judge either: word lists, then
   the players themselves decide.
 - *Video* was excluded in the notes for fear of a failure during the game. It comes back
-  as an option, on the main screen only, loaded before the round starts.
+  as an option, on the main screen only, started before its question.
 
 ## Numbers for each round
 
@@ -73,14 +77,17 @@ one game, at setup, the *rising ladder* and the *chain of memory* aside.
 | Chain of memory | 1 chain of 5, 6 or 7 questions | 10 s per question | 30 for each right answer at its place |
 | Hidden picture | 4 | 30 s | 100, then 70 after 10 s, 40 after 20 s, 10 after 25 s |
 | Fun with flags | 8 | 15 s | 100 |
-| Film clips | 6 | Clip + 15 s | 100 with four choices, 150 typed |
+| Film clips | 6 | 30 s | 100 with four choices, 150 typed |
+| Year of a song | 5 | 25 s | 100, 75, 50, 25 up to a gap of 2, 4, 8, 16 years |
+| Witness | 5 | 15 s, after the excerpt | 100 |
 
 - *Speed bonus*: up to half of the points earned, in every round except four hints and hidden
   picture, where time already lowers the points, the chain of memory, where only memory counts, and
   [categories](#categories).
 - *Rounding*: the result of a question is rounded once, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** never in four
-  hints, estimate, timeline, chain of memory, categories, mini-games and hidden picture.
+  hints, estimate, year of a song, timeline, chain of memory, categories, mini-games and hidden picture.
+  **[P]** *Film clips* and *witness* count as choice and typed rounds.
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
@@ -107,6 +114,7 @@ one game, at setup, the *rising ladder* and the *chain of memory* aside.
 - *Categories*: see [below](#categories).
 - *Music blind test*, *avoid the intruder*, *this one, that one or both*, *chain of memory*, *hidden picture* and
   *fun with flags*: see [below](#music-blind-test).
+- *Film clips*, *year of a song*, *witness*: see [Clips](#clips).
 - The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
   others. It can also [follow the players](spec.md#adaptive-difficulty) during the game.
 
@@ -295,6 +303,32 @@ the computer.
 - **[P]** The same title held by several sources is one track: it is played once in a game, from a
   file rather than online, and is never offered twice among the choices, even under another of its
   names.
+
+### Clips
+
+**[D]** The main screen plays an excerpt of 15 seconds; everybody answers on their phone. In *film
+clips* and *year of a song*, they can from its first second.
+
+- *Film clips*: **[D]** the title of the video is never visible before the reveal. **[P]** Each player
+  first chooses four choices or a free answer; the choices follow the rules of the
+  [music blind test](#music-blind-test).
+- *Year of a song*: **[P]** the year in which the song came out, not its video. The points are those
+  of *estimate*, with a tolerance of 2 years. There is no wrong answer.
+- *Witness*: **[D]** the question is about what was just seen, and stays hidden during the excerpt.
+  **[P]** 5 questions; after the excerpt, 15 seconds to answer with four choices, 100 points, with the
+  speed bonus and the penalty. There is no choice of risk. The phones hold the question and its
+  choices during the excerpt without showing them; the main screen shows the choices once the answers
+  are open. *Next* during the excerpt opens the answers. The questions are
+  [written by hand](pack-format.md#writing-a-witness-question), each `start` included.
+- **[P]** In *film clips* and *year of a song*, without a `start`, the excerpt begins at 30 % of the
+  video: the end of a trailer often shows its title.
+- **[P]** The player leaves the screen at the end of the excerpt and during a pause, and comes back
+  whole at the reveal, with the title and the channel.
+- **[P]** A video that cannot be played is replaced, as in the music blind test, by another of the same
+  kind of round. One that stops in the middle pauses the game while it loads again, once per question;
+  then the question goes on without it.
+- **[P]** A video is played once per game. When several questions are about the same one, any of them may
+  be the one asked.
 
 ### Avoid the intruder
 
