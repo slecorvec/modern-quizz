@@ -56,7 +56,8 @@ export function planKinds(
 
 /**
  * Order of the kinds of rounds. A kind never comes twice in a row unless it is alone. Each kind
- * comes once if there are enough rounds; then those that cover many themes come more often.
+ * comes once if there are enough rounds, else they are drawn; then those that cover many themes come
+ * more often.
  * Those that need no question do not make up for a game without any: no plan then.
  */
 function planOthers(
@@ -64,9 +65,15 @@ function planOthers(
   available: { kind: Kind; themes: number }[],
   random: () => number,
 ): Kind[] {
-  const pool = available
-    .filter(({ themes }) => themes > 0)
-    .map((entry) => ({ ...entry, used: 0, draw: random() }))
+  const possible = available.filter(({ themes }) => themes > 0)
+  // Else the kinds with few themes, such as the blind test, would never come.
+  const crowded = possible.length > rounds
+  const pool = possible
+    .map(({ kind, themes }) => ({
+      ...{ kind, themes: crowded ? 1 : themes, used: 0 },
+      // The first ones are taken: those that need no question are a little less often among them.
+      draw: crowded && questionless(kind) ? Math.max(random(), random()) : random(),
+    }))
     .sort((a, b) => a.draw - b.draw)
   const plan: Kind[] = []
   const asks = ({ kind }: { kind: Kind }) => !questionless(kind)

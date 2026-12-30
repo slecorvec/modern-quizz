@@ -313,7 +313,8 @@ real games.
 - **[D]** A round draws from every theme switched on. An option of the setup, *one round = one theme*,
   off by default, gives each round a single theme.
 - **[P]** The app draws the order of the kinds at the start:
-  each one once if there are enough rounds, then more often those whose questions cover many
+  each one once if there are enough rounds, else those that come are drawn at random, *categories*
+  and *fun with flags* a little less often than the others; then more often those whose questions cover many
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
   two themes, and than *categories* and *fun with flags*, which have none. In rounds of one theme, the last
   side of the ranking chooses it. The first theme is drawn.
