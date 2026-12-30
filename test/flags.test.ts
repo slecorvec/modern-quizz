@@ -89,7 +89,7 @@ describe('the questions', () => {
       const what = used.map((key) => key.split(':').slice(0, 3).join(':'))
       expect(what).toHaveLength(400)
       expect(what.filter((one, i) => what.indexOf(one) !== i)).toEqual([])
-      const first = used.slice(0, 20).filter((key) => formOf(key) !== 'story').map((key) => inKey(key)[0]!.code)
+      const first = used.slice(0, 40).filter((key) => formOf(key) !== 'story').map((key) => inKey(key)[0]!.code)
       expect(new Set(first).size).toBe(first.length)
     }
   })

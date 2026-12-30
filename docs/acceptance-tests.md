@@ -376,7 +376,7 @@ A *picture* is a file of a pack, an address, or the poster of a film. "Loaded" i
 | --- | --- | --- | --- | --- |
 | FLAG-01 | Right answer at 2 s and at the limit, wrong, nothing; right at 2 s in a doubled round | 150, 100, −25, 0; 300 | S6, R | unit |
 | FLAG-02 | Draw hundreds of rounds in each difficulty, in each language | 8 questions, at least four of the five forms, never the same form twice in a row; four different choices, the right one once; the levels are those of the difficulty | R | unit |
-| FLAG-03 | Play 20 rounds of 20 questions in each difficulty | No question comes twice. In the first round, no country is the answer twice | S8, R | unit |
+| FLAG-03 | Play 20 rounds of 20 questions in each difficulty | No question comes twice. In the first two rounds, no country is the answer twice | S8, R | unit |
 | FLAG-04 | Look at the wrong choices of many questions, in easy, normal and hard | Easy: countries as well known, within one level. Hard: closer flags than in easy, on average. Never two flags that cannot be told apart, nor two that only differ by their colours in a question without colours | R | unit |
 | FLAG-05 | For each question on a detail, compare with the data of the four flags | Only the right one has the colour or the symbol, or only it has not; no flag in doubt. No flag of plain bands without its colours | R | unit |
 | FLAG-06 | Look at everything the phones and the main screen receive for each form, before and at the reveal | Before: neither the name nor the code of a country when flags are the choices, nor that of the flag shown. At the reveal: the names, each with its flag | S10, R | unit |

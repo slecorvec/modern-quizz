@@ -555,7 +555,7 @@ const pictureSites: Download = async (url, form) => {
 describe('the import of the pictures', () => {
   it('[PICT-18] keeps the items with two names and a photo, once each', async () => {
     const { pack, report } = await play(pictures, pictureSites)
-    expect(report['fr']).toMatchObject({ added: 4 + numbers.length, left: {} })
+    expect(report['fr']).toEqual({ kept: 0, added: 4 + numbers.length, left: {} })
     const own = (lang: 'fr' | 'en', theme: string) => pack.questions[lang]!.filter((one) => one.theme === theme)
     for (const lang of ['fr', 'en'] as const) {
       expect(own(lang, 'people')).toMatchObject([
