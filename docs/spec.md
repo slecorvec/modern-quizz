@@ -401,8 +401,8 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
   begins, the last side can pick somebody else.
 - In the [simulation](#actions) of the actions, with a duel at each ranking against a side ahead drawn at random,
   the strongest team wins 80 % of games instead of 77 %, and the gap between the first and the last goes back up from
-  1900 points to 2150. The last side wins 32 % of its duels: 40 times out of 100 it is right, and its opponent is more often. A
-  duel is a chance to come back at once, not a help on average: over a game, it brings more to those ahead.
+  1900 points to 2150. The last side, right 40 times out of 100, wins 32 % of its duels. A duel is a chance to
+  come back at once, not a help on average: over a game, it brings more to those ahead.
 
 ### Sub-themes
 
