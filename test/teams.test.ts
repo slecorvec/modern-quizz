@@ -362,6 +362,9 @@ describe('what the team has answered', () => {
     picture: [typed('Big Ben'), typed('Eiffel')],
     flags: [() => ({ mode: 'four', choice: 1 }), () => ({ mode: 'four', choice: 2 })],
     music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
+    film: [typed('Someone'), () => ({ mode: 'four', choice: 2 })],
+    year: [guess(1990), guess(1984)],
+    witness: [four('Blue'), four('Red')],
     ladder: [four('Rhin'), four('Danube')],
   }
   it.each(Object.keys(picks) as Kind[])('[TEAM-19] in a round of %s', (kind) => {

@@ -12,6 +12,7 @@
     difficulties,
     everyLevel,
     fixedSize,
+    isClip,
     kinds,
     langs,
     mostOf,
@@ -445,6 +446,9 @@
               </label>
             {/if}
           </div>
+          {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0)}
+            <small>{t('fromYoutube')}</small>
+          {/if}
         </div>
         <div class="stack content">
           <fieldset>

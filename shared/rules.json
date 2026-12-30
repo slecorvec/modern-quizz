@@ -12,6 +12,7 @@
     "readyWait": 3,
     "grace": 3,
     "trackWait": 10,
+    "clipWait": 45,
     "droppedAfter": 5,
     "pauseWhenEmptyAfter": 30
   },
@@ -85,6 +86,23 @@
       "excerpt": 15,
       "start": 30
     },
+    "film": {
+      "questions": 6,
+      "limit": 30,
+      "points": { "four": 100, "typed": 150 },
+      "excerpt": 15,
+      "start": 0.3
+    },
+    "year": {
+      "questions": 5,
+      "limit": 25,
+      "points": [100, 75, 50, 25],
+      "steps": [1, 2, 4, 8],
+      "tolerance": 2,
+      "excerpt": 15,
+      "start": 0.3
+    },
+    "witness": { "questions": 5, "limit": 15, "points": 100, "excerpt": 15 },
     "list": { "questions": 6, "limit": 25, "points": 20 },
     "pair": { "questions": 8, "limit": 8, "points": 50 },
     "chain": {

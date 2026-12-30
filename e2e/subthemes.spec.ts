@@ -44,8 +44,8 @@ for (const [lang, locale, names] of [
   test(`[SETUP-23] the number of questions of a game, before choosing its length, in ${lang}`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ locale, baseURL: baseURL! })
     await openSetup(page, lang)
-    // Eight rounds, drawn among twelve kinds, 36, 70 and 105 questions in all: about two thirds of them.
-    // In English the four hints have no question: 34, 66 and 99 in all for eleven kinds.
+    // Eight rounds, drawn among fifteen kinds, 45, 86 and 130 questions in all: a little more than half.
+    // In English the four hints have no question: 43, 82 and 124 in all for fourteen kinds.
     for (const [i, [least, most]] of [[21, 28], [42, 54], [63, 81]].entries()) {
       const [, count] = /≈ (\d+) questions$/.exec((await numbers(page, names))[i]!)!
       expect(Number(count)).toBeGreaterThan(least!)

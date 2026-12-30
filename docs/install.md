@@ -110,6 +110,23 @@ Put the files of the blind test in the `my-music` folder next to `compose.yaml`,
 [names that say what they are](pack-format.md#a-folder-of-music), then `docker compose restart`.
 [music.md](music.md) says where to find them, and how to do with or without Deezer.
 
+## Without YouTube
+
+The rounds *film clips*, *year of a song* and *witness* play videos of YouTube, in the browser of the
+main screen, which then needs to reach it and trusts its script ([privacy](spec.md#10-privacy-and-safety)).
+Switch their packs off at setup for one game. To remove
+them for good, delete `packs/youtube-films`, `packs/youtube-years` and `packs/youtube-witness`, and
+build the image again, or hide them from the image in `compose.yaml`:
+
+```yaml
+    volumes:
+      - ./empty:/app/packs/youtube-films:ro
+      - ./empty:/app/packs/youtube-years:ro
+      - ./empty:/app/packs/youtube-witness:ro
+```
+
+The log says that these packs were left out, and nothing else changes.
+
 ## Film posters
 
 The hidden pictures can be film posters. They come from [TMDB](https://www.themoviedb.org), which asks

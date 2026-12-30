@@ -407,6 +407,10 @@ describe('plan', () => {
     expect(estimateSeconds(rules, ['sudoku'])).toBe(197)
     expect(estimateSeconds(rules, ['ladder'])).toBe(668)
     expect(estimateSeconds(rules, ['music'])).toBe(340.5)
+    expect(estimateSeconds(rules, ['film'])).toBe(236)
+    expect(estimateSeconds(rules, ['year'])).toBe(181.75)
+    // Its reading time is that of the excerpt.
+    expect(estimateSeconds(rules, ['witness'])).toBe(204.25)
     expect(estimateSeconds(rules, ['list'])).toBe(213.5)
     expect(estimateSeconds(rules, ['pair'])).toBe(175)
     const chain = (['easy', 'normal', 'hard'] as const).map((difficulty) =>
@@ -456,6 +460,9 @@ describe('rules file', () => {
     [[], 'an object is expected'],
     [{ kinds: { hints: { questions: 0 } } }, 'one or more'],
     [{ kinds: { risk: { limit: 0 } } }, 'one second or more'],
+    // In seconds, as for the music, and not a share of the video.
+    [{ kinds: { film: { start: 30 } } }, 'rules.kinds.film.start: a share of the video'],
+    [{ kinds: { year: { start: 1.1 } } }, 'rules.kinds.year.start: a share of the video'],
   ])('refuses %o', (custom, message) => expect(() => mergeRules(custom)).toThrow(message))
 
   it('[OPS-04] is read from the data folder, over the default values', () => {

@@ -304,6 +304,9 @@ describe('the packs of the repository', () => {
       ['music', 'estimate', 'timeline'],
       ['pair'],
       ['list', 'pair', 'chain'],
+      ['film', 'year'],
+      ['witness'],
+      ['witness', 'truefalse'],
       kinds.filter((kind) => kind !== 'ladder'),
       [...kinds],
     ]

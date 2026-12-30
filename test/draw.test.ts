@@ -5,7 +5,7 @@ import type { Library } from '../server/library.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { estimateSeconds, sizesFor } from '../shared/plan.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
-import type { Kind, Question, Settings } from '../shared/types.ts'
+import { type Kind, type Question, type Settings } from '../shared/types.ts'
 import {
   ask,
   bool,
@@ -324,6 +324,9 @@ describe('number of questions', () => {
       estimate: [3, 5, 8],
       timeline: [2, 4, 6],
       music: [5, 10, 15],
+      film: [3, 6, 9],
+      year: [3, 5, 8],
+      witness: [3, 5, 8],
       picture: [2, 4, 6],
       flags: [4, 8, 12],
       list: [3, 6, 9],

@@ -4,11 +4,14 @@
   import { defaultRules } from '../../../shared/rules.ts'
   import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
+  import { isClip, isPlayed } from '../../../shared/types.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Banner from '../lib/Banner.svelte'
   import Curve from '../lib/Curve.svelte'
+  import Clip from '../lib/Clip.svelte'
+  import { clip } from '../lib/clip.svelte.ts'
   import { beatAt } from '../lib/countdown.ts'
   import Duel from '../lib/Duel.svelte'
   import Flag from '../lib/Flag.svelte'
@@ -94,17 +97,26 @@
     sure?.showModal()
   }
 
-  // --- Blind test
-  const asked = $derived(phase !== 'reveal' && question?.kind === 'music' ? question : null)
-  /** Only the music is heard during its question. */
-  const listening = $derived(phase === 'question' && asked !== null)
+  // --- Blind test and clips
+  const asked = $derived(phase !== 'reveal' && isPlayed(question?.kind) ? question : null)
+  /** A question with a video, not with a sound; a mini-game or a duel during the round has none. */
+  const filmed = $derived(isClip(view?.round?.kind) && !view?.interlude && !duel)
+  const excerpt = $derived.by(() => {
+    const kind = asked && view?.round?.kind
+    const own = kind && (publicInfo()?.rules ?? defaultRules).kinds[kind]
+    return own && 'excerpt' in own ? own.excerpt : 0
+  })
+  /** In a witness question, the excerpt comes before the answers. */
+  const lead = $derived(asked?.kind === 'witness' ? excerpt : 0)
+  /** Only the music or the video is heard during its question. */
+  const listening = $derived(phase === 'question' && asked !== null && asked.kind !== 'witness')
   const track = $derived(view?.track ?? null)
   const audible = $derived(sound.on && !sound.blocked)
   const start = $derived(publicInfo()?.rules.kinds.music.start ?? 0)
   $effect(() => {
     // The tab that has the sound loads the excerpt; the folder may be chosen later.
     void music.chosen
-    if (!track || !audible) return
+    if (!track || track.from === 'youtube' || !audible) return
     untrack(() => {
       const { id } = track
       void music.load(track, code, session.key, start).then((ok) => {
@@ -112,27 +124,93 @@
       })
     })
   })
+  /** The game waits for the main screen, which must say what it has. */
+  const waiting = $derived(phase === 'loading' || !!view?.paused?.music)
+  const late = $derived(!!view?.paused?.music && phase === 'loading')
+  let wasLate = false
+  $effect(() => {
+    // "Resume" tries again a video that does not come.
+    if (wasLate && !late && phase === 'loading') untrack(() => clip.retry())
+    wasLate = late
+    clip.held = phase === 'reveal' || (!!view?.paused && !view.paused.music)
+  })
+  $effect(() => {
+    // Unlike a sound, a video is seen while it loads: only when the game waits for it.
+    if (track?.from !== 'youtube' || !audible || !waiting || clip.held || !clip.box) return
+    const { kinds } = publicInfo()?.rules ?? defaultRules
+    const kind = view?.round?.kind
+    const share = kind === 'film' || kind === 'year' ? kinds[kind].start : 0
+    untrack(() => {
+      const { id } = track
+      void clip.load(track, share).then((ok) => {
+        if (ok === null) return
+        // In the middle of its question, nothing can replace it any more.
+        const over = !ok && phase !== 'loading'
+        if (over) clip.skip(id)
+        // Without the sound, the question waits: said, or tried again, once it is back.
+        if (audible) session.track(id, ok || over)
+      })
+    })
+  })
+  const loaded = $derived(filmed ? clip.loaded : music.loaded)
   $effect(() => {
     // Said when it matters, and again when a main screen connects: the server then forgets it.
-    const waiting = phase === 'loading' || view?.paused?.music
-    if (waiting && audible && track && music.loaded === track.id) session.track(track.id, true)
+    if (waiting && audible && track && loaded === track.id) session.track(track.id, true)
   })
+  /** Seconds since the start of the excerpt, by the clock of the server; negative before it. */
+  const at = $derived(
+    !asked || !view?.openAt || (phase !== 'reading' && phase !== 'question')
+      ? null
+      : (session.now - view.openAt) / 1000 + lead,
+  )
   /** The screen was opened again in the middle of a question; another tab may have the sound. */
-  const lost = $derived(asked && !view?.paused && sound.on && music.loaded !== asked.id ? asked.id : null)
+  const lost = $derived.by(() => {
+    if (!asked || view?.paused || !sound.on || loaded === asked.id) return null
+    // Nothing is left to see: the question can go on.
+    return filmed && at !== null && at >= excerpt ? null : asked.id
+  })
   $effect(() => {
     if (lost === null || (phase !== 'reading' && phase !== 'question')) return
     const timer = setTimeout(() => session.track(lost, false), 1000)
     return () => clearTimeout(timer)
   })
-  /** Seconds since the start of the excerpt; null when it must be silent. */
+  /** The same, or null when it must be silent. */
   const position = $derived.by(() => {
-    if (!asked || !view || view.openAt === null || (phase !== 'reading' && phase !== 'question')) return null
-    if (view.paused && (view.paused.resumeAt === null || session.now < view.paused.resumeAt)) return null
-    const at = (session.now - view.openAt) / 1000
-    return at >= 0 && at < (publicInfo()?.rules.kinds.music.excerpt ?? 0) ? at : null
+    const { paused = null } = view ?? {}
+    if (paused && (paused.resumeAt === null || session.now < paused.resumeAt)) return null
+    return at !== null && at >= 0 && at < excerpt ? at : null
   })
   $effect(() => music.follow(asked?.id ?? null, position, !sound.on))
   $effect(() => () => music.follow(null, null, true))
+  $effect(() => {
+    if (!clip.follow(asked?.id ?? null, position, !sound.on)) session.track(asked!.id, false)
+  })
+  /** Where the excerpt goes on after the countdown of a pause. */
+  const again = $derived(
+    view?.paused?.resumeAt && view.openAt ? (view.paused.resumeAt - view.openAt) / 1000 + lead : null,
+  )
+  $effect(() => {
+    if (again !== null && again >= 0 && again < excerpt && clip.loaded === asked?.id) clip.place(again)
+  })
+  /** The excerpt is still to be watched, although the answers may be open. */
+  const watching = $derived(filmed && at !== null && at < excerpt)
+  /** The last question asked: at its reveal, the server no longer says which one it was. */
+  let last = $state<number | null>(null)
+  $effect(() => {
+    if (asked) last = asked.id
+  })
+  /** Not during a pause, unless the game waits for it. */
+  const onScreen = $derived.by(() => {
+    if (!view || clip.shown === null || clip.without === clip.shown) return false
+    if (view.paused) return !!view.paused.music && clip.loaded === null && clip.shown === track?.id
+    // Another main screen may have had this one.
+    if (phase === 'reveal') return clip.shown === last
+    return phase === 'loading' ? clip.shown === track?.id : watching && clip.shown === asked?.id
+  })
+  /** The height of what is above the player, in pixels: a long question leaves it less room. */
+  let above = $state(0)
+  /** Until then, no screen says what is asked. */
+  const secret = $derived(question?.kind === 'witness' && phase === 'reading')
 
   // --- Hidden picture
   $effect(() => {
@@ -169,8 +247,12 @@
       : !sound.on
         ? 'musicOff'
         : sound.blocked
-          ? 'musicBlocked'
-          : 'musicWait',
+          ? filmed
+            ? 'clipBlocked'
+            : 'musicBlocked'
+          : filmed
+            ? 'clipWait'
+            : 'musicWait',
   )
   let found = $state.raw<{ themes: Record<string, number>; ignored: number } | null>(null)
   async function chooseFolder({ currentTarget }: Event & { currentTarget: HTMLInputElement }) {
@@ -204,9 +286,9 @@
 
   // svelte-ignore state_referenced_locally
   sound.join(code)
-  /** People answer on their phones. */
+  /** People answer on their phones, with nothing left to watch here. */
   const open = $derived(
-    (phase === 'question' || phase === 'holding' || phase === 'vote') && !view?.paused,
+    (phase === 'question' || phase === 'holding' || phase === 'vote') && !view?.paused && !watching,
   )
   $effect(() => setMood(!playing ? null : open ? 'question' : 'between'))
   $effect(() => () => setMood(null))
@@ -222,7 +304,7 @@
     const calls = open && !opened
     opened = open
     // Also after a pause: people have looked up.
-    if (known && calls && ((phase === 'question' && !listening) || phase === 'vote')) sound.phones()
+    if (known && calls && ((phase === 'question' && asked?.kind !== 'music') || phase === 'vote')) sound.phones()
     if (now === heard) {
       if (phase === 'question') deadline = timeUp()
       return
@@ -354,9 +436,20 @@
       {#if !session.online}<b class="problem" role="status">{t('reconnecting')}</b>{/if}
     </header>
 
-    <main>
+    <main
+      class={{ filmed, beside: onScreen && phase === 'reveal', halted: view.paused }}
+      style:--above="{above}px"
+    >
+      {#if filmed && phase && ['loading', 'reading', 'question', 'holding', 'reveal'].includes(phase)}
+        <!-- Only an advertisement is worth a click, where the title is no secret. -->
+        <Clip
+          cropped={view.round?.kind === 'film' && phase !== 'reveal'}
+          away={!onScreen}
+          inert={view.round?.kind === 'film' || phase !== 'loading'}
+        />
+      {/if}
       {#if view.paused}
-        <div class="big">
+        <div class="big" bind:offsetHeight={above}>
           <h1>{t('paused')}</h1>
           {#if view.paused.resumeAt}
             <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, 'resume'))}</p>
@@ -430,8 +523,13 @@
             <p>{t('potRule', { n, most })}</p>
           {:else}<p>{i18n.names.kinds[view.round.kind].rule}</p>{/if}
         </div>
+      {:else if phase === 'loading' && filmed}
+        <h1 class="ready" bind:offsetHeight={above}>{t('getReady')}</h1>
+        <p class="where" role="status">{t(audible ? 'clipLoads' : musicProblem)}</p>
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
+      {:else if secret}
+        <p class="where">{t('watchClip')}</p>
       {:else if view.interlude && game && question}
         {#if view.solution}
           <div class="mini told">
@@ -468,7 +566,12 @@
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
         {#if duel}<Duel {duel} large />{/if}
         {#if duel?.winner === null}<p class="wait"><b>{t('duelNobody')}</b></p>{/if}
-        <h1 class={['question', { small: phase === 'reveal' || phase === 'vote' || question.steps }]}>{question.text}</h1>
+        <h1
+          class={['question', { small: phase === 'reveal' || phase === 'vote' || question.steps }]}
+          bind:offsetHeight={above}
+        >
+          {question.text}
+        </h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
         {#if question.kind === 'picture' && drawn && (phase === 'reveal' || seconds > 0)}
           {#if image}
@@ -637,7 +740,7 @@
               <li class="label"><Mark index={i} /><Banner {address} /></li>
             {/each}
           </ul>
-        {:else if question.kind === 'ladder' || question.kind === 'flags' || question.kind === 'duel' || (question.kind === 'risk' && view.round?.pot)}
+        {:else if question.kind === 'ladder' || question.kind === 'witness' || question.kind === 'flags' || question.kind === 'duel' || (question.kind === 'risk' && view.round?.pot)}
           <ul class="items four">
             {#each question.choices! as choice, i (i)}
               <li class="label"><Mark index={i} />{choice}</li>
@@ -652,6 +755,10 @@
           </p>
           {#if lacksFolder}{@render folder()}{/if}
           <p class="where">{t('four')} · {t('typed')} — {t('onPhones')}</p>
+        {:else if question.kind === 'film'}
+          <p class="where">{t('four')} · {t('typed')} — {t('onPhones')}</p>
+        {:else if question.kind === 'year'}
+          <p class="where">{t('aYear')}</p>
         {:else if question.kind === 'list'}
           <ul class="items six">
             {#each question.choices! as choice (choice)}<li>{choice}</li>{/each}
@@ -1121,7 +1228,20 @@
     font-weight: 800;
     line-height: 1;
   }
-  .question {
+  /* The player comes first in the page, which never moves it, but under the question on the screen. */
+  .filmed > .big,
+  .filmed > h1 {
+    order: -1;
+  }
+  .filmed {
+    --around: calc(13em + 5.5rem + var(--above));
+  }
+  /* The players are listed under it. */
+  .halted {
+    --around: calc(21em + var(--above));
+  }
+  .question,
+  .ready {
     font-size: clamp(1.4rem, 1.9em, 5rem);
     font-weight: 750;
   }
@@ -1545,6 +1665,22 @@
       padding: 0.4rem 0;
       background: var(--bg);
       z-index: 2;
+    }
+  }
+  /* Next to the answer: the reveal has much to say. */
+  @media (min-width: 1000px) {
+    .beside {
+      --pad: clamp(1rem, 3vmin, 4rem);
+      --wide: max(356px, calc(45% - var(--pad)));
+      position: relative;
+      justify-content: flex-start;
+      padding-right: calc(var(--wide) + 2.5 * var(--pad));
+    }
+    .beside > :global(.clip) {
+      position: absolute;
+      top: var(--pad);
+      right: var(--pad);
+      width: var(--wide);
     }
   }
   @media (max-width: 640px) {

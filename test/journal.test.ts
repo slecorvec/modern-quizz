@@ -133,6 +133,25 @@ const samples: Record<Exclude<Kind, 'ladder'>, (table: Table) => [Choose, unknow
       [four(`${band} – ${title}`), `${band} – ${title}`],
     ]
   },
+  film: (table) => {
+    const { theme, number } = right(table)
+    const title = `Film ${number} ${theme}`
+    return [
+      [typed(title), title],
+      [typed('Nothing like it'), 'Nothing like it'],
+      [four(title), title],
+    ]
+  },
+  year: () => [
+    [guess(1984), 1984],
+    [guess(1990), 1990],
+    [guess(1900), 1900],
+  ],
+  witness: () => [
+    [four('Red'), 'Red'],
+    [four('Blue'), 'Blue'],
+    [nothing, null],
+  ],
   list: () => [
     [taps('Elk', 'Ant', 'Bee', 'Cat', 'Dog'), ['Elk', 'Ant', 'Bee', 'Cat', 'Dog']],
     [taps('Bee', 'Rock'), ['Bee', 'Rock']],

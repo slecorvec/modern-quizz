@@ -264,6 +264,82 @@
         "effect": { "enum": ["blur", "silhouette"] },
         "credit": { "type": "string", "minLength": 1, "maxLength": 200 }
       }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "answer", "youtube"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "clip" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "youtube": { "$ref": "#/definitions/youtube" },
+        "start": { "type": "number", "minimum": 0 },
+        "answer": { "$ref": "#/definitions/label" },
+        "accept": { "$ref": "#/definitions/labels" },
+        "wrong": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/label" },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "answer", "youtube"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "year" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "youtube": { "$ref": "#/definitions/youtube" },
+        "start": { "type": "number", "minimum": 0 },
+        "answer": { "type": "integer", "minimum": 1000, "maximum": 2100 },
+        "tolerance": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "answer", "youtube", "start", "wrong"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "witness" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "youtube": { "$ref": "#/definitions/youtube" },
+        "start": { "type": "number", "minimum": 0 },
+        "answer": { "$ref": "#/definitions/label" },
+        "wrong": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/label" },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      }
     }
   ],
   "definitions": {
@@ -272,6 +348,7 @@
     "short": { "type": "string", "minLength": 1, "maxLength": 40 },
     "labels": { "type": "array", "items": { "$ref": "#/definitions/label" }, "uniqueItems": true },
     "text": { "type": "string", "minLength": 1, "maxLength": 140 },
+    "youtube": { "type": "string", "pattern": "^[A-Za-z0-9_-]{11}$" },
     "explanation": { "type": "string", "minLength": 1, "maxLength": 200 },
     "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
     "status": { "enum": ["unverified", "checked", "validated"] }

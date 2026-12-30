@@ -323,6 +323,12 @@ const fr = {
   musicBlocked: 'Clique n’importe où pour lancer la musique.',
   musicFolder: 'La musique est sur cet ordinateur : choisis son dossier.',
   musicWait: 'La musique ne se charge pas. Réessaie avec Reprendre, ou passe avec Suivant.',
+  pausedClip: 'L’écran principal n’a pas la vidéo.',
+  clipBlocked: 'Clique n’importe où pour lancer la vidéo.',
+  clipWait: 'La vidéo se fait attendre : la partie reprendra toute seule. Pour ne pas l’attendre : Suivant.',
+  clipLoads: 'La vidéo se prépare…',
+  watchClip: 'Regarde bien : la question vient après.',
+  aYear: 'Une année',
   chooseFolder: 'Choisir le dossier de musique',
   folderHelp: 'Les fichiers restent sur cet ordinateur. Il faut au moins quatre réponses différentes par thème.',
   folderFound: 'Musiques trouvées : {list}.',
@@ -480,6 +486,7 @@ const fr = {
   tipActions: 'Pendant les résultats, un joueur ou une équipe peut miser des points pour doubler son prochain gain, ou pour voler ou bloquer celui de quelqu’un devant.',
   tipDouble: 'Les gains et les pertes de la dernière manche comptent double : tout peut encore changer.',
   tipOwnMusic: 'Le blind test utilise aussi un dossier de musique de cet ordinateur. Il sera demandé avant le départ, et les fichiers ne sont pas envoyés. Un sous-dossier « pubs », avec un fichier par marque (« Marque.mp3 ») et au moins 4 marques, ajoute la question « Quelle marque ? ».',
+  fromYoutube: 'Pour les manches vidéo, l’écran principal contacte YouTube. Les téléphones, jamais.',
   tipLength: 'Règle d’un coup le nombre de questions de tous les types de manches. À côté : le total de la partie.',
   tipSize: 'Le nombre de questions de chaque manche de ce type.',
   tipAll: 'Choisir tous les thèmes.',
@@ -818,6 +825,12 @@ const en: Record<Key, string> = {
   musicBlocked: 'Click anywhere to start the music.',
   musicFolder: 'The music is on this computer: choose its folder.',
   musicWait: 'The music does not load. Try again with Resume, or move on with Next.',
+  pausedClip: 'The main screen does not have the video.',
+  clipBlocked: 'Click anywhere to start the video.',
+  clipWait: 'The video is late: the game will go on by itself. To move on without it: Next.',
+  clipLoads: 'The video is getting ready…',
+  watchClip: 'Watch closely: the question comes after.',
+  aYear: 'A year',
   chooseFolder: 'Choose the music folder',
   folderHelp: 'The files stay on this computer. Each theme needs four different answers at least.',
   folderFound: 'Music found: {list}.',
@@ -973,6 +986,7 @@ const en: Record<Key, string> = {
   tipActions: 'During the results, a player or a team can stake points to double the next gain, or to steal or block the one of somebody ahead.',
   tipDouble: 'The gains and losses of the last round count double: everything can still change.',
   tipOwnMusic: 'The blind test also uses a folder of music of this computer. It is asked for before the start, and the files are not sent. A subfolder called “ads”, with one file per brand (“Brand.mp3”) and at least 4 brands, adds the question “Which brand?”.',
+  fromYoutube: 'For the video rounds, the main screen contacts YouTube. The phones never do.',
   tipLength: 'Sets the number of questions of every kind of round at once. Next to it: the total of the game.',
   tipSize: 'The number of questions of each round of this kind.',
   tipAll: 'Choose every theme.',
@@ -1022,6 +1036,18 @@ const named: Record<Lang, Named> = {
       music: {
         name: 'Blind test',
         rule: 'Écoute l’extrait : 4 choix, ou réponse libre pour gagner plus. Pour une chanson, l’artiste ou le titre seul rapporte déjà.',
+      },
+      film: {
+        name: 'Quel film ?',
+        rule: 'Un extrait de bande-annonce : 4 choix, ou réponse libre pour gagner plus. Réponds dès les premières images.',
+      },
+      year: {
+        name: 'Quelle année ?',
+        rule: 'Un clip : en quelle année la chanson est-elle sortie ? Plus tu es proche, plus tu gagnes. Rien à perdre.',
+      },
+      witness: {
+        name: 'Témoin',
+        rule: 'Regarde bien l’extrait : la question vient après, avec 4 choix.',
       },
       list: {
         name: 'Les 12 coups de midi',
@@ -1141,6 +1167,18 @@ const named: Record<Lang, Named> = {
       music: {
         name: 'Blind test',
         rule: 'Listen to the excerpt: 4 choices, or a free answer to win more. For a song, the artist or the title alone already scores.',
+      },
+      film: {
+        name: 'Which film?',
+        rule: 'An excerpt of a trailer: 4 choices, or a free answer to win more. Answer from the first pictures.',
+      },
+      year: {
+        name: 'Which year?',
+        rule: 'A music video: in which year did the song come out? The closer you are, the more you win. Nothing to lose.',
+      },
+      witness: {
+        name: 'Witness',
+        rule: 'Watch the excerpt closely: the question comes after it, with 4 choices.',
       },
       list: {
         name: 'Avoid the Intruder',

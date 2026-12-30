@@ -174,6 +174,46 @@ it('[SEC-12] no other site can show the application', async () => {
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
 })
 
+it('[CLIP-10] only the main screen may show videos of YouTube', async () => {
+  const folder = temporary()
+  mkdirSync(join(folder, 'web', 'assets', 'host'), { recursive: true })
+  for (const name of ['index.html', 'assets/a.js', 'assets/host/ABCD']) {
+    writeFileSync(join(folder, 'web', name), 'x')
+  }
+  const { http, create } = await serve(undefined, folder)
+  const { code } = await create()
+  const read = async (url: string) => {
+    const { headers } = await http.inject(url)
+    const policy = String(headers['content-security-policy'])
+    const rules = policy.split(';').map((rule) => rule.trim().split(' '))
+    const of = (name: string) => rules.find(([first]) => first === name)?.slice(1)
+    return { of, policy, referrer: headers['referrer-policy'] }
+  }
+  // As the address is read by the page: any case, a slash at the end.
+  for (const url of [`/host/${code}`, `/host/${code.toLowerCase()}/`, `/host/${code}?a=/b`]) {
+    const { of, referrer } = await read(url)
+    expect(of('script-src'), url).toEqual(["'self'", 'https://www.youtube.com'])
+    // The page of Deezer is framed too.
+    expect(of('frame-src'), url).toEqual(["'self'", 'https://www.youtube.com'])
+    expect(of('default-src'), url).toEqual(["'self'"])
+    expect(of('frame-ancestors'), url).toEqual(["'none'"])
+    expect(referrer, url).toBe('strict-origin-when-cross-origin')
+  }
+  const others = ['/', '/new', `/${code}`, '/host', `/host/${code}/x`, `/x/host/${code}`, `/?/host/${code}`]
+  const files = ['/assets/a.js', '/assets/host/ABCD', `/api/host/${code}`, '/api/public', '/healthz']
+  const usual = await read('/')
+  expect(usual.of('script-src')).toBeUndefined()
+  for (const url of [...others, ...files]) {
+    const { policy, referrer } = await read(url)
+    expect(policy, url).toBe(usual.policy)
+    expect(policy, url).not.toContain('youtube')
+    expect(referrer, url).toBe('no-referrer')
+  }
+  const deezer = await read('/deezer')
+  expect(deezer.policy).not.toContain('youtube')
+  expect(deezer.of('frame-ancestors')).toEqual(["'self'"])
+})
+
 it.each(['game', 'recovery', 'admin'])('[SEC-13] ten wrong codes of a %s', async (kind) => {
   const { create, talk } = await serve()
   const { code } = await create()

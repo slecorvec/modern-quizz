@@ -71,6 +71,9 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'Le Juste Prix',
     timeline: 'Dans l’ordre',
     music: 'Blind test',
+    film: 'Quel film ?',
+    year: 'Quelle année ?',
+    witness: 'Témoin',
     list: 'Les 12 coups de midi',
     pair: 'Burger Quiz',
     chain: 'Burger de la mort',
@@ -87,6 +90,9 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'The Price Is Right',
     timeline: 'Timeline',
     music: 'Blind test',
+    film: 'Which film?',
+    year: 'Which year?',
+    witness: 'Witness',
     list: 'Avoid the Intruder',
     pair: 'Salt or Pepper',
     chain: 'Chain of Death',
@@ -138,8 +144,10 @@ export type Extra = (typeof extras)[number]
 
 /** On the setup page: these kinds of rounds only, and mini-games or duels only when they are what is tested. */
 export async function choose(host: Page, lang: Lang, kinds: Kind[], games = false, duels = false, wanted: Extra[] = []) {
+  // A pack may have the name of a kind of round in its title.
+  const offered = host.getByRole('group', { name: lang === 'fr' ? 'Types de manches' : 'Kinds of rounds' })
   for (const kind of offeredKinds) {
-    await host.getByLabel(kindNames[lang][kind]).setChecked(kinds.includes(kind))
+    await offered.getByLabel(kindNames[lang][kind]).setChecked(kinds.includes(kind))
   }
   await host.getByLabel(words[lang].games).setChecked(games)
   await host.getByLabel(words[lang].duels).setChecked(duels)

@@ -167,6 +167,16 @@ describe('the picture', () => {
     until(table, 'reading')
   })
 
+  it('[PICT-06] a silent phone does not hold a picture that came late', () => {
+    const table = started({ library: libraryOf(six('zoo')), settings: pictures(['zoo']) })
+    table.playsMusic = false
+    until(table, 'loading')
+    pass(table, 5)
+    expect(phase(table)).toBe('loading')
+    table.game.markTrack(table.state.current!.id, true)
+    expect(phase(table)).toBe('reading')
+  })
+
   it('[PICT-16] the journal says which one was shown or replaced', () => {
     const table = started({ library: libraryOf(six('zoo')), settings: pictures(['zoo']) })
     table.playsMusic = false

@@ -1,11 +1,15 @@
 import defaults from './rules.json' with { type: 'json' }
-import type { Difficulty } from './types.ts'
+import type { Difficulty, Interlude, Kind } from './types.ts'
 
 /** What a pack gives for each chain of memory. */
 export const longestChain = 7
 
 export type Rules = typeof defaults
 export const defaultRules: Rules = defaults
+
+/** Seconds between the start of a question and that of the answers: the excerpt of a witness. */
+export const readingOf = (rules: Rules, kind: Kind | Interlude): number =>
+  kind === 'witness' ? rules.kinds.witness.excerpt : rules.phases.reading
 
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
@@ -35,6 +39,11 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
     const { at, limit } = rules.kinds[kind]
     if (at[0] !== 0 || at.some((time, i) => time >= (at[i + 1] ?? limit))) {
       throw new Error(`rules.kinds.${kind}.at: from 0, each one later, the last one before the limit`)
+    }
+  }
+  for (const kind of ['film', 'year'] as const) {
+    if (rules.kinds[kind].start > 1) {
+      throw new Error(`rules.kinds.${kind}.start: a share of the video, one at most, is expected`)
     }
   }
   const { questions, points } = rules.kinds.ladder

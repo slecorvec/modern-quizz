@@ -94,6 +94,11 @@ const addressOf = ({ headers, socket }: IncomingMessage, proxies: number) => {
   return groups.map((group) => parseInt(group || '0', 16).toString(16)).join(':')
 }
 
+/** The main screen of a game, as web/src/App.svelte finds it. */
+const mainScreen = /^\/host\/[a-z]{4}\/*(?:\?|$)/i
+/** Videos need the script of YouTube, a frame, and to say which site shows them. */
+const youtube = 'https://www.youtube.com'
+
 const minute = 60_000
 const hour = 60 * minute
 const day = 24 * hour
@@ -250,14 +255,16 @@ export async function createApp(config: Config, library: Library, store: Store):
   const pictures = [...pictureHosts, ...(posters ? [posterHost] : [])]
     .map((host) => `https://${host}`)
     .join(' ')
-  http.addHook('onSend', async (_request, reply) => {
+  http.addHook('onSend', async (request, reply) => {
     // The page of Deezer has its own.
     if (reply.hasHeader('content-security-policy')) return
+    const videos = mainScreen.test(request.url)
     reply.header('x-content-type-options', 'nosniff')
-    reply.header('referrer-policy', 'no-referrer')
+    reply.header('referrer-policy', videos ? 'strict-origin-when-cross-origin' : 'no-referrer')
     reply.header(
       'content-security-policy',
-      `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${pictures}; ` +
+      `default-src 'self'; ${videos ? `script-src 'self' ${youtube}; frame-src 'self' ${youtube}; ` : ''}` +
+        `style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${pictures}; ` +
         "connect-src 'self' ws: wss:; media-src 'self' blob: https://*.dzcdn.net; frame-ancestors 'none'; base-uri 'none'",
     )
   })

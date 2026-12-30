@@ -32,7 +32,7 @@ import { pairChoices } from '../shared/pair.ts'
 import { categoryNames, perLetter } from '../shared/letters.ts'
 import { playFits, readMini } from '../shared/minigames.ts'
 import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
-import type { Rules } from '../shared/rules.ts'
+import { readingOf, type Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, rightLabel, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
 import { drawPot, leastSides, potKinds, potShare } from '../shared/pot.ts'
@@ -40,6 +40,8 @@ import { hasRankings, tilesGone } from '../shared/star.ts'
 import { labelOf, readTrack, trackQuestion } from '../shared/tracks.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
 import {
+  isClip,
+  isPlayed,
   everyLevel,
   questionless,
   lifelines,
@@ -55,9 +57,11 @@ import {
   type LettersQuestion,
   type PictureQuestion,
   type Playable,
+  type PlayedQuestion,
   type Purchase,
   type Question,
   type Settings,
+  type TitledQuestion,
   type Use,
   type Verdict,
 } from '../shared/types.ts'
@@ -119,10 +123,10 @@ export const maxPlayers = 300
 /** The most sides that a phone is offered to peek at or to attack, and the most actions it is told of. */
 const maxTargets = 30
 
-/** Blind test: what a theme must have to offer four choices. */
+/** Blind test and film clips: what a theme must have to offer four choices. */
 const leastTracks = 4
 /** The rounds whose questions wait for the main screen: it must have their excerpt or their picture. */
-const waits = (kind: Kind | Interlude | undefined) => kind === 'music' || kind === 'picture'
+const waits = (kind: Kind | Interlude | undefined) => isPlayed(kind) || kind === 'picture'
 /** The round ends after that many excerpts or pictures in a row that it cannot have. */
 const maxFailures = 3
 
@@ -339,7 +343,10 @@ export interface GameEvents {
   log: Log
 }
 
-type Titles = Map<string, Map<string, AudioQuestion>>
+type Titles = Map<string, Map<string, TitledQuestion>>
+
+const played = (question: Playable | undefined): question is PlayedQuestion =>
+  !!question && (question.type === 'audio' || 'youtube' in question)
 
 interface Presence {
   lastSeen: number
@@ -384,8 +391,11 @@ export class Game {
   private track: { id: number; ok: boolean } | null = null
   private failures = 0
   private loadingSince = 0
-  /** What can be offered as choices, by theme then by title: at the levels of the game, then at all. */
-  private titlesByTheme: { own: Titles; all: Titles } | null = null
+  /**
+   * What can be offered as choices in each kind, by theme then by title: at the levels of the game, then
+   * at all.
+   */
+  private readonly titlesByKind = new Map<Kind, { own: Titles; all: Titles }>()
   /** What is left for each kind, and how many questions had been used then: this only shrinks. */
   private readonly stock = new Map<Kind, { used: number; questions: Question[] }>()
   private ownTracks = new Map<string, AudioQuestion>()
@@ -766,7 +776,9 @@ export class Game {
     if (state.phase === 'loading') {
       const waited = state.players.filter(({ id }) => this.here(id))
       const all = waited.every(({ id }) => (this.ready.get(id) ?? 0) >= state.current!.id)
-      if (all && !this.needsTrack()) {
+      // A late excerpt does not give more time to the phones.
+      const over = Date.now() >= this.loadingSince + this.rules.network.readyWait * 1000
+      if ((all || (over && waits(state.round?.kind))) && !this.needsTrack()) {
         this.enterReading()
       }
     } else if (state.phase === 'question') {
@@ -867,7 +879,7 @@ export class Game {
     return questions.filter(
       (one) =>
         !used.has(one.key) &&
-        (one.type !== 'audio' || !titles.has(this.titleOf(one))) &&
+        !(played(one) && titles.has(this.titleOf(one))) &&
         (one.type !== 'pair' || !groups.has(groupOf(one))),
     )
   }
@@ -878,17 +890,24 @@ export class Game {
     const questions = this.library.available(settings, kind, used, this.levels())
     // A group of which a part has been played does not come back.
     if (kind === 'pair') return this.unused(questions)
-    if (kind !== 'music') return questions
+    if (!isPlayed(kind)) return questions
     const wanted = this.library.wanted(settings)
-    const own = [...this.ownTracks.values()].filter((one) => wanted(one) && !used.has(one.key))
-    // One track per title, from a file rather than online.
-    const online = (question: AudioQuestion) => Number(question.deezer !== undefined)
-    const all = [...own, ...(questions as AudioQuestion[])].sort((a, b) => online(a) - online(b))
+    const own = [...this.ownTracks.values()].filter(
+      (one) => kind === 'music' && wanted(one) && !used.has(one.key),
+    )
+    // One track or one clip per title, from a file rather than online.
+    const online = (one: PlayedQuestion) => Number(one.type === 'audio' && one.deezer !== undefined)
+    // Of several questions on the same video, any may be the one that is kept.
+    const theirs = kind === 'year' || kind === 'witness' ? shuffle(questions) : questions
+    const all = [...own, ...(theirs as PlayedQuestion[])].sort((a, b) => online(a) - online(b))
     const titles = this.titlesOf(used)
     return all.filter((question) => {
       const title = this.titleOf(question)
       if (titles.has(title)) return false
-      if (!question.wrong && this.titles().own.get(question.theme)!.size < leastTracks) return false
+      if (question.type === 'audio' || question.type === 'clip') {
+        const { size } = this.titles(kind).own.get(question.theme)!
+        if (!question.wrong && size < leastTracks) return false
+      }
       titles.add(title)
       return true
     })
@@ -898,13 +917,13 @@ export class Game {
     return levelsOf(this.rules, this.state.settings)
   }
 
-  private titleOf(question: AudioQuestion) {
+  private titleOf(question: PlayedQuestion) {
     return this.library.titleOf(this.state.settings.lang, question)
   }
 
   private titlesOf(keys: Iterable<string>) {
     const questions = [...keys].map((key) => this.find(key))
-    return new Set(questions.flatMap((one) => (one?.type === 'audio' ? this.titleOf(one) : [])))
+    return new Set(questions.flatMap((one) => (played(one) ? this.titleOf(one) : [])))
   }
 
   private groupsOf(keys: Iterable<string>) {
@@ -912,22 +931,25 @@ export class Game {
     return new Set(questions.flatMap((one) => (one?.type === 'pair' ? groupOf(one) : [])))
   }
 
-  /** What can be offered as choices: the tracks already played included. */
-  private titles() {
+  /** What can be offered as choices: the tracks or the clips already played included. */
+  private titles(kind: Kind) {
     // Neither the settings nor the tracks change during a game: they are read once.
-    return (this.titlesByTheme ??= {
-      own: this.readTitles(this.levels()),
-      all: this.readTitles([1, 2, 3, 4, 5]),
-    })
+    let titles = this.titlesByKind.get(kind)
+    if (!titles) {
+      const own = this.readTitles(kind, this.levels())
+      titles = { own, all: this.readTitles(kind, [1, 2, 3, 4, 5]) }
+      this.titlesByKind.set(kind, titles)
+    }
+    return titles
   }
 
-  private readTitles(levels: readonly number[]): Titles {
+  private readTitles(kind: Kind, levels: readonly number[]): Titles {
     const { settings } = this.state
-    const known = this.library.available(settings, 'music', new Set(), levels)
-    const own = [...this.ownTracks.values()].filter(this.library.wanted(settings))
+    const known = this.library.available(settings, kind, new Set(), levels)
+    const own = kind === 'music' ? [...this.ownTracks.values()].filter(this.library.wanted(settings)) : []
     const themes: Titles = new Map()
-    for (const question of [...known, ...own] as AudioQuestion[]) {
-      const titles = themes.get(question.theme) ?? new Map<string, AudioQuestion>()
+    for (const question of [...known, ...own] as TitledQuestion[]) {
+      const titles = themes.get(question.theme) ?? new Map<string, TitledQuestion>()
       themes.set(question.theme, titles)
       const title = this.titleOf(question)
       if (!titles.has(title)) titles.set(title, question)
@@ -1647,10 +1669,10 @@ export class Game {
     return kinds[round!.kind === 'duel' ? 'risk' : (round!.kind as Kind)].limit
   }
 
-  /** Seconds before the answers open: a chain of memory shows its questions. */
+  /** Seconds before the answers open: a chain of memory shows its questions, a witness sees an excerpt. */
   private reading() {
     const count = this.state.current!.deal?.count
-    return count ? chainTimes(this.rules, count).reading : this.rules.phases.reading
+    return count ? chainTimes(this.rules, count).reading : readingOf(this.rules, this.state.round!.kind)
   }
 
   /** Draws the order of the choices or of the items, once: every screen shows the same one. */
@@ -1668,7 +1690,9 @@ export class Game {
       let choices = labels
       while (choices.every((label, i) => label === labels[i])) choices = shuffle(labels)
       deal = { choices, two: [] }
-    } else if (question.type === 'audio') {
+    } else if (question.type === 'witness') {
+      deal = { choices: shuffle([question.answer, ...question.wrong]), two: [] }
+    } else if (question.type === 'audio' || question.type === 'clip') {
       deal = { choices: this.trackChoices(question), two: [] }
     } else if (question.type === 'list') {
       deal = { choices: shuffle([...question.fits, question.intruder]), two: [] }
@@ -1691,14 +1715,14 @@ export class Game {
     }
   }
 
-  private trackChoices(question: AudioQuestion): string[] {
+  private trackChoices(question: TitledQuestion): string[] {
     return shuffle([labelOf(question), ...(question.wrong ?? this.otherTitles(question))])
   }
 
-  private otherTitles(question: AudioQuestion): string[] {
-    const { settings, used } = this.state
-    const { own, all } = this.titles()
-    const known = (one: AudioQuestion) => this.library.known(settings.lang, one)
+  private otherTitles(question: TitledQuestion): string[] {
+    const { settings, used, round } = this.state
+    const { own, all } = this.titles(round!.kind as Kind)
+    const known = (one: TitledQuestion) => this.library.known(settings.lang, one)
     const right = this.titleOf(question)
     const played = this.titlesOf(used)
     const playable = own.get(question.theme)
@@ -1712,7 +1736,7 @@ export class Game {
     return wrongTitles(from, titles, leastTracks - 1, settings.difficulty)
   }
 
-  // --- Blind test --------------------------------------------------------------------------
+  // --- Blind test and clips --------------------------------------------------------------------------
 
   /** The files that the main screen can play: only before the start, so that the plan counts them. */
   setTracks(paths: string[]): { themes: Record<string, number>; ignored: number } | null {
@@ -1737,7 +1761,7 @@ export class Game {
         return [key, { ...this.library.withNames(settings.lang, question), local: path }]
       }),
     )
-    this.titlesByTheme = null
+    this.titlesByKind.clear()
     this.stock.clear()
     this.startable = null
   }
@@ -1773,9 +1797,11 @@ export class Game {
   private waitForTrack(): boolean {
     if (!this.needsTrack()) return false
     const { state, rules } = this
-    const { readyWait, trackWait } = rules.network
-    if (state.endsAt! < this.loadingSince + trackWait * 1000) {
-      this.enterUntil('loading', this.loadingSince + Math.max(readyWait, trackWait) * 1000)
+    const { readyWait, trackWait, clipWait } = rules.network
+    // An advertisement may come before a clip.
+    const most = isClip(state.round!.kind) ? clipWait : trackWait
+    if (state.endsAt! < this.loadingSince + most * 1000) {
+      this.enterUntil('loading', this.loadingSince + Math.max(readyWait, most) * 1000)
     } else {
       this.pauseForMusic()
     }
@@ -1787,9 +1813,9 @@ export class Game {
     const { state } = this
     const kind = this.dealtRound()?.kind
     if (!waits(kind) || state.current?.id !== id) return
-    this.log(kind === 'music' ? 'excerpt' : 'picture', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
+    this.log(kind === 'picture' ? 'picture' : 'excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
-      // Reloaded in the middle of the question: nobody hears it any more.
+      // Reloaded or stuck in the middle of the question: nobody hears or sees it any more.
       if (!ok && !state.paused) this.pauseForMusic()
       else if (ok && state.paused?.music) this.resume()
       return
@@ -1816,7 +1842,7 @@ export class Game {
     this.track = null
   }
 
-  /** Nobody has heard or seen it: another one, of the same theme if there is one, takes its place. */
+  /** Nobody has heard or seen it: another one, of the same kind, and theme if there is one, takes its place. */
   private replaceTrack(failed = true) {
     const { state } = this
     const round = state.round!
@@ -1824,7 +1850,7 @@ export class Game {
     const drawn = this.titlesOf(round.keys)
     const theme = this.themeOf(this.find(round.keys[round.index]!))
     const others = this.available(round.kind as Kind).filter(
-      (one) => !round.keys.includes(one.key) && !(one.type === 'audio' && drawn.has(this.titleOf(one))),
+      (one) => !round.keys.includes(one.key) && !(played(one) && drawn.has(this.titleOf(one))),
     )
     const same = others.filter((one) => one.theme === theme)
     const pool = same.length > 0 || round.theme !== null ? same : others
@@ -1849,9 +1875,12 @@ export class Game {
   /** Where the main screen finds the excerpt of the running question, or of the next one. */
   private trackView(): TrackView | null {
     const { current, phase } = this.state
-    if (this.dealtRound()?.kind !== 'music' || !current || !running.includes(phase)) return null
-    const { deezer, local, start = null } = this.question() as AudioQuestion
+    if (!isPlayed(this.dealtRound()?.kind) || !current || !running.includes(phase)) return null
+    const question = this.question() as PlayedQuestion
+    const { start = null } = question
     const { id } = current
+    if (question.type !== 'audio') return { id, from: 'youtube', ref: question.youtube, start }
+    const { deezer, local } = question
     if (deezer !== undefined) return { id, from: 'deezer', ref: String(deezer), start }
     if (local !== undefined) return { id, from: 'local', ref: local, start }
     return { id, from: 'server', ref: null, start }
@@ -2023,7 +2052,7 @@ export class Game {
       case 'typed':
         if (!answer.text.trim()) return false
         if (question.type === 'audio') return !question.artist
-        if (question.type === 'hints' || question.type === 'picture') return true
+        if (['hints', 'picture', 'clip'].includes(question.type)) return true
         return question.type === 'choice' && question.typed !== false
       case 'song':
         return (
@@ -2032,7 +2061,7 @@ export class Game {
           !!(answer.artist.trim() || answer.title.trim())
         )
       case 'number':
-        return question.type === 'estimate'
+        return question.type === 'estimate' || question.type === 'year'
       case 'order':
         return (
           question.type === 'order' &&
@@ -3323,6 +3352,9 @@ export class Game {
         return { puzzle: question.items }
       case 'audio':
         return { choices: deal!.choices, song: !!question.artist }
+      case 'clip':
+      case 'witness':
+        return { choices: deal!.choices }
       default:
         return {}
     }
@@ -3517,7 +3549,7 @@ export class Game {
   hostView(common = this.common(), standings = this.standings()): HostView {
     const { state } = this
     let { question } = common
-    if (['risk', 'music'].includes(question?.kind ?? '') && !state.round?.pot && state.phase !== 'reveal') {
+    if (['risk', 'music', 'film'].includes(question?.kind ?? '') && !state.round?.pot && state.phase !== 'reveal') {
       // Shown on the television, the choices would give the free answer away.
       question = { ...question! }
       delete question.choices
@@ -3637,6 +3669,8 @@ export class Game {
     } else if (
       question.type === 'choice' ||
       question.type === 'audio' ||
+      question.type === 'clip' ||
+      question.type === 'witness' ||
       question.type === 'pair' ||
       question.type === 'flag'
     ) {
@@ -3651,7 +3685,10 @@ export class Game {
     return {
       choices,
       typed: [...typed.values()].sort((a, b) => b.count - a.count).slice(0, 5),
-      closest: question.type === 'estimate' ? this.closest(asked, question.answer) : [],
+      closest:
+        question.type === 'estimate' || question.type === 'year'
+          ? this.closest(asked, question.answer)
+          : [],
       placed:
         question.type === 'order'
           ? question.items.map((_, i) =>

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { loadLibrary } from '../server/packs.ts'
 import { normalise } from '../shared/typed.ts'
-import type { ListQuestion, PictureQuestion, Question } from '../shared/types.ts'
+import type { ClipQuestion, ListQuestion, PictureQuestion, Question } from '../shared/types.ts'
 import { extractedOn, mergePack } from '../tools/pack.ts'
 import { downloader, shorten, type Download, type Draft, type Source } from '../tools/source.ts'
 import { openQuizzDb } from '../tools/sources/openquizzdb.ts'
@@ -15,6 +15,7 @@ import { triviaApi } from '../tools/sources/trivia-api.ts'
 import { wikidata } from '../tools/sources/wikidata.ts'
 import { wikidataLists } from '../tools/sources/wikidata-lists.ts'
 import { wwtbm } from '../tools/sources/wwtbm.ts'
+import { youtubeFilms, youtubeYears } from '../tools/sources/youtube.ts'
 
 const themes = readFileSync(new URL('../packs/themes.json', import.meta.url), 'utf8')
 const empty = () => mkdtempSync(join(tmpdir(), 'import-'))
@@ -164,10 +165,256 @@ const groups: Download = async (_, form) => {
   return answer([...rows, ...values.map((value) => row(2, value))])
 }
 
+/** An answer of Wikidata, and of the oEmbed address of YouTube, for invented works. */
+const bindings = (rows: Record<string, string | number>[]) =>
+  JSON.stringify({
+    results: {
+      bindings: rows.map((row) =>
+        Object.fromEntries(Object.entries(row).map(([key, value]) => [key, { value: String(value) }])),
+      ),
+    },
+  })
+const video = (name: string) => name.padEnd(11, '_')
+const statement = (n: number, name: string, over: Record<string, string | number> = {}) => ({
+  item: `http://www.wikidata.org/entity/Q${n}`,
+  links: 100 - n,
+  video: video(name),
+  rank: 'http://wikiba.se/ontology#NormalRank',
+  ...over,
+})
+/** `videos`: title and channel of those YouTube still plays in another page, or the status it says. */
+function sites(
+  query: (text: string) => Record<string, string | number>[],
+  videos: Record<string, [string, string] | number>,
+): Download {
+  return async (url, form) => {
+    if (form) return bindings(query(form['query']!))
+    const asked = new URL(new URL(url).searchParams.get('url')!).searchParams.get('v')!
+    const found = videos[asked.replace(/_+$/, '')]
+    if (found === undefined || typeof found === 'number') throw new Error(`${url}: ${found ?? 404} Refused`)
+    return JSON.stringify({ title: found[0], author_name: found[1] })
+  }
+}
+
+const films = sites(
+  (query) => {
+    if (query.includes('CONTAINS(?said')) return []
+    if (query.includes('VALUES ?said')) {
+      return [{ item: 'http://www.wikidata.org/entity/Q99', links: 90, fr: 'Le Phare', en: 'The Lighthouse' }]
+    }
+    const film = (n: number, name: string, fr: string, en: string) => statement(n, name, { fr, en })
+    return [
+      film(1, 'deleted', 'Le Puits', 'The Well'),
+      film(2, 'closed', 'La Grange', 'The Barn'),
+      film(3, 'sold', 'Le Moulin', 'The Mill'),
+      film(4, 'first', 'Le Phare : La Tempête', 'The Lighthouse: The Storm'),
+      film(4, 'second', 'Le Phare : La Tempête', 'The Lighthouse: The Storm'),
+      film(5, 'long', 'Un titre '.repeat(8), 'A title'),
+    ]
+  },
+  {
+    closed: 401,
+    sold: ['The Mill', 'YouTube Movies'],
+    first: ['The Lighthouse - Official Trailer', 'A studio'],
+    second: ['The Lighthouse - Trailer 2', 'A studio'],
+    long: ['A title', 'A studio'],
+  },
+)
+
+const songs = sites(
+  (query) => {
+    // Song 6 was on an album the year before.
+    if (query.includes('VALUES ?item')) {
+      return [{ item: 'http://www.wikidata.org/entity/Q6', kind: 'out', date: '1992-01-01T00:00:00Z' }]
+    }
+    const song = (n: number, name: string, date: number, over = {}) =>
+      statement(n, name, {
+        en: `Song ${name}`,
+        fr: `Song ${name}`,
+        performer: 'http://www.wikidata.org/entity/Q500',
+        artist_en: 'The Owls',
+        artist_fr: 'The Owls',
+        date: `${date}-01-01T00:00:00Z`,
+        precision: 9,
+        french: 'false',
+        ...over,
+      })
+    // The request for the songs in French: one, so that the French pack has others too.
+    if (query.includes('wd:Q150; wikibase:sitelinks')) return [song(7, 'chanson', 1980, { french: 'true' })]
+    return [
+      song(1, 'kept', 1984),
+      song(2, 'dated', 1985),
+      song(3, 'twice', 1970),
+      song(3, 'twice', 1992),
+      song(4, 'concert', 1990),
+      song(5, 'other', 1991),
+      song(6, 'album', 1993),
+    ]
+  },
+  {
+    kept: ['The Owls - Song kept (Official Video)', 'TheOwlsVEVO'],
+    dated: ['The Owls - Song dated (Remastered 2011)', 'TheOwlsVEVO'],
+    twice: ['The Owls - Song twice', 'TheOwlsVEVO'],
+    concert: ['The Owls - Song concert (Live)', 'TheOwlsVEVO'],
+    other: ['Song other', 'Somebody else'],
+    album: ['The Owls - Song album', 'TheOwlsVEVO'],
+    chanson: ['The Owls - Song chanson', 'TheOwlsVEVO'],
+  },
+)
+
+/** Films whose titles have subtitles, numbers and working titles. */
+const entity = (n: number) => `http://www.wikidata.org/entity/Q${n}`
+const sequel = (n: number, name: string, en: string, fr: string, over: Record<string, string> = {}) =>
+  statement(n, name, { en, fr, ...over })
+const sequels = sites(
+  (query) => {
+    const other = (n: number, en: string, fr: string) => ({ item: entity(n), links: 30, en, fr })
+    if (query.includes('CONTAINS(?said')) {
+      return [other(90, 'Star Owls: Episode I – The Egg', 'Star Owls, épisode I : L’Œuf')]
+    }
+    if (query.includes('VALUES ?said')) return []
+    return [
+      sequel(1, 'saga', 'Star Owls: Episode IX – The Last Nest', 'Les Hiboux des étoiles IX', {
+        entitle: 'Star Owls: The Last Nest',
+      }),
+      sequel(2, 'mission', 'Mission: Impossible – Fallen Owl', 'Mission impossible : La Chute'),
+      sequel(3, 'first', 'Night Watch – Dead Branch Part One', 'La Ronde – Branche morte Première partie'),
+      sequel(4, 'volume', 'Tree Guardians Vol. 2', 'Les Gardiens de l’arbre Vol. 2'),
+      sequel(5, 'third', 'Sand: Part Three', 'Sable : Troisième partie'),
+      sequel(6, 'second', 'Spell: For Good', 'Sortilège : Partie 2'),
+      sequel(7, 'working', 'Feathers: Fire and Down', 'Plumes 3', {
+        frtitle: 'Plumes : De feu et de duvet (film, 2025)',
+      }),
+    ]
+  },
+  Object.fromEntries(
+    ['saga', 'mission', 'first', 'volume', 'third', 'second', 'working'].map((name) => [
+      name,
+      [`${name} - Official Trailer`, 'A studio'] as [string, string],
+    ]),
+  ),
+)
+/** Every accepted name of each film of a language, by video. */
+async function accepted(lang: 'fr' | 'en') {
+  const { pack } = await play(youtubeFilms, sequels)
+  return Object.fromEntries(
+    pack.questions[lang]!.map((question) => {
+      const { youtube, answer, accept = [] } = question as ClipQuestion
+      return [youtube.replace(/_+$/, ''), { answer, accept }]
+    }),
+  )
+}
+
 const answerOf = (question: Question) => ('answer' in question ? question.answer : null)
 const all = (questions: Record<string, Question[]>) => Object.values(questions).flat()
 
 describe('the import', () => {
+  it('[CLIP-12] keeps the trailers that can be played, one per film', async () => {
+    const { pack } = await play(youtubeFilms, films)
+    expect(pack.licence).toBe('CC0-1.0')
+    expect(pack.attribution).toMatch(/YouTube.*owners.*against the terms.*switch this pack off/)
+    expect(pack.questions['fr']).toMatchObject([
+      {
+        key: `pack/yt-${video('first')}`,
+        type: 'clip',
+        theme: 'screen',
+        youtube: video('first'),
+        answer: 'Le Phare : La Tempête',
+        // "Le Phare" is another film.
+        accept: ['The Lighthouse: The Storm', 'La Tempête', 'The Storm'],
+      },
+    ])
+    expect(pack.questions['en']).toMatchObject([{ answer: 'The Lighthouse: The Storm' }])
+  })
+
+  it('[CLIP-12] accepts the subtitle after a dash, and never the name of the series', async () => {
+    const en = await accepted('en')
+    expect(en['saga']!.accept).toContain('The Last Nest')
+    expect(en['saga']!.accept).not.toContain('Star Owls')
+    expect(en['mission']!.accept).toContain('Fallen Owl')
+    expect(en['mission']!.accept).not.toContain('Mission: Impossible')
+    expect(en['mission']!.accept).not.toContain('Mission impossible')
+    expect(en['first']!.accept).toEqual(expect.arrayContaining(['Dead Branch Part One', 'Dead Branch']))
+    expect(en['first']!.accept).toContain('Branche morte')
+    expect(en['first']!.accept).not.toContain('Night Watch')
+  })
+
+  it('[CLIP-12] accepts a volume by its number alone', async () => {
+    expect((await accepted('en'))['volume']!.accept).toContain('Tree Guardians 2')
+    expect((await accepted('fr'))['volume']!.accept).toContain('Les Gardiens de l’arbre 2')
+  })
+
+  it('[CLIP-12] never accepts the place of a film in its series', async () => {
+    const en = await accepted('en')
+    expect(en['third']!.accept).toContain('Sable : Troisième partie')
+    expect(en['third']!.accept).not.toContain('Part Three')
+    expect(en['third']!.accept).not.toContain('Troisième partie')
+    expect(en['second']!.accept).not.toContain('Partie 2')
+  })
+
+  it('[CLIP-12] takes the French title from the article, the label being a working one', async () => {
+    const fr = (await accepted('fr'))['working']!
+    expect(fr.answer).toBe('Plumes : De feu et de duvet')
+    expect(fr.accept).toContain('Plumes 3')
+    expect(fr.accept).not.toContain('Plumes')
+  })
+
+  it('[YEAR-03] leaves out a song whose other dates contradict its year, and spells its singer', async () => {
+    const names = ['kept', 'follower', 'video', 'leader']
+    const source = sites(
+      (query) => {
+        if (query.includes('VALUES ?item')) {
+          const date = (n: number, kind: string, year: number) => ({
+            item: entity(n),
+            kind,
+            date: `${year}-01-01T00:00:00Z`,
+          })
+          return [
+            date(1, 'previous', 1991),
+            date(1, 'out', 1990),
+            // A single of 1990 that follows one of 1992, a video online in 1989, and the reverse.
+            date(2, 'previous', 1992),
+            date(3, 'out', 1989),
+            date(4, 'next', 1988),
+          ]
+        }
+        if (query.includes('wd:Q150; wikibase:sitelinks')) return []
+        return names.map((name, i) =>
+          statement(i + 1, name, {
+                en: `Song ${name}`,
+                fr: `Song ${name}`,
+                performer: entity(500),
+                artist_en: 'Billie Eillish',
+                artist_fr: 'Billie Eilish',
+                date: '1990-01-01T00:00:00Z',
+                precision: 9,
+                french: 'false',
+              }),
+        )
+      },
+      Object.fromEntries(
+        names.map((name) => [name, [`Billie Eilish - Song ${name}`, 'A channel'] as [string, string]]),
+      ),
+    )
+    const { pack } = await play(youtubeYears, source)
+    expect(pack.questions['en']).toMatchObject([{ youtube: video('kept'), explanation: 'Billie Eilish — Song kept' }])
+    expect(pack.questions['en']).toHaveLength(1)
+  })
+
+  it('[YEAR-03] leaves out a video showing a year and a song with several years of release', async () => {
+    const { pack } = await play(youtubeYears, songs)
+    expect(pack.attribution).toContain('YouTube')
+    const kept = {
+      type: 'year',
+      theme: 'music',
+      youtube: video('kept'),
+      answer: 1984,
+      explanation: 'The Owls — Song kept',
+    }
+    expect(pack.questions['en']).toMatchObject([kept])
+    expect(pack.questions['fr']).toMatchObject([{ youtube: video('chanson'), answer: 1980 }, kept])
+  })
+
   it('[PACK-06] reads OpenQuizzDB', async () => {
     const { report, pack } = await play(openQuizzDb, oqdb)
     expect(pack.licence).toBe('CC-BY-SA-4.0')

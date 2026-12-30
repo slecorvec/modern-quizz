@@ -100,7 +100,8 @@ export function totalOf(
           asked = Math.min(asked, has(kind))
           take(themes, asked)
         }
-        if (asked < size(kind)) exact = false
+        // Several of its questions can be about the same video, which is played once.
+        if (asked < size(kind) || kind === 'witness') exact = false
       }
       count += asked
     }

@@ -122,7 +122,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const shown = page.getByRole('group', { name: 'Packs de questions' })
   for (const { title, licence, attribution } of packs) {
     await expect(shown.locator('label', { hasText: title })).toContainText(licence)
-    if (attribution) await expect(page.getByText(attribution)).toBeVisible()
+    if (attribution) await expect(page.getByText(attribution).first()).toBeVisible()
   }
   expect(packs.filter(({ attribution }) => attribution).length).toBeGreaterThanOrEqual(3)
 })
@@ -151,12 +151,13 @@ test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ p
   await page.locator('footer summary').click()
   const sourced = realLibrary().packs.filter(({ attribution }) => attribution)
   const footer = page.locator('footer p')
-  await expect(footer).toHaveCount(sourced.length)
-  for (const { attribution, extracted } of sourced) {
-    const [year, month, day] = extracted!.split('-').map(Number)
-    const line = footer.filter({ hasText: attribution! })
-    await expect(line).toContainText(`Questions extraites le ${day} ${months[month! - 1]} ${year}.`)
-  }
+  // Whole lines: two packs of the same source begin with the same words.
+  await expect(footer).toHaveText(
+    sourced.map(({ attribution, extracted }) => {
+      const [year, month, day] = extracted!.split('-').map(Number)
+      return `${attribution} Questions extraites le ${day} ${months[month! - 1]} ${year}.`
+    }),
+  )
   for (const width of [1600, 390]) {
     await page.setViewportSize({ width, height: 800 })
     const line = page.locator('.line', { has: page.getByLabel('Nombre de manches') })
@@ -371,6 +372,16 @@ test('[SETUP-17] a box never leaves a small screen, and a finger opens none', as
     expect(Math.min(x, y)).toBeGreaterThanOrEqual(0)
     expect(x + width).toBeLessThanOrEqual(small.width)
     expect(y + height).toBeLessThanOrEqual(small.height)
+  }
+  // The box stays with the element that has the focus, which the page may take away.
+  await page.mouse.move(0, 0)
+  await page.getByRole('group', { name: 'Packs' }).getByRole('checkbox').last().focus()
+  await page.keyboard.press('Shift+Tab')
+  const tip = page.getByRole('tooltip')
+  await expect(tip).toBeVisible()
+  for (const top of [0, 100_000]) {
+    await page.evaluate((top) => scrollTo(0, top), top)
+    await expect(tip).toBeInViewport({ ratio: 1 })
   }
   const context = await browser.newContext({
     locale: 'fr-FR',

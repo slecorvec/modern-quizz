@@ -22,6 +22,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | [Star](#mystery-star), when found, else at the end | 10 s | The whole picture, who it is, who has found it | The name, own points |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
+- **[D]** In *witness*, the question is hidden while its excerpt plays: **[P]** reading lasts as long
+  as the excerpt, the main screen shows the video, and the phones say "Look at the big screen".
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
   **[P]** "Everybody" means the connected players: a phone disconnected for 5 seconds is not
   waited for. If a phone dropped during the question, the reveal is held 3 more seconds: an answer
@@ -34,12 +36,13 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   rule.
 - **[D]** The phone of a member of a team who has answered shows what the others have done: see
   [below](#what-the-team-has-answered).
-- **[P]** In estimate, timeline, chain of memory, categories and mini-games, which have no penalty, the phone
-  sends at the limit what is on its screen: the number typed, the order if an item was moved, the answers
+- **[P]** In estimate, year of a song, timeline, chain of memory, categories and mini-games, which have no
+  penalty, the phone sends at the limit what is on its screen: the number typed, the order if an item was moved, the answers
   typed, the items answered, the cells filled, the words that start with the letter. So it does in *avoid the
   intruder*, where one only taps what one is sure of. A page reloaded before that finds them again.
 - **[D]** In the *chain of memory*, the reading phase lasts 5 seconds per question of the chain, shown one
-  after the other on the main screen and on the phones.
+  after the other on the main screen and on the phones. **[P]** In *witness*, it lasts the 15 seconds of the
+  excerpt.
 
 ### Interludes
 
@@ -61,6 +64,8 @@ between two questions of a round. **[P]**
 - The ranking of a round says when a mini-game comes before the next round.
 - **[P]** A *chain of memory* is one question for the whole round: no mini-game comes between its questions
   and its answers, only before the round or after it.
+- **[P]** No video plays under a mini-game or a duel. When a clip comes next, the main screen loads it once
+  the interlude is over, and its question waits for it as usual.
 - The vote of *categories* belongs to its question: a mini-game or a duel only comes after the reveal of
   the words.
 - *Pause*, *Next*, *Skip* and *Flag* work as on a question. After *Skip* or a restart of the server, the game
@@ -189,8 +194,8 @@ round that draws from every theme, each question shows its own, here and on the 
 +----------------------------------------------------------------+
 ```
 
-- **[D]** Exception: in *choose your risk* and *music blind test*, the choices are not shown on
-  the main screen before the reveal, otherwise the free answer is given away.
+- **[D]** Exception: in *choose your risk*, *music blind test* and *film clips*, the choices are not
+  shown on the main screen before the reveal, otherwise the free answer is given away.
 - **[P]** A hidden picture is on the main screen only, a flag on every screen.
 - **[P]** Estimate shows the unit, and the clue if there is one; timeline the five items, in the same
   shuffled order as the phones, between the two ends of the axis; sudoku the grid to solve; categories
@@ -208,6 +213,8 @@ round that draws from every theme, each question shows its own, here and on the 
   your phone. Burgundy: look at the main screen. **[P]** The vote of *categories* has the first one, except
   on a phone that has nothing left to vote on. The lobby and the podium keep the colours of the
   site.
+- **[D]** During a clip, the mood of the main screen stays until the end of the excerpt, although the
+  answers are open: **[P]** the colour and the vibration of the phones wait for it too.
 - **[D]** In the second mood, the phone says "Look at the big screen", **[P]** except to who must
   choose a theme on it, and while the game is about to resume: it is time to take the phone. A player who arrived during the question has that mood until the next one.
 - The [sounds](#sounds) and the [vibrations](#vibrations) follow the same rule.
@@ -270,7 +277,7 @@ any question that counts only has its podium.
 
 **What counts.** A question cancelled, or that no phone answered at all, does not count. A passed or
 missing answer is a silence. A *sure* round is one where an answer is right or wrong: all of them but
-*estimate*, *timeline*, *avoid the intruder*, *chain of memory* and *categories*, where each answer scores a part. The answers to a mini-game or
+*estimate*, *year of a song*, *timeline*, *avoid the intruder*, *chain of memory* and *categories*, where each answer scores a part. The answers to a mini-game or
 to a duel are in none of these figures, awards and shares: in a duel, not everybody plays for the same
 thing. Its points are in those of the round, and the actions played on a mini-game are listed. The shares of
 right answers, the streaks, the hardest and the easiest question only look at the sure rounds. A close
@@ -373,7 +380,8 @@ switched on, with the values of the rules file:
   silent takes them from no other, and gives them up when it wakes while another one plays, unless by
   its own button.
 - **[D]** No countdown and no tune during a question whose sound or video is played by the main
-  screen: only the music is heard.
+  screen: only the music is heard. **[P]** The excerpt of *witness* is over when its answers open: the
+  countdown is then the usual one.
 - **[D]** A countdown is heard during the whole time of each other question, and another one, with a
   clearly different sound, between two questions: round intro, reveal, round ranking. It tells roughly
   how much time is left without looking at the screen. **[P]** One beat every two seconds, then every

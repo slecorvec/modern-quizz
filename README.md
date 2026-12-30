@@ -3,8 +3,9 @@
 [![CI](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/slecorvec/modern-quizz/badge)](https://scorecard.dev/viewer/?uri=github.com/slecorvec/modern-quizz)
 
-> **Work in progress.** Games are playable, alone or in teams, with thirteen kinds of rounds, a music
-> blind test, blurred pictures and flags among them, and actions against the other players. Film clips come next, and the name is temporary.
+> **Work in progress.** Games are playable, alone or in teams, with sixteen kinds of rounds, a music
+> blind test, video clips, blurred pictures and flags among them, and actions against the other players.
+> The name is temporary.
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on
 the main screen and join. Rounds are inspired by TV game shows, with questions, music, film
@@ -48,7 +49,6 @@ npm start   # http://localhost:8080
 ## TODO
 
 - [ ] Build the first version ([steps](docs/spec.md#12-delivery-steps)).
-- [ ] Find and prepare the film clips. They stay out of this repository, as the music does.
 - [ ] Add open sessions, where players come and go all day.
 
 ## Contributing
@@ -67,6 +67,8 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 | `trivia-api` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), from [The Trivia API](https://the-trivia-api.com): **no commercial use** |
 | `pictures` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) for the questions, from the facts of [Wikidata](https://www.wikidata.org). The pictures are not in this repository: each one stays under its own licence, at Wikimedia Commons, Steam, TMDB or PokéAPI |
 | `wikidata` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from the facts of [Wikidata](https://www.wikidata.org) |
+| `youtube-films`, `youtube-years` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) for the facts of [Wikidata](https://www.wikidata.org) and the list of videos; the videos stay on [YouTube](https://www.youtube.com), whose [terms](docs/spec.md#9-question-packs) apply |
+| `youtube-witness` | 0BSD for the questions; the films of the [Blender](https://studio.blender.org) studio stay on YouTube, under CC BY, and are credited in its `pack.json` |
 | `wwtbm` | None stated by its authors, who call it "an open-source resource": the [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm), [article](https://arxiv.org/abs/2506.05991) |
 
 The drawings of the flags are in the public domain, from

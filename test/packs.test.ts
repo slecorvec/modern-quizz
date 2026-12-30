@@ -103,6 +103,19 @@ it('[PACK-16] have a full round of Pokémon riddles in every difficulty', () => 
   expect(new Set(answers).size).toBe(answers.length)
 })
 
+it('[PACK-22] have a full round of each kind of video in every difficulty', () => {
+  const { library } = loadLibrary([own])
+  const packs = library.packs.map(({ name }) => name)
+  const themes = library.themes.map(({ id }) => id)
+  for (const lang of ['fr', 'en'])
+    for (const difficulty of ['easy', 'normal', 'hard'])
+      for (const kind of ['film', 'year', 'witness'] as const) {
+        const settings = { lang, difficulty, packs, themes } as Settings
+        const drawn = library.available(settings, kind, new Set())
+        expect(drawn.length, `${lang} ${difficulty} ${kind}`).toBeGreaterThanOrEqual(rules.kinds[kind].questions)
+      }
+})
+
 describe('the questions made from Wikidata', () => {
   const { library } = loadLibrary([own])
   const pack = library.packs.find(({ name }) => name === 'wikidata')!

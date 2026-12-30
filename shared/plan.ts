@@ -1,6 +1,6 @@
 import { chainLength, chainTimes } from './chain.ts'
 import { countPlaces, gamesFor } from './interludes.ts'
-import type { Rules } from './rules.ts'
+import { readingOf, type Rules } from './rules.ts'
 import { hasRankings } from './star.ts'
 import {
   difficulties,
@@ -126,7 +126,7 @@ export function estimateSeconds(
     const { reading, limit } =
       kind === 'chain'
         ? chainTimes(rules, chainLength(rules, difficulty))
-        : { reading: rules.phases.reading, limit: rules.kinds[kind].limit }
+        : { reading: readingOf(rules, kind), limit: rules.kinds[kind].limit }
     const questions = sizeOf(rules, settings, kind)
     const open = rules.earlyEndShare * (limit + (kind === 'letters' ? vote : 0))
     return total + intro + ranking + questions * (reading + open + reveal)
