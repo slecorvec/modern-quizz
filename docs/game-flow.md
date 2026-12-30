@@ -14,7 +14,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Round intro | 8 s | Kind of round, theme, rule in one sentence | Same sentence |
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
-| Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, team actions |
+| Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
 | Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice and free action for the last |
 | Podium | Admin closes | First three, then full ranking | Own rank and score |
 
@@ -57,7 +57,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 - **[P]** The setup asks whether the music of the blind test is on this computer. If so, the main
   screen asks for its folder in the lobby, and says how many tracks it found in each theme; the game
   starts once there is one to play. After a reload of the page, the browser needs the folder again.
-- **[P]** The game starts with one player or more. Actions need two teams or more.
+- **[P]** The game starts with one player or more. Actions need two sides or more, a side
+  being a team or a lone player.
 
 ## 3. Main screen
 
@@ -105,11 +106,13 @@ question, its possible answers in a small size, the running timer and the admin 
   that of the answer that counted, doubled, stolen or blocked with the rest of the gain by the
   actions. Nothing is said of a bonus of zero.
 - **[P]** The actions of the question: who did what to whom, and the points moved, or that the action
-  is lost. The phones of a team show those it bought or suffered, and what its score has
-  changed by, stake included.
-- **[P]** The phones of a team offer the actions for the next question, with their price and what
-  they do; attacks ask for the target. Buttons that have just appeared cannot be tapped for half a
-  second, so that a double tap buys nothing. Once one is bought, they show it, up to that question.
+  is lost. The main screen shows eight at most, those that moved the most points, and how many others.
+  The phones of a side show those it bought or suffered, and what its score has changed by, stake
+  included.
+- **[D]** Right after the result, before anything else, each phone that may act shows *Actions against
+  the other players*, for the next question. **[P]** With their price and what they do, or that there
+  are not enough points to pay; attacks ask for the target, in two columns when there are more than six.
+  Buttons that have just appeared cannot be tapped for half a second, so that a double tap buys nothing. Once one is bought, they show it, up to that question.
 
 ### Absent players
 
@@ -132,10 +135,13 @@ switched on, with the values of the rules file:
 - the last round counts double, losses included, when there are several;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
-  right; the last team chooses the next theme, and gets a free action;
-- **[D]** the actions: what each one does, and that a thief must score; they are bought during the reveal for the next question, one
-  per team, by the first member who taps; the stake is never given back; its price rises at each use
-  and is lower for the teams behind; only a team ahead can be attacked;
+  right;
+- **[D]** the last of the ranking, team or lone player, chooses the next theme, and gets a free action;
+  **[P]** said when there are teams or actions;
+- **[D]** the actions: what each one does, and that a thief must score; they are bought during the
+  reveal for the next question, one at a time, by the first member who taps in a team; the stake is never given back; its price rises at
+  each use and is lower for those behind; only somebody ahead can be attacked. **[P]** Not said when the
+  *rising ladder* is the only kind of round;
 - in the *rising ladder*: no speed bonus, a mistake brings back to the last safe level, stopping
   keeps the points; in teams, another member decides at each question, and there are no actions.
 
@@ -218,7 +224,7 @@ switched on, with the values of the rules file:
 | Known phone comes back | Same player, same score, without typing anything |
 | Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
-| Team that disappears, its last member removed, after an action was bought by it or against it | **[P]** The action is cancelled, its stake or free action given back |
+| Team that disappears, its last member removed, or lone player removed, after an action was bought by it or against it | **[P]** The action is cancelled, its stake or free action given back |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
 | Phone asleep at the start of a question | **[P]** Not waited for; joins with the time left. Its time starts when it shows the question, within [the limits](spec.md#5-fair-response-time-on-an-uneven-network) of the server |
 | Same player in several tabs | **[P]** Here as long as one of them is on screen |

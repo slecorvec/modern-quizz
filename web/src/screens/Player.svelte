@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ClimbView, Offer } from '../../../shared/messages.ts'
+  import type { ClimbView, Offer, SideView } from '../../../shared/messages.ts'
   import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
   import { readNumber } from '../../../shared/number.ts'
   import { hintValue, placed } from '../../../shared/scoring.ts'
@@ -384,34 +384,45 @@
   <b class="number">{free ? t('free') : t('stake', { n: points })}</b>
 {/snippet}
 
-<!-- What the team has bought: on its own phones only. -->
+<!-- What the side has bought: on its own phones only. -->
 {#snippet bought()}
   {#if view?.bought}
     {const { do: kind, target, price: paid, free, by } = $derived(view.bought)}
     <div class="card action" role="status">
+      <h2>{t('actionsTitle')}</h2>
       <p class="soft">{t('forNext')}</p>
       <p>
         <b>{t(names[kind])}</b>
-        {#if target}<Badge badge={target.badge} /> {target.name}{/if}
+        {#if target}{@render side(target)}{/if}
       </p>
-      <p>{@render price(paid, free)} <span class="soft">{t('boughtBy', { nick: by })}</span></p>
+      <p>
+        {@render price(paid, free)}
+        {#if view.me.team}<span class="soft">{t('boughtBy', { nick: by })}</span>{/if}
+      </p>
     </div>
   {/if}
+{/snippet}
+
+{#snippet side({ name, badge }: SideView)}
+  {#if badge !== null}<Badge {badge} />{/if}
+  {name}
 {/snippet}
 
 {#snippet offer(it: Offer)}
   {const ready = $derived(settled && it.possible)}
   <div class="card action">
+    <h2>{t('actionsTitle')}</h2>
     <p class="soft">{t('forNext')}</p>
     {#if attack}
       <p><b>{t(names[attack])}</b> : {t('whom')}</p>
       <p>{@render price(it.price, it.free)}</p>
-      {#each it.targets as target (target.id)}
-        <button disabled={!settled} onclick={() => attack && buy(attack, target.id)}>
-          <Badge badge={target.badge} />
-          {target.name}
-        </button>
-      {/each}
+      <div class={['targets', { many: it.targets.length > 6 }]}>
+        {#each it.targets as target (target.id)}
+          <button disabled={!settled} onclick={() => attack && buy(attack, target.id)}>
+            {@render side(target)}
+          </button>
+        {/each}
+      </div>
       <button class="quiet" onclick={() => (attack = null)}>{t('back')}</button>
     {:else}
       <p>{@render price(it.price, it.free)}</p>
@@ -752,6 +763,10 @@
         {:else if view.climb && !view.climb.left}
           <p role="status"><b>{t('climbs', { n: view.climb.now })}</b></p>
         {/if}
+      {/if}
+      {@render bought()}
+      {#if view.offer}{@render offer(view.offer)}{/if}
+      {#if view.playing}
         {#if view.me.team}
           <div class="card mates">
             <b class="number">
@@ -768,11 +783,11 @@
             </ul>
             <Actions list={mine} />
           </div>
+        {:else if mine.length > 0}
+          <div class="card"><Actions list={mine} /></div>
         {/if}
       {/if}
       {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
-      {@render bought()}
-      {#if view.offer}{@render offer(view.offer)}{/if}
       <p class="soft">{question.text}</p>
       <div class="card stack solution">
         <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'goodAnswer')}</p>
@@ -833,14 +848,18 @@
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
       {#if view.freeAction}
-        <p><b>{t(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}</b></p>
+        {const later = $derived(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}
+        <p><b>{t(view.me.team ? `${later}Team` : later)}</b></p>
       {/if}
       {@render bought()}
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
         <h1>{themeName(view.themeChoice.chosen)}</h1>
       {:else if view.themeChoice?.chooser === view.me.side}
-        <h1>{t(view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}</h1>
+        <!-- The first only chooses when it is alone in the game. -->
+        <h1>
+          {t(view.me.rank === 1 ? 'chooseThemeAlone' : view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}
+        </h1>
         <div class="risks">
           {#each view.themeChoice.options as theme (theme)}
             <button class="main" onclick={() => session.chooseTheme(theme)}>
@@ -1056,6 +1075,20 @@
     gap: 0.5rem;
     width: 100%;
     text-align: left;
+    border: 3px solid var(--lamp);
+  }
+  .action h2 {
+    font-size: 1.25rem;
+  }
+  .targets {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .targets.many {
+    grid-template-columns: 1fr 1fr;
+  }
+  .many button {
+    padding-inline: 0.6rem;
   }
   .action button {
     justify-content: flex-start;

@@ -48,7 +48,7 @@
     phase !== undefined && !['lobby', 'podium', 'closed'].includes(phase),
   )
   /** Rising ladder: beyond, only their number. */
-  const mostFallen = 8
+  const mostLines = 8
   const headcount = $derived(
     [
       view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
@@ -394,17 +394,17 @@
           {#if view.spread.silent > 0}
             <p class="soft">{t('silent', { n: view.spread.silent })}</p>
           {/if}
-          <Actions list={view.actions ?? []} />
+          <Actions list={view.actions ?? []} most={mostLines} />
           {#if view.fallen.length > 0}
             <ul class="typed fallen">
-              {#each view.fallen.slice(0, mostFallen) as { name, badge, left, points }, i (i)}
+              {#each view.fallen.slice(0, mostLines) as { name, badge, left, points }, i (i)}
                 <li>
                   {#if badge !== null}<Badge {badge} />{/if}
                   {t(`fell_${left}`, { name, n: points })}
                 </li>
               {/each}
-              {#if view.fallen.length > mostFallen}
-                <li>{t('fellMore', { n: view.fallen.length - mostFallen })}</li>
+              {#if view.fallen.length > mostLines}
+                <li>{t('fellMore', { n: view.fallen.length - mostLines })}</li>
               {/if}
             </ul>
           {/if}

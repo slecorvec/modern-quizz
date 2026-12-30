@@ -22,6 +22,7 @@ export function lobby(options: Options = {}) {
   const events = {
     changed: vi.fn(),
     progressed: vi.fn(),
+    told: vi.fn<GameEvents['told']>(),
     prepare: vi.fn(),
     save: vi.fn(),
     flagged: vi.fn<GameEvents['flagged']>(),

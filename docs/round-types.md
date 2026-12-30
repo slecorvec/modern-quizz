@@ -148,7 +148,7 @@ decides at each question. **[P]**
 - *Ask the room* counts the other sides only, every player of a team included. *Peek* shows what the
   target team has decided, not the advice of its members.
 
-**[D]** The usual actions between teams are off in this round.
+**[D]** The usual actions against the other players are off in this round.
 
 ### Music blind test
 

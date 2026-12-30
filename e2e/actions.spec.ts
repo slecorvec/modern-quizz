@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test'
+import type { PlayerView } from '../shared/messages.ts'
 import {
   join,
   openGame,
@@ -12,7 +13,8 @@ import {
 
 const w = words.fr
 const otherKinds = ['Tout le monde veut prendre sa place', 'Questions pour un champion']
-const setting = 'Actions entre équipes'
+const setting = 'Actions entre joueurs'
+const title = 'Actions envers les autres joueurs'
 
 /** Rounds of two statements, all true, and phases that wait for the admin. */
 const test = withServer({
@@ -61,17 +63,20 @@ async function threeTeams(browser: Browser, rounds: number, without: string[] = 
   return { host, teams: teams as [Two, Two, Two], phones: teams.flat() }
 }
 
-/** The admin gives points to a team that has none. */
-async function give(host: Page, team: string, points: number) {
+/** The admin gives points to a team, or to a lone player, that has none. */
+async function give(host: Page, team: string, points: number, label?: string) {
+  await add(host, team, points, label)
+  await expect.poll(() => scoreOf(host, team)).toBe(points)
+}
+async function add(host: Page, team: string, points: number, label = 'Nom de l’équipe') {
   await button(host, 'Joueurs').click()
-  const names = host.getByRole('dialog', { name: 'Joueurs' }).getByLabel('Nom de l’équipe')
+  const names = host.getByRole('dialog', { name: 'Joueurs' }).getByLabel(label)
   const values = () => names.evaluateAll((all) => all.map((e) => (e as HTMLInputElement).value))
   // The line stays the same one when the ranking changes, not its position.
   const field = (await names.nth((await values()).indexOf(team)).elementHandle())!
   const line = (await field.evaluateHandle((e) => e.closest('li')!)).asElement()!
   for (let n = points / 25; n > 0; n--) await (await line.$('button:text-is("+25")'))!.click()
   await button(host, 'Fermer').click()
-  await expect.poll(() => scoreOf(host, team)).toBe(points)
 }
 
 /** From an intro or a reveal to a question that can be answered. */
@@ -101,9 +106,9 @@ test('[ACTION-29] double, steal, and what every screen tells of it', async ({ br
   await passed(host, phones)
 
   const [double, steal, block] = [
-    /^Doubler\s+votre gain × 2$/,
-    /^Voler\s+50\s%\sdu gain d’une équipe devant, si vous marquez$/,
-    /^Bloquer\s+annule le gain d’une équipe devant$/,
+    /^Doubler\s+gain × 2$/,
+    /^Voler\s+50\s%\sdu gain d’un adversaire devant, à condition de marquer$/,
+    /^Bloquer\s+annule le gain d’un adversaire devant$/,
   ]
   for (const [phone, price, actions] of [
     [ana, 'Mise : 50', [double]],
@@ -116,8 +121,8 @@ test('[ACTION-29] double, steal, and what every screen tells of it', async ({ br
       'Stake: 25',
       [
         /^Double\s+your gain × 2$/,
-        /^Steal\s+50% of the gain of a team ahead, if you score$/,
-        /^Block\s+cancels the gain of a team ahead$/,
+        /^Steal\s+50% of the gain of an opponent ahead, if you score$/,
+        /^Block\s+cancels the gain of an opponent ahead$/,
       ],
     ],
   ] as const) {
@@ -264,7 +269,7 @@ test('[ACTION-30] a team too poor, the leader, a team already attacked', async (
   await choice(cleo, 'Bloquer').click()
   await choice(cleo, reds).click()
   const refusal = cleo.getByRole('alert')
-  await expect(refusal).toHaveText('Cette équipe est déjà visée : choisissez autre chose.')
+  await expect(refusal).toHaveText('Cet adversaire est déjà visé : il faut choisir autre chose.')
   await expect(refusal).toBeInViewport({ ratio: 1 })
   await expect(bought(cleo)).toHaveCount(0)
   await expect(offer(cleo)).toContainText('Mise : 25')
@@ -291,7 +296,8 @@ test('[ACTION-31] actions at the setup, then a game without them', async ({ brow
   await expect(teamGame).toBeChecked()
   await expect(actions).toBeChecked()
   await teamGame.uncheck()
-  await expect(actions).toHaveCount(0)
+  await expect(actions).toBeVisible()
+  await expect(actions).toBeChecked()
   await teamGame.check()
   await expect(actions).toBeChecked()
   await actions.uncheck()
@@ -362,4 +368,111 @@ test('[ACTION-32] the free action of the last team', async ({ browser }) => {
     new RegExp(`^\\s*${greens} bloque ${reds} : −1[0-5]\\d Gratuit$`),
   )
   expect(await scoreOf(host, reds)).toBe(50)
+})
+
+test('[ACTION-43] one team and two lone players', async ({ browser }) => {
+  test.slow()
+  const { host, code } = await openGame(browser, 'fr', 1, otherKinds)
+  const phones: Page[] = []
+  for (const nick of ['Ana', 'Alex', 'Lou', 'Max']) phones.push(await join(browser, 'fr', code, nick))
+  const [ana, alex, lou, max] = phones as [Page, Page, Page, Page]
+  await ana.getByLabel('Nom de l’équipe').fill(reds)
+  await button(ana, 'Créer l’équipe').click()
+  await alex.getByRole('button', { name: `Rejoindre ${reds}` }).click()
+  await expect(alex.getByRole('heading', { name: reds })).toBeVisible()
+  await button(host, w.start).click()
+  await expect(host.locator('.big h1')).toBeVisible()
+  await give(host, reds, 200)
+  await give(host, 'Lou', 100, 'Renommer')
+  await passed(host, phones)
+
+  for (const [phone, price] of [
+    [ana, 50],
+    [alex, 50],
+    [lou, 40],
+    [max, 25],
+  ] as const) {
+    await expect(offer(phone).getByRole('heading', { name: title })).toBeInViewport({ ratio: 1 })
+    await expect(offer(phone).locator('b.number')).toHaveText(`Mise : ${price}`)
+    // Nothing between the result and the actions.
+    await expect(phone.locator('.verdict + .action')).toHaveCount(1)
+  }
+  await expect(offer(max)).toContainText('Pas assez de points pour miser.')
+  await expect(choice(max, 'Doubler')).toBeDisabled()
+  await expect(offer(lou)).not.toContainText('Pas assez de points')
+  await whole(lou, 'offer-alone')
+  await whole(ana, 'offer-team')
+
+  await choice(lou, 'Voler').click()
+  await expect(offer(lou).getByRole('button')).toHaveText([new RegExp(reds), 'Retour'])
+  await choice(lou, reds).click()
+  await expect(bought(lou)).toContainText(`Voler ${reds}`)
+  await expect(bought(lou)).toContainText('Mise : 40')
+  await expect(bought(lou)).not.toContainText('par')
+  await expect(offer(lou)).toHaveCount(0)
+
+  await ask(host, phones)
+  await button(ana, 'Vrai').click()
+  await button(lou, 'Vrai').click()
+  for (const phone of [alex, max]) await phone.locator('.pass').click()
+  await revealed([host, ...phones])
+  const told = new RegExp(`Lou vole \\d+ à ${reds}\\s+Mise : 40$`)
+  for (const screen of [host, ana, alex, lou]) await expect(done(screen)).toHaveText(told)
+  await expect(done(max)).toHaveCount(0)
+  const change = (await scoreOf(host, 'Lou')) - 100
+  await expect(lou.locator('.verdict p')).toHaveText(change > 0 ? `+${change}` : `${change}`)
+  await whole(lou, 'reveal-alone')
+})
+
+test('[ACTION-44] thirty targets, and more actions than lines', async ({ browser }) => {
+  test.slow()
+  const { host, code } = await openGame(browser, 'fr', 1, otherKinds)
+  const last = await join(browser, 'fr', code, 'Dernier')
+  // Not from a page: a browser delays the connections opened in a burst.
+  const crowd = Array.from({ length: 39 }, (_, i) => {
+    const socket = new WebSocket(`${new URL(host.url()).origin.replace('http', 'ws')}/ws`)
+    const say = (message: object) => socket.send(JSON.stringify(message))
+    socket.onopen = () => {
+      say({ type: 'hello', role: 'player', code })
+      say({ type: 'join', nick: `JoueurFormidab${i + 1}` })
+    }
+    // Right at every question.
+    let answered = 0
+    socket.onmessage = ({ data }) => {
+      const { view } = JSON.parse(String(data)) as { view?: PlayerView }
+      if (view?.phase !== 'question' || view.question!.id === answered) return
+      answered = view.question!.id
+      say({ type: 'answer', question: answered, answer: { mode: 'bool', value: true }, seconds: 0 })
+    }
+    return { say, close: () => socket.close() }
+  })
+  await expect(host.getByText('40 joueurs')).toBeVisible()
+  await button(host, w.start).click()
+  await expect(host.locator('.big h1')).toBeVisible()
+  await passed(host, [last])
+  await add(host, 'Dernier', 25, 'Renommer')
+  await expect(last.locator('header')).toContainText(/\D25 pts/)
+
+  await choice(last, 'Voler').click()
+  const targets = offer(last).locator('.targets button')
+  await expect(targets).toHaveCount(30)
+  await whole(last, 'targets-many')
+  for (const width of [320, 768, 1920]) {
+    await last.setViewportSize({ width, height: 700 })
+    const small = await targets.evaluateAll(
+      (all) =>
+        all
+          .map((e) => e.getBoundingClientRect())
+          .filter(({ width, height }) => Math.min(width, height) < 48).length,
+    )
+    expect(small, `at ${width}`).toBe(0)
+  }
+
+  for (const { say } of crowd.slice(0, 9)) say({ type: 'action', do: 'double', price: 50 })
+  await passed(host, [last])
+  await expect(done(host)).toHaveCount(9)
+  await expect(done(host).filter({ hasText: 'double son gain' })).toHaveCount(8)
+  await expect(done(host).last()).toHaveText('et 1 autre')
+  await whole(host, 'host-many-actions')
+  for (const { close } of crowd) close()
 })
