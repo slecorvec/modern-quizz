@@ -310,7 +310,7 @@ describe('phases', () => {
     const content: Partial<Record<Kind, [number, number]>> = {
       risk: [8, 25],
       truefalse: [10, 10],
-      hints: [4, 40],
+      hints: [4, 35],
     }
     const expected = table.state.plan.flatMap((kind, i) => {
       const [questions, limit] = content[kind]!
@@ -483,7 +483,7 @@ describe('rounds', () => {
   it.each([
     { kind: 'risk', questions: 8, limit: 25, sorted: true },
     { kind: 'truefalse', questions: 10, limit: 10, sorted: false },
-    { kind: 'hints', questions: 4, limit: 40, sorted: false },
+    { kind: 'hints', questions: 4, limit: 35, sorted: false },
   ] as const)('[FLOW-09] a round of $kind', ({ kind, questions, limit, sorted }) => {
     let rising = 0
     for (let i = 0; i < 30; i++) {

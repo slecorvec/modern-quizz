@@ -82,7 +82,7 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `truefalse` | True or false | `answer` (boolean) |
 | `hints` | Four hints | `hints` (four, hardest first), `answer`, `accept` |
 | `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (all three optional) |
-| `order` | Timeline | `direction` (sentence, 60 characters at most), `items`: five `label` (40) + `value` (20), in the right order |
+| `order` | Timeline | `direction` (sentence, 60 characters at most; "Du plus … au plus …" or "From the … to the …" names the two ends on the screens), `items`: five `label` (40) + `value` (20), in the right order |
 | `audio` | Music blind test | `media` or `deezer`, `start` (optional), `answer`, `accept`, `artist` and `acceptArtist` (songs), `wrong` (three, optional) |
 | `picture` | Hidden picture | `media`, `reveal` (`tiles` or `blur`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |

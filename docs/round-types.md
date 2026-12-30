@@ -53,7 +53,7 @@ see [Tuning](spec.md#tuning).
 | --- | --- | --- | --- |
 | Choose your risk | 8 | 25 s | 50 with two choices, 100 with four, 150 typed |
 | True or false | 10 | 10 s | 50 |
-| Four hints | 4 | 40 s | 100, 75, 50, 25: a new hint every 10 s |
+| Four hints | 4 | 35 s | 100, 75, 50, 25: the hints come at 0, 6, 14 and 22 s |
 | Estimate | 5 | 25 s | 100, 75, 50, 25 up to a gap of 5, 10, 20, 40 % |
 | Timeline | 4 | 45 s | 20 for each of the 5 items at its exact place |
 | Small sudoku | 3 | 60 s | 100 shared between the cells to fill |
@@ -74,6 +74,10 @@ see [Tuning](spec.md#tuning).
   pack says so (`typed`). About 150 of the 2,404 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
   lowers the value 3 seconds after it appears, so that someone who is typing is not caught out.
+  **[D]** The second hint comes soon, and each one leaves a little more time than the one before. The
+  instants are in the rules file (`at`): the first one is 0, they go up, and the last one is before the
+  limit. **[P]** A rules file that changes the limit without them keeps the same rhythm, stretched or
+  shortened with it.
 - *Estimate*: **[D]** the gap to the right value counts, not the other players. A question can set
   its own tolerance, for dates in particular; the steps are then 1, 2, 4 and 8 times that value.
   **[P]** A gap equal to a step is within it. A decimal comma or point is accepted, spaces and
@@ -81,6 +85,10 @@ see [Tuning](spec.md#tuning).
 - *Timeline*: the order on screen is sent at the limit if the player moved at least one item.
   **[P]** The first order is the same for everybody and never the right one. An item is dragged, or
   tapped, then tapped to its new place. It can be sent once an item has been moved.
+  **[D]** The two ends are named on the list itself, above the first place and below the last one, for
+  example "The oldest" and "The newest", with an axis between them: on the phone while ordering, on the
+  main screen, and at the reveal. **[P]** They are read in the `direction` sentence of the question; when it
+  has another form, the sentence is shown instead.
 - *Small sudoku*: 4 × 4 with 10 cells to fill, 6 × 6 with 20 when hard. A wrong cell gives nothing.
   The speed bonus needs a complete grid, **[P]** all right. Each grid has a single solution. The
   blocks are 2 × 2, or 3 wide and 2 high. An unfinished grid can be sent.

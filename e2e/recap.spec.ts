@@ -41,7 +41,7 @@ function played({ teams, alone, library: own = library, plan: order = plan }: Ca
   const state = Game.create('ABCD', settings)
   const none = () => {}
   const game = new Game(state, own, rules, {
-    ...{ changed: none, progressed: none, prepare: none, save: none, claimed: none, asked: none },
+    ...{ changed: none, progressed: none, prepare: none, save: none, claimed: none, asked: none, log: none },
     flagged: () => 1,
   })
   const ids = [...Object.values(teams).flat(), ...alone].map((nick) => {

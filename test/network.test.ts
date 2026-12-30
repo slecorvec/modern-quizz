@@ -1228,6 +1228,45 @@ describe.concurrent('a removed choice', () => {
   })
 })
 
+describe.concurrent('what the team has answered', () => {
+  it('[TEAM-20] an answer is sent to the team-mates who have answered, to nobody else', async ({ expect }) => {
+    const rules = mergeRules({ kinds: { risk: { questions: 1, limit: 15 } } }, quick)
+    const nicks = ['Ana', 'Bob', 'Cleo', 'Eve', 'Fay', 'Gus'] as const
+    const { host, phones } = await gather(nicks, { teams: true }, rules)
+    const [ana, bob, cleo, eve, fay, gus] = phones
+    await team('Reds', ana, bob, cleo)
+    await team('Blues', eve, fay)
+    host.admin({ do: 'start' })
+    await Promise.all(phones.map((phone) => phone.opened()))
+    for (const phone of [ana, eve, gus]) phone.client.answer({ mode: 'pass' })
+    await until(() => host.host!.answered === 3, 'three answers')
+    await until(() => [ana, eve, gus].every(({ player }) => player!.answer), 'acknowledged')
+    await wait(100)
+    const marks = phones.map(({ heard }) => heard.length)
+    const views = () =>
+      phones.map((phone, i) =>
+        phone.messages().slice(marks[i]!).filter(({ type }) => type === 'view').length,
+      )
+    expect(ana.player!.mates).toEqual([
+      { nick: 'Bob', did: 'waiting', answer: null },
+      { nick: 'Cleo', did: 'waiting', answer: null },
+    ])
+
+    const answer: Answer = { mode: 'typed', text: 'Volga' }
+    bob.client.answer(answer)
+    await until(() => ana.player!.mates![0]!.did === 'answered', 'Ana sees it')
+    await until(() => host.host!.answered === 4, 'the main screen counts it')
+    await wait(200)
+    expect(ana.player!.mates![0]).toEqual({ nick: 'Bob', did: 'answered', answer })
+    expect(bob.player!.mates![0]).toEqual({ nick: 'Ana', did: 'passed', answer: null })
+    expect(views()).toEqual([1, 1, 0, 0, 0, 0])
+    for (const screen of [host, cleo, eve, fay, gus]) {
+      expect(screen.heard.join()).not.toContain('Volga')
+    }
+    expect(cleo.player!.mates).toBeNull()
+  })
+})
+
 describe.concurrent('actions', () => {
   const nicks = ['Ana', 'Abe', 'Bob', 'Bea', 'Gus', 'Gil'] as const
 

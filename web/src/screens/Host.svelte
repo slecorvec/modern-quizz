@@ -1,8 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
+  import { defaultRules } from '../../../shared/rules.ts'
+  import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
   import Actions from '../lib/Actions.svelte'
+  import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Curve from '../lib/Curve.svelte'
   import { beatAt } from '../lib/countdown.ts'
@@ -12,6 +15,7 @@
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
+  import { setMood } from '../lib/mood.ts'
   import Qr from '../lib/Qr.svelte'
   import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
@@ -44,7 +48,7 @@
         ? 4
         : phase === 'reading'
           ? 0
-          : Math.min(4, 1 + Math.floor(seconds / (question.limit / 4))),
+          : hintsAt(publicInfo()?.rules ?? defaultRules, seconds),
   )
   const playing = $derived(
     phase !== undefined && !['lobby', 'podium', 'closed'].includes(phase),
@@ -155,17 +159,42 @@
 
   // svelte-ignore state_referenced_locally
   sound.join(code)
+  /** People answer on their phones. */
+  const open = $derived((phase === 'question' || phase === 'holding') && !view?.paused)
+  $effect(() => setMood(!playing ? null : open ? 'question' : 'between'))
+  $effect(() => () => setMood(null))
   let heard = ''
+  let opened = false
+  /** When the time of the running question is up; null when its music is all that is heard. */
+  let deadline: number | null = null
+  let rang = -Infinity
   $effect(() => {
-    const now = `${phase}${view?.round?.index}${view?.progress?.index}`
-    if (now === heard) return
-    if (heard) {
-      if (phase === 'question' && !listening) sound.start()
-      if (phase === 'reveal') sound.reveal()
-      if (phase === 'podium') sound.podium()
+    if (!view) return
+    const now = `${phase}${view.round?.index}${view.progress?.index}`
+    const known = heard !== ''
+    const calls = open && !opened
+    opened = open
+    // Also after a pause: people have looked up.
+    if (known && calls && phase === 'question' && !listening) sound.phones()
+    if (now === heard) {
+      if (phase === 'question') deadline = timeUp()
+      return
     }
     heard = now
+    untrack(() => {
+      // A little before, by this clock, is the same instant.
+      if (deadline !== null && session.now > deadline - 300) {
+        sound.timesUp()
+        rang = performance.now()
+      }
+      deadline = phase === 'question' ? timeUp() : null
+      if (!known) return
+      if (phase === 'reveal') sound.intermission(Math.max(0, 0.8 - (performance.now() - rang) / 1000))
+      if (phase === 'podium') sound.podium()
+    })
   })
+  const timeUp = () =>
+    listening || !question || !view?.openAt || view.paused ? null : view.openAt + question.limit * 1000
   /** The time left, on the screen and in the sound; null when nothing is counted down. */
   const countdown = $derived.by(() => {
     if (!view || view.paused) return null
@@ -314,7 +343,6 @@
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
         <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
-        {#if question.direction}<p><b>{question.direction}</b></p>{/if}
         {#if question.hints}
           <ol class="hints">
             {#each question.hints.slice(0, hintsShown) as hint, i (i)}
@@ -341,15 +369,17 @@
             <div class="solution pop">
               <span>{t('goodAnswer')}</span>
               {#if view.solution.items}
-                <ol class="ordered">
-                  {#each view.solution.items as { label, value }, i (i)}
-                    <li>
-                      <b class="number">{value}</b>
-                      <span>{label}</span>
-                      <small class="number">{t('placedBy', { n: view.spread.placed[i]! })}</small>
-                    </li>
-                  {/each}
-                </ol>
+                <Axis direction={question.direction!}>
+                  <ol class="ordered">
+                    {#each view.solution.items as { label, value }, i (i)}
+                      <li>
+                        <b class="number">{value}</b>
+                        <span>{label}</span>
+                        <small class="number">{t('placedBy', { n: view.spread.placed[i]! })}</small>
+                      </li>
+                    {/each}
+                  </ol>
+                </Axis>
               {:else}
                 <strong>
                   {typeof view.solution.answer === 'boolean'
@@ -432,9 +462,12 @@
             {t('two')} · {t('four')}{question.typed ? ` · ${t('typed')}` : ''} — {t('onPhones')}
           </p>
         {:else if question.items}
-          <ul class="items">
-            {#each question.items as item (item)}<li>{item}</li>{/each}
-          </ul>
+          <Axis direction={question.direction!}>
+            <!-- Side by side: in a column between the two ends, they would look sorted. -->
+            <ul class="items loose">
+              {#each question.items as item (item)}<li>{item}</li>{/each}
+            </ul>
+          </Axis>
         {:else if question.givens}
           <Grid givens={question.givens} />
         {:else if question.unit}
@@ -531,16 +564,11 @@
         {/if}
       {/if}
       {#if view.flag}
-        {const { text, done } = $derived(view.flag)}
-        <!-- A new question closes the reasons of the one before. -->
-        {#key text}
-          <Flag
-            {done}
-            {text}
-            title="{t('flagTitle')} : {text}"
-            onflag={(reason) => act({ do: 'flag', ...(reason && { reason }) })}
-          />
-        {/key}
+        <Flag
+          done={view.flag.done}
+          title="{t('flagTitle')} : {view.flag.text}"
+          onflag={() => act({ do: 'flag' })}
+        />
       {/if}
       <button aria-pressed={sound.on} onclick={() => sound.toggle()}>
         {!sound.on ? t('soundOff') : sound.blocked ? t('soundBlocked') : t('soundOn')}
@@ -927,6 +955,12 @@
     background: var(--sunken);
     border-radius: var(--radius);
     padding: 0.3em 0.8em;
+  }
+  .loose {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    padding-block: 0.5em;
   }
   .closest {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));

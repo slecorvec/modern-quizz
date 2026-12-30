@@ -9,10 +9,11 @@ import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { estimateSeconds, planKinds } from '../shared/plan.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
-import { judge, pointsOf } from '../shared/scoring.ts'
+import { hintsAt, hintValue, judge, pointsOf } from '../shared/scoring.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
 import type { ChoiceQuestion, Question } from '../shared/types.ts'
 import { beatAt, rise } from '../web/src/lib/countdown.ts'
+import { betweenNotes, questionNotes, tunes, type Note } from '../web/src/lib/notes.ts'
 import {
   ask,
   bool,
@@ -290,7 +291,7 @@ describe('points', () => {
   })
 
   it('[HINT-02] four hints: the value falls 3 seconds after each new hint', () => {
-    const times = [1, 9.9, 12.9, 13.1, 22.9, 23.1, 32.9, 33.1, 40]
+    const times = [1, 5.9, 8.9, 9.1, 16.9, 17.1, 24.9, 25.1, 35]
     const table = started({ nicks: players(9), settings: { kinds: ['hints'] } })
     ask(table, ...times.map((at, i): [number, Choose, number] => [i, typed('Napoléon'), at]))
     expect(everyone(table, gain)).toEqual([100, 100, 100, 75, 75, 50, 50, 25, 25])
@@ -298,7 +299,7 @@ describe('points', () => {
 
   it('[HINT-03] four hints: a close answer is worth three quarters of the value', () => {
     const table = started({ nicks: players(4), settings: { kinds: ['hints'] } })
-    const times = [5, 15, 25, 35]
+    const times = [5, 12, 20, 30]
     ask(table, ...times.map((at, i): [number, Choose, number] => [i, typed('Napoleo'), at]))
     expect(everyone(table, gain)).toEqual([75, 56, 38, 19])
   })
@@ -399,14 +400,14 @@ describe('plan', () => {
   it('[SETUP-03] estimates the duration of a game', () => {
     expect(estimateSeconds(rules, ['risk'])).toBe(277)
     expect(estimateSeconds(rules, ['truefalse'])).toBe(228)
-    expect(estimateSeconds(rules, ['hints'])).toBe(195)
+    expect(estimateSeconds(rules, ['hints'])).toBe(180)
     expect(estimateSeconds(rules, ['estimate'])).toBe(181.75)
     expect(estimateSeconds(rules, ['timeline'])).toBe(210)
     expect(estimateSeconds(rules, ['sudoku'])).toBe(197)
     expect(estimateSeconds(rules, ['ladder'])).toBe(668)
     expect(estimateSeconds(rules, ['music'])).toBe(340.5)
     const half = ['risk', 'hints', 'risk', 'truefalse'] as const
-    expect(estimateSeconds(rules, [...half, ...half])).toBe(1954)
+    expect(estimateSeconds(rules, [...half, ...half])).toBe(1924)
   })
 })
 
@@ -416,6 +417,26 @@ describe('rules file', () => {
     expect(custom.penalty).toBe(10)
     expect(custom.kinds.risk).toEqual({ ...rules.kinds.risk, limit: 30 })
     expect(custom.kinds.hints).toEqual(rules.kinds.hints)
+  })
+
+  it('[HINT-05] the instants of the hints', () => {
+    const own = mergeRules({ kinds: { hints: { at: [0, 5, 10, 20] } } })
+    expect([4.9, 5, 9.9, 10, 19.9, 20].map((at) => hintsAt(own, at))).toEqual([1, 2, 2, 3, 3, 4])
+    expect([7.9, 8, 12.9, 13, 22.9, 23].map((at) => hintValue(own, at))).toEqual([100, 75, 75, 50, 50, 25])
+    // A file older than these instants, which only changes the limit.
+    for (const [limit, expected] of [
+      [70, [0, 12, 28, 44]],
+      [14, [0, 2.4, 5.6, 8.8]],
+    ] as const) {
+      const { at } = mergeRules({ kinds: { hints: { limit } } }).kinds.hints
+      expect(at).toHaveLength(4)
+      at.forEach((time, i) => expect(time).toBeCloseTo(expected[i]!))
+    }
+    expect(mergeRules({ kinds: { hints: { margin: 2 } } }).kinds.hints.at).toEqual([0, 6, 14, 22])
+    for (const at of [[1, 6, 14, 22], [0, 6, 6, 22], [0, 14, 6, 22], [0, 6, 14, 35], [0, 6, 14]]) {
+      const custom = { kinds: { hints: { at } } }
+      expect(() => mergeRules(custom), String(at)).toThrow('rules.kinds.hints.at')
+    }
   })
 
   it.each([
@@ -565,5 +586,73 @@ describe('countdown', () => {
     expect(notes).toEqual(notes.toSorted((a, b) => a - b))
     expect([notes[0], notes.at(-1)]).toEqual([0, 1])
     expect(new Set(notes).size).toBe(notes.length)
+  })
+})
+
+describe('sounds', () => {
+  const beatsOf = (total: number) => {
+    const beats: number[] = []
+    for (let left = total; left > 0; left = Math.round(left * 10 - 1) / 10) {
+      const beat = beatAt(left)
+      if (beat < total && beat !== beats.at(-1)) beats.push(beat)
+    }
+    return beats
+  }
+  const goesUp = (values: number[]) =>
+    values.every((value, i) => i === 0 || value > values[i - 1]!)
+
+  it.each([10, 25, 60])('[SOUND-01] tick, tock and a pulse, in a question of %i s', (total) => {
+    const beats = beatsOf(total).map((beat) => questionNotes(beat, total))
+    const clock = beats.map((notes) => notes.filter(({ role }) => role === 'tick' || role === 'tock'))
+    for (const notes of clock) expect(notes).toHaveLength(1)
+    const steps = clock.map(([note]) => note!)
+    for (const [i, { role, pitch }] of steps.entries()) {
+      if (i === 0) continue
+      const last = steps[i - 1]!
+      expect(role).not.toBe(last.role)
+      expect(Math.max(pitch / last.pitch, last.pitch / pitch)).toBeGreaterThan(1.25)
+    }
+    for (const role of ['tick', 'tock']) {
+      expect(goesUp(steps.filter((note) => note.role === role).map(({ pitch }) => pitch))).toBe(true)
+    }
+    for (const notes of beats) {
+      const [first] = notes.filter(({ role }) => role === 'pulse')
+      expect(first!.at).toBe(0)
+      expect(first!.pitch).toBeLessThan(200)
+    }
+  })
+
+  it('[SOUND-02] a heartbeat and a tension in the last ten seconds', () => {
+    const beats = beatsOf(25)
+    const pulses = beats.map(
+      (beat) => questionNotes(beat, 25).filter(({ role }) => role === 'pulse').length,
+    )
+    expect(pulses).toEqual(beats.map((beat) => (beat > 10 ? 1 : 2)))
+    const tension = beats.map((beat) => questionNotes(beat, 25).find(({ role }) => role === 'tension'))
+    expect(tension.map(Boolean)).toEqual(beats.map((beat) => beat <= 10))
+    const end = tension.filter((note) => note !== undefined)
+    expect(goesUp(end.map(({ pitch }) => pitch))).toBe(true)
+    expect(goesUp(end.map(({ loud }) => loud))).toBe(true)
+    const last = beats.filter((beat) => beat <= 10)
+    last.forEach((beat, i) => expect(end[i]!.long).toBeGreaterThan(beat - (last[i + 1] ?? 0)))
+    const [six, five] = [last.indexOf(6), last.indexOf(5)]
+    expect(end[five]!.loud).toBeGreaterThan(1.5 * end[six]!.loud)
+  })
+
+  it('[SOUND-03] an intermission does not sound like a question', () => {
+    const question = beatsOf(25).flatMap((beat) => questionNotes(beat, 25))
+    const between = beatsOf(15).flatMap((beat) => betweenNotes(beat, 15))
+    const waves = (notes: Note[]) => new Set(notes.map(({ wave }) => wave))
+    expect(waves(question).isDisjointFrom(waves(between))).toBe(true)
+    expect(between.some(({ role }) => role === 'pulse' || role === 'tension')).toBe(false)
+    const { phones, intermission } = tunes
+    expect(waves(phones).isDisjointFrom(waves(intermission))).toBe(true)
+    const loudest = (notes: Note[]) => Math.max(...notes.map(({ loud }) => loud))
+    expect(loudest(intermission)).toBeLessThan(loudest(phones))
+    for (const { wave, filter } of [...question, ...between, ...Object.values(tunes).flat()]) {
+      expect(['sine', 'triangle', 'sawtooth', 'bell']).toContain(wave)
+      expect(filter).toBeLessThanOrEqual(3000)
+      if (wave === 'sawtooth') expect(filter).toBeLessThanOrEqual(1200)
+    }
   })
 })
