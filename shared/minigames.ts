@@ -39,6 +39,8 @@ export type Term = number | Glyph
 export type Blocks = [number, number][]
 
 export const stroopColours = ['white', 'yellow', 'red', 'blue'] as const
+/** On a dark card. Each one is darker than the one before, for whoever sees no red or no green. */
+export const stroopInks = ['#ffffff', '#ffd000', '#ff5b45', '#3b7cff']
 
 /** What the players see of an item: never which answer is right. */
 export type MiniItem =
