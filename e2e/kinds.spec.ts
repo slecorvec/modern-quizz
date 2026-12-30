@@ -343,14 +343,19 @@ test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
   await look('podium')
 })
 
-/** The estimate and the timeline of the packs that take the most room, in each language. */
+/** The questions of the packs that take the most room, in each language. */
 function longest(): Library {
   const { themes, packs } = realLibrary()
   const [first] = packs
-  const size = (q: Question) =>
-    q.type === 'order' ? q.items.map(({ label, value }) => label + value).join().length : q.text.length
+  const size = (q: Question) => {
+    if (q.type === 'order') return q.items.map(({ label, value }) => label + value).join().length
+    if (q.type === 'list') return [q.text, ...q.fits, q.intruder].join().length
+    if (q.type === 'pair') return [q.text, ...q.options].join().length
+    if (q.type === 'chain') return q.steps.map(({ text, answer }) => text + answer).join().length
+    return q.text.length
+  }
   const pick = (lang: string) =>
-    (['estimate', 'order'] as const).map((type) =>
+    (['estimate', 'order', 'list', 'pair', 'chain'] as const).map((type) =>
       packs
         .flatMap(({ questions }) => questions[lang] ?? [])
         .filter((q) => q.type === type && q.difficulty <= 3)
@@ -358,20 +363,28 @@ function longest(): Library {
     )
   return new Library(themes, [{ ...first!, questions: { fr: pick('fr'), en: pick('en') } }])
 }
+const trios: Kind[][] = [
+  ['estimate', 'timeline', 'sudoku'],
+  ['list', 'pair', 'chain'],
+]
 const real = withServer({
   library: longest(),
   rules: {
     phases: stillPhases,
     kinds: Object.fromEntries(
-      ['estimate', 'timeline', 'sudoku'].map((kind) => [kind, { questions: 1, limit: 60 }]),
+      trios.flat().map((kind) => [
+        kind,
+        kind === 'chain' ? { limit: 60, each: 60 } : { questions: 1, limit: 60 },
+      ]),
     ),
   },
 })
-for (const lang of ['fr', 'en'] as const) {
-  real(`[UI-01] the longest texts of the three rounds, in ${lang}`, async ({ browser }) => {
+for (const [lang, all] of (['fr', 'en'] as const).flatMap((lang) =>
+  trios.map((trio) => [lang, trio] as const),
+)) {
+  real(`[UI-01] the longest texts of ${all.join(', ')}, in ${lang}`, async ({ browser }) => {
     real.setTimeout(90_000)
     const own = words[lang]
-    const all = ['estimate', 'timeline', 'sudoku'] as Kind[]
     const { host, code } = await openGame(browser, lang, 3, [], all)
     const ana = await join(browser, lang, code, 'Ana')
     const go = () => host.getByRole('button', { name: own.next, exact: true }).click()
