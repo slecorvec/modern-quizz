@@ -58,7 +58,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
     }
     case 'question': {
       const { right } = f
-      const shown = ['choices', 'items', 'hints', 'givens', 'clue'].filter((key) => f[key])
+      const shown = ['choices', 'items', 'hints', 'givens', 'letter', 'categories', 'clue'].filter((key) => f[key])
       return [
         who,
         `QUESTION ${f['question']}: ${f['text']}`,
@@ -89,6 +89,9 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
             const points = one.points === undefined ? '' : `, worth ${signed(one.points)}`
             return `${one.player}: ${text(one.answer)}, ${one.verdict}${points}`
           }),
+          ...((f['words'] ?? []) as Any[]).map(
+            (one) => `${one.category}: ${text(one.text)}, by ${words(one.by)}, ${one.state}, ${one.points} points`,
+          ),
           ...((f['actions'] ?? []) as Any[]).map(
             (one) => `${one.team}: ${one.do}${on(one.target)}, paid ${one.paid}, moved ${one.points}`,
           ),
@@ -98,6 +101,17 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
           }),
         ],
       ]
+    case 'vote':
+      return [
+        who,
+        `opens the vote of question ${f['question']}`,
+        [
+          ...(f['words'] as Any[]).map((one) => `${one.category}: ${text(one.text)}, by ${words(one.by)}`),
+          ...(f['voters'] as Any[]).map((one) => `${one.player} judges ${text(one.words)}`),
+        ],
+      ]
+    case 'voted':
+      return [who, `finds ${text(f['word'])} ${f['ok'] ? 'valid' : 'not valid'}`]
     case 'ranking': {
       const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
       const free = f['free'] ? `, free actions for ${f['free']}` : ''

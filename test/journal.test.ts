@@ -28,6 +28,7 @@ import {
   teamId,
   two,
   typed,
+  words,
   until,
   type Choose,
   type Table,
@@ -127,6 +128,11 @@ const samples: Record<Exclude<Kind, 'ladder'>, (table: Table) => [Choose, unknow
       [nothing, null],
     ]
   },
+  letters: () => [
+    [words('Aa', 'Bb'), ['Aa', 'Bb', '', '', '']],
+    [words('', '', 'Cc'), ['', '', 'Cc', '', '']],
+    [nothing, null],
+  ],
 }
 
 describe('a game read from its journal', () => {
@@ -147,6 +153,8 @@ describe('a game read from its journal', () => {
         return { mode, order: answer.map((label: string) => items.indexOf(label)) }
       case 'grid':
         return { mode, cells: [...answer].map(Number) }
+      case 'words':
+        return { mode, words: answer }
       default:
         return { mode: 'pass' }
     }
@@ -186,7 +194,10 @@ describe('a game read from its journal', () => {
         for (const given of answers[line.question] ?? []) {
           const { verdict } = line.players.find(({ id }: Any) => id === given.id) as { verdict: Verdict }
           const judged = { answer: answerOf(given, asked), verdict, seconds: given.seconds }
-          const { points } = pointsOf(defaultRules, questionOf(asked), [judged], factor, deal)
+          const own = (line.words ?? []).filter(({ by }: Any) => by.includes(given.player))
+          const { points } = asked.letter
+            ? { points: own.reduce((sum: number, word: Any) => sum + word.points, 0) }
+            : pointsOf(defaultRules, questionOf(asked), [judged], factor, deal)
           const before = scores[given.id]!
           scores[given.id] = Math.max(0, before + points)
           gained[given.id] = scores[given.id]! - before
@@ -237,7 +248,7 @@ describe('a game read from its journal', () => {
     for (const line of table.of('question')) {
       const { text, difficulty, right: solution, kind } = line
       expect(solution).toEqual(expect.any(Object))
-      if (kind === 'sudoku') continue
+      if (kind === 'sudoku' || kind === 'letters') continue
       expect(text).toMatch(/^(one|two|three) \d+\?$/)
       expect(difficulty).toBeGreaterThan(0)
     }
@@ -557,6 +568,69 @@ it('[LOG-03] the answers that do not count, and why', () => {
   expect(levels.map(([, fields, level]) => [fields!['reason'], level])).toEqual(
     reasons.map(([, , reason]) => [reason, reason === 'repeated' ? 'debug' : 'info']),
   )
+})
+
+it('[BAC-24] the words, the votes and what became of them', () => {
+  const table = written({
+    nicks: ['Ana', 'Bob', 'Cleo'],
+    settings: { kinds: ['letters'], rounds: 1, lastDouble: false },
+  })
+  table.game.admin({ do: 'start' })
+  const key = 'letters/L/animal,city,firstname,object,food'
+  table.state.round!.keys[0] = key
+  table.state.current!.key = key
+  until(table, 'question')
+  const id = table.state.current!.id
+  const give = (i: number, ...list: string[]) => table.game.answer(table.ids[i]!, id, words(...list)(table), 1)
+  give(0, 'Lion', 'Lbbbb', 'Marie')
+  give(1, 'lions', '', 'Lcccc')
+  give(2, '', '', '', 'Lampe')
+  expect(phase(table)).toBe('vote')
+  const at = (text: string) => table.state.current!.vote!.words.findIndex((word) => word.text === text)
+  table.game.vote(table.ids[2]!, id, at('Lbbbb'), false)
+  table.game.vote(table.ids[2]!, id, at('Lcccc'), true)
+  table.game.vote(table.ids[0]!, id, at('Lcccc'), true)
+  table.game.vote(table.ids[1]!, id, at('Lbbbb'), true)
+  expect(phase(table)).toBe('reveal')
+
+  expect(table.of('question')[0]).toMatchObject({
+    ...{ key, letter: 'L', categories: ['Animal', 'Ville', 'Prénom', 'Objet', 'Nourriture'] },
+  })
+  expect(table.of('answer')[0]).toMatchObject({ player: 'Ana', answer: ['Lion', 'Lbbbb', 'Marie', '', ''] })
+  const [open] = table.of('vote')
+  expect(open.words.toSorted((a: Any, b: Any) => (a.text < b.text ? -1 : 1))).toEqual([
+    { category: 'city', text: 'Lbbbb', by: ['Ana'], state: 'doubtful' },
+    { category: 'firstname', text: 'Lcccc', by: ['Bob'], state: 'doubtful' },
+  ])
+  const voters = Object.fromEntries(open.voters.map(({ player, words }: Any) => [player, words]))
+  expect(voters).toEqual({ Ana: ['Lcccc'], Bob: ['Lbbbb'], Cleo: ['Lbbbb', 'Lcccc'] })
+  expect(table.of('voted').map(({ player, word, ok }) => [player, word, ok])).toEqual([
+    ['Cleo', 'Lbbbb', false],
+    ['Cleo', 'Lcccc', true],
+    ['Ana', 'Lcccc', true],
+    ['Bob', 'Lbbbb', true],
+  ])
+  const [reveal] = table.of('reveal')
+  const became = Object.fromEntries(
+    reveal.words.map(({ text, by, state, points }: Any) => [text, [by, state, points]]),
+  )
+  expect(became).toEqual({
+    Lion: [['Ana', 'Bob'], 'known', 10],
+    Lbbbb: [['Ana'], 'accepted', 20],
+    Marie: [['Ana'], 'misfit', 0],
+    Lcccc: [['Bob'], 'accepted', 20],
+    Lampe: [['Cleo'], 'known', 20],
+  })
+  const shown = timeline(table.folder, 'ABCD')
+  for (const line of [
+    'letter: "L"',
+    'opens the vote of question 1',
+    'city: "Lbbbb", by Ana',
+    'Cleo judges "Lbbbb", "Lcccc"',
+    'finds "Lbbbb" not valid',
+    'firstname: "Marie", by Ana, misfit, 0 points',
+    'firstname: "Lcccc", by Bob, accepted, 20 points',
+  ]) expect(shown).toContain(line)
 })
 
 it('[LOG-06] what players type can neither forge a line nor act on the terminal', () => {

@@ -109,6 +109,11 @@ export const cells = (change: (right: number, i: number) => number): Choose => (
   return { mode: 'grid', cells: givens.map((n, at) => n || change(solution[at]!, i++)) }
 }
 export const solved = cells((right) => right)
+/** "Categories": the first words, the other categories left empty. */
+export const words = (...written: string[]): Choose => () => ({
+  mode: 'words',
+  words: Array.from({ length: 5 }, (_, i) => written[i] ?? ''),
+})
 export const nothing: Choose = () => ({ mode: 'pass' })
 
 export const give = (table: Table, i: number, pick: Choose, seconds: number) =>

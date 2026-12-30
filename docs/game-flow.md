@@ -168,7 +168,8 @@ streaks, the hardest and the easiest question only look at the sure rounds. A cl
 song of which only the artist or the title is right is not. The *rising ladder* is a sure round like
 the others, for its candidates, advisers and audience alike, but its times count nowhere, since one
 takes the time to think, and its points only count in those of the round, since they come when a side
-leaves. A player removed from the game is named nowhere; their answers stay in the figures of the
+leaves. **[P]** The times of *categories* do not count either, and in a team its points are not the best question of
+anybody: several members make them. A player removed from the game is named nowhere; their answers stay in the figures of the
 game. A player who arrived late counts from their first question.
 
 **Main screen**, all of it visible without scrolling on a screen of 1920 × 1080:

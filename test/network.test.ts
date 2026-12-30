@@ -106,7 +106,7 @@ async function until(test: () => boolean, what: string, ms = 15_000) {
 }
 
 const quick = mergeRules({
-  phases: { intro: 0.3, reading: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
+  phases: { intro: 0.3, reading: 1, vote: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
   network: { readyWait: 2 },
   kinds: {
     risk: { questions: 2, limit: 4 },
@@ -116,6 +116,7 @@ const quick = mergeRules({
     timeline: { questions: 1, limit: 4 },
     music: { questions: 1, limit: 4 },
     sudoku: { questions: 1, limit: 4 },
+    letters: { questions: 1, limit: 4 },
     ladder: { questions: 3, limit: 4, extra: 3 },
   },
 })
@@ -274,6 +275,8 @@ const good = (view: PlayerView): Answer => {
     return { mode: 'order', order: order.sort((a, b) => (items[a]! < items[b]! ? -1 : 1)) }
   }
   if (question?.givens) return { mode: 'grid', cells: solve(question.givens)[0]! }
+  // The same words for everybody, that no list knows.
+  if (question?.letter) return { mode: 'words', words: Array(5).fill(`${question.letter}ooooo`) }
   // The text of the question says which song it is.
   if (question?.kind === 'music') {
     const [theme, n] = question.text.replace('?', '').split(' ')
@@ -1009,7 +1012,7 @@ describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
   }) => {
-    const over = { rounds: 8, kinds: [...everyKind] } satisfies Partial<Settings>
+    const over = { rounds: 9, kinds: [...everyKind] } satisfies Partial<Settings>
     const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
@@ -1052,21 +1055,21 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(12)
+      expect(acknowledged.size).toBe(13)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
       else expect(score).toBeGreaterThan(350)
     }
     const { stats } = review(folder)
-    // Without the sudoku.
+    // Without the sudoku nor the letters.
     expect(stats).toHaveLength(11)
     expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 11)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
-    known.push('unit', 'clue', 'items', 'direction', 'givens', 'song')
+    known.push('unit', 'clue', 'items', 'direction', 'givens', 'letter', 'categories', 'song')
     const harmless = (question: QuestionView | null) => {
       for (const key of Object.keys(question ?? {})) expect(known).toContain(key)
       if (question?.items) expect(question.items).not.toEqual(question.items.toSorted())
@@ -1140,6 +1143,61 @@ describe.concurrent('bad network', () => {
     expect(places(all.map(({ choices }) => choices.indexOf('Danube')))).toEqual([0, 1, 2, 3])
     const inTwo = all.map(({ choices, two }) => two.indexOf(choices.indexOf('Danube')))
     expect(places(inTwo)).toEqual([0, 1])
+  })
+
+  it('[BAC-17] nobody is told whose words these are, nor which ones are known', async ({ expect }) => {
+    const over = { kinds: ['letters'] } satisfies Partial<Settings>
+    const rules = mergeRules({ phases: { vote: 10 }, kinds: { letters: { questions: 1 } } }, quick)
+    const { host, phones } = await gather(['Ana', 'Bob', 'Cleo'], over, rules)
+    // For each phone, words that nobody else writes.
+    const list = (view: PlayerView, i: number) =>
+      Array.from({ length: 5 }, (_, n) => `${view.question!.letter}oo${'xyz'[i]!.repeat(3)}${'abcde'[n]!.repeat(3)}`)
+    const written = phones.map(() => [] as string[])
+    phones.forEach((phone, i) => {
+      phone.autoplay((view) => {
+        written[i] = list(view, i)
+        return { mode: 'words', words: written[i]! }
+      }, () => 50 * i)
+    })
+    host.admin({ do: 'start' })
+    await host.phase('vote')
+    for (const [i, phone] of phones.entries()) {
+      await phone.phase('vote')
+      const { vote, question, answer } = phone.player!
+      expect(vote!.own.toSorted()).toEqual(written[i]!.toSorted())
+      expect(answer).toEqual({ mode: 'words', words: written[i] })
+      // Two voters, fifteen words, ten each.
+      expect(vote!.words).toHaveLength(10)
+      expect(vote!.words.map(({ text }) => text).toSorted()).toEqual(
+        written.filter((_, other) => other !== i).flat().toSorted(),
+      )
+      for (const word of vote!.words) {
+        expect(Object.keys(word).toSorted()).toEqual(['category', 'id', 'said', 'text'])
+        phone.client.send({ type: 'vote', question: question!.id, word: word.id, ok: i > 0 })
+      }
+    }
+    await host.phase('reveal')
+    // Ana finds nothing valid, but the other voter does: a tie.
+    expect(host.host!.found!.flatMap(({ refused }) => refused)).toEqual([])
+    await host.phase('podium')
+    for (const [i, screen] of [...phones, host].entries()) {
+      for (const message of screen.messages()) {
+        if (message.type !== 'view' || message.view.phase === 'reveal') continue
+        const { view } = message
+        if (view.phase !== 'vote') {
+          const others = written.filter((_, other) => other !== i).flat()
+          for (const word of others) expect(JSON.stringify(view)).not.toContain(word)
+          continue
+        }
+        const { question, ...rest } = view
+        const told = view.role === 'host' ? view.doubts : view.vote
+        for (const nick of ['Ana', 'Bob', 'Cleo']) expect(JSON.stringify(told)).not.toContain(nick)
+        expect(JSON.stringify(rest)).not.toMatch(/"(?:by|state|known|doubtful|ballots)"/)
+        expect(Object.keys(question!).toSorted()).toEqual(
+          ['categories', 'id', 'kind', 'letter', 'limit', 'text', 'theme'],
+        )
+      }
+    }
   })
 
   it('[NET-02] an answer on its way when the admin pauses is kept', async ({ expect }) => {

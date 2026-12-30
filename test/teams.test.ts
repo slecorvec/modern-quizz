@@ -28,6 +28,7 @@ import {
   typed,
   until,
   view,
+  words,
   type Choose,
 } from './engine.ts'
 import { testLibrary } from './helpers.ts'
@@ -350,6 +351,7 @@ describe('what the team has answered', () => {
     estimate: [guess(12), guess(200)],
     timeline: [inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder('Elk', 'Ant', 'Cat', 'Dog', 'Bee')],
     sudoku: [solved, solved],
+    letters: [words('Aaa', 'Bbb'), words('', 'Ccc')],
     // The choices of a blind test are drawn.
     music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
     ladder: [four('Rhin'), four('Danube')],
@@ -375,7 +377,7 @@ describe('what the team has answered', () => {
     give(table, 4, second, 1)
     give(table, 6, second, 1)
     const told = (pick: Choose): MateView['answer'] =>
-      kind === 'timeline' || kind === 'sudoku' ? null : pick(table)
+      ['timeline', 'sudoku', 'letters'].includes(kind) ? null : pick(table)
     const ana = { nick: 'Ana', did: 'answered', answer: told(first) }
     const bob = { nick: 'Bob', did: 'passed', answer: null }
     const waiting = (nick: string) => ({ nick, did: 'waiting', answer: null })

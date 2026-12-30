@@ -275,7 +275,7 @@ Cleo and Dan play alone unless a team is named.
 | BAC-05 | Send four words, six, five empty ones, one of 41 characters, one word and four empty ones; then a second answer | Refused three times and the player can still answer; refused as a message; accepted, then refused: the first one is final | R, G1 | unit |
 | BAC-06 | Letter L. Ana and Bob write "Lion", Ana "Lyon" as a city, Bob "Paris" as a city, Cleo nothing. They answer at 2 s and at the limit | Ana 30: 10 + 20; Bob 10; Cleo 0. No speed bonus, no loss for the word that does not fit, which is not put to the vote | R, S6 | unit |
 | BAC-07 | Ana writes the unknown "Lorumpi", Bob "les lorumpis", Cleo "Lorumpy" | One word to judge, that Dan alone sees. Accepted, it is worth 10 to each of the three | R | unit |
-| BAC-08 | In the team of Ana and Bob: the same known word in the first category; Ana alone has one in the second, Bob alone in the third. Cleo has none of them | 60 for the team, once: 20 per category, although neither has more than 40. Each phone shows its own words with their points | S7, R | unit |
+| BAC-08 | In the team of Ana and Bob: the same known word in the first category; Ana alone has one in the second, Bob alone in the third. Cleo has other words | 60 for the team, once: 20 per category, although neither has more than 40. Each phone shows its own words with their points | S7, R | unit |
 | BAC-09 | Ana and Bob, a team, Cleo and Dan each write an unknown word and a known one | After the limit, the vote opens. Ana and Bob see the words of Cleo and Dan, Cleo those of the team and Dan, never the words of their own side nor a known one. No name and nothing that tells whose they are, on the phones and on the main screen | R, S10 | unit |
 | BAC-10 | Four words to judge. Votes: two for and one against; one for and two against; one for and one against; none. Then a voter changes from *valid* to *not valid* before the end | Accepted, refused, accepted, accepted. The last vote counts | R | unit |
 | BAC-11 | Eight players write five unknown words each, all different; then three players | Nobody has more than ten words to judge, nor one of their own. Of the 40 words, each has two voters: none has three while another has one. With three, each of the 15 words has two voters | R | unit |
@@ -296,6 +296,7 @@ Cleo and Dan play alone unless a team is named.
 | BAC-26 | Load a game saved before this round existed, in the middle of a round | It goes on to its podium, without *categories* | G6 | unit |
 | BAC-27 | Ana has 60 points in a question for which she has doubled, Bob 40, that Cleo steals or blocks. Then a doubled last round | 120, and the actions take from Bob what they take in the other rounds. Each word is worth twice as much in the last round | S7, S6 | unit |
 | BAC-28 | Play *categories* between other rounds, one theme per round | It has no theme, nobody chooses one before it, and the last side gets its free actions. It never follows itself | S7, S8 | unit |
+| BAC-29 | Follow a phone through a question of *categories* that it has not answered, then through its vote: with words to judge that it leaves, then with none | It vibrates when the vote opens and five seconds before its end, as for a question. Not in the vote when it has nothing to judge | G3 | unit |
 
 ## Rising ladder
 

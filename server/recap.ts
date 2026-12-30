@@ -29,7 +29,9 @@ interface Source {
 }
 
 /** Every answer scores a part there: nothing is simply right or wrong. */
-const parts: Kind[] = ['estimate', 'timeline', 'sudoku']
+const parts: Kind[] = ['estimate', 'timeline', 'sudoku', 'letters']
+/** One takes the time to think, or to write five words: their times are compared with no other. */
+const untimed: Kind[] = ['ladder', 'letters']
 const sure = ({ kind }: Asked) => !parts.includes(kind)
 /** Cancelled, or without any phone: such a question leaves no trace. */
 export const counts = ({ outcomes }: Asked) => Object.keys(outcomes).length > 0
@@ -48,7 +50,7 @@ interface Tally {
   partial: number
   missed: number
   silent: number
-  /** Of the right answers, the rising ladder left out: how many, and their average time. */
+  /** Of the right answers, those of the untimed rounds left out: how many, and their average time. */
   timed: number
   average: number | null
   /** Sure rounds only. */
@@ -100,7 +102,7 @@ function tally(player: Player, history: Asked[], { find }: Source): Tally {
     else if (verdict === 'partial') sum.partial++
     else if (verdict === 'wrong') sum.missed++
     else sum.silent++
-    if (right && asked.kind !== 'ladder') times.push(outcome!.seconds)
+    if (right && !untimed.includes(asked.kind)) times.push(outcome!.seconds)
     if (sure(asked)) {
       if (verdict !== 'none') sum.given++
       if (right) sum.sureRight++
@@ -115,7 +117,9 @@ function tally(player: Player, history: Asked[], { find }: Source): Tally {
     if (counted(asked, side) !== player.id) continue
     sum.counted++
     const { points } = asked.gains[side]!
-    const question = asked.kind === 'ladder' ? undefined : find(asked.key)
+    // In a team, the points of "categories" come from several members.
+    const joint = asked.kind === 'ladder' || (asked.kind === 'letters' && player.team !== null)
+    const question = joint ? undefined : find(asked.key)
     if (question && points > (bestQuestion?.points ?? 0)) {
       bestQuestion = { text: textOf(question), points }
     }

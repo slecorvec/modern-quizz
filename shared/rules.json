@@ -2,6 +2,7 @@
   "phases": {
     "intro": 8,
     "reading": 3,
+    "vote": 20,
     "reveal": 10,
     "ranking": 15,
     "themeChoice": 10,
@@ -66,6 +67,12 @@
       "start": 30
     },
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
+    "letters": {
+      "questions": 2,
+      "limit": 75,
+      "points": { "alone": 20, "shared": 10 },
+      "votes": 10
+    },
     "ladder": {
       "questions": 15,
       "limit": 40,

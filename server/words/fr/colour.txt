@@ -1,0 +1,222 @@
+abricot
+acajou
+aigue-marine
+albâtre
+alezan
+amande
+amarante
+ambre
+améthyste
+anthracite
+ardoise
+argent
+argenté
+aubergine
+auburn
+azur
+beige
+bis
+blanc
+blanc cassé
+blé
+bleu
+bleu bébé
+bleu bleuet
+bleu ciel
+bleu de cobalt
+Bleu de France
+bleu égyptien
+bleu électrique
+bleu foncé
+bleu marine
+bleu maya
+bleu nuit
+bleu persan
+bleu roi
+bleu saphir
+bleu Tiffany
+bleu turquoise
+bleu-vert
+bleu YInMn
+blond
+bordeaux
+bourgogne
+brique
+British Racing Green
+bronze
+bronze autrichien
+brun
+café
+café au lait
+canari
+cannelle
+capucine
+caramel
+carmin
+cassis
+céladon
+cerise
+chair
+chamois
+champagne
+châtain
+chocolat
+citron
+cobalt
+cœruleum
+coquelicot
+corail
+cramoisi
+crème
+cuivre
+cyan
+daim
+doré
+dragée
+dune
+ébène
+écarlate
+écru
+Eigengrau
+émeraude
+épinard
+étain
+fauve
+feldgrau
+feu
+fraise
+framboise
+fuchsia
+fumée
+garance
+Gène rouan du cheval
+glauque
+glycine
+gomme-gutte
+grège
+grenat
+gris
+gris ardoise
+gris clair
+gris perle
+gris souris
+groseille
+gueules
+hâlé
+havane
+héliotrope
+henné
+incarnat
+indigo
+International Klein Blue
+iris
+isabelle
+ivoire
+jade
+jais
+jaune
+jaune citron
+Jaune de cadmium
+jaune de Naples
+jaune d'or
+Jaune indien
+jaune moutarde
+jaune poussin
+kaki
+lapis-lazuli
+Latte cosmique
+lavande
+lie-de-vin
+lilas
+lime
+magenta
+maïs
+malachite
+mandarine
+marine
+marron
+mastic
+mauve
+menthe
+miel
+monochrome
+moutarde
+multicolore
+nacarat
+nacre
+noir
+noir de jais
+noisette
+noyer
+ocre
+olive
+opale
+or
+orange
+orchidée
+outremer
+paille
+parme
+pastel
+pêche
+perle
+pervenche
+pistache
+platine
+plomb
+ponceau
+pourpre
+prune
+puce
+rose
+rose bonbon
+rose fluo
+rose pâle
+rouge
+rouge cardinal
+rouge de Falun
+rouge sang
+rouille
+roux
+rubis
+sable
+safran
+sang
+saphir
+sarcelle
+saumon
+sépia
+sienne
+sinopia
+soufre
+souris
+tabac
+tan
+tanné
+taupe
+terracotta
+terre de Sienne
+terre d'ombre
+tilleul
+tomate
+topaze
+tournesol
+turquoise
+ultraviolet
+vanille
+vermeil
+vermillon
+vert
+vert bouteille
+vert clair
+vert d'eau
+vert émeraude
+vert olive
+vert pomme
+vert printemps
+vert sapin
+vieux rose
+violet
+violette
+violine
+zinzolin

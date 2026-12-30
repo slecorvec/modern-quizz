@@ -1,3 +1,4 @@
+import type { Category } from './letters.ts'
 import type { Sudoku } from './sudoku.ts'
 
 export const kinds = [
@@ -8,10 +9,19 @@ export const kinds = [
   'timeline',
   'music',
   'sudoku',
+  'letters',
   'ladder',
 ] as const
 export type Kind = (typeof kinds)[number]
-export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'ladder'
+export type Engine =
+  | 'choice'
+  | 'reveal'
+  | 'estimate'
+  | 'arrange'
+  | 'music'
+  | 'game'
+  | 'letters'
+  | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
   truefalse: 'choice',
@@ -20,10 +30,13 @@ export const engineOf: Record<Kind, Engine> = {
   timeline: 'arrange',
   music: 'music',
   sudoku: 'game',
+  letters: 'letters',
   ladder: 'ladder',
 }
 /** Kinds of rounds without a theme: nobody chooses one before them. */
-export const themeless = (kind: Kind) => kind === 'sudoku' || kind === 'ladder'
+export const themeless = (kind: Kind) => questionless(kind) || kind === 'ladder'
+/** Kinds that need no question: drawn by the server, they do not fill a game when all the others are empty. */
+export const questionless = (kind: Kind) => kind === 'sudoku' || kind === 'letters'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -110,7 +123,16 @@ export interface SudokuQuestion extends Sudoku {
   text: string
   explanation?: undefined
 }
-export type Playable = Question | SudokuQuestion
+/** "Categories": drawn by the server too. */
+export interface LettersQuestion {
+  type: 'letters'
+  key: string
+  text: string
+  letter: string
+  categories: Category[]
+  explanation?: undefined
+}
+export type Playable = Question | SudokuQuestion | LettersQuestion
 export const typeOf: Record<Kind, Playable['type']> = {
   risk: 'choice',
   truefalse: 'truefalse',
@@ -119,6 +141,7 @@ export const typeOf: Record<Kind, Playable['type']> = {
   timeline: 'order',
   music: 'audio',
   sudoku: 'sudoku',
+  letters: 'letters',
   ladder: 'choice',
 }
 
@@ -156,6 +179,8 @@ export type Answer =
   | { mode: 'order'; order: number[] }
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
+  /** One per category, in their order; empty for none. */
+  | { mode: 'words'; words: string[] }
   | { mode: 'pass' }
 
 export const lifelines = ['fifty', 'room', 'peek'] as const

@@ -529,6 +529,8 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.seen(player, pagesOf(game, player).some(({ visible }) => visible))
       case 'ready':
         return game.markReady(player, message.question)
+      case 'vote':
+        return game.vote(player, message.question, message.word, message.ok)
       case 'theme':
         return game.chooseTheme(player, message.theme)
       case 'team': {

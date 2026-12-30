@@ -17,6 +17,8 @@ export type Phase =
   | 'reading'
   | 'question'
   | 'holding'
+  /** "Categories": the players judge the unknown words. */
+  | 'vote'
   | 'reveal'
   | 'ranking'
   | 'podium'
@@ -43,6 +45,9 @@ export interface QuestionView {
   direction?: string
   /** Sudoku: zero in the cells to fill. */
   givens?: number[]
+  /** "Categories": their names, in the language of the game. */
+  letter?: string
+  categories?: string[]
   /** Blind test: the artist is asked too. */
   song?: boolean
 }
@@ -60,7 +65,7 @@ export interface TrackView {
 
 /** What is right, once the question is closed. */
 export interface Solution {
-  /** Absent from a timeline and a sudoku. */
+  /** Absent from a timeline, a sudoku and "categories". */
   answer?: string | boolean | number
   /** Timeline: in the right order. */
   items?: { label: string; value: string }[]
@@ -289,8 +294,41 @@ export interface Me {
 export interface MateView {
   nick: string
   did: 'waiting' | 'passed' | 'answered'
-  /** In clear; null for an order or a grid, too long to be told. */
+  /** In clear; null for an order, a grid or five words, too long to be told. */
   answer: Answer | null
+}
+
+/** "Categories", on a phone during the vote. */
+export interface VoteView {
+  /** The words that this player judges: nothing says whose they are. */
+  words: { id: number; category: string; text: string; said: boolean | null }[]
+  /** Their own words that others judge. */
+  own: string[]
+}
+
+/** "Categories", at the reveal: what became of a word of this player; `empty`: nothing written. */
+export interface OwnWord {
+  text: string
+  state: 'accepted' | 'refused' | 'misfit' | 'empty'
+  /** Alone: in a team, only the best word of each category counts. */
+  points: number
+}
+
+/** "Categories", on the main screen: the words of a category that are being judged. */
+export interface DoubtView {
+  category: string
+  words: string[]
+  /** How many others. */
+  more: number
+}
+
+/** The same, at the reveal. */
+export interface FoundView {
+  category: string
+  words: { text: string; points: number; nicks: string[]; more: number }[]
+  more: number
+  refused: string[]
+  moreRefused: number
 }
 
 export interface PlayerView extends CommonView {
@@ -301,6 +339,8 @@ export interface PlayerView extends CommonView {
   answer: Answer | null
   /** Only for the member of a team who has answered: before, one would copy. */
   mates: MateView[] | null
+  /** "Categories", during the vote only; without a word when this player has nothing to judge. */
+  vote: VoteView | null
   result: {
     verdict: Verdict
     /** What the score of the side changed by, actions included. */
@@ -315,6 +355,8 @@ export interface PlayerView extends CommonView {
     claim: 'possible' | 'sent' | null
     /** How each team-mate did; empty for a lone player. */
     mates: { nick: string; verdict: Verdict }[]
+    /** "Categories": by category; null without an answer. */
+    words: OwnWord[] | null
   } | null
   offer: Offer | null
   /** The action of the side for the question to come: its own phones only. */
@@ -343,8 +385,12 @@ export interface HostView extends CommonView {
   settings: Settings
   standings: Standing[]
   people: { id: string; nick: string; team: string | null; here: boolean }[]
+  /** During a vote: how many have finished, out of those who vote. */
   answered: number
   expected: number
+  /** "Categories": the words during the vote, then what became of them. */
+  doubts: DoubtView[] | null
+  found: FoundView[] | null
   spread: Spread | null
   /** The difficulty has just changed, for the questions to come. */
   shift: 'up' | 'down' | null
@@ -397,6 +443,8 @@ export type ClientMessage =
   | { type: 'visible'; visible: boolean }
   | { type: 'ready'; question: number }
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
+  /** "Categories": is that word valid? */
+  | { type: 'vote'; question: number; word: number; ok: boolean }
   | { type: 'theme'; theme: string }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }

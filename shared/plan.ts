@@ -4,6 +4,7 @@ import {
   engineOf,
   kinds,
   mostQuestions,
+  questionless,
   type Kind,
   type Settings,
 } from './types.ts'
@@ -53,7 +54,7 @@ export function planKinds(
 /**
  * Order of the kinds of rounds. A kind never comes twice in a row unless it is alone. Each kind
  * comes once if there are enough rounds; then those that cover many themes come more often.
- * Sudoku, which needs no question, does not make up for a game without any: no plan then.
+ * Those that need no question do not make up for a game without any: no plan then.
  */
 function planOthers(
   rounds: number,
@@ -65,7 +66,7 @@ function planOthers(
     .map((entry) => ({ ...entry, used: 0, draw: random() }))
     .sort((a, b) => a.draw - b.draw)
   const plan: Kind[] = []
-  const asks = ({ kind }: { kind: Kind }) => kind !== 'sudoku'
+  const asks = ({ kind }: { kind: Kind }) => !questionless(kind)
   if (available.some(asks) && !pool.some(asks)) return plan
   while (plan.length < rounds && pool.length > 0) {
     const last = plan.at(-1)
@@ -98,10 +99,11 @@ export function estimateSeconds(
   plan: Kind[],
   settings: Pick<Settings, 'questions'> = {},
 ): number {
-  const { intro, reading, reveal, ranking } = rules.phases
+  const { intro, reading, vote, reveal, ranking } = rules.phases
   return plan.reduce((total, kind) => {
     const { limit } = rules.kinds[kind]
     const questions = sizeOf(rules, settings, kind)
-    return total + intro + ranking + questions * (reading + rules.earlyEndShare * limit + reveal)
+    const open = rules.earlyEndShare * (limit + (kind === 'letters' ? vote : 0))
+    return total + intro + ranking + questions * (reading + open + reveal)
   }, 0)
 }

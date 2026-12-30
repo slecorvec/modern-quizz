@@ -62,6 +62,7 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     timeline: 'Dans l’ordre',
     music: 'Blind test',
     sudoku: 'Mini-sudoku',
+    letters: 'Petit bac',
     ladder: 'Qui veut gagner des millions ?',
   },
   en: {
@@ -72,6 +73,7 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     timeline: 'Timeline',
     music: 'Blind test',
     sudoku: 'Mini sudoku',
+    letters: 'Categories',
     ladder: 'Who Wants to Be a Millionaire?',
   },
 }

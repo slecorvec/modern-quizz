@@ -417,23 +417,26 @@ describe('small sudoku', () => {
 describe('a game with every kind', () => {
   it('[FLOW-16] each kind comes, and the same engine never twice in a row', { timeout: 30_000 }, () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
-    const all = kinds.filter((kind) => kind !== 'ladder')
+    const seven = kinds.filter((kind) => kind !== 'ladder' && kind !== 'letters')
     const over = {
-      kinds: all,
       themes: library.themes.map(({ id }) => id),
       packs: library.packs.map(({ name }) => name),
     }
-    for (const rounds of [7, 9, 14]) {
+    const eight = [...seven, 'letters' as const]
+    for (const [rounds, all] of [[7, seven], [9, seven], [14, seven], [8, eight], [16, eight]] as const) {
       for (let i = 0; i < 60; i++) {
-        const table = started({ library, settings: { ...over, rounds } })
+        const table = started({ library, settings: { ...over, kinds: [...all], rounds } })
         const { plan } = table.state
         table.game.dispose()
         expect(plan).toHaveLength(rounds)
-        expect(new Set(plan).size).toBe(7)
+        expect(new Set(plan).size).toBe(all.length)
         const engines = plan.map((kind) => engineOf[kind])
         expect(engines.filter((engine, n) => engine === engines[n - 1])).toEqual([])
         const times = (kind: Kind) => plan.filter((it) => it === kind).length
         for (const kind of all) expect(times(kind)).toBeGreaterThanOrEqual(times('sudoku'))
+        for (const kind of seven) {
+          if (kind !== 'sudoku') expect(times(kind)).toBeGreaterThanOrEqual(times('letters'))
+        }
       }
     }
   })
@@ -516,6 +519,10 @@ describe('a game with every kind', () => {
         browse(table, () => {
           const { question } = table.game.hostView()
           if (!question || question.kind === 'sudoku') return
+          if (question.kind === 'letters') {
+            expect(question.text).toMatch(lang === 'fr' ? /^La lettre [A-Z]$/ : /^The letter [A-Z]$/)
+            return
+          }
           expect(own).toContain(question.text)
           if (other.has(question.text)) return
           expect(other).not.toContain(question.text)

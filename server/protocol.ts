@@ -1,3 +1,4 @@
+import { longestWord, perLetter } from '../shared/letters.ts'
 import { attacks, difficulties, kinds, langs, mostQuestions } from '../shared/types.ts'
 
 /** JSON Schemas of everything that comes from outside: a message that does not fit is refused. */
@@ -28,6 +29,10 @@ const answer = {
     object({ mode: word('number'), value: { type: 'number', minimum: 0, maximum: 1e15 } }),
     object({ mode: word('order'), order: digits(4, 5) }),
     object({ mode: word('grid'), cells: digits(6, 36) }),
+    object({
+      mode: word('words'),
+      words: { type: 'array', items: text(longestWord), maxItems: perLetter },
+    }),
     object({ mode: word('pass') }),
   ],
 }
@@ -59,6 +64,7 @@ export const clientMessage = {
     object({ type: word('visible'), visible: { type: 'boolean' } }),
     object({ type: word('ready'), question: integer }),
     object({ type: word('answer'), question: integer, answer, seconds: { type: 'number' } }),
+    object({ type: word('vote'), question: integer, word: integer, ok: { type: 'boolean' } }),
     object({ type: word('theme'), theme: text(60) }),
     object({ type: word('team'), do: word('create'), name: text(64) }),
     object({ type: word('team'), do: word('join'), team: text(40) }),
@@ -95,7 +101,7 @@ export const gameSettings = object({
   difficulty: { enum: Object.keys(difficulties) },
   rounds: { type: 'integer', minimum: 1, maximum: 20 },
   kinds: list({ enum: kinds }, kinds.length, 1),
-  // Sudoku needs neither; without any question for the other kinds, the engine does not start.
+  // Sudoku and "categories" need neither; without any question for the other kinds, the engine does not start.
   themes: list(text(60), 100),
   packs: list(text(100), 100),
   lastDouble: { type: 'boolean' },

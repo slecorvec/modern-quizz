@@ -1,0 +1,214 @@
+abdomen
+abdominaux
+aile de l'insecte
+aine
+aisselle
+amygdale
+annulaire
+antenne
+anus
+appareil digestif
+appendice
+appendice iléo-cæcal
+artère
+articulation
+astragale
+auriculaire
+avant-bras
+barbe
+bassin
+biceps
+bois
+bouche
+branchie
+bras
+bronche
+bulbe rachidien
+buste
+cage thoracique
+canal déférent
+canine
+cartilage
+cerveau
+cervelet
+cheveu|cheveux
+cheville
+cil
+clavicule
+clitoris
+cœur
+col de l'utérus
+côlon
+colonne vertébrale
+corps
+côte
+cou
+coude
+crâne
+cubitus
+cuir chevelu
+cuisse
+cul
+deltoïde
+dent
+derme
+derrière
+diaphragme
+diencéphale
+doigt
+dos
+duodénum
+échine
+encéphale
+épaule
+épiderme
+estomac
+face
+fémur
+fesse
+foie
+fontanelle
+front
+ganglion lymphatique
+gencive
+genou
+glande
+glande surrénale
+globe oculaire
+gorge
+gosier
+grandes lèvres
+gros intestin
+gros orteil
+hanche
+humérus
+hypophyse
+hypothalamus
+iléon
+incisive
+index
+intestin
+intestin grêle
+iris
+ischio-jambiers
+jambe
+jambes
+Jéjunum
+jointure
+joue
+jugulaire
+langue
+larynx
+lèvre
+ligament
+lobe
+lobe d'oreille
+luette
+mâchoire
+main
+majeur
+mandibule
+menton
+mésencéphale
+mésentère
+métacarpe
+métatarse
+moelle
+moelle spinale
+molaire
+mollet
+moustache
+muscle
+narine
+nerf
+nez
+nombril
+nuque
+œil|yeux
+œsophage
+omoplate
+ongle
+oreille
+oreillette
+organe
+orteil
+os
+ovaire
+palais
+pancréas
+paume
+paupière
+peau
+pectoraux
+pénis
+péroné
+phalange
+pharynx
+pied
+placenta
+poignet
+poil
+poing
+poitrine
+pomme d'Adam
+pommette
+pont
+pouce
+poumon
+proboscis
+prostate
+prunelle
+pubis
+pupille
+quadriceps
+racine
+radius
+rate
+rectum
+rein
+rétine
+rhizoïde
+rotule
+sacrum
+sang
+scrotum
+sein
+sinus
+sourcil
+squelette
+sternum
+système nerveux central
+talon
+télencéphale
+tempe
+tendon
+tentacule
+testicule
+tête
+thorax
+thyroïde
+tibia
+torse
+trachée
+trapèze
+triceps
+trompes de Fallope
+tronc
+tympan
+uretère
+urètre
+utérus
+vagin
+vaisseau sanguin
+veine
+ventre
+ventricule
+vertèbre
+vésicule
+vésicule biliaire
+vessie
+vessie natatoire
+visage
+viscère
+voûte plantaire
+vulve

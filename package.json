@@ -15,6 +15,7 @@
     "import": "node tools/import.ts",
     "journal": "node server/timeline.ts",
     "music": "node tools/music.ts",
+    "words": "node tools/words.ts",
     "check": "tsc -p . && svelte-check --tsconfig web/tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "test:e2e": "playwright test"
