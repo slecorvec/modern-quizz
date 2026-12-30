@@ -9,6 +9,7 @@ import {
   everyone,
   four,
   gain,
+  give,
   nothing,
   pass,
   phase,
@@ -16,6 +17,8 @@ import {
   setScore,
   started,
   teamId,
+  two,
+  typed,
   until,
   view,
   type Choose,
@@ -673,6 +676,26 @@ it('[DUEL-17] the server restarts', () => {
     expect(host(own), when).toMatchObject({ phase: 'intro', duel: null, round: { index: 1, theme } })
   }
 
+  // An action bought before the duel waits for the question after it.
+  for (const when of ['reading', 'question']) {
+    let own = table({ settings: { actions: true } })
+    ask(own)
+    next(own)
+    ask(own)
+    ;[100, 200, 300].forEach((points, i) => setScore(own, i, points))
+    expect(own.game.buy(own.ids[1]!, { do: 'double', price: 40 })).toBeNull()
+    next(own)
+    expect(challenge(own, 0, 1)).toBeNull()
+    next(own)
+    until(own, when)
+    own = reopen(own)
+    wait(own)
+    expect(host(own).duel).toBeNull()
+    expect(view(own, 1).bought, when).toMatchObject({ do: 'double' })
+    ask(own, [1, bool(true), 10])
+    expect(score(own, 1)).toBe(200 - 40 + 100)
+  }
+
   // The questions of the duel have left the packs meanwhile.
   let empty = table()
   toDuel(empty)
@@ -765,6 +788,19 @@ it('[DUEL-21] in the summary', () => {
     expect(view(plain, i).recap).toMatchObject({ right: found, missed, silent, average, streak })
     expect(rounds.reduce((sum, { points }) => sum + points, 0)).toBe(score(full, i))
   }
+})
+
+it('[DUEL-22] four choices only', () => {
+  const own = table()
+  toQuestion(own)
+  pass(own, (own.state.current!.openAt - Date.now()) / 1000 + 1)
+  for (const pick of [two('Danube'), typed('Danube')]) {
+    give(own, 0, pick, 1)
+    expect(view(own, 0).answer).toBeNull()
+  }
+  expect(view(own, 0).question!.two).toBeUndefined()
+  give(own, 0, right, 1)
+  expect(view(own, 0).answer).toMatchObject({ mode: 'four' })
 })
 
 it('[DUEL-26] other values in the rules file', () => {

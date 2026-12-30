@@ -424,7 +424,9 @@ export class Game {
     if (interlude) {
       const { aside } = interlude
       aside.keys = aside.keys.filter((key, i) => i <= aside.index || exists(key))
-      this.forgetTheme()
+      const chosen = state.themeChoice?.chosen
+      const kind = this.kindOfRound(state.roundIndex + 1)
+      if (chosen && kind && !this.rankThemes(kind).has(chosen)) state.themeChoice = null
     }
     const undecided = this.choosing()
     if (undecided) {
@@ -443,14 +445,6 @@ export class Game {
       }
     }
     return state.phase === 'reveal' && !exists(state.history.at(-1)?.key)
-  }
-
-  /** The theme chosen for the next round may have no question left. */
-  private forgetTheme() {
-    const { state } = this
-    const chosen = state.themeChoice?.chosen
-    const kind = this.kindOfRound(state.roundIndex + 1)
-    if (chosen && kind && !this.rankThemes(kind).has(chosen)) state.themeChoice = null
   }
 
   // --- Players ---------------------------------------------------------------------------
@@ -952,9 +946,7 @@ export class Game {
 
   /** The game goes on where it was. */
   private endInterlude() {
-    const { kind, after } = this.resumeRound()!
-    // A duel has taken a question, perhaps the last one of that theme.
-    if (kind === 'duel') this.forgetTheme()
+    const { after } = this.resumeRound()!
     if (after === 0) this.beginRound()
     else this.nextQuestion()
   }
