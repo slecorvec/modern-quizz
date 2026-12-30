@@ -206,7 +206,7 @@ for (const lang of ['fr', 'en'] as const) {
     const votes = ana.locator('section li')
     await votes.nth(0).getByRole('button').first().click()
     await votes.nth(1).getByRole('button').last().click()
-    await expect(ana.locator('[aria-pressed=true]')).toHaveCount(2)
+    await expect(votes.locator('[aria-pressed=true]')).toHaveCount(2)
     await look('voting')
     await button(host, words[lang].next).click()
     await expect(host.locator('.found')).toBeVisible()
