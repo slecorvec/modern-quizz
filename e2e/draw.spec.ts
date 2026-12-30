@@ -73,6 +73,8 @@ test('[DRAW-10] each question of a round has its own theme', async ({ browser })
   const seen = new Set<string>()
   for (let i = 0; i < 3; i++) {
     await next(host)
+    // The question before stays on screen with its solution until the server has moved on.
+    await expect(host.locator('.solution')).toHaveCount(0)
     await expect(host.locator('h1.question')).toBeVisible()
     const theme = (await host.locator('h1.question').innerText()).split(',')[0]!
     seen.add(theme)
