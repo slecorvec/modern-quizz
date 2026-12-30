@@ -3,11 +3,12 @@
   import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
   import { readNumber } from '../../../shared/number.ts'
   import { countRight, cut, totalOf } from '../../../shared/minigames.ts'
-  import { hintsAt, hintValue, placed } from '../../../shared/scoring.ts'
+  import { hintsAt, hintValue, pictureValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
+  import Banner from '../lib/Banner.svelte'
   import Duel from '../lib/Duel.svelte'
   import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
@@ -642,7 +643,8 @@
       <Look />
       <h1>{t('paused')}</h1>
       {#if view.paused.auto}
-        <p class="soft">{t(view.paused.music ? 'pausedMusic' : 'pausedAuto')}</p>
+        {const lacks = $derived(view.round?.kind === 'picture' ? 'pausedPicture' : 'pausedMusic')}
+        <p class="soft">{t(view.paused.music ? lacks : 'pausedAuto')}</p>
       {/if}
     </section>
   {:else if view.paused?.resumeAt}
@@ -763,6 +765,7 @@
         <p>{game.rule}</p>
       {:else if !question.givens && !question.puzzle}<h1>{question.text}</h1>{/if}
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
+      {#if question.flag}<p class="flag"><Banner address={question.flag} /></p>{/if}
       {#if duel && view.playing && !session.answered}<p class="soft">{duelStake}</p>{/if}
 
       {#if !view.playing}
@@ -778,6 +781,9 @@
           </h2>
           {#if given(session.answered)}
             <p>{t('yourAnswer')} : <b>{given(session.answered)}</b></p>
+            {#if question.pick && session.answered.mode === 'four'}
+              <p class="flag"><Banner address={question.flags![session.answered.choice]!} /></p>
+            {/if}
           {/if}
           {#if view.mates}
             <ul class="card fellows">
@@ -821,6 +827,25 @@
           </ol>
           {@render field(hintValue(rules, seconds))}
         {/if}
+      {:else if question.kind === 'picture'}
+        {#if started}
+          <p class="soft">{t('pictureThere')}</p>
+          {@render field(pictureValue(rules, seconds))}
+        {/if}
+      {:else if question.kind === 'flags'}
+        <div class={['choices', { pick: question.pick }]}>
+          {#each question.choices! as choice, i (i)}
+            <button
+              class="choice {'abcd'[i]}"
+              disabled={!session.open}
+              aria-label={question.pick ? t('thisFlag', { letter: choice }) : undefined}
+              onclick={() => session.answer({ mode: 'four', choice: i })}
+            >
+              <Mark index={i} />
+              {#if question.pick}<Banner address={question.flags![i]!} />{:else}{choice}{/if}
+            </button>
+          {/each}
+        </div>
       {:else if question.kind === 'estimate'}
         {@render estimate(question.unit)}
       {:else if question.kind === 'timeline'}
@@ -1030,7 +1055,21 @@
                 : view.solution.answer}
           </h2>
         {/if}
+        {#if question.flags}
+          <ul class="names">
+            {#each question.flags as address, i (i)}
+              <li>
+                <Banner {address} small />
+                {#if question.choices![i] === view.solution.answer}<b>{question.choices![i]}</b>
+                {:else}{question.choices![i]}{/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
         {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
+        {#if view.solution.credit}
+          <small class="soft">{t('credit', { credit: view.solution.credit })}</small>
+        {/if}
       </div>
       {#if view.answer && given(view.answer) && !(decided && given(decided))}
         <p class="soft">{t('yourAnswer')} : {given(view.answer)}</p>
@@ -1423,6 +1462,38 @@
   }
   .choice.out {
     visibility: hidden;
+  }
+  .flag {
+    --flag: min(20vh, 11rem);
+    display: grid;
+    justify-items: center;
+  }
+  .flag ~ .choices {
+    gap: 0.4rem;
+  }
+  .flag ~ .choices .choice {
+    min-height: 52px;
+  }
+  .pick {
+    --flag: min(15vh, 6rem);
+    grid-template-columns: 1fr 1fr;
+  }
+  .pick .choice {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.5rem;
+    min-width: 0;
+  }
+  .names {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 0.4rem 0.8rem;
+  }
+  .names li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    line-height: 1.15;
   }
   .stakes {
     display: flex;

@@ -8,6 +8,8 @@ export const kinds = [
   'estimate',
   'timeline',
   'music',
+  'picture',
+  'flags',
   'sudoku',
   'ladder',
 ] as const
@@ -24,12 +26,16 @@ export const engineOf: Record<Kind, Engine> = {
   estimate: 'estimate',
   timeline: 'arrange',
   music: 'music',
+  picture: 'reveal',
+  flags: 'choice',
   sudoku: 'game',
   ladder: 'ladder',
 }
 /** Kinds of rounds without a theme: nobody chooses one before them. */
 export const themeless = (kind: Kind | Interlude) =>
-  kind === 'sudoku' || kind === 'ladder' || kind === 'mini'
+  kind === 'sudoku' || kind === 'ladder' || kind === 'flags' || kind === 'mini'
+/** Those that the server makes itself: they never run out, and need no pack. */
+export const endless = (kind: Kind) => kind === 'sudoku' || kind === 'flags'
 /** Kinds of rounds where a team gives a single answer, by majority. */
 export const voted = (kind: Kind | Interlude) => kind === 'truefalse' || kind === 'ladder'
 
@@ -103,6 +109,21 @@ export interface AudioQuestion extends Common {
   /** In seconds. */
   start?: number
 }
+/** A picture that gets clearer on the main screen. One source among `file`, `url` and `tmdb`. */
+export interface PictureQuestion extends Common {
+  type: 'picture'
+  answer: string
+  accept?: string[]
+  /** In the media folder of the pack. */
+  file?: string
+  /** On one of the hosts of `pictures.ts`. */
+  url?: string
+  /** Number of a film at TMDB: its poster. */
+  tmdb?: number
+  effect?: 'blur' | 'silhouette'
+  /** Author and licence, shown at the reveal. */
+  credit?: string
+}
 /** What a pack holds. */
 export type Question =
   | ChoiceQuestion
@@ -111,6 +132,7 @@ export type Question =
   | EstimateQuestion
   | OrderQuestion
   | AudioQuestion
+  | PictureQuestion
 /** Drawn by the server: in no pack, and without a theme. */
 export interface SudokuQuestion extends Sudoku {
   type: 'sudoku'
@@ -120,6 +142,24 @@ export interface SudokuQuestion extends Sudoku {
   /** As a mini-game: absent from a round of sudokus. */
   mini?: true
 }
+/** Drawn by the server too. The flags are named by the code of their country, which no screen receives. */
+export interface FlagQuestion {
+  type: 'flag'
+  key: string
+  text: string
+  difficulty: number
+  answer: string
+  wrong: string[]
+  explanation?: string
+  /** The flag that the question shows. */
+  shown?: string
+  /** Shown without its colours. */
+  grey?: boolean
+  /** The flag of each choice that is a country. */
+  flags?: Record<string, string>
+  /** The choices are the flags themselves. */
+  pick?: boolean
+}
 /** The other mini-games. */
 export interface MiniQuestion extends Puzzle {
   type: 'mini'
@@ -127,7 +167,7 @@ export interface MiniQuestion extends Puzzle {
   text: string
   explanation?: undefined
 }
-export type Playable = Question | SudokuQuestion | MiniQuestion
+export type Playable = Question | SudokuQuestion | FlagQuestion | MiniQuestion
 export const typeOf: Record<Kind, Playable['type']> = {
   risk: 'choice',
   truefalse: 'truefalse',
@@ -135,6 +175,8 @@ export const typeOf: Record<Kind, Playable['type']> = {
   estimate: 'estimate',
   timeline: 'order',
   music: 'audio',
+  picture: 'picture',
+  flags: 'flag',
   sudoku: 'sudoku',
   ladder: 'choice',
 }

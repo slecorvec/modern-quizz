@@ -65,6 +65,8 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'Le Juste Prix',
     timeline: 'Dans l’ordre',
     music: 'Blind test',
+    picture: 'Image mystère',
+    flags: 'Drapeaux',
     sudoku: 'Mini-sudoku',
     ladder: 'Qui veut gagner des millions ?',
   },
@@ -75,6 +77,8 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'The Price Is Right',
     timeline: 'Timeline',
     music: 'Blind test',
+    picture: 'Mystery picture',
+    flags: 'Fun with Flags',
     sudoku: 'Mini sudoku',
     ladder: 'Who Wants to Be a Millionaire?',
   },
@@ -268,6 +272,8 @@ export interface Own {
   /** The real packs by default. */
   library?: Library
   publicUrl?: string
+  /** Of TMDB, for the posters of films. */
+  tmdbKey?: string
   /** Name under which the browsers open the server. */
   name?: string
 }
@@ -293,11 +299,11 @@ export function distinctLibrary() {
 }
 
 /** The tests of the returned function each have their own server, for the cases that need one. */
-export const withServer = ({ rules, library, publicUrl, name = '127.0.0.1' }: Own) =>
+export const withServer = ({ rules, library, publicUrl, tmdbKey, name = '127.0.0.1' }: Own) =>
   base.extend({
     baseURL: async ({}, use) => {
       const folder = mkdtempSync(path(tmpdir(), 'quiz-e2e-'))
-      const env = { DATA_DIR: folder, PUBLIC_URL: publicUrl }
+      const env = { DATA_DIR: folder, PUBLIC_URL: publicUrl, TMDB_KEY: tmdbKey }
       const config = { ...readConfig(env), rules: mergeRules(rules ?? {}) }
       const store = new Store(path(folder, 'quiz.sqlite'))
       const app = await createApp(config, library ?? realLibrary(), store)

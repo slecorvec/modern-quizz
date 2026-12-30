@@ -14,6 +14,7 @@ import type {
   Offer,
   Options,
   Phase,
+  PictureView,
   PlayerView,
   QuestionView,
   Race,
@@ -32,12 +33,14 @@ import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
 import { labelOf, readTrack, trackQuestion } from '../shared/tracks.ts'
 import { normalise } from '../shared/typed.ts'
 import {
+  endless,
   lifelines,
   themeless,
   type Action,
   type Answer,
   type AudioQuestion,
   type ChoiceQuestion,
+  type FlagQuestion,
   type Interlude,
   type Kind,
   type Playable,
@@ -55,6 +58,7 @@ import {
   type DuelResult,
 } from './duel.ts'
 import { drawFrom, gapTo, templateOf, wrongTitles, type Title } from './draw.ts'
+import { drawFlags, isStory, readFlag } from './flags.ts'
 import {
   drawInterludes,
   givenIn,
@@ -87,7 +91,9 @@ const maxTargets = 30
 
 /** Blind test: what a theme must have to offer four choices. */
 const leastTracks = 4
-/** Blind test: the round ends after that many excerpts in a row that cannot be played. */
+/** The rounds whose questions wait for the main screen: it must have their excerpt or their picture. */
+const waits = (kind: Kind | Interlude | undefined) => kind === 'music' || kind === 'picture'
+/** The round ends after that many excerpts or pictures in a row that it cannot have. */
 const maxFailures = 3
 
 /** What is ranked: a team, or a player who plays alone. */
@@ -232,7 +238,7 @@ export interface GameState {
   settings: Settings
   phase: Phase
   endsAt: number | null
-  /** `music`: until the main screen can play the next excerpt. */
+  /** `music`: until the main screen has the next excerpt, or the next picture. */
   paused: { at: number; resumeAt: number | null; auto: boolean; music?: true } | null
   players: Player[]
   teams: Team[]
@@ -308,7 +314,7 @@ export class Game {
   private lastHere = ''
   /** The players that the journal says are here. */
   private readonly noted = new Set<string>()
-  /** Blind test: the last question whose excerpt the main screen has, or cannot play. */
+  /** The last question whose excerpt or picture the main screen has, or cannot have. */
   private track: { id: number; ok: boolean } | null = null
   private failures = 0
   private loadingSince = 0
@@ -831,9 +837,9 @@ export class Game {
     return themes
   }
 
-  /** What the plan of the game weighs: a sudoku needs no question, a ladder a whole set of them. */
+  /** What the plan of the game weighs: some need no question, a ladder a whole set of them. */
   private stockOf(kind: Kind): number {
-    if (kind === 'sudoku') return 1
+    if (endless(kind)) return 1
     if (kind === 'ladder') {
       return this.available(kind).length >= this.rules.kinds.ladder.questions ? 1 : 0
     }
@@ -851,9 +857,9 @@ export class Game {
     // A kind with little content has one short round; after that, a full one of another kind is better.
     const first = !plan.slice(0, index).includes(planned)
     if ((first || themeless(planned)) && this.stockOf(planned) > 0) return planned
-    // A sudoku can always be drawn: it only fills in for the others when they are all empty.
+    // A sudoku or flags can always be drawn: they only fill in for the others when they are all empty.
     const others = settings.kinds.filter((kind) => kind !== planned && !themeless(kind))
-    const candidates = [planned, ...others, ...settings.kinds.filter((kind) => kind === 'sudoku')]
+    const candidates = [planned, ...others, ...settings.kinds.filter(endless)]
     return (
       candidates.find((kind) => !themeless(kind) && this.fillsRound(kind)) ??
       candidates.find((kind) => this.stockOf(kind) > 0) ??
@@ -882,7 +888,9 @@ export class Game {
         ? this.drawSteps()
         : kind === 'sudoku'
           ? this.drawGrids()
-          : this.drawQuestions(kind, theme, this.size(kind))
+          : kind === 'flags'
+            ? this.drawFlags(this.size(kind))
+            : this.drawQuestions(kind, theme, this.size(kind))
     state.roundIndex++
     state.themeChoice = null
     state.lastTheme = theme ?? state.lastTheme
@@ -1235,6 +1243,13 @@ export class Game {
     )
   }
 
+  private drawFlags(count: number, asked: string[] = []): string[] {
+    const { settings, level = null, used } = this.state
+    const { difficulty } = settings
+    const { reach } = this.rules.adaptive
+    return drawFlags({ count, levels: this.levels(), level, reach, difficulty, asked, used })
+  }
+
   private find(key: string): Playable | undefined {
     const sudoku = readSudoku(key)
     const { lang, kinds } = this.state.settings
@@ -1247,6 +1262,8 @@ export class Game {
     if (puzzle) {
       return { type: 'mini', key, text: lang === 'fr' ? 'Mini-jeu' : 'Mini-game', ...puzzle }
     }
+    const flag = readFlag(key, lang)
+    if (flag) return flag
     const own = this.ownTracks.get(key)
     if (own) return own
     return this.library.get(lang, key)
@@ -1280,6 +1297,8 @@ export class Game {
       deal = { choices, two: [] }
     } else if (question.type === 'audio') {
       deal = { choices: this.trackChoices(question), two: [] }
+    } else if (question.type === 'flag') {
+      deal = { choices: shuffle([question.answer, ...question.wrong]), two: [] }
     }
     state.used.push(key)
     state.current = {
@@ -1361,7 +1380,7 @@ export class Game {
 
   private needsTrack(): boolean {
     const { current } = this.state
-    if (this.dealtRound()?.kind !== 'music' || !current) return false
+    if (!waits(this.dealtRound()?.kind) || !current) return false
     return !(this.track?.id === current.id && this.track.ok)
   }
 
@@ -1386,8 +1405,9 @@ export class Game {
   /** Said by the main screen: a failure as early as the reveal before, a success once it matters. */
   markTrack(id: number, ok: boolean) {
     const { state } = this
-    if (this.dealtRound()?.kind !== 'music' || state.current?.id !== id) return
-    this.log('excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
+    const kind = this.dealtRound()?.kind
+    if (!waits(kind) || state.current?.id !== id) return
+    this.log(kind === 'music' ? 'excerpt' : 'picture', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
       // Reloaded in the middle of the question: nobody hears it any more.
       if (!ok && !state.paused) this.pauseForMusic()
@@ -1406,7 +1426,7 @@ export class Game {
   }
 
   private pauseForMusic() {
-    this.log('no-excerpt', { question: this.state.current?.id })
+    this.log(this.state.round?.kind === 'picture' ? 'no-picture' : 'no-excerpt', { question: this.state.current?.id })
     this.pause(true)
     this.state.paused!.music = true
   }
@@ -1416,15 +1436,15 @@ export class Game {
     this.track = null
   }
 
-  /** Nobody has heard it: another one, of the same theme if there is one, takes its place. */
+  /** Nobody has heard or seen it: another one, of the same theme if there is one, takes its place. */
   private replaceTrack(failed = true) {
     const { state } = this
     const round = state.round!
     if (failed) this.failures++
     const drawn = this.titlesOf(round.keys)
     const theme = this.themeOf(this.find(round.keys[round.index]!))
-    const others = this.available('music').filter(
-      (one) => !drawn.has(this.titleOf(one as AudioQuestion)),
+    const others = this.available(round.kind as Kind).filter(
+      (one) => !round.keys.includes(one.key) && !(one.type === 'audio' && drawn.has(this.titleOf(one))),
     )
     const same = others.filter((one) => one.theme === theme)
     const pool = same.length > 0 || round.theme !== null ? same : others
@@ -1457,6 +1477,48 @@ export class Game {
     return { id, from: 'server', ref: null, start }
   }
 
+  /** Likewise for a picture; `revealed`: that of the question on the screen. */
+  private pictureView(revealed = false): PictureView | null {
+    const { current, phase, history } = this.state
+    if (!running.includes(phase)) return null
+    const from = revealed ? (phase === 'reveal' ? history.at(-1) : null) : current
+    const question = from && this.find(from.key)
+    if (question?.type !== 'picture') return null
+    return { id: from!.id!, url: question.url ?? null, effect: question.effect ?? 'blur' }
+  }
+
+  /** The key of a question of this game, the running one or an older one. */
+  private keyOf(id: number): string | undefined {
+    const { current, history } = this.state
+    return current?.id === id ? current.key : history.findLast((asked) => asked.id === id)?.key
+  }
+
+  /** What the server must give of a picture: a file, or a film whose poster it asks for. */
+  pictureSource(id: number): { file: string | null; tmdb?: number; lang: string } | null {
+    const { lang } = this.state.settings
+    const key = this.keyOf(id)
+    const question = key && this.find(key)
+    if (!question || question.type !== 'picture') return null
+    const { tmdb } = question
+    return { file: this.library.file(lang, question.key), lang, ...(tmdb !== undefined && { tmdb }) }
+  }
+
+  /** Whose flag a screen asks for: it only knows the number of the question and the place. */
+  flagAt(id: number, place: string): { code: string; grey: boolean } | null {
+    const { current, history } = this.state
+    const running = current?.id === id
+    const asked = running ? current : history.findLast((one) => one.id === id)
+    const question = asked && this.find(asked.key)
+    if (question?.type !== 'flag') return null
+    const { shown, grey = false, flags, pick } = question
+    if (place === 'shown') return shown ? { code: shown, grey } : null
+    if (place === 'colours') return shown && !running ? { code: shown, grey: false } : null
+    // Next to its name, a flag would answer the question.
+    if (running && !pick) return null
+    const code = /^[0-3]$/.test(place) ? flags?.[asked!.deal!.choices[Number(place)]!] : undefined
+    return code ? { code, grey: false } : null
+  }
+
   /** The file of the running question, when it is on the server. */
   trackFile(id: number): string | null {
     const { current, settings } = this.state
@@ -1465,7 +1527,7 @@ export class Game {
 
   private enterLoading() {
     this.loadingSince = Date.now()
-    if (this.state.round!.kind === 'music') {
+    if (waits(this.state.round!.kind)) {
       const { current } = this.state
       if (this.track?.id === current!.id && !this.track.ok) return this.replaceTrack()
     }
@@ -1490,6 +1552,10 @@ export class Game {
     const question = this.question()
     const difficulty = 'difficulty' in question ? question.difficulty : undefined
     const shown = { ...this.questionView(), id: undefined }
+    if (question.type === 'flag') {
+      // The names, rather than the addresses that the screens get.
+      Object.assign(shown, { choices: this.state.current!.deal!.choices, flags: undefined })
+    }
     return { question: id, key, ...shown, difficulty, right: this.solution(question), players: participants.length }
   }
 
@@ -1570,7 +1636,8 @@ export class Game {
       case 'typed':
         if (!answer.text.trim()) return false
         if (question.type === 'audio') return !question.artist
-        return question.type === 'hints' || (question.type === 'choice' && question.typed !== false)
+        if (question.type === 'hints' || question.type === 'picture') return true
+        return question.type === 'choice' && question.typed !== false
       case 'song':
         return (
           question.type === 'audio' &&
@@ -1676,7 +1743,8 @@ export class Game {
   private adapt(asked: Asked) {
     const { state } = this
     const { level } = state
-    if (level === undefined || themeless(asked.kind) || asked.duel) return
+    if (level === undefined || asked.duel) return
+    if (themeless(asked.kind) && asked.kind !== 'flags') return
     const silent = asked.participants.filter(
       (id) => !asked.outcomes[id] && this.byId(id) && this.here(id),
     )
@@ -1700,7 +1768,11 @@ export class Game {
     const count = round.keys.length - from
     if (count <= 0) return
     const asked = round.keys.slice(0, from)
-    round.keys = [...asked, ...this.drawQuestions(round.kind as Kind, round.theme, count, asked)]
+    const others =
+      round.kind === 'flags'
+        ? this.drawFlags(count, asked)
+        : this.drawQuestions(round.kind as Kind, round.theme, count, asked)
+    round.keys = [...asked, ...others]
   }
 
   /** Gives a side what its answers are worth. */
@@ -1733,11 +1805,12 @@ export class Game {
   }
 
   /**
-   * The success rate of a question, in the review file. A mini-game has nothing to correct, nor has a file
-   * of the admin.
+   * The success rate of a question, in the review file. A mini-game and a flag drawn by the server have
+   * nothing to correct, nor has a file of the admin.
    */
   private count(key: string, outcomes: Outcome[], times: 1 | -1 = 1) {
     if (readSudoku(key) || readMini(key) || this.ownTracks.has(key)) return
+    if (this.find(key)?.type === 'flag' && !isStory(key)) return
     const right = outcomes.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
     this.events.asked(key, times * outcomes.length, times * right.length)
   }
@@ -2640,6 +2713,23 @@ export class Game {
           ? { choices: deal!.choices }
           : { ...deal!, typed: question.typed !== false })),
       ...this.shown(question, deal),
+      ...(question.type === 'flag' && this.flagView(question, state.current.id, deal!, false)),
+    }
+  }
+
+  /** Before the reveal, a flag is only a place in a question: a phone must not read its country. */
+  private flagView(
+    { shown, pick, flags }: FlagQuestion,
+    id: number,
+    { choices }: Deal,
+    revealed: boolean,
+  ): Partial<QuestionView> {
+    const address = (place: string | number) => `/api/games/${this.state.code}/flag/${id}/${place}`
+    return {
+      choices: pick && !revealed ? ['A', 'B', 'C', 'D'] : choices,
+      ...(pick && { pick }),
+      ...(shown && { flag: address(revealed ? 'colours' : 'shown') }),
+      ...(flags && (pick || revealed) && { flags: choices.map((_, i) => address(i)) }),
     }
   }
 
@@ -2675,7 +2765,8 @@ export class Game {
           : question.type === 'mini'
             ? { play: question.right }
             : { answer: question.type === 'audio' ? labelOf(question) : question.answer }
-    return { ...right, ...(explanation && { explanation }) }
+    const credit = question.type === 'picture' && question.credit
+    return { ...right, ...(explanation && { explanation }), ...(credit && { credit }) }
   }
 
   options(): Options {
@@ -2704,6 +2795,7 @@ export class Game {
         limit: this.limit(),
         ...(source.type === 'choice' && { choices: revealed.deal!.choices }),
         ...this.shown(source, revealed.deal),
+        ...(source.type === 'flag' && this.flagView(source, revealed.id!, revealed.deal!, true)),
       }
       solution = this.solution(source)
     }
@@ -2874,6 +2966,8 @@ export class Game {
       decided: state.phase === 'reveal' ? this.decided(last!) : [],
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
       track: this.trackView(),
+      picture: this.pictureView(),
+      revealed: this.pictureView(true),
       startable: state.phase !== 'lobby' || this.canStart(),
       flag: last
         ? {
@@ -2914,7 +3008,7 @@ export class Game {
         count: count((answer) => answer.mode === 'bool' && answer.value === value),
         right: value === question.answer,
       }))
-    } else if (question.type === 'choice' || question.type === 'audio') {
+    } else if (question.type === 'choice' || question.type === 'audio' || question.type === 'flag') {
       const answer = question.type === 'audio' ? labelOf(question) : question.answer
       choices = asked.deal!.choices.map((label, i) => ({
         label,

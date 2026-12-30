@@ -81,6 +81,13 @@
       "excerpt": 15,
       "start": 30
     },
+    "picture": {
+      "questions": 4,
+      "limit": 30,
+      "points": [100, 70, 40, 10],
+      "at": [0, 10, 20, 25]
+    },
+    "flags": { "questions": 8, "limit": 15, "points": 100 },
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
     "ladder": {
       "questions": 15,

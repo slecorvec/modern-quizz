@@ -1,6 +1,6 @@
 import { planKinds, sizeOf } from './plan.ts'
 import type { Rules } from './rules.ts'
-import { themeless, type Kind, type Settings } from './types.ts'
+import { endless, themeless, type Kind, type Settings } from './types.ts'
 
 /** Questions that can still be asked, by theme: only those switched on. */
 export type Stock = ReadonlyMap<Kind, ReadonlyMap<string, number>>
@@ -36,7 +36,7 @@ export function totalOf(
   const full = (kind: Kind, from: Stock) =>
     [...(from.get(kind)?.values() ?? [])].filter((count) => count >= size(kind)).length
   const weight = (kind: Kind) => {
-    if (kind === 'sudoku') return 1
+    if (endless(kind)) return 1
     if (kind === 'ladder') return sum(kind, stock) >= steps ? 1 : 0
     return (settings.mixed ? 0 : full(kind, stock)) || (stock.get(kind)?.size ?? 0)
   }
@@ -45,7 +45,7 @@ export function totalOf(
   const totals = Array.from({ length: draws }, (_, i): Total => {
     const left = new Map([...stock].map(([kind, themes]) => [kind, new Map(themes)]))
     const has = (kind: Kind) =>
-      kind === 'sudoku' ? Infinity : kind === 'ladder' ? weight(kind) : sum(kind, left)
+      endless(kind) ? Infinity : kind === 'ladder' ? weight(kind) : sum(kind, left)
     const fills = (kind: Kind) =>
       settings.mixed ? has(kind) >= size(kind) : full(kind, left) > 0
     const seen = new Set<Kind>()
@@ -60,14 +60,14 @@ export function totalOf(
         kind =
           others.find((one) => !themeless(one) && fills(one)) ??
           others.find((one) => has(one) > 0) ??
-          settings.kinds.find((one) => one === 'sudoku')
+          settings.kinds.find(endless)
         if (kind !== planned) exact = false
       }
       seen.add(planned)
       if (!kind) break
       let asked = size(kind)
       if (kind === 'ladder') take(left.get('risk'), steps)
-      else if (kind !== 'sudoku') {
+      else if (!endless(kind)) {
         const themes = left.get(kind)!
         if (!settings.mixed) {
           const other = [...themes].filter(([theme]) => theme !== last)

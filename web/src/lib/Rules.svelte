@@ -14,8 +14,8 @@
       kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
     )
   const bonus = $derived(share(rules.speedBonus.share))
-  const falling = $derived(named(['hints']))
-  const costly = $derived(named(['risk', 'truefalse', 'music']))
+  const falling = $derived(named(['hints', 'picture']))
+  const costly = $derived(named(['risk', 'truefalse', 'music', 'flags']))
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
@@ -24,7 +24,7 @@
   /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
   const majority = $derived(named(options.kinds.filter(voted)))
   const best = $derived(!options.kinds.every(voted))
-  const lowered = $derived(named(['risk', 'music', 'hints']))
+  const lowered = $derived(named(['risk', 'music', 'flags', 'hints', 'picture']))
 </script>
 
 <div class="rules">
@@ -34,7 +34,7 @@
       <li>
         <b>{t('ruleSpeed')}</b>
         {#if !falling}{t('ruleSpeedMore', { n: bonus })}
-        {:else if others.length === 1}{t('ruleSpeedHints')}
+        {:else if others.every((kind) => kind === 'hints' || kind === 'picture')}{t('ruleSpeedHints')}
         {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
       </li>
     {/if}

@@ -9,6 +9,7 @@ import type {
 import type { Rules } from '../../../shared/rules.ts'
 import type { Answer, Purchase, Use } from '../../../shared/types.ts'
 import { i18n, recall, remember, t } from './i18n.svelte.ts'
+import { loadFlags } from './pictures.svelte.ts'
 
 interface Name {
   id: string
@@ -19,6 +20,8 @@ export interface PublicInfo {
   publicUrl: string | null
   themes: (Name & { subthemes?: Name[] })[]
   rules: Rules
+  /** Whether the server asks TMDB for the posters of films. */
+  posters?: boolean
 }
 
 let info = $state.raw<PublicInfo | null>(null)
@@ -75,6 +78,7 @@ export class Session {
           ? { type: 'hello', role: 'host', code, key: admin }
           : { type: 'hello', role: 'player', code, ...(key && { key }) },
       onChange: () => this.refresh(),
+      prepare: loadFlags,
       onError: (error) => {
         this.error = error
         this.refresh()
@@ -186,7 +190,7 @@ export class Session {
   flag() {
     this.client.send({ type: 'flag' })
   }
-  /** Blind test: whether this screen can play the excerpt of a question. */
+  /** Whether this screen can play the excerpt of a question, or show its picture. */
   track(question: number, ok: boolean) {
     this.client.send({ type: 'track', question, ok })
   }

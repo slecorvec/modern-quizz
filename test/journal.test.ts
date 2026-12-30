@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../server/app.ts'
 import { readConfig } from '../server/config.ts'
+import { readFlag } from '../server/flags.ts'
 import { Game, type GameState } from '../server/game.ts'
 import { Journal, journalsIn, type Line, type LogLevel } from '../server/journal.ts'
 import { Store } from '../server/store.ts'
@@ -118,6 +119,19 @@ const samples: Record<Exclude<Kind, 'ladder'>, (table: Table) => [Choose, unknow
       [song(band, title), { artist: band, title }],
       [song('Nobody', title), { artist: 'Nobody', title }],
       [four(`${band} – ${title}`), `${band} – ${title}`],
+    ]
+  },
+  picture: () => [
+    [typed('Tour Eiffel'), 'Tour Eiffel'],
+    [typed('Big Ben'), 'Big Ben'],
+    [nothing, null],
+  ],
+  flags: ({ state }) => {
+    const { answer, wrong } = readFlag(state.current!.key, 'fr')!
+    return [
+      [four(answer), answer],
+      [four(wrong[0]!), wrong[0]],
+      [nothing, null],
     ]
   },
   sudoku: (table) => {
@@ -239,7 +253,7 @@ describe('a game read from its journal', () => {
     for (const line of table.of('question')) {
       const { text, difficulty, right: solution, kind } = line
       expect(solution).toEqual(expect.any(Object))
-      if (kind === 'sudoku') continue
+      if (kind === 'sudoku' || kind === 'flags') continue
       expect(text).toMatch(/^(one|two|three) \d+\?$/)
       expect(difficulty).toBeGreaterThan(0)
     }

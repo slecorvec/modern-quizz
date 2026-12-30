@@ -1120,14 +1120,6 @@
     "en": "Pokémon",
     "subthemes": [
       {
-        "id": "wordplay",
-        "fr": "Jeux de mots",
-        "en": "Wordplay",
-        "from": [
-          "Jeux de mots"
-        ]
-      },
-      {
         "id": "gen-1",
         "fr": "Génération 1",
         "en": "Generation 1",

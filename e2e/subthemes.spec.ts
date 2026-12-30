@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import type { Settings } from '../shared/types.ts'
-import { kindNames, whole, withServer, words } from './helpers.ts'
+import { kindNames, offeredNames, whole, withServer, words } from './helpers.ts'
 
 const test = withServer({})
 test.use({ locale: 'fr-FR' })
@@ -44,15 +44,15 @@ for (const [lang, locale, names] of [
   test(`[SETUP-23] the number of questions of a game, before choosing its length, in ${lang}`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ locale, baseURL: baseURL! })
     await openSetup(page, lang)
-    // French: 52 questions for one round of each of the seven kinds, then one more of choose your risk.
+    // French: one round of each of the eight kinds, 8 + 10 + 4 + 5 + 4 + 10 + 4 + 8 = 53 in medium.
     // English has no question for the four hints.
     for (const text of await numbers(page, names)) expect(text).toMatch(/\d+ questions$/)
     if (lang === 'fr') {
       const [short, medium, long] = await numbers(page, names)
-      expect([short, medium, long]).toEqual(['Court 27 questions', 'Moyen 52 questions', 'Long 79 questions'])
+      expect([short, medium, long]).toEqual(['Court 27 questions', 'Moyen 53 questions', 'Long 80 questions'])
     }
     const { truefalse, risk } = kindNames[lang]
-    for (const name of Object.values(kindNames[lang])) {
+    for (const name of offeredNames(lang)) {
       await page.getByLabel(name).setChecked(name === truefalse || name === risk)
     }
     await page.getByRole('button', { name: names[2] }).click()
