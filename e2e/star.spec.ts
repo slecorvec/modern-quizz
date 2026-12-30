@@ -144,6 +144,7 @@ test('[STAR-17] the setting, the rules, and a star that nobody finds, in English
   await box.uncheck()
   expect(await minutes()).toBeLessThan(longer)
   await box.check()
+  await page.locator('footer summary').click()
   const pack = page.getByLabel('Étoiles')
   await pack.uncheck()
   await expect(box).toBeDisabled()
