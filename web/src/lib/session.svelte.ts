@@ -164,6 +164,13 @@ export class Session {
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })
   }
+  challenge(target: string) {
+    this.error = null
+    this.client.send({ type: 'duel', do: 'ask', target })
+  }
+  chooseDuelTheme(theme: string) {
+    this.client.send({ type: 'duel', do: 'theme', theme })
+  }
   buy(purchase: Purchase) {
     this.error = null
     this.client.send({ type: 'action', ...purchase })
@@ -188,8 +195,8 @@ export class Session {
     this.client.send({ type: 'admin', action })
   }
   /** Seconds left of a phase, never more than its length: this clock can be a little late. */
-  until(at: number | null, phase: keyof Rules['phases']): number {
-    const total = info?.rules.phases[phase] ?? Infinity
+  until(at: number | null, phase: keyof Rules['phases'], length?: number): number {
+    const total = length ?? info?.rules.phases[phase] ?? Infinity
     return at === null ? 0 : Math.min(total, Math.max(0, (at - this.now) / 1000))
   }
   close() {

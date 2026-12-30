@@ -2715,6 +2715,9 @@ export class Game {
       }
       solution = this.solution(source)
     }
+    // A duel comes before a mini-game: the actions already bought are for that one.
+    const before =
+      ['reveal', 'ranking'].includes(state.phase) || (state.phase === 'intro' && !!this.duelPlayed())
     return {
       code: state.code,
       lang: state.settings.lang,
@@ -2737,9 +2740,7 @@ export class Game {
         double: this.isDouble(),
       },
       interlude: state.interlude?.kind === 'mini' ? interludeView(state.interlude) : null,
-      nextInterlude: ['reveal', 'ranking'].includes(state.phase)
-        ? interludeView(this.nextInterlude())
-        : null,
+      nextInterlude: before ? interludeView(this.nextInterlude()) : null,
       duel: this.duelView(),
       duelAhead: this.duelAhead(),
       progress: state.interlude || !round?.keys.length ? null : { index: round.index, total: round.keys.length },

@@ -381,7 +381,7 @@ it('[DUEL-09] before a mini-game, and before a ladder', () => {
   while (own.state.roundIndex === 0) {
     const { phase: now, duel, interlude, nextInterlude } = host(own)
     if (now === 'intro') steps.push(duel ? 'duel' : interlude!.game)
-    if (now === 'reveal' && duel) expect(nextInterlude).toMatchObject({ game: 'sums' })
+    if (now !== 'intro' ? now === 'reveal' && duel : duel) expect(nextInterlude).toMatchObject({ game: 'sums' })
     next(own)
   }
   expect(steps).toEqual(['duel', 'sums'])

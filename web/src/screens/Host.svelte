@@ -9,6 +9,7 @@
   import Badge from '../lib/Badge.svelte'
   import Curve from '../lib/Curve.svelte'
   import { beatAt } from '../lib/countdown.ts'
+  import Duel from '../lib/Duel.svelte'
   import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
@@ -68,6 +69,8 @@
   )
   /** During an interlude: the texts of its game. */
   const game = $derived(view?.interlude ? i18n.names.games[view.interlude.game] : null)
+  /** During a duel; at the ranking, it is only asked for. */
+  const duel = $derived(phase === 'ranking' ? null : (view?.duel ?? null))
   const alone = $derived(view?.people.filter(({ team }) => !team) ?? [])
   const chooser = $derived(
     view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.name ?? '',
@@ -205,8 +208,9 @@
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
     if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro') return null
-    const total = publicInfo()?.rules.phases[phase] ?? 10
-    return { left: session.until(view.endsAt, phase), total }
+    const { phases, duel: times } = publicInfo()?.rules ?? defaultRules
+    const total = duel && !duel.theme ? times.choice : phases[phase]
+    return { left: session.until(view.endsAt, phase, total), total }
   })
   const beat = $derived(countdown && beatAt(countdown.left))
   $effect(() => {
@@ -279,6 +283,9 @@
       {#if game && playing}
         <b>{t('miniGame')}</b>
         <span>{game.name}</span>
+      {:else if duel && playing}
+        <b>{t('duel')}</b>
+        {#if duel.theme}<span class="theme">{themeName(duel.theme)}</span>{/if}
       {:else if view.round && playing}
         <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
         <span>{i18n.names.kinds[view.round.kind].name}</span>
@@ -346,6 +353,20 @@
           <p>{game.rule}</p>
           <Example game={view.interlude.game} />
         </div>
+      {:else if duel && phase === 'intro'}
+        <div class="big">
+          <h1 class="pop">{t('duel')}</h1>
+          <Duel {duel} large />
+          {#if duel.theme}
+            <p class="theme pop">{themeName(duel.theme)}</p>
+          {:else}
+            <h2>{t('duelChooses', { name: duel.opponent.name })}</h2>
+            <p class="options">
+              {#each duel.options as theme (theme)}<span class="theme">{themeName(theme)}</span>{/each}
+            </p>
+          {/if}
+          <p>{t('duelRule', { n: (publicInfo()?.rules ?? defaultRules).duel.points })}</p>
+        </div>
       {:else if phase === 'intro' && view.round}
         <div class="big">
           <h1 class="pop">{i18n.names.kinds[view.round.kind].name}</h1>
@@ -388,6 +409,8 @@
         {/if}
       {:else if question}
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
+        {#if duel}<Duel {duel} large />{/if}
+        {#if duel?.winner === null}<p class="wait"><b>{t('duelNobody')}</b></p>{/if}
         <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
         {#if question.hints}
@@ -500,7 +523,7 @@
               {/if}
             </ul>
           {/if}
-        {:else if question.kind === 'ladder'}
+        {:else if question.kind === 'ladder' || question.kind === 'duel'}
           <ul class="items four">
             {#each question.choices! as choice, i (i)}
               <li class="label"><Mark index={i} />{choice}</li>
@@ -535,6 +558,11 @@
         {/if}
       {:else if phase === 'ranking'}
         <div class="choice">
+          {#if view.duel}
+            <h2 class="pop">
+              {t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}
+            </h2>
+          {/if}
           {#if view.nextInterlude}
             <p>{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
           {/if}
