@@ -61,7 +61,8 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /Se tromper coûte 25 points dans « Vrai ou faux »\. Passer ne coûte rien/,
     /Dernière manche : gains et pertes doublés/,
     /la meilleure réponse de l’équipe compte pour tous/,
-    /Chaque erreur enlève 25 % du gain dans « Vrai ou faux » et « Questions pour un champion »/,
+    /Chaque erreur enlève 25 % du gain dans « Questions pour un champion »\./,
+    /Une réponse pour l’équipe dans « Vrai ou faux » : la majorité gagne, le premier vote départage\. Passer laisse le choix aux autres/,
     /Si personne n’a juste et que quelqu’un se trompe : −25 points, une seule fois/,
     /Le dernier du classement choisit le prochain thème et gagne une action gratuite/,
     /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une seule à la fois\. En équipe, le premier qui touche décide/,
@@ -130,15 +131,16 @@ test('[UI-12] the rules of the rising ladder', async ({ browser }) => {
     return text(visitor)
   }
   const own = `« ${names.ladder} » : pas de bonus de vitesse. Une erreur ramène au dernier palier sûr, s’arrêter garde les points.`
-  const turns = `« ${names.ladder} » : un autre membre décide à chaque question, avec l’avis des autres.`
+  const vote = `Une réponse pour l’équipe dans « ${names.truefalse} » et « ${names.ladder} » : la majorité gagne, le premier vote départage. Passer laisse le choix aux autres.`
   const actions = `Pas d’actions dans « ${names.ladder} ».`
 
   const whole = await read([], ['truefalse', 'ladder'])
-  for (const said of [own, turns, actions, 'jusqu’à 50 % de points en plus.', 'la meilleure réponse']) {
+  for (const said of [own, vote, actions, 'jusqu’à 50 % de points en plus.']) {
     expect(whole).toContain(said)
   }
+  expect(whole).not.toMatch(/la meilleure réponse|Chaque erreur/)
   const quiet = await read([setting], ['truefalse', 'ladder'])
-  expect(quiet).toContain(turns)
+  expect(quiet).toContain(vote)
   expect(quiet).not.toMatch(/action/i)
   const alone = await read(['Jouer en équipes', 'Dernière manche doublée'], ['ladder'])
   expect(alone).toBe(`Règles ${own}`)

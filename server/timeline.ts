@@ -17,6 +17,7 @@ const text = (value: Any): string => {
   const known = Object.entries(value).filter(([, one]) => one !== undefined && one !== null)
   return known.map(([key, one]) => `${key}: ${text(one)}`).join(', ')
 }
+const said = (answer: Any) => (answer?.stop ? 'stop' : text(answer))
 const on = (target: string | null) => (target ? ` ${text(target)}` : '')
 const signed = (points: number) => (points > 0 ? `+${points}` : String(points))
 const seconds = (value: number) => `${Math.round(value * 100) / 100} s`
@@ -76,10 +77,12 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
           ? f['silent']
             ? 'has answered nothing in time'
             : `passes, in ${seconds(f['seconds'])}`
-          : `answers ${text(f['answer'])} in ${seconds(f['seconds'])} (${f['mode']}, ${seconds(f['claimed'])} for the phone)`,
+          : f['mode'] === 'stop'
+            ? `wants to stop, in ${seconds(f['seconds'])}`
+            : `answers ${text(f['answer'])} in ${seconds(f['seconds'])} (${f['mode']}, ${seconds(f['claimed'])} for the phone)`,
       ]
     case 'not-counted':
-      return [who, `answers ${text(f['answer'])}: not counted, ${f['reason']}`]
+      return [who, `answers ${said(f['answer'])}: not counted, ${f['reason']}`]
     case 'reveal':
       return [
         who,
@@ -87,14 +90,15 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
         [
           ...(f['players'] as Any[]).map((one) => {
             const points = one.points === undefined ? '' : `, worth ${signed(one.points)}`
-            return `${one.player}: ${text(one.answer)}, ${one.verdict}${points}`
+            return `${one.player}: ${said(one.answer)}, ${one.verdict}${points}`
           }),
           ...((f['actions'] ?? []) as Any[]).map(
             (one) => `${one.team}: ${one.do}${on(one.target)}, paid ${one.paid}, moved ${one.points}`,
           ),
           ...(f['sides'] as Any[]).map((one) => {
             const step = one.level === undefined ? '' : `, level ${one.level}${one.left ? ` (${one.left})` : ''}`
-            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}`
+            const answer = one.decided === undefined ? '' : `, answer ${said(one.decided)}`
+            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}${answer}`
           }),
         ],
       ]

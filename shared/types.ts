@@ -24,6 +24,8 @@ export const engineOf: Record<Kind, Engine> = {
 }
 /** Kinds of rounds without a theme: nobody chooses one before them. */
 export const themeless = (kind: Kind) => kind === 'sudoku' || kind === 'ladder'
+/** Kinds of rounds where a team gives a single answer, by majority. */
+export const voted = (kind: Kind) => kind === 'truefalse' || kind === 'ladder'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -156,6 +158,8 @@ export type Answer =
   | { mode: 'order'; order: number[] }
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
+  /** Rising ladder: leaves it with the points reached. */
+  | { mode: 'stop' }
   | { mode: 'pass' }
 
 export const lifelines = ['fifty', 'room', 'peek'] as const

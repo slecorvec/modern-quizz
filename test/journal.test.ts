@@ -25,6 +25,7 @@ import {
   setScore,
   solved,
   song,
+  stop,
   teamId,
   two,
   typed,
@@ -428,7 +429,7 @@ describe('the events of a game', () => {
     table.game.useLifeline(table.ids[0]!, id, { do: 'peek', target: table.ids[1]! })
     expect(table.of('lifeline')).toMatchObject([{ player: 'Ana', question: id, do: 'peek', target: 'Bob' }])
     table.game.admin({ do: 'next' })
-    expect(table.of('reveal')[0].sides[0]).toMatchObject({ name: 'Ana', by: 'Ana', left: 'stopped', decided: null })
+    expect(table.of('reveal')[0].sides[0]).toMatchObject({ name: 'Ana', left: 'stopped', decided: null })
   })
 
   it('[LOG-01] what is kept from a ladder that the admin stops', () => {
@@ -519,6 +520,45 @@ it('[LOG-12] the theme of each question, the level and the free action', () => {
   expect(told).toContain('the level goes from 2 to 2.5')
   expect(told).toContain('the level goes from 2.5 to 2')
   expect(told).toContain('free action for Bob')
+})
+
+it('[VOTE-09] the votes of a team and what it answers', () => {
+  const play = (kind: Kind) => {
+    const table = written({
+      nicks: ['Ana', 'Bob', 'Cleo', 'Dan'],
+      teams: { Reds: [0, 1, 2] },
+      settings: { kinds: [kind], rounds: 1 },
+      library: testLibrary(30),
+    })
+    table.game.admin({ do: 'start' })
+    setScore(table, 0, 100)
+    return table
+  }
+  const table = play('truefalse')
+  ask(table, [0, bool(true), 1], [1, bool(false), 2], [2, bool(false), 3], [3, bool(true), 4])
+  expect(table.of('answer').map(({ player, answer }) => [player, answer])).toEqual([
+    ['Ana', true],
+    ['Bob', false],
+    ['Cleo', false],
+    ['Dan', true],
+  ])
+  const [reds, dan] = table.of('reveal')[0].sides
+  expect(reds).toMatchObject({ name: 'Reds', decided: false, change: -25, score: 75 })
+  expect(dan).not.toHaveProperty('decided')
+  const told = timeline(table.folder, table.state.code)
+  expect(told).toContain('= Reds: -25 -> 75 points, answer false')
+  expect(told).toMatch(/Ana \(Reds\) +answers true in 1 s/)
+
+  const ladder = play('ladder')
+  ask(ladder, [0, stop, 1], [1, four('Rhin'), 2], [2, stop, 3], [3, four('Danube'), 4])
+  expect(ladder.of('answer').map(({ mode }) => mode)).toEqual(['stop', 'four', 'stop', 'four'])
+  expect(ladder.of('reveal')[0].sides).toMatchObject([
+    { name: 'Reds', decided: { stop: true }, left: 'stopped', score: 100 },
+    { name: 'Dan', decided: 'Danube', level: 1 },
+  ])
+  const climbed = timeline(ladder.folder, ladder.state.code)
+  expect(climbed).toContain('= Reds: 0 -> 100 points, level 0 (stopped), answer stop')
+  expect(climbed).toMatch(/Ana \(Reds\) +wants to stop, in 1 s/)
 })
 
 it('[LOG-03] the answers that do not count, and why', () => {
