@@ -217,15 +217,16 @@ describe('answers and points', () => {
     // The word that does not fit has not been put to the vote.
     expect(table.state.history.at(-1)!.words).toHaveLength(3)
     expect(phase(table)).toBe('reveal')
-    // Nothing is lost with everything wrong, and five good words are all right.
+    // Nothing is lost with everything wrong. Five good words are right, four are not yet.
     setScore(table, 0, 100)
     pass(table, 1)
     force(table)
     const all = words('Loup', 'Lille', 'Lucie', 'Lampe', 'Lasagnes')
-    ask(table, [0, words('Bear'), 2], [1, all, 2], [2, nothing, 3])
-    expect([0, 1].map((i) => [view(table, i).result!.verdict, gain(table, i)])).toEqual([
+    ask(table, [0, words('Bear'), 2], [1, all, 2], [2, words('Loup', 'Lille', 'Lucie', 'Lampe'), 3])
+    expect([0, 1, 2].map((i) => [view(table, i).result!.verdict, gain(table, i)])).toEqual([
       ['wrong', 0],
-      ['right', 100],
+      ['right', 60],
+      ['partial', 40],
     ])
     expect(score(table, 0)).toBe(100)
   })
