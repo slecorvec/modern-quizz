@@ -18,6 +18,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | [Interlude](#interludes) | 8 s, then as a question | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
 | Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme, duel asked for | Own rank; theme choice, free actions and duel for the last |
 | [Duel](#duel), when asked for | 8 to 13 s, then as a question | Who against whom, the theme, then the question | The same; the opponent chooses the theme |
+| [Star](#mystery-star), when found, else at the end | 10 s | The whole picture, who it is, who has found it | The name, own points |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
@@ -99,6 +100,19 @@ In a [pot round](spec.md#shared-pot): **[P]**
 - *Reveal*: both screens say between how many the points were shared and how much each has, or that nobody has any.
 - *Summary*: on the phones, the round is marked.
 
+### Mystery star
+
+With the [mystery star](spec.md#mystery-star) switched on. **[P]**
+
+- *Ranking*: the main screen shows the picture behind its twelve tiles, those that leave disappearing, with what is
+  asked ("Who is this?"), the points it is worth now and how many names have been proposed. The phones have a field for one name and
+  the same points; once it is sent, every phone of the side shows it.
+- *Intro* of the next round: the phones of a side that was wrong say so.
+- *Reveal of the star*, 10 s: right after the ranking where it is found, else before the podium. The main screen shows the whole picture, the name,
+  its credit, and who has found it for how many points, eight sides at most. Each phone says the name and what its side wins.
+- *Pause* and *Next* work as in a reveal.
+- *Summary*: on the phones, the name of the star and what the side has won with it, apart from the points of the round.
+
 ## 2. Setup and lobby
 
 - **[D]** The home page offers two choices: *Create a game* and *Join a game*, the second with the
@@ -110,7 +124,8 @@ In a [pot round](spec.md#shared-pot): **[P]**
   each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
   questions end early. Eight rounds take about half an hour. The number of questions is the one set for
-  each kind. Each mini-game adds intro + reading + 75 % of the average of their limits + reveal. The duels are
+  each kind. Each mini-game adds intro + reading + 75 % of the average of their limits + reveal. The
+  mystery star adds its 10 seconds per ranking and one reveal. The duels are
   not in it, since nobody knows whether they will be asked for; the setup says that each one adds about 40 seconds.
 - **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
   take one away and one to add one; three buttons set them all: *short*, *medium*, *long*. Each of
@@ -311,6 +326,7 @@ switched on, with the values of the rules file:
 - the duel: who can ask for one and when, what the first of the two wins, what the others play for, and that
   actions do not apply to it;
 - **[P]** the bonus tokens: how many, what one does, when it is placed, and on what it cannot be;
+- **[P]** the mystery star: one name per ranking, and that a wrong one costs nothing;
 - **[P]** the shared pot: how the points are shared, and that speed does not count;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is

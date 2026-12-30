@@ -24,10 +24,11 @@
   import Order from '../lib/Order.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
+  import StarName from '../lib/StarName.svelte'
   import Token from '../lib/Token.svelte'
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
-  import { i18n, number, ordinal, recall, remember, share, sharedOut, t } from '../lib/i18n.svelte.ts'
+  import { i18n, number, ordinal, recall, remember, share, sharedOut, someOf, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
@@ -743,6 +744,7 @@
         {/if}
         <p>{duelStake}</p>
       {:else}
+        {#if view.star?.mine?.wrong}<p class="soft" role="status">{t('starWrong', { text: view.star.mine.text })}</p>{/if}
         <p class="soft number">
           {t('round', { n: view.round.index + 1, total: view.round.total })}
         </p>
@@ -1102,6 +1104,18 @@
       {/if}
       <Flag done={flagged} onflag={() => session.flag()} />
     </section>
+  {:else if view.phase === 'star' && view.star?.result}
+    {const { answer, by, points } = $derived(view.star.result)}
+    <section class="center">
+      <Look />
+      <p class="soft">★ {t('star')}</p>
+      <h1 class="pop">{answer}</h1>
+      {#if by.some(({ id }) => id === view.me.side)}<p class="huge number pop">+{points}</p>
+      {:else}
+        <p>{by.length > 0 ? t('starFound', { names: someOf(by), n: points }) : t('starNobody')}</p>
+      {/if}
+      <p class="number">{t('points', { n: view.me.score })}</p>
+    </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
       {#if !view.rivals && (view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side)}
@@ -1143,6 +1157,12 @@
             </button>
           {/each}
         </div>
+      {/if}
+      {#if view.star}
+        <StarName star={view.star} team={!!view.me.team} onname={(name) => session.nameStar(name)} />
+        {#if session.error === 'star-refused'}
+          <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
+        {/if}
       {/if}
       {#if view.rivals}
         <button onclick={() => challenging?.showModal()}>{t('duelAsk')}</button>

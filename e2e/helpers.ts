@@ -35,6 +35,7 @@ export const words = {
     duels: 'Duels',
     tokens: 'Jetons bonus',
     pot: 'Manche cagnotte',
+    star: 'Étoile mystérieuse',
   },
   en: {
     newGame: 'Create a game',
@@ -58,6 +59,7 @@ export const words = {
     duels: 'Duels',
     tokens: 'Bonus tokens',
     pot: 'Shared pot',
+    star: 'Mystery star',
   },
 }
 /** The names of the kinds of rounds, as the screens show them. */
@@ -123,7 +125,7 @@ export async function fits(page: Page, name: string) {
 }
 
 /** Options of the setup that are off in a test unless they are what it tests. */
-export const extras = ['tokens', 'pot'] as const
+export const extras = ['tokens', 'pot', 'star'] as const
 export type Extra = (typeof extras)[number]
 
 /** On the setup page: these kinds of rounds only, and mini-games or duels only when they are what is tested. */
@@ -133,7 +135,11 @@ export async function choose(host: Page, lang: Lang, kinds: Kind[], games = fals
   }
   await host.getByLabel(words[lang].games).setChecked(games)
   await host.getByLabel(words[lang].duels).setChecked(duels)
-  for (const extra of extras) await host.getByLabel(words[lang][extra]).setChecked(wanted.includes(extra))
+  for (const extra of extras) {
+    const box = host.getByLabel(words[lang][extra])
+    // The star is not there without a picture, nor in a short game.
+    if ((await box.count()) > 0 && (await box.isEnabled())) await box.setChecked(wanted.includes(extra))
+  }
 }
 
 /** Changes the settings that the setup page sends: those of an older one, for instance. */

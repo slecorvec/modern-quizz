@@ -21,6 +21,8 @@ export type Phase =
   | 'holding'
   | 'reveal'
   | 'ranking'
+  /** The mystery star, whole. */
+  | 'star'
   | 'podium'
   | 'closed'
 
@@ -196,6 +198,23 @@ export interface ClimbView {
 }
 
 /** The bonus tokens of a side: on its own phones only. */
+/** Mystery star: nothing here says who it is before `result`. */
+export interface StarView {
+  /** The number under which the main screen asks for the picture. */
+  id: number
+  text: string
+  /** The tiles that are gone, from 0. */
+  open: number[]
+  /** What it is worth at this ranking. */
+  points: number
+  /** Once it is shown. `by`: nobody when it was not found. */
+  result: { answer: string; credit: string | null; by: SideView[]; points: number } | null
+  /** Main screen: how many sides have proposed a name. */
+  named?: number
+  /** Phones: the name proposed by the side at this ranking; just after it, one that was wrong. `by`: null for a lone player. */
+  mine?: { text: string; by: string | null; wrong: boolean } | null
+}
+
 export interface TokenView {
   left: number
   /** One can be placed or taken back, now. */
@@ -211,7 +230,7 @@ export interface TokenView {
 /** What the rules shown to the players depend on. */
 export type Options = Pick<
   Settings,
-  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels' | 'tokens' | 'pot'
+  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels' | 'tokens' | 'pot' | 'star'
 >
 
 /** Somebody named in the summary of the game: a player, or a side. */
@@ -274,6 +293,8 @@ export interface PlayerRecap {
   bestQuestion: { text: string; points: number } | null
   /** `token`: played with a bonus token. `pot`: the points were shared. */
   rounds: { index: number; kind: Kind; theme: string | null; points: number; token?: true; pot?: true }[]
+  /** Who the mystery star was, and what the side won with it, apart from its rounds. */
+  star?: { answer: string; points: number }
   /** Of the side; null when it has played none. `nobody`: neither was right. */
   duels: { won: number; lost: number; nobody: number } | null
   /** Null for a player alone. */
@@ -337,6 +358,7 @@ export interface CommonView {
     /** The points of each of its questions are shared. */
     pot: boolean
   } | null
+  star: StarView | null
   /** Shared pot, at the reveal: between how many sides, and what each one has before a token or an action. */
   shared: { sides: number; points: number } | null
   /** Null too during an interlude. */
@@ -482,6 +504,7 @@ export type ErrorCode =
   | 'target-taken'
   | 'duel-refused'
   | 'token-refused'
+  | 'star-refused'
   | 'lifeline-refused'
   | 'removed'
 
@@ -512,6 +535,8 @@ export type ClientMessage =
   | { type: 'duel'; do: 'theme'; theme: string }
   /** Places a bonus token on the round, or takes it back. */
   | { type: 'token'; on: boolean }
+  /** Who the mystery star is, for this ranking. */
+  | { type: 'star'; text: string }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }

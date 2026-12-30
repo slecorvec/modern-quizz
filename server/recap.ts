@@ -192,6 +192,13 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
   const scoresOf = (id: string) =>
     rankings.map(({ scores }) => scores.find((entry) => entry.id === id)?.score ?? null)
 
+  const found = state.star?.found
+  const star = state.star && source.find(state.star.key)
+  const starOf = (id: string): Pick<PlayerRecap, 'star'> =>
+    star?.type === 'picture'
+      ? { star: { answer: star.answer, points: found?.sides.includes(id) ? found.points : 0 } }
+      : {}
+
   const roundsOf = (id: string): PlayerRecap['rounds'] => {
     const scores = scoresOf(id)
     return rankings.flatMap(({ round: index, kind, theme }, i) => {
@@ -201,7 +208,9 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       const token = tokenOn(state.tokens, id, index)
       const pot = all.some((asked) => asked.round === index && asked.pot !== undefined)
       const boosted = !!token && !token.back
-      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0), ...(boosted && { token: true as const }), ...(pot && { pot: true as const }) }]
+      // Apart: it is not won by the questions of the round.
+      const star = found?.round === index && found.sides.includes(id) ? found.points : 0
+      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0) - star, ...(boosted && { token: true as const }), ...(pot && { pot: true as const }) }]
     })
   }
 
@@ -333,6 +342,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       id,
       {
         rounds: roundsOf(id),
+        ...starOf(id),
         duels: duelsOf(duels, id),
         actions: actions.filter(({ team, target }) => team.id === id || target?.id === id),
       },

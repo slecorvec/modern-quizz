@@ -61,6 +61,16 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
     }
     case 'token':
       return [who, `${f['on'] ? 'places' : 'takes back'} a bonus token on round ${f['round']}`]
+    case 'star':
+      return [who, `hides the mystery star: ${f['answer']} (${f['key']})`]
+    case 'star-lost':
+      return [who, `cannot have the picture of the star (${f['key']}): ${f['by'] ? `${f['by']} takes its place` : 'no star'}`]
+    case 'star-name':
+      return [who, `says that the star is ${said(f['text'])}: ${f['right'] ? 'right' : 'wrong'}`]
+    case 'star-found':
+      return [who, `STAR found by ${words(f['by'])}: ${signed(f['points'])}`, ranked(f['ranking'])]
+    case 'star-shown':
+      return [who, `STAR found by nobody: ${f['answer']}`]
     case 'tokens-back':
       return [who, `gives back the bonus token of ${words(f['sides'])}: round ${f['round']} ${f['reason']}`]
     case 'duel':
@@ -129,7 +139,8 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
       const free = f['free'] ? `, free actions for ${f['free']}` : ''
       const duel = f['duel'] ? `, a duel offered to ${f['duel']}` : ''
-      return [who, `ranking. Next round: ${f['next']}${choice}${free}${duel}`, ranked(f['ranking'])]
+      const star = f['star'] ? `. Star: ${f['star'].left} tiles, ${f['star'].points} points` : ''
+      return [who, `ranking. Next round: ${f['next']}${choice}${free}${duel}${star}`, ranked(f['ranking'])]
     }
     case 'level':
       return [who, `the level goes from ${f['from']} to ${f['to']}`, [`questions: ${words(f['keys'])}`]]

@@ -109,6 +109,13 @@
           <b class="number">{signed(points)}</b>
         </li>
       {/each}
+      {#if recap.star}
+        <li>
+          <span class="soft">★</span>
+          <span>{t('star')}<small>{recap.star.answer}</small></span>
+          <b class="number">{signed(recap.star.points)}</b>
+        </li>
+      {/if}
     </ol>
   </div>
 {/if}

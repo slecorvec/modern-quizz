@@ -208,6 +208,8 @@ export interface Settings {
   tokens?: boolean
   /** One round shares its points between those who are right. Absent: none, as in older games. */
   pot?: boolean
+  /** A picture uncovered from one ranking to the next. Absent: none, as in older games. */
+  star?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }

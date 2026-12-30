@@ -128,6 +128,12 @@ of the setup page.
 The server needs a way out to `api.themoviedb.org`. The one of `compose.traefik.yaml` has none, on
 purpose: leave the key out there, or give it a network with a way out.
 
+## The mystery star without a way out
+
+The server itself fetches the picture of the *mystery star* from `upload.wikimedia.org`. The one of
+`compose.traefik.yaml` cannot, on purpose: after three failures the game goes on without a star. There,
+use pictures of your own in the `media` folder of a pack (`my-packs`), or leave the setting off.
+
 ## Data
 
 The volume `/data` holds:

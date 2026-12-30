@@ -353,6 +353,22 @@ most for one side:
 | --- | --- | --- | --- | --- | --- | --- |
 | Points for each | 150 | 100 | 75 | 60 | 50 | 43 |
 
+### Mystery star
+
+The [mystery star](spec.md#mystery-star), over the whole game:
+
+- **[P]** 12 tiles, 50 points for each tile still there, three rounds at least.
+- **[D]** About 80 % of the tiles are gone at the last ranking: **[P]** 10 of the 12. After the ranking *k* of the *r* rankings of a game,
+  10 × *k* / *r* are gone, rounded up:
+
+| Rounds | Tiles still there at each ranking |
+| --- | --- |
+| 3 | 7, 2 |
+| 5 | 9, 7, 4, 2 |
+| 8 | 10, 9, 7, 6, 4, 3, 2 |
+
+- **[P]** Beyond 11 rounds, there are more rankings than tiles to remove: nothing leaves at some of them.
+
 ### Where is it?
 
 **[D]** Accepted for a later stage: a place is named or shown, and each player puts a pin on a blank

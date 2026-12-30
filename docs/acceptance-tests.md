@@ -25,7 +25,7 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), the music blind test and the
 hidden picture: the Live game with *music blind test*, *hidden picture*, *fun with flags*,
 *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline* and *rising ladder*, the
-mini-games, *small sudoku* among them, the duels, the bonus tokens, the shared pot, simple teams, and the actions.
+mini-games, *small sudoku* among them, the duels, the bonus tokens, the shared pot, the mystery star, simple teams, and the actions.
 
 **Out of scope:** film clips, Open mode.
 
@@ -38,7 +38,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games, duels and shared pot on, last round doubled, bonus tokens off, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds. Teams, actions, mini-games, duels, bonus tokens, shared pot, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games, duels, shared pot and mystery star on, last round doubled, bonus tokens off, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds. Teams, actions, mini-games, duels, bonus tokens, shared pot, mystery star, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5), *hidden picture* 165 s, *fun with flags* 217 s. Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, without mini-games, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
@@ -398,6 +398,32 @@ Unless a case says otherwise, every player is alone, the shared pot is on, and t
 | POT-11 | A rules file with other values for the pot | The points to share and the limit are those of the file | R, I | unit |
 | POT-12 | A pot round of *choose your risk* in French, on phones of 320 px and a main screen of 1920 × 1080 | Both screens announce "Cagnotte : 300 points à partager". The four choices are on both, without scrolling. The reveal says between how many the points were shared. Nothing overflows at any size | G1, S12 | e2e |
 | POT-13 | A pot round of *four hints* in English; on the setup page, look at *Shared pot*, then switch it off; read the rules | On at first, with a box that explains it. No value next to *Send*. The rules speak of the pot only when it is on. The duration does not change | S8, G2, G3 | e2e |
+
+## Mystery star
+
+Unless a case says otherwise, every player is alone, the star is on, and it is worth 50 points a tile.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| STAR-01 | Start many games of three rounds with pictures of every subject and source; then of two rounds; with the setting off, then absent; with posters, dishes, animals, games and Pokémon only | A person, a painting or a place, from Commons or from the folder of a pack, not always the same, at the level of the game when there is one. None in the others, which start all the same | S8, S9 | unit |
+| STAR-02 | Go through games of 3, 5, 8, 12 and 20 rounds; restart the server during a ranking | The tiles still there are those of the table; at least one leaves at the first ranking, 10 are gone at the last one, none comes back. Not always the same ones first. The restart uncovers nothing more | S8, R | unit |
+| STAR-03 | Four players, 8 rounds. At the first ranking: the right name, the right one with a letter missing, a wrong one, nothing | Until the end of the ranking, no screen says who is right. Then the reveal of the star, 500 for the first two, nothing for the others and no loss; then the next round. The star does not come back, at the next rankings or before the podium | S8, G1 | unit |
+| STAR-04 | Wrong at the first ranking, then a second name at the same one; right at the second ranking. Propose an empty name, one of 81 characters, one before the first ranking and one during a question | The second name is refused. The phone says that the first one was wrong during the next intro, not before. 450. The last four are refused, and cost no try | S8, G1 | unit |
+| STAR-05 | In a team, two members propose, the first one is right; a lone player is right too | The second one is refused, and sees the name with who proposed it. 500 for the team, once, and 500 for the player | S8, S7 | unit |
+| STAR-06 | Play whole games of *hidden picture* with few pictures, some with the subject of the star under another key | Never the picture nor the subject of the star | S8 | unit |
+| STAR-07 | Nobody finds; then *Stop* during a ranking with a right name proposed; then *Stop* during a question | The star is shown for 10 s after the last question, with its credit, then the podium. Straight to the podium in the other two: the right name scores; the summary of the phones says who it was | S8, G1, G4 | unit |
+| STAR-08 | Look at everything the screens receive before the star is found, then at its reveal | Neither the name, the credit, the address, nor the name of the file, nor which tiles will leave. Then the name and the credit | S8, S3 | unit |
+| STAR-09 | Ask the server for the picture with the key of the game, with a wrong key, with another number, for a game without a star | The file, without its kind nor its name; then refusals | S8, S10 | network |
+| STAR-10 | The server asks for a picture of Commons that exists, twice; then one of another site, one that redirects, one that is not a picture, one too heavy, and a site that does not answer | It has the first one, asked for once. It never asks the other site. It has none of the others, and does not fail | S8, S10 | unit |
+| STAR-11 | The picture cannot be had before the first ranking; three times in a row; then after the first ranking | Another one takes its place, never one already tried; then the game goes on without a star; then nothing changes, and it can still be found | S8 | unit |
+| STAR-12 | Restart the server during a ranking with names proposed, then during the reveal of the star; open a game saved before the star; restart without the pack of the star | The names are still there. The reveal starts again, the points are given once. The older game goes on without a star. So does the last one | G6 | unit |
+| STAR-13 | Print the timeline of a game with a star, and look at the summary of a phone | Its picture and its name at the start, each name proposed, by whom and whether it is right, the tiles at each ranking, who has won what. In the summary, the points of the star are apart from those of the round. What the server prints names nobody | S11, G3 | unit |
+| STAR-14 | A rules file with other numbers for the star; then with zero tiles, or more than one as the share of tiles that leave | They are used; then the server refuses to start and names the setting | R, I | unit |
+| STAR-15 | Compute the duration of a game of 8 rounds with the star, then of 2 rounds | 10 s more for each of the 7 rankings and 10 s for its reveal; nothing more | G2 | unit |
+| STAR-16 | A game in French, on a phone of 320 px and a main screen of 1920 × 1080: look at the first ranking, propose a wrong name, then at the second one, a right one | Only the tiles that are gone let the picture through; the page of the main screen holds neither its address nor its name. The field, then the name sent. Then the whole picture, its name, its credit and who has found it. Everything on the main screen without scrolling, nothing overflows | S8, G1, S12 | e2e |
+| STAR-17 | On the setup page, look at *Mystery star*, with a pack that has a picture, with this pack off, with two rounds; read the rules; then with a server without any picture; play to the podium without finding it, in English | On at first, with a box that explains it, and a longer duration; not available, and the box says why, in the next two. The rules speak of it only when it is on. Absent. The picture before the podium | S8, G2, G3 | e2e |
+| STAR-19 | Thirty players with long names, at a ranking, on a main screen of 1920 × 1080, with a picture taller than wide; then a theme to choose | The star, its points and the full ranking, all without scrolling. The tall picture has three columns of tiles and four rows | G1, S12 | e2e |
+| STAR-18 | With the real site, play the first two rankings on a television | The picture is there at the first ranking, and what is uncovered is sharp | S9 | manual |
 
 ## Rising ladder
 

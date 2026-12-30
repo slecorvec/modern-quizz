@@ -98,6 +98,19 @@ const fr = {
   duelNobody: 'Personne ne gagne le duel',
   duelSlower: 'Bonne réponse, mais {name} a été plus rapide',
   notForDuel: 'Sans effet pendant un duel.',
+  star: 'Étoile mystérieuse',
+  starWorth: '{n} points pour qui trouve maintenant.',
+  starPhones: 'Donnez un nom sur vos téléphones',
+  starNamed: '{n} noms proposés',
+  starNamed1: '1 nom proposé',
+  starName: 'Ton idée',
+  starHelp: 'Un seul nom par classement. Une erreur ne coûte rien.',
+  starHelpTeam: 'Un seul nom par équipe et par classement. Une erreur ne coûte rien.',
+  starSent: 'Tu as proposé « {text} ».',
+  starSentBy: '{nick} a proposé « {text} ».',
+  starWrong: 'Étoile mystérieuse : « {text} », ce n’est pas ça.',
+  starFound: 'Trouvée par {names} : +{n}',
+  starNobody: 'Personne n’a trouvé.',
   pot: 'Cagnotte',
   potTitle: 'Cagnotte : {n} points à partager',
   potRule: 'À chaque question, ceux qui trouvent se partagent {n} points : {most} au plus chacun. La vitesse ne compte pas.',
@@ -175,6 +188,9 @@ const fr = {
   ruleDuelActions: 'Une action ne sert pas pendant un duel : elle attend la question d’après.',
   ruleTokens: '{n} jetons bonus',
   rulePot: 'Une manche cagnotte :',
+  ruleStar: 'Étoile mystérieuse :',
+  ruleStarMore:
+    'une image se découvre à chaque classement. Donne un nom à chaque fois : plus on trouve tôt, plus on gagne, et une erreur ne coûte rien.',
   rulePotMore:
     'à chaque question, ceux qui trouvent se partagent {n} points, {most} au plus chacun. La vitesse ne compte pas.',
   ruleTokens1: '1 jeton bonus',
@@ -393,6 +409,7 @@ const fr = {
   withDuels: 'Duels',
   withTokens: 'Jetons bonus',
   withPot: 'Manche cagnotte',
+  withStar: 'Étoile mystérieuse',
   duration: 'Environ {n} min',
   extracted: 'Questions extraites le {date}.',
   create: 'Créer la partie',
@@ -420,6 +437,8 @@ const fr = {
   tipDuels: 'Après chaque manche, le dernier du classement peut défier quelqu’un devant lui, sur une question. Chaque duel ajoute environ 40 secondes, non comptées dans la durée.',
   tipTokens: 'Chacun a {n} jetons pour la partie. Posé au début d’une manche, un jeton multiplie les gains par {gain}, jamais les pertes.',
   tipPot: 'Dans une manche tirée au sort, {n} points sont partagés à chaque question entre ceux qui trouvent. Il faut au moins trois joueurs ou équipes.',
+  tipStar: 'Une personne, un tableau ou un lieu célèbre se découvre peu à peu, à chaque classement. Plus on trouve tôt, plus on gagne de points.',
+  tipNoStar: 'Il faut au moins {n} manches, et un pack avec des images de personnes, de tableaux ou de lieux.',
   tipActions: 'Pendant les résultats, un joueur ou une équipe peut miser des points pour doubler son prochain gain, ou pour voler ou bloquer celui de quelqu’un devant.',
   tipDouble: 'Les gains et les pertes de la dernière manche comptent double : tout peut encore changer.',
   tipOwnMusic: 'Le blind test utilise aussi un dossier de musique de cet ordinateur. Il sera demandé avant le départ, et les fichiers ne sont pas envoyés. Un sous-dossier « pubs », avec un fichier par marque (« Marque.mp3 ») et au moins 4 marques, ajoute la question « Quelle marque ? ».',
@@ -536,6 +555,19 @@ const en: Record<Key, string> = {
   duelNobody: 'Nobody wins the duel',
   duelSlower: 'Right, but {name} was quicker',
   notForDuel: 'No effect during a duel.',
+  star: 'Mystery star',
+  starWorth: '{n} points for whoever finds it now.',
+  starPhones: 'Give a name on your phones',
+  starNamed: '{n} names given',
+  starNamed1: '1 name given',
+  starName: 'Your guess',
+  starHelp: 'One name per ranking. A wrong one costs nothing.',
+  starHelpTeam: 'One name per team and per ranking. A wrong one costs nothing.',
+  starSent: 'You said “{text}”.',
+  starSentBy: '{nick} said “{text}”.',
+  starWrong: 'Mystery star: “{text}” is not it.',
+  starFound: 'Found by {names}: +{n}',
+  starNobody: 'Nobody found it.',
   pot: 'Pot',
   potTitle: 'Pot: {n} points to share',
   potRule: 'At each question, those who are right share {n} points: {most} at most each. Speed does not count.',
@@ -613,6 +645,9 @@ const en: Record<Key, string> = {
   ruleDuelActions: 'An action is not used during a duel: it waits for the question after it.',
   ruleTokens: '{n} bonus tokens',
   rulePot: 'One pot round:',
+  ruleStar: 'Mystery star:',
+  ruleStarMore:
+    'a picture is uncovered at each ranking. Give a name each time: the sooner it is found, the more it is worth, and a wrong one costs nothing.',
   rulePotMore:
     'at each question, those who are right share {n} points, {most} at most each. Speed does not count.',
   ruleTokens1: '1 bonus token',
@@ -829,6 +864,7 @@ const en: Record<Key, string> = {
   withDuels: 'Duels',
   withTokens: 'Bonus tokens',
   withPot: 'Shared pot',
+  withStar: 'Mystery star',
   duration: 'About {n} min',
   extracted: 'Questions extracted on {date}.',
   create: 'Create the game',
@@ -856,6 +892,8 @@ const en: Record<Key, string> = {
   tipDuels: 'After each round, the last in the ranking can challenge somebody ahead, on one question. Each duel adds about 40 seconds, not counted in the duration.',
   tipTokens: 'Everybody has {n} tokens for the game. Placed at the start of a round, a token multiplies the gains by {gain}, never the losses.',
   tipPot: 'In one round drawn at random, {n} points are shared at each question between those who are right. It needs at least three players or teams.',
+  tipStar: 'A famous person, painting or place is uncovered little by little, at each ranking. The sooner it is found, the more it is worth.',
+  tipNoStar: 'It needs at least {n} rounds, and a pack with pictures of people, paintings or places.',
   tipActions: 'During the results, a player or a team can stake points to double the next gain, or to steal or block the one of somebody ahead.',
   tipDouble: 'The gains and losses of the last round count double: everything can still change.',
   tipOwnMusic: 'The blind test also uses a folder of music of this computer. It is asked for before the start, and the files are not sent. A subfolder called “ads”, with one file per brand (“Brand.mp3”) and at least 4 brands, adds the question “Which brand?”.',
@@ -984,6 +1022,7 @@ const named: Record<Lang, Named> = {
       'target-taken': 'Cet adversaire est déjà visé : il faut choisir autre chose.',
       'duel-refused': 'Ce duel n’est pas possible.',
       'token-refused': 'Trop tard pour ce jeton.',
+      'star-refused': 'Trop tard, ou nom déjà donné.',
       'lifeline-refused': 'Ce joker n’est plus possible.',
       removed: 'Tu as été retiré de la partie.',
     },
@@ -1083,6 +1122,7 @@ const named: Record<Lang, Named> = {
       'target-taken': 'This opponent is already under attack: choose something else.',
       'duel-refused': 'This duel is not possible.',
       'token-refused': 'Too late for this token.',
+      'star-refused': 'Too late, or name already given.',
       'lifeline-refused': 'This lifeline is not possible any more.',
       removed: 'You have been removed from the game.',
     },
@@ -1144,6 +1184,13 @@ export const number = (value: number, unit?: string): string => {
   const options = { useGrouping: 'min2', maximumFractionDigits: 6 } as const
   const text = new Intl.NumberFormat(i18n.lang, options).format(value)
   return unit ? `${text} ${unit}` : text
+}
+/** The first names, then how many others. */
+export const someOf = (sides: { name: string }[], most = 3) => {
+  const names = sides.slice(0, most).map(({ name }) => name)
+  const others = sides.length - names.length
+  if (others === 0) return new Intl.ListFormat(i18n.lang).format(names)
+  return `${names.join(', ')} ${t('tokenOthers', { n: others })}`
 }
 /** Shared pot: what became of it, once the question is over. */
 export const sharedOut = ({ sides, points }: { sides: number; points: number }) =>

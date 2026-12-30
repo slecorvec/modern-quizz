@@ -23,6 +23,7 @@
   } from '../../../shared/types.ts'
   import { rest, subKey } from '../../../shared/subthemes.ts'
   import { totalOf } from '../../../shared/total.ts'
+  import { hasRankings } from '../../../shared/star.ts'
   import { folderThemes } from '../../../shared/tracks.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Subthemes from '../lib/Subthemes.svelte'
@@ -38,6 +39,8 @@
       licence: string
       attribution?: string
       extracted?: string
+      /** The languages in which it has a picture for the mystery star. */
+      stars: string[]
       counts: {
         lang: string
         type: string
@@ -73,6 +76,7 @@
     duels: true,
     tokens: false,
     pot: true,
+    star: true,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -257,6 +261,10 @@
     if (count === 0) return ''
     return t(count === 1 ? 'oneQuestion' : 'questionsCount', { n: exact ? count : `≈ ${count}` })
   }
+  const starReady = $derived(
+    hasRankings(rules, settings.rounds) &&
+      !!setup?.packs.some(({ name, stars }) => settings.packs.includes(name) && stars.includes(settings.lang)),
+  )
   const minutes = $derived.by(() => {
     if (!publicInfo()) return 0
     const plan = planKinds(
@@ -264,7 +272,7 @@
       settings.kinds.map((kind) => ({ kind, themes: themesOf(kind) })),
       () => 0.5,
     )
-    return Math.round(estimateSeconds(rules, plan, settings) / 60)
+    return Math.round(estimateSeconds(rules, plan, { ...settings, star: settings.star && starReady }) / 60)
   })
   const languages = $derived(
     langs.filter((l) => setup?.packs.some((pack) => pack.counts.some((c) => c.lang === l))),
@@ -281,7 +289,7 @@
     if (recall('quiz.memory') !== 'yes') return (problem = t('noMemory'))
     remember('quiz.memory', null)
     busy = true
-    const reply = await call('/api/games', $state.snapshot(settings))
+    const reply = await call('/api/games', { ...$state.snapshot(settings), star: settings.star && starReady })
     busy = false
     if (reply?.status === 429 || reply?.status === 503) return (problem = t('tooMany'))
     if (!reply?.ok) return (problem = t('failed'))
@@ -388,6 +396,20 @@
               <input type="checkbox" bind:checked={settings.pot} />
               {t('withPot')}
             </label>
+            {#if setup.packs.some(({ stars }) => stars.length > 0)}
+              <label
+                class={['chip', { empty: !starReady }]}
+                data-tip={t(starReady ? 'tipStar' : 'tipNoStar', { n: rules.star.rounds })}
+              >
+                <input
+                  type="checkbox"
+                  disabled={!starReady}
+                  checked={settings.star && starReady}
+                  onchange={({ currentTarget }) => (settings.star = currentTarget.checked)}
+                />
+                {t('withStar')}
+              </label>
+            {/if}
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}

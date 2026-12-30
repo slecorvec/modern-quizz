@@ -285,7 +285,7 @@ real games.
   guess, pictures from films, series and comics to recognise. Very short
   [mini-games](#mini-games) are scattered between them.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, bonus
-  tokens, shared pot, each theme, each kind of round (video, blind test, pictures…).
+  tokens, shared pot, mystery star, each theme, each kind of round (video, blind test, pictures…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
@@ -448,6 +448,37 @@ Its numbers are in [round-types.md](round-types.md#shared-pot).
   150: the result is rounded once.
 - **[P]** A setting switches it on or off, on by default in the setup. A game saved without it has none.
 
+### Mystery star
+
+The one of *Les 12 coups de midi*. Its numbers are in [round-types.md](round-types.md#mystery-star).
+
+- **[D]** Over the whole game, the main screen hides a picture behind tiles: a famous person or a work. **[P]** That is, a person, a
+  painting or a well-known place.
+- **[D]** At each ranking of a round, some tiles leave, spread so that about 80 % are gone at the last ranking. **[P]** They
+  leave at random. There is no ranking after the last round.
+- **[D]** At each ranking, each side can propose one name, typed on a phone, with the [tolerance](round-types.md#typed-answers) of typed
+  answers. A wrong one costs nothing. **[P]** In a team, the first member who sends decides, and the others see it.
+- **[P]** The ranking lasts 10 seconds more as long as the star is there. What was proposed is only judged at its end: until then,
+  no screen says whether a name is right.
+- **[D]** The first ranking where somebody is right ends it: every side that is right at that ranking wins the same points,
+  50 for each tile still there. **[P]** Both screens then show the picture, the name and who has found it. Actions and bonus tokens
+  do not apply.
+- **[D]** Found by nobody, it is shown before the podium. **[P]** *Stop* goes straight to the podium: the names already proposed are
+  judged, and the summary of the phones says who it was.
+- **[D]** A setting switches it on or off, on by default in the setup when a picture is available. It takes a game of three rounds
+  at least. **[P]** A game saved without it has none.
+- **[D]** Its picture is never that of a question of the same game. **[P]** Nor is its subject, under another key.
+- **[P]** It comes from the packs that are on, whatever the themes: a *hidden picture* on people, general knowledge or
+  places, at the level of the game when there is one. Only two sources: Wikimedia Commons, whose pictures are free, and the
+  `media` folder of a pack. The server reads it, which pictures under copyright forbid: neither posters, nor games, nor
+  Pokémon.
+- **[D]** The messages never make it readable. **[P]** The server asks for the picture itself and gives it to the main screen only,
+  at an address that says nothing; the screens only know which tiles are gone. The main screen receives the whole
+  file, though, since the server cannot cut a picture without a library: its page only draws what is uncovered, but
+  whoever takes its memory apart finds the rest.
+- **[P]** When the server cannot have the picture, another one takes its place before the first ranking, three times at most, then the
+  game goes on without a star.
+
 ### Sub-themes
 
 - **[D]** A theme can hold sub-themes: *Harry Potter* in *geek culture*, the generations of
@@ -541,7 +572,7 @@ The fields are described in [pack-format.md](pack-format.md).
   copyrighted picture; freely licensed pictures can be in the repository, with their credit.
 - **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted as long as they are
   found publicly online. A pack only holds their address; the browser of the main screen loads them
-  during the game, like the excerpts of Deezer. **[P]** Three hosts are allowed, in the code: Wikimedia
+  during the game, like the excerpts of Deezer. The [mystery star](#mystery-star) is an exception, for free pictures only. **[P]** Three hosts are allowed, in the code: Wikimedia
   Commons, the files of GitHub, for the pictures of PokéAPI, and the public pictures of Steam. A
   picture of Commons is credited at the reveal.
 - **[P]** The posters come from [TMDB](https://www.themoviedb.org), whose official service gives their
@@ -571,7 +602,9 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the
   database, no tracker, no third-party request from the pages. **[D]** Two
   exceptions: the main screen asks Deezer for its excerpts, when the online blind test is on, and the
-  sites named in [section 9](#9-question-packs) for the hidden pictures. The phones never do.
+  sites named in [section 9](#9-question-packs) for the hidden pictures. The phones never do. **[P]** The
+  picture of the [mystery star](#mystery-star) is asked by the server itself, to `upload.wikimedia.org` only, with nothing
+  about the game or its players.
 - **[P]** The music files of the server are only given to the main screen of a game, one at a time,
   when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
@@ -636,7 +669,7 @@ The fields are described in [pack-format.md](pack-format.md).
   adds what helps to understand a network problem: connections, pages hidden or shown, phones that
   have loaded a question, phases with their end, messages refused as invalid.
 - **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
-  teams; the plan of the game, with its mini-games and its shared pot; each round and its questions; each mini-game; each duel, who
+  teams; the plan of the game, with its mini-games, its shared pot and its mystery star; each round and its questions; each mini-game; each duel, who
   asked for it, against whom, its theme and its winner; each question with its choices as they are
   shown, its theme, its right answer and its difficulty; each change of the level of an
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
