@@ -293,7 +293,7 @@ their answers stay in the figures of the game. A player who arrived late counts 
 
   | Award | For | From |
   | --- | --- | --- |
-  | Fastest | The shortest average time of right answers, to a tenth of a second | 3 right answers |
+  | Fastest | The shortest average time of right answers, to a tenth of a second, without the *rising ladder*, *categories* and the *chain of memory* | 3 right answers |
   | Most accurate | The highest share of right answers among those given, to one percent; when equal, the most answers | 5 answers |
   | Longest streak | Right answers one after the other; a wrong one or a silence ends it | 3 in a row |
   | Comeback | The side that climbed the most places from the ranking of a round to that of a later one; when equal, the one that finished the climb the highest. At the start of the climb, equal scores share the best place. Whoever was removed since takes none | 2 places |
@@ -467,7 +467,7 @@ switched on, with the values of the rules file:
 | --- | --- |
 | **[D]** Nickname already taken | Refused, ignoring case and accents. **[P]** Same for teams |
 | Known phone comes back | Same player, same score, without typing anything |
-| Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count, nor those of the mini-games and duels |
+| Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count, nor those of the mini-games, the duels and the *chain of memory* |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
 | Team that disappears, its last member removed, or lone player removed, after an action was bought by it or against it | **[P]** The action is cancelled, and can be used again; its stake is given back |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |

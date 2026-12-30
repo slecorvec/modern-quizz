@@ -307,8 +307,6 @@ export interface GameState {
     options: string[]
     chosen: string | null
     endsAt: number
-    /** What was announced with these themes. Absent from the games saved before the duels. */
-    kind?: Kind
   } | null
   /** Blind test: the paths of the files that the main screen has. */
   tracks?: string[]
@@ -366,8 +364,8 @@ const asking: Phase[] = ['loading', 'reading', 'question', 'holding']
  * One live game: the phases, the answers and the scores. It knows nothing of the network; time
  * comes from `Date.now()` and timers, which the tests replace.
  */
-/** Its times separate equal scores. Those of an interlude say nothing of how fast somebody answers. */
-const timed = ({ kind }: Asked) => kind !== 'mini' && kind !== 'duel'
+/** Its times separate equal scores. Those of an interlude, or of typing a whole chain, say nothing of how fast somebody answers. */
+const timed = ({ kind }: Asked) => kind !== 'mini' && kind !== 'duel' && kind !== 'chain'
 
 export class Game {
   readonly state: GameState
@@ -956,11 +954,6 @@ export class Game {
     const { plan, settings } = this.state
     const planned = plan[index]
     if (!planned) return null
-    // Once a theme is offered for a kind, a duel does not change that kind by taking a question elsewhere.
-    const { kind: announced, chosen } = this.state.themeChoice ?? {}
-    if (announced && chosen && index === this.state.roundIndex + 1 && this.rankThemes(announced).has(chosen)) {
-      return announced
-    }
     // A kind with little content has one short round; after that, a full one of another kind is better.
     const first = !plan.slice(0, index).includes(planned)
     if ((first || themeless(planned)) && this.stockOf(planned) > 0) return planned
@@ -1301,8 +1294,8 @@ export class Game {
     const played = this.duelPlayed()
     const challenger = this.sideView((played ?? state.duel)?.challenger ?? null)
     const opponent = this.sideView((played ?? state.duel)?.opponent ?? null)
-    // Removed since.
-    if (!challenger || !opponent) return null
+    // Removed since; or asked for at a ranking, and the star is shown first.
+    if (!challenger || !opponent || state.phase === 'star') return null
     const view: DuelView = { challenger, opponent, options: played?.options ?? [], theme: played?.theme ?? null }
     if (state.phase === 'reveal') {
       const winner = state.history.at(-1)!.duel?.winner
@@ -2418,7 +2411,6 @@ export class Game {
               options,
               chosen: options.length > 1 && chooser ? null : options[0]!,
               endsAt,
-              kind,
             }
     }
     // Nobody is there just after a restart: the free actions already given are kept.
@@ -3366,7 +3358,7 @@ export class Game {
     // The plan is made at the start; nothing is doubled in a game of one round.
     // Nor is there a ranking before another round.
     const several = (plan.length || rounds) > 1
-    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several, tokens, pot: pot && kinds.some((kind) => potKinds.includes(kind)),
+    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several, tokens, pot: pot && (plan.length > 0 ? this.state.pot !== undefined : kinds.some((kind) => potKinds.includes(kind))),
       star: star && (plan.length > 0 ? !!this.state.star : hasRankings(this.rules, rounds)) }
   }
 

@@ -73,7 +73,7 @@ function planOthers(
     .map(({ kind, themes }) => ({
       ...{ kind, themes: crowded ? 1 : themes, used: 0 },
       // The first ones are taken: those that need no question are a little less often among them.
-      draw: crowded && questionless(kind) ? Math.max(random(), random()) : random(),
+      draw: crowded && questionless(kind) ? random() ** 0.75 : random(),
     }))
     .sort((a, b) => a.draw - b.draw)
   const plan: Kind[] = []

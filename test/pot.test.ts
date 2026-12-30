@@ -11,6 +11,7 @@ import {
   four,
   gain,
   give,
+  lobby,
   nothing,
   pass,
   phase,
@@ -141,6 +142,9 @@ it('[POT-03] four choices at once, and no falling points in four hints', () => {
   ask(hints, [0, typed('Napoléon'), 1], [1, typed('Napoléan'), 30], [2, typed('Nelson'), 1])
   expect(view(hints, 1).result!.verdict).toBe('close')
   expect(gains(hints)).toEqual([150, 150, 0])
+  const close = table({ settings: { kinds: ['hints'] } })
+  ask(close, [0, typed('Napoléon'), 1], [1, typed('Napoléan'), 30], [2, typed('Napoléon'), 5])
+  expect(gains(close)).toEqual([100, 100, 100])
 })
 
 it('[POT-04] a team has one share', () => {
@@ -297,4 +301,19 @@ it('[POT-11] the numbers of the rules file', () => {
   expect(gain(own, 0)).toBe(60)
   ask(own, [0, right, 1], [1, right, 1], [2, right, 1])
   expect(gains(own)).toEqual([33, 33, 33])
+})
+
+it('[POT-14] the rules speak of a pot only when the game has one', () => {
+  const kinds: Kind[] = ['truefalse', 'estimate']
+  const seen = new Set<boolean>()
+  for (let i = 0; i < 30; i++) {
+    const own = lobby({ nicks: names.slice(0, 3), settings: { kinds, pot: true, rounds: 2, lastDouble: true } })
+    expect(host(own).options.pot).toBe(true)
+    own.game.admin({ do: 'start' })
+    const has = own.state.plan[0] === 'truefalse'
+    expect([host(own).options.pot, view(own, 0).options.pot]).toEqual([has, has])
+    seen.add(has)
+    own.game.dispose()
+  }
+  expect(seen.size).toBe(2)
 })

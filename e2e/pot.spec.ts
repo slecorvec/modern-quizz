@@ -46,7 +46,7 @@ test('[POT-12] a pot round of choose your risk, in French', async ({ browser }) 
   await button(bob, 'Danube').click()
   await button(cleo, 'Rhin').click()
   for (const page of [host, ...phones]) {
-    await expect(page.getByText('2 bonnes réponses : 150 points chacun')).toBeVisible()
+    await expect(page.getByText('Partagé entre 2 : 150 points chacun')).toBeVisible()
   }
   await expect(ana.locator('.verdict')).toContainText('+150')
   expect(await host.evaluate(() => document.documentElement.scrollHeight)).toBe(1080)
@@ -76,7 +76,7 @@ test('[POT-13] four hints in English, the setting and the rules', async ({ brows
   await phones[0]!.getByRole('textbox').fill('Napoléon')
   await button(phones[0]!, 'Send').click()
   for (const phone of phones.slice(1)) await button(phone, words.en.pass).click()
-  await expect(host.getByText('1 right answer: 150 points')).toBeVisible()
+  await expect(host.getByText('For one alone: 150 points')).toBeVisible()
 
   for (const on of [true, false]) {
     const page = await browser.newPage({ locale: 'en-GB', viewport: { width: 1600, height: 760 } })

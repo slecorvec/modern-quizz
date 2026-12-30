@@ -690,7 +690,7 @@
       <p class="soft">{view.phase === 'closed' ? t('gameClosed') : t('thanks')}</p>
       {#if view.recap}<MyRecap recap={view.recap} me={view.me} />{/if}
     </section>
-  {:else if view.paused && !view.paused.resumeAt && view.phase !== 'reveal' && view.phase !== 'ranking'}
+  {:else if view.paused && !view.paused.resumeAt && !['reveal', 'ranking', 'star'].includes(view.phase)}
     <section class="center">
       <Look />
       <h1>{t('paused')}</h1>

@@ -445,27 +445,30 @@ describe('a game with every kind', () => {
     }
   })
 
-  it('[FLOW-19] more kinds than rounds: any of them can be left out', () => {
+  it.each([3, 8])('[FLOW-19] twelve kinds for %d rounds: any of them can be left out', (rounds) => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const all = offeredKinds.filter((kind) => kind !== 'ladder')
     const over = { themes: library.themes.map(({ id }) => id), packs: library.packs.map(({ name }) => name) }
-    const table = lobby({ library, settings: { ...over, kinds: all, rounds: 8 } })
+    const table = lobby({ library, settings: { ...over, kinds: all, rounds } })
     const stock = all.map((kind) => ({ kind, themes: table.game['stockOf'](kind) }))
     table.game.dispose()
     const games = 3000
     const times = new Map<Kind, number>(all.map((kind) => [kind, 0]))
     for (let i = 0; i < games; i++) {
-      const plan = planKinds(8, stock)
-      expect(new Set(plan).size).toBe(8)
+      const plan = planKinds(rounds, stock)
+      expect(new Set(plan).size).toBe(rounds)
       expect(plan.filter((kind, n) => n > 0 && engineOf[kind] === engineOf[plan[n - 1]!])).toEqual([])
       for (const kind of plan) times.set(kind, times.get(kind)! + 1)
     }
     const least = Math.min(...all.flatMap((kind) => (questionless(kind) ? [] : times.get(kind)!)))
-    expect(least).toBeGreaterThan(games / 2)
+    if (rounds === 8) expect(least).toBeGreaterThan(games / 2)
     for (const kind of all) {
       expect(times.get(kind), kind).toBeGreaterThan(games / 10)
       expect(times.get(kind), kind).toBeLessThan(games * 0.95)
-      if (questionless(kind)) expect(times.get(kind), kind).toBeLessThan(least)
+      if (questionless(kind)) {
+        expect(times.get(kind), kind).toBeLessThan(least)
+        expect(times.get(kind), kind).toBeGreaterThan(least / 2)
+      }
     }
   })
 

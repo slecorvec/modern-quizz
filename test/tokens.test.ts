@@ -239,6 +239,27 @@ it('[TOKEN-07] the main screen names them at the first reveal, not before', () =
   }
 })
 
+it('[TOKEN-07] named at the first reveal of the round, after a mini-game and a duel', () => {
+  const own = table({ settings: { duels: true } })
+  own.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1, after: 0 }]
+  until(own, 'reveal')
+  setScore(own, 0, 100)
+  until(own, 'ranking')
+  const { challenger } = own.state.duel!
+  own.game.challenge(challenger, own.ids[0]!)
+  for (const kind of ['duel', 'mini']) {
+    until(own, 'intro')
+    expect(own.state.interlude!.kind).toBe(kind)
+    until(own, 'reveal')
+    next(own)
+  }
+  expect(own.state.interlude).toBeFalsy()
+  expect(phase(own)).toBe('intro')
+  place(own, 0)
+  ask(own, [1, right, 2])
+  expect(named(own)).toEqual(['Ana'])
+})
+
 it('[TOKEN-08] given back when the round is cancelled or cut short', () => {
   const ranking = (own: Table) => {
     until(own, 'ranking')

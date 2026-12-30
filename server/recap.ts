@@ -34,8 +34,8 @@ interface Source {
 
 /** Every answer scores a part there: nothing is simply right or wrong. */
 const parts: Kind[] = ['estimate', 'timeline', 'list', 'chain', 'sudoku', 'letters']
-/** One takes the time to think, or to write five words: their times are compared with no other. */
-const untimed: Kind[] = ['ladder', 'letters']
+/** One takes the time to think, or to write several answers: their times are compared with no other. */
+const untimed: Kind[] = ['ladder', 'letters', 'chain']
 const sure = ({ kind }: Quiz) => !parts.includes(kind)
 /** Cancelled, or without any phone: such a question leaves no trace. */
 export const counts = ({ outcomes }: Asked) => Object.keys(outcomes).length > 0

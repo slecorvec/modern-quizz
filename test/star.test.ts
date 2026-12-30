@@ -493,6 +493,25 @@ it.each([0, 1])('[STAR-13] found after a round where nothing counted: %i', (skip
   expect(score(own, 0)).toBe(150 + star!.points)
 })
 
+it('[STAR-20] the star comes before the duel, and hides it', () => {
+  const own = table({ settings: { rounds: 4, duels: true } })
+  ask(own, [0, bool(true), 2])
+  until(own, 'ranking')
+  own.game.challenge(own.state.duel!.challenger, own.ids[0]!)
+  expect(host(own).duel).not.toBeNull()
+  propose(own, 0, 'Marie Curie')
+  next(own)
+  expect(phase(own)).toBe('star')
+  expect([host(own).duel, view(own, 0).duel]).toEqual([null, null])
+  next(own)
+  expect(phase(own)).toBe('intro')
+  expect(host(own).duel).toMatchObject({ opponent: { name: 'Ana' } })
+  until(own, 'reveal')
+  next(own)
+  expect(own.state).toMatchObject({ phase: 'intro', roundIndex: 1 })
+  expect(host(own).duel).toBeNull()
+})
+
 it('[STAR-14] the numbers of the rules file', () => {
   const kinds = { truefalse: { questions: 1 } }
   const star = { tiles: 6, columns: 3, share: 0.5, points: 10, time: 0, rounds: 4 }

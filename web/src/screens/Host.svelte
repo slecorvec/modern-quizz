@@ -370,7 +370,7 @@
         <!-- The absent first: they are the ones to look for. -->
         {@render crowd(view.people.toSorted((a, b) => Number(a.here) - Number(b.here)), !!view.solution)}
       {/if}
-      {#if view.paused && phase !== 'reveal' && phase !== 'ranking'}
+      {#if view.paused && phase !== 'reveal' && phase !== 'ranking' && phase !== 'star'}
         <!-- Nobody uses the pause to think. -->
       {:else if phase === 'lobby'}
         {#if needsFolder}

@@ -16,6 +16,7 @@ import {
 } from '../shared/types.ts'
 import {
   ask,
+  bool,
   browse,
   chain,
   everyone,
@@ -640,5 +641,26 @@ describe('chain of memory', () => {
     ]) {
       expect(fault({ ...good, steps: bad })).toBeDefined()
     }
+  })
+
+  it('[CHAIN-17] neither its time nor its parts in the summary', () => {
+    const start = () =>
+      played('truefalse', 2, {
+        rules: mergeRules({ kinds: { truefalse: { questions: 3 } } }),
+        settings: { kinds: ['truefalse', 'chain'], rounds: 2 },
+      })
+    let table = start()
+    while (table.state.plan[0] === 'chain') table = start()
+    for (let i = 0; i < 3; i++) ask(table, [0, bool(true), 2], [1, bool(true), 6])
+    toRound(table, 1)
+    ask(table, [0, chain(...texts(6)), 58], [1, chain(...texts(6, { 5: 'x' })), 20])
+    expect([0, 1].map((i) => view(table, i).result!.verdict)).toEqual(['right', 'partial'])
+    ;[500, 500].forEach((points, i) => setScore(table, i, points))
+    until(table, 'podium')
+    expect(view(table, 0).me.rank).toBe(1)
+    const { share, awards } = table.game.hostView().recap!
+    expect(share).toBe(1)
+    expect(awards.find((one) => one.for === 'fastest')).toMatchObject({ who: [{ name: 'P0' }] })
+    expect([0, 1].map((i) => view(table, i).recap!.average)).toEqual([2, 6])
   })
 })
