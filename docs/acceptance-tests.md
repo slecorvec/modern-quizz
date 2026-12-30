@@ -419,7 +419,7 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
 | FLOW-16 | Draw many games of 7, 9 and 14 rounds with the seven kinds other than *rising ladder* and *categories*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few; then of 8 and 16 rounds with *categories* too | Each kind at least once, sudoku never more often than another one, nor *categories* than a kind that has questions. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
-| FLOW-18 | One full game with the six kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
+| FLOW-18 | One full game with the six kinds other than *rising ladder*, *music blind test* (MUSIC-14 to MUSIC-20) and *categories* (BAC-19 to BAC-21), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 
 ## Draw of the questions
 

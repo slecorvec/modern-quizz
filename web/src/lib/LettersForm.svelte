@@ -85,13 +85,20 @@
     padding: 0.2rem 0.8rem;
     font-size: 1.15rem;
   }
+  .problem {
+    margin-top: 0.3rem;
+  }
   input[aria-invalid] {
     border-color: var(--wrong);
   }
   @media (orientation: landscape) and (max-height: 500px) {
     .letters {
       grid-template-columns: 1fr 1fr;
-      gap: 0.3rem 0.75rem;
+      gap: 0.1rem 0.75rem;
+    }
+    span {
+      font-size: 0.85rem;
+      line-height: 1.05;
     }
     button {
       align-self: end;

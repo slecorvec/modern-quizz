@@ -26,7 +26,7 @@
             <li>
               <b>{text}</b>
               <small>{nicks.join(', ')}{others > 0 ? ` +${others}` : ''}</small>
-              <b class="number points">+{points}</b>
+              <b class="number">+{points}</b>
             </li>
           {/each}
           {@render rest(more)}
@@ -66,7 +66,6 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: 0.5em 2em;
   }
   .letter {
@@ -93,7 +92,7 @@
     display: grid;
     grid-template-columns: minmax(6em, 22%) minmax(0, 1fr);
     align-items: center;
-    gap: 0.5em 0.8em;
+    gap: 0.35em 0.8em;
     margin: 0;
   }
   dt {
@@ -107,18 +106,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.3em;
+    font-size: 0.85em;
     line-height: 1.2;
   }
   dd li {
     background: var(--sunken);
     border-radius: 0.8em;
-    padding: 0.2em 0.7em;
-  }
-  .found ul {
-    font-size: 0.85em;
-  }
-  .points {
-    color: var(--right);
+    padding: 0.1em 0.7em;
   }
   .refused {
     color: var(--wrong);

@@ -347,7 +347,7 @@
         <div class="big"><h1>{t('getReady')}</h1></div>
       {:else if question}
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
-        <h1 class={['question', { small: phase === 'reveal' }]}>{question.text}</h1>
+        <h1 class={['question', { small: phase === 'reveal' || phase === 'vote' }]}>{question.text}</h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
         {#if question.hints}
           <ol class="hints">

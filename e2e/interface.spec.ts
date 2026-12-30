@@ -49,6 +49,7 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
         estimate: { questions: 1, limit: 60 },
         timeline: { questions: 1, limit: 60 },
         sudoku: { questions: 1, limit: 60 },
+        letters: { questions: 1, limit: 60 },
         ladder: { questions: 1, limit: 60 },
       },
     })
@@ -153,6 +154,7 @@ for (const [kind, difficulty] of [
   ['timeline', 'Normale'],
   ['sudoku', 'Normale'],
   ['sudoku', 'Difficile'],
+  ['letters', 'Normale'],
 ] as const) {
   test(`[UI-02] every answer in reach on a small phone: ${kind}, ${difficulty}`, async ({ browser }) => {
     const { host, code } = await openGame(browser, 'fr', 1, [], [kind], difficulty, true)
@@ -176,6 +178,10 @@ for (const [kind, difficulty] of [
     if (kind === 'sudoku') {
       await ana.locator('.grid button:enabled').first().click()
       await ana.locator('.pad button').first().click()
+    }
+    if (kind === 'letters') {
+      const letter = await host.locator('.letter').innerText()
+      for (const field of await ana.getByRole('textbox').all()) await field.fill(`${letter}ooooo`)
     }
     await expect(ana.getByRole('button', { name: /^Envoyer/ })).toBeEnabled()
     found.push(...(await outOfReach(ana)))
@@ -444,9 +450,10 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
 
 test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
   const problems: string[] = []
-  const kinds: Kind[] = ['estimate', 'timeline', 'sudoku', 'ladder']
-  const { host, code } = await openGame(browser, 'fr', 4, [], kinds)
+  const kinds: Kind[] = ['estimate', 'timeline', 'sudoku', 'letters', 'ladder']
+  const { host, code } = await openGame(browser, 'fr', 5, [], kinds)
   const ana = await join(browser, 'fr', code, 'Ana')
+  const bob = await join(browser, 'fr', code, 'Bob')
   const look = async (phase: string) => {
     for (const page of [host, ana]) {
       for (const colorScheme of ['light', 'dark'] as const) {
@@ -458,8 +465,8 @@ test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
     }
   }
   await button(host, 'Lancer la partie').click()
-  for (let round = 1; round <= 4; round++) {
-    await expect(ana.getByText(`Manche ${round}/4`)).toBeVisible()
+  for (let round = 1; round <= 5; round++) {
+    await expect(ana.getByText(`Manche ${round}/5`)).toBeVisible()
     await next(host)
     await expect(ana.locator('section .pass')).toBeEnabled()
     const name = (await host.locator('header span').first().textContent())!
@@ -481,13 +488,30 @@ test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
       await button(ana, '50:50').click()
       await expect(ana.locator('.choice:visible')).toHaveCount(2)
     }
+    if (kind === 'letters') {
+      const letter = await host.locator('.letter').innerText()
+      await bob.getByRole('textbox').first().fill(`${letter}ooooo`)
+      await bob.getByRole('button', { name: /^Envoyer/ }).click()
+      await ana.getByRole('textbox').nth(1).fill(letter === 'B' ? 'Caaaa' : 'Baaaa')
+      await expect(ana.getByRole('alert')).toBeVisible()
+      await look('letters, misfit')
+      await ana.getByRole('textbox').nth(1).fill(`${letter}iiiii`)
+    } else if (kind === 'ladder') await bob.locator('.choice').first().click()
+    else await bob.locator('.pass').click()
     await look(`${kind}, begun`)
     if (kind === 'ladder') await ana.locator('.choice:visible').first().click()
     else await ana.getByRole('button', { name: /^Envoyer/ }).click()
+    if (kind === 'letters') {
+      await expect(ana.locator('li b')).toBeVisible()
+      await look('letters, vote')
+      await ana.getByRole('button', { name: /^Pas valable/ }).click()
+      await look('letters, voted')
+      await bob.getByRole('button', { name: /^Valable/ }).click()
+    }
     await expect(ana.locator('.verdict')).toBeVisible()
     await look(`${kind}, reveal`)
     await next(host)
-    if (round < 4) await next(host)
+    if (round < 5) await next(host)
   }
   await expect(host.locator('.podium')).toBeVisible()
   expect(problems).toEqual([])

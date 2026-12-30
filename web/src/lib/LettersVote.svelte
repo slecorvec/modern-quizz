@@ -52,14 +52,13 @@
     grid-template-columns: minmax(0, 1fr) 56px 56px;
     align-items: center;
     gap: 0.4rem;
-    padding-left: 0.6rem;
+    padding: 0.2rem 0.2rem 0.2rem 0.6rem;
     background: var(--surface);
     border-radius: var(--radius);
   }
   li p {
     display: grid;
     line-height: 1.15;
-    padding-block: 0.2rem;
   }
   li b {
     font-size: 1.1rem;
