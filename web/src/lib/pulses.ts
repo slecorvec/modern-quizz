@@ -14,7 +14,7 @@ const near = 5
 
 export interface Moment {
   question: number | null
-  /** The answers are open, and wait for this player. */
+  /** The answers are open, or a vote, and wait for this player. */
   called: boolean
   /** Seconds, out of the limit. */
   left: number
@@ -26,16 +26,18 @@ export interface Moment {
 export function pulseWatch(): (now: Moment) => Pulse | null {
   let called = false
   let attacked = false
+  let question: number | null = null
   /** The question whose end does not have to be recalled any more. */
   let recalled: number | null = null
   return (now) => {
-    const before = { called, attacked }
-    ;({ called, attacked } = now)
+    const before = { called, attacked, question }
+    ;({ called, attacked, question } = now)
     if (attacked && !before.attacked) return 'attacked'
     if (!called) return null
     const late = now.left <= near && now.limit > 2 * near && recalled !== now.question
     if (late) recalled = now.question
-    if (!before.called) return 'open'
+    // The vote of a question follows its answers without a pause.
+    if (!before.called || before.question !== question) return 'open'
     return late ? 'hurry' : null
   }
 }

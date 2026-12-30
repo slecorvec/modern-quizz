@@ -138,6 +138,11 @@ export class Session {
   keep(answer: Answer | null) {
     this.client.keep(answer)
   }
+  /** "Categories": whether the word of somebody else is valid. */
+  vote(word: number, ok: boolean) {
+    const question = this.player?.question?.id
+    if (question !== undefined) this.client.send({ type: 'vote', question, word, ok })
+  }
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })
   }

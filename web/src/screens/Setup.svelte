@@ -13,6 +13,7 @@
     kinds,
     langs,
     mostQuestions,
+    questionless,
     themeless,
     typeOf,
     type Difficulty,
@@ -139,10 +140,10 @@
     }
     return sum >= (publicInfo()?.rules.kinds.ladder.questions ?? 0) ? 1 : 0
   })
-  /** A sudoku is drawn by the server: it needs neither a question nor a theme. */
+  /** A sudoku or a letter is drawn by the server: it needs neither a question nor a theme. */
   const themesOf = (kind: Kind) => {
     const known = settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
-    if (kind === 'sudoku') return 1
+    if (questionless(kind)) return 1
     if (kind === 'ladder') return ladder
     // What is in the folder is only known once it is chosen, on the main screen.
     if (kind !== 'music' || !settings.ownMusic) return known

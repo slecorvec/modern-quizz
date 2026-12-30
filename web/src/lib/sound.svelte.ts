@@ -54,8 +54,8 @@ class Sound {
     if (this.on && !this.blocked) this.synth?.play(notes, wait)
   }
 
-  /** The answers open. */
-  phones = () => this.play(tunes.phones)
+  /** The answers open, or a vote; `wait`: as below. */
+  phones = (wait = 0) => this.play(tunes.phones, wait)
   timesUp = () => this.play(tunes.timesUp)
   /** After "time's up", when it has just rung. */
   intermission = (wait = 0) => this.play(tunes.intermission, wait)

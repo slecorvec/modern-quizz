@@ -19,6 +19,9 @@
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
+  const letters = $derived(named(['letters']))
+  /** Those where speed counts, and where the best answer of a team is the one of a member. */
+  const usual = $derived(others.filter((kind) => kind !== 'letters'))
   /** The ladder has none, and is alone in its game. */
   const acting = $derived(options.actions && others.length > 0)
   const lowered = $derived(named(['risk', 'truefalse', 'music', 'hints']))
@@ -27,11 +30,11 @@
 <div class="rules">
   <h2>{t('rules')}</h2>
   <ul>
-    {#if others.length > 0}
+    {#if usual.length > 0}
       <li>
         <b>{t('ruleSpeed')}</b>
         {#if !falling}{t('ruleSpeedMore', { n: bonus })}
-        {:else if others.length === 1}{t('ruleSpeedHints')}
+        {:else if usual.length === 1}{t('ruleSpeedHints')}
         {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
       </li>
     {/if}
@@ -39,6 +42,12 @@
       <li>
         <b>{t('rulePenalty', { n: rules.penalty })}</b>
         {t('rulePenaltyMore', { kinds: costly })}
+      </li>
+    {/if}
+    {#if letters}
+      <li>
+        <b>{t('ruleLetters', { kind: letters })}</b>
+        {t('ruleLettersMore', rules.kinds.letters.points)}
       </li>
     {/if}
     {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderMore')}</li>{/if}
@@ -52,7 +61,7 @@
   {#if options.teams}
     <h3>{t('ruleTeams')}</h3>
     <ul>
-      {#if others.length > 0}<li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>{/if}
+      {#if usual.length > 0}<li><b>{t('ruleBest')}</b> {t('ruleBestMore')}</li>{/if}
       {#if lowered}
         <li>
           <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
@@ -60,6 +69,7 @@
           {#if costly}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
+      {#if letters}<li><b>{t('ruleLetters', { kind: letters })}</b> {t('ruleLettersTeam')}</li>{/if}
       {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderTeam')}</li>{/if}
     </ul>
   {/if}

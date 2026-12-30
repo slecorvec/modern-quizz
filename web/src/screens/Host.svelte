@@ -14,6 +14,7 @@
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import LettersBoard from '../lib/LettersBoard.svelte'
   import Mark from '../lib/Mark.svelte'
   import { setMood } from '../lib/mood.ts'
   import Qr from '../lib/Qr.svelte'
@@ -160,7 +161,9 @@
   // svelte-ignore state_referenced_locally
   sound.join(code)
   /** People answer on their phones. */
-  const open = $derived((phase === 'question' || phase === 'holding') && !view?.paused)
+  const open = $derived(
+    (phase === 'question' || phase === 'holding' || phase === 'vote') && !view?.paused,
+  )
   $effect(() => setMood(!playing ? null : open ? 'question' : 'between'))
   $effect(() => () => setMood(null))
   let heard = ''
@@ -175,7 +178,7 @@
     const calls = open && !opened
     opened = open
     // Also after a pause: people have looked up.
-    if (known && calls && phase === 'question' && !listening) sound.phones()
+    if (known && calls && ((phase === 'question' && !listening) || phase === 'vote')) sound.phones()
     if (now === heard) {
       if (phase === 'question') deadline = timeUp()
       return
@@ -189,7 +192,9 @@
       }
       deadline = phase === 'question' ? timeUp() : null
       if (!known) return
-      if (phase === 'reveal') sound.intermission(Math.max(0, 0.8 - (performance.now() - rang) / 1000))
+      const wait = Math.max(0, 0.8 - (performance.now() - rang) / 1000)
+      if (phase === 'vote' && open && !calls) sound.phones(wait)
+      if (phase === 'reveal') sound.intermission(wait)
       if (phase === 'podium') sound.podium()
     })
   })
@@ -199,7 +204,7 @@
   const countdown = $derived.by(() => {
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
-    if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro') return null
+    if (phase !== 'vote' && phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro') return null
     const total = publicInfo()?.rules.phases[phase] ?? 10
     return { left: session.until(view.endsAt, phase), total }
   })
@@ -210,7 +215,7 @@
     untrack(() => {
       // The first one would cover the tune of the phase.
       if (!countdown || beat >= countdown.total || listening) return
-      sound.beat(phase === 'question' ? 'question' : 'between', beat, countdown.total)
+      sound.beat(phase === 'question' || phase === 'vote' ? 'question' : 'between', beat, countdown.total)
     })
   })
 
@@ -351,8 +356,18 @@
             {/each}
           </ol>
         {/if}
+        {#if question.letter}
+          <LettersBoard
+            letter={question.letter}
+            categories={question.categories!}
+            doubts={view.doubts}
+            found={view.found}
+          />
+        {/if}
         {#if phase === 'reveal' && view.solution && view.spread}
-          {#if view.solution.grid}
+          {#if question.letter}
+            <!-- Above, by category. -->
+          {:else if view.solution.grid}
             <div class="solved">
               <Grid givens={question.givens!} solution={view.solution.grid} />
               <p>
@@ -547,6 +562,8 @@
             · {t('extraTime')}
           {/if}
         </span>
+      {:else if countdown && phase === 'vote'}
+        <span class="number soft">{t('voted', { n: view.answered, total: view.expected })}</span>
       {/if}
     </div>
 

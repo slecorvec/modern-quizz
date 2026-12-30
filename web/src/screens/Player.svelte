@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ClimbView, MateView, Offer, SideView } from '../../../shared/messages.ts'
   import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
+  import { fitsLetter } from '../../../shared/letters.ts'
   import { readNumber } from '../../../shared/number.ts'
   import { hintsAt, hintValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
@@ -12,6 +13,9 @@
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import LettersForm from '../lib/LettersForm.svelte'
+  import LettersResult from '../lib/LettersResult.svelte'
+  import LettersVote from '../lib/LettersVote.svelte'
   import Look from '../lib/Look.svelte'
   import Mark from '../lib/Mark.svelte'
   import MyRecap from '../lib/MyRecap.svelte'
@@ -46,6 +50,8 @@
   let order = $state.raw<number[]>([])
   /** Sudoku: the whole grid; empty until a cell is filled. */
   let cells = $state.raw<number[]>([])
+  /** "Categories": one per category; empty until something is written. */
+  let written = $state.raw<string[]>([])
   let picked = $state<number | null>(null)
   /** The attack whose target is being chosen. */
   let attack = $state<'steal' | 'block' | null>(null)
@@ -69,22 +75,30 @@
   const worth = $derived(rules.kinds[question?.kind === 'music' ? 'music' : 'risk'].points)
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
   const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
+  /** "Categories": words of the others are still to judge. */
+  const voting = $derived(view?.vote?.words.some(({ said }) => said === null) ?? false)
+  const voteLeft = $derived(view?.phase === 'vote' ? session.until(view.endsAt, 'vote') : 0)
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
   const mood = $derived(
     !view || ['lobby', 'podium', 'closed'].includes(view.phase)
       ? null
-      : asking && started && view.playing && !view.paused
+      : voting || (asking && started && view.playing && !view.paused)
         ? 'question'
         : 'between',
   )
   $effect(() => setMood(mood))
   $effect(() => () => setMood(null))
   vibration.follow(() => ({
-    question: question?.id ?? null,
-    called: session.open && !session.answered,
-    left,
-    limit: question?.limit ?? 0,
+    // A vote is one more thing to do, with its own time.
+    ...(voting
+      ? { question: -question!.id, called: true, left: voteLeft, limit: rules.phases.vote }
+      : {
+          question: question?.id ?? null,
+          called: session.open && !session.answered,
+          left,
+          limit: question?.limit ?? 0,
+        }),
     attacked: view?.phase === 'reveal' && mine.some(({ target }) => target?.id === view.me.side),
   }))
 
@@ -105,6 +119,7 @@
       artist = ''
       order = (same && kept.order) || []
       cells = (same && kept.cells) || []
+      written = (same && kept.written) || []
     }
   })
 
@@ -114,6 +129,7 @@
     text: string
     order: number[]
     cells: number[]
+    written: string[]
   }
   // svelte-ignore state_referenced_locally
   const draftName = `quiz.draft.${code}`
@@ -125,12 +141,17 @@
     if (question?.kind === 'timeline' && order.length > 0) return { mode: 'order', order }
     const { givens } = question ?? {}
     if (givens && cells.some((n, i) => n > 0 && !givens[i])) return { mode: 'grid', cells }
+    const { letter } = question ?? {}
+    if (letter) {
+      const words = written.map((word) => (fitsLetter(letter, word) ? word.trim() : ''))
+      if (words.some(Boolean)) return { mode: 'words', words }
+    }
     return null
   })
   $effect(() => {
     session.keep(draft)
-    if (!question || !asking || !['estimate', 'timeline', 'sudoku'].includes(question.kind)) return
-    const kept: Kept = { id: question.id, text, order, cells }
+    if (!question || !asking || !['estimate', 'timeline', 'sudoku', 'letters'].includes(question.kind)) return
+    const kept: Kept = { id: question.id, text, order, cells, written }
     remember(draftName, JSON.stringify(kept))
   })
   function sendDraft(event?: SubmitEvent) {
@@ -227,6 +248,7 @@
     if (answer.mode === 'song') return [answer.artist, answer.title].filter(Boolean).join(' – ')
     if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
     if (answer.mode === 'number') return number(answer.value, question?.unit)
+    if (answer.mode === 'words') return answer.words.filter(Boolean).join(', ')
     // Shown item by item, or cell by cell.
     if (answer.mode === 'order' || answer.mode === 'grid') return ''
     return question?.choices?.[answer.choice] ?? ''
@@ -732,6 +754,15 @@
         </div>
       {:else if question.kind === 'sudoku'}
         {@render pad(question.givens!)}
+      {:else if question.letter}
+        <LettersForm
+          letter={question.letter}
+          categories={question.categories!}
+          words={written}
+          open={session.open}
+          onwrite={(words) => (written = words)}
+          onsend={() => sendDraft()}
+        />
       {:else if mode === null}
         <div class="risks">
           {#if question.kind === 'risk'}
@@ -786,6 +817,11 @@
         </button>
       {/if}
     </section>
+  {:else if view.phase === 'vote' && view.vote}
+    <section class="question" aria-label={question?.text}>
+      <div class="clock"><Lamps left={voteLeft} total={rules.phases.vote} /></div>
+      <LettersVote vote={view.vote} onvote={(word, ok) => session.vote(word, ok)} />
+    </section>
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
     {const { verdict, points, bonus, seconds, flagged, claim, mates } = $derived(view.result)}
     <section class="question reveal">
@@ -839,8 +875,12 @@
       {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
       <p class="soft">{question.text}</p>
       <div class="card stack solution">
-        <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'goodAnswer')}</p>
-        {#if view.solution.items}
+        <p class="soft">
+          {t(question.letter ? 'yourWords' : view.solution.grid ? 'solvedGrid' : 'goodAnswer')}
+        </p>
+        {#if question.letter}
+          <LettersResult categories={question.categories!} words={view.result.words ?? []} />
+        {:else if view.solution.items}
           {const items = $derived(view.solution.items)}
           {const own = $derived(
             view.answer?.mode === 'order' ? placed(items, view.answer.order, question.items!) : null,
@@ -884,7 +924,7 @@
         {/if}
         {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
       </div>
-      {#if view.answer && given(view.answer)}
+      {#if view.answer && view.answer.mode !== 'words' && given(view.answer)}
         <p class="soft">{t('yourAnswer')} : {given(view.answer)}</p>
       {/if}
       {#if claim === 'possible'}
@@ -1332,6 +1372,14 @@
   }
   .question.sudoku {
     gap: 0.5rem;
+  }
+  /* Ten words may be higher than the screen: the time stays in sight. */
+  .clock {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 0.4rem;
+    background: var(--bg);
   }
   .pad {
     display: grid;
