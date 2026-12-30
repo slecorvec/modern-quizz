@@ -95,7 +95,7 @@ test('[DRAW-10] each question of a round has its own theme', async ({ browser })
 
   await next(host)
   await expect(host.getByText(/Prochaine manche/)).toBeVisible()
-  await expect(cleo.getByText(/action gratuite/)).toBeVisible()
+  await expect(cleo.getByText(/actions gratuites/)).toBeVisible()
   for (const phone of phones) await expect(phone.locator('section button')).toHaveCount(0)
   await expect(host.getByText(/choisit le prochain thème/)).toHaveCount(0)
   await next(host)
