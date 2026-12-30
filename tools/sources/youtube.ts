@@ -222,7 +222,7 @@ const shop = /^(?:youtube (?:movies?|films?)(?: ?(?:&|and|et) ?(?:tv|shows|séri
 
 /** Neither a film for sale, nor the advertisement of a channel for its own broadcast. */
 export const trailer = ({ title, author_name }: Video) =>
-  !shop.test(author_name.trim()) && !/(?<![\p{L}])promo|\.(?:mp4|avi)$/iu.test(title)
+  !shop.test(author_name.trim()) && !/(?<!\p{L})promo/iu.test(title) && !/\.(?:mp4|avi)$/i.test(title)
 
 /** Letters and digits only: "The Beatles" is in "TheBeatlesVEVO". */
 const squeezed = (text: string) => normalise(text).replace(/[^\p{L}\p{N}]/gu, '')
