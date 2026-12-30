@@ -160,7 +160,10 @@ test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }
   for (const kind of kinds) await page.getByLabel(kind).check()
   await expect(page.getByRole('button', { name: w.create })).toBeEnabled()
   const themes = page.getByRole('group', { name: 'Thèmes' })
-  for (const { fr } of realLibrary().themes) await themes.getByLabel(fr).uncheck()
+  for (const { id, fr } of realLibrary().themes) {
+    // The adverts only come from a folder: [AD-05].
+    if (id !== 'adverts') await themes.getByLabel(fr).uncheck()
+  }
   await refused(page)
 })
 
@@ -236,6 +239,7 @@ usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) =
   await openSetup(page)
   for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await page.getByLabel(kind).uncheck()
   await page.getByLabel(w.games).uncheck()
+  await page.getByLabel(w.star).uncheck()
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
   expect(Math.abs((await minutes()) - 30)).toBeLessThanOrEqual(1)

@@ -802,7 +802,7 @@
         min-height: 26px;
       }
       .columns > .stack {
-        gap: 0.75rem;
+        gap: 0.55rem;
       }
       /* The name of a short choice is on its line: a floating legend is laid out as any other element. */
       .columns > .stack:first-child fieldset {
