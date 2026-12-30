@@ -128,6 +128,8 @@ export interface Settings {
   rounds: number
   kinds: Kind[]
   themes: string[]
+  /** The sub-themes switched off, as `theme/sub-theme`: none in older games. */
+  without?: string[]
   packs: string[]
   lastDouble: boolean
   teams: boolean

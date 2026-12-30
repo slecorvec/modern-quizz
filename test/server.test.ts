@@ -155,6 +155,41 @@ describe.concurrent('server', () => {
     expect(errors).toEqual([])
   }, 40_000)
 
+  it('[THEME-05] tells the setup which sub-themes there are, and takes those that are off', async ({ expect }) => {
+    const folder = temporary()
+    const { url } = await start(folder)
+    interface Count { lang: string; theme: string; sub?: string; count: number }
+    const { packs } = (await (await fetch(`${url}/api/setup`)).json()) as { packs: { name: string; counts: Count[] }[] }
+    const french = packs.flatMap(({ counts }) => counts).filter(({ lang }) => lang === 'fr')
+    const subs = new Set(french.flatMap(({ theme, sub }) => (sub ? `${theme}/${sub}` : [])))
+    for (const sub of ['screen/series', 'screen/rest', 'geography/capitals']) expect(subs).toContain(sub)
+    for (const theme of new Set(french.map((count) => count.theme))) {
+      const named = french.filter((count) => count.theme === theme).map(({ sub }) => sub !== undefined)
+      expect(new Set(named).size, theme).toBe(1)
+    }
+    for (const { name, counts } of packs) {
+      const file = join(root, 'packs', name, 'questions.fr.json')
+      const list = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { questions: unknown[] }).questions : []
+      const told = counts.filter(({ lang }) => lang === 'fr').reduce((sum, { count }) => sum + count, 0)
+      expect(told, name).toBe(list.length)
+    }
+
+    const create = (without: unknown) =>
+      fetch(`${url}/api/games`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...settings(), without }),
+      })
+    const without = ['screen/series', 'geography/rest']
+    expect((await create(without)).status).toBe(200)
+    expect((await create(5)).status).toBe(400)
+    expect((await create(['a'.repeat(200)])).status).toBe(400)
+    const logs = readdirSync(join(folder, 'logs')).map((name) => join(folder, 'logs', name))
+    const lines = logs.flatMap((path) => readFileSync(path, 'utf8').trim().split('\n'))
+    const created = lines.map((line) => JSON.parse(line)).filter(({ event }) => event === 'created')
+    expect(created).toMatchObject([{ settings: { without } }])
+  }, 40_000)
+
   /** A whole game of two teams behind a proxy; Bob closes his page and comes back with his recovery code. */
   async function played(settingsOfServer: Record<string, string>) {
     const folder = temporary()

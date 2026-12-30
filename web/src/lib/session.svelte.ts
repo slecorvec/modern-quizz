@@ -8,11 +8,16 @@ import type {
 } from '../../../shared/messages.ts'
 import type { Rules } from '../../../shared/rules.ts'
 import type { Answer, Purchase, Use } from '../../../shared/types.ts'
-import { i18n, recall, remember } from './i18n.svelte.ts'
+import { i18n, recall, remember, t } from './i18n.svelte.ts'
 
+interface Name {
+  id: string
+  fr: string
+  en: string
+}
 export interface PublicInfo {
   publicUrl: string | null
-  themes: { id: string; fr: string; en: string }[]
+  themes: (Name & { subthemes?: Name[] })[]
   rules: Rules
 }
 
@@ -31,6 +36,10 @@ export async function loadInfo() {
 export const publicInfo = () => info
 export const themeName = (id: string) =>
   info?.themes.find((theme) => theme.id === id)?.[i18n.lang] ?? id
+export const subthemeName = (theme: string, sub: string) =>
+  info?.themes
+    .find(({ id }) => id === theme)
+    ?.subthemes?.find(({ id }) => id === sub)?.[i18n.lang] ?? t('rest')
 
 /** The connection of this screen to a game, readable by the components. */
 export class Session {
