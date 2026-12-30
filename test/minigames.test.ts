@@ -558,6 +558,16 @@ describe('playing', () => {
     expect(everyone(own, gain)).toEqual([75, 75, 75])
   })
 
+  it('[SCORE-07] the time of a mini-game separates nobody', () => {
+    const own = table({ nicks: ['Ana', 'Bob'] }, { after: 1 })
+    ask(own, [0, bool(true), 5], [1, bool(true), 1])
+    toMini(own)
+    ask(own, [0, perfect, 1], [1, perfect, 30])
+    expect(everyone(own, gain).every((points) => points > 0)).toBe(true)
+    for (const i of [0, 1]) setScore(own, i, 300)
+    expect([0, 1].map((i) => view(own, i).me.rank)).toEqual([2, 1])
+  })
+
   it('[MINI-13] before a ladder, the actions are for the mini-game only', () => {
     const rules = mergeRules({ kinds: { truefalse: { questions: 2 } } })
     const own = table(

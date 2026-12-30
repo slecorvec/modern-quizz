@@ -311,8 +311,8 @@ real games.
   off by default, gives each round a single theme.
 - **[P]** The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
-  themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *categories* and *fun with flags*, which have none. In rounds of one theme, the last
+  themes: *choose your risk* and *true or false* come more often than *four hints*, whose questions
+  cover fewer, and than *categories* and *fun with flags*, which have none. In rounds of one theme, the last
   side of the ranking chooses it. The first theme is drawn.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
@@ -332,8 +332,8 @@ real games.
 - **[P]** A film clip is fully loaded by the main screen before its round starts. If it
   cannot be played, the question is replaced and nobody loses points. The same goes for the music of
   a blind test and for a hidden picture, loaded before their question.
-- **[P]** [*Fun with flags*](round-types.md#fun-with-flags) needs no question from a pack either. Like a
-  sudoku, it never makes up for the lack of questions of the other kinds.
+- **[P]** [*Fun with flags*](round-types.md#fun-with-flags) needs no question from a pack either. Like
+  *categories*, it makes up for the lack of questions of the other kinds, but after those that have some.
 
 ### Mini-games
 

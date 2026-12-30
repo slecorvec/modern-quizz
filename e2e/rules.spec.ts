@@ -143,6 +143,8 @@ test('[UI-12] the rules of the rising ladder', async ({ browser }) => {
   const quiet = await read([setting], ['truefalse', 'ladder'])
   expect(quiet).toContain(vote)
   expect(quiet).not.toMatch(/action/i)
+  // With flags as the only round where a team can lose.
+  expect(await read([], ['truefalse', 'flags'])).toContain('Si personne n’a juste et que quelqu’un se trompe : −25 points, une seule fois')
   const alone = await read(['Jouer en équipes', 'Dernière manche doublée'], ['ladder'])
   expect(alone).toBe(`Règles ${own}`)
 })

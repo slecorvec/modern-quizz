@@ -99,7 +99,7 @@ const fr = {
   duelAsk: 'Lancer un duel',
   duelWhom: 'Contre qui ?',
   duelHelp: 'Une question à quatre choix. Le premier de vous deux à trouver gagne {n} points. Tu ne peux rien perdre.',
-  duelHelpTeam: 'Une question à quatre choix. La première équipe à trouver gagne {n} points. Vous ne pouvez rien perdre.',
+  duelHelpTeam: 'Une question à quatre choix. La première équipe à trouver gagne {n} points. Ton équipe ne peut rien perdre.',
   duelAsked: '{name} défie {other} en duel',
   duelRule: '{n} points pour le premier des deux qui trouve. Les autres jouent pour les points normaux.',
   duelChoose: 'Choisis le thème du duel',
@@ -134,7 +134,7 @@ const fr = {
   yourScore: 'Ton score',
   chooseTheme: 'Tu es dernier : choisis le prochain thème',
   someoneChooses: '{nick} choisit le prochain thème',
-  chooseThemeTeam: 'Votre équipe est dernière : choisissez le prochain thème',
+  chooseThemeTeam: 'Ton équipe est dernière : choisis le prochain thème',
   chooseThemeAlone: 'Choisis le prochain thème',
   nextTheme: 'Prochain thème',
   team: 'Équipe',
@@ -214,7 +214,7 @@ const fr = {
   whom: 'Quel adversaire ?',
   boughtBy: 'par {nick}',
   freeAction: 'Tu as des actions gratuites pour la prochaine manche, une fois chacune.',
-  freeActionTeam: 'Votre équipe a des actions gratuites pour la prochaine manche, une fois chacune.',
+  freeActionTeam: 'Ton équipe a des actions gratuites pour la prochaine manche, une fois chacune.',
   forPoints: 'Pour {n} points',
   safeLevel: 'palier sûr',
   climbing: '{n} encore en course',
@@ -248,7 +248,7 @@ const fr = {
   onceOnly: 'une par partie',
   noTheme: 'sans thème',
   freeActionLater: 'Tu as des actions gratuites, à garder pour la manche d’après.',
-  freeActionLaterTeam: 'Votre équipe a des actions gratuites, à garder pour la manche d’après.',
+  freeActionLaterTeam: 'Ton équipe a des actions gratuites, à garder pour la manche d’après.',
   actions: 'Actions',
   withActions: 'Actions entre joueurs',
   actionsTitle: 'Actions envers les autres joueurs',
@@ -903,7 +903,7 @@ const named: Record<Lang, Named> = {
       },
       flags: {
         name: 'Drapeaux',
-        rule: 'Trouve le pays, le drapeau, la bonne couleur ou son histoire : 4 choix, 15 secondes.',
+        rule: 'Trouve le pays, le drapeau, la bonne couleur ou son histoire : 4 choix, peu de temps.',
       },
       sudoku: {
         name: 'Mini-sudoku',
@@ -1008,7 +1008,7 @@ const named: Record<Lang, Named> = {
       },
       flags: {
         name: 'Fun with Flags',
-        rule: 'Find the country, the flag, the right colour or its history: 4 choices, 15 seconds.',
+        rule: 'Find the country, the flag, the right colour or its history: 4 choices, little time.',
       },
       sudoku: {
         name: 'Mini sudoku',

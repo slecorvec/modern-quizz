@@ -1,8 +1,10 @@
+import { Ajv } from 'ajv'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Game, type GameState } from '../server/game.ts'
 import { drawLetters, readLetters, shareOut, type Word } from '../server/letters.ts'
+import { clientMessage } from '../server/protocol.ts'
 import { readList, sameWord, WordLists, wordLists } from '../server/words.ts'
 import { categories, fitsLetter, letterWeights, misfits, type Category } from '../shared/letters.ts'
 import { miniKey } from '../shared/minigames.ts'
@@ -196,6 +198,12 @@ describe('answers and points', () => {
       give(table, 0, () => ({ mode: 'words', words: list }), 1)
       expect(view(table, 0).answer).toBeNull()
     }
+    // Too long, it is not even a message.
+    const sent = (size: number) => {
+      const answer = { mode: 'words', words: ['L'.repeat(size), '', '', '', ''] }
+      return new Ajv().compile(clientMessage)({ type: 'answer', question: 1, seconds: 1, answer })
+    }
+    expect([sent(40), sent(41)]).toEqual([true, false])
     give(table, 0, words('Lion'), 1)
     give(table, 0, words('Loup'), 2)
     expect(view(table, 0).answer).toEqual({ mode: 'words', words: ['Lion', '', '', '', ''] })

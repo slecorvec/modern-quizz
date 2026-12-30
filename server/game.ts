@@ -333,6 +333,9 @@ const asking: Phase[] = ['loading', 'reading', 'question', 'holding']
  * One live game: the phases, the answers and the scores. It knows nothing of the network; time
  * comes from `Date.now()` and timers, which the tests replace.
  */
+/** Its times separate equal scores. Those of an interlude say nothing of how fast somebody answers. */
+const timed = ({ kind }: Asked) => kind !== 'mini' && kind !== 'duel'
+
 export class Game {
   readonly state: GameState
   private readonly library: Library
@@ -1207,9 +1210,6 @@ export class Game {
       const points = side.id === duel.winner ? this.rules.duel.points : 0
       side.score += points
       asked.gains[side.id] = { points, bonus: 0, seconds, delta: points }
-      if (seconds === null) continue
-      side.rightCount++
-      side.rightSeconds += seconds
     }
   }
 
@@ -1988,7 +1988,7 @@ export class Game {
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, bonus, seconds, delta: side.score - before }
     if (counted !== null) asked.gains[side.id]!.by = votes?.map(({ id }) => id) ?? given[counted]![0]
-    if (seconds !== null) {
+    if (seconds !== null && timed(asked)) {
       side.rightCount++
       side.rightSeconds += seconds
     }
@@ -2009,7 +2009,7 @@ export class Game {
     const gain = asked.gains[side.id]
     if (!gain) return
     side.score = Math.max(0, side.score - gain.delta)
-    if (gain.seconds !== null) {
+    if (gain.seconds !== null && timed(asked)) {
       side.rightCount--
       side.rightSeconds -= gain.seconds
     }
