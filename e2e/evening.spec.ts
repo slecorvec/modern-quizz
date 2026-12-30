@@ -209,3 +209,26 @@ test('[CHAIN-07] the reveal of a chain', async ({ browser }) => {
   await whole(host, 'chain-reveal-host')
   await whole(bob, 'chain-reveal')
 })
+
+test('[CHAIN-15] the rules of the three rounds', async ({ browser }) => {
+  const read = async (without: string[], kinds: Kind[]) => {
+    const { code } = await openGame(browser, 'fr', 1, without, kinds)
+    const visitor = await browser.newPage({ locale: 'fr-FR', viewport: small })
+    await visitor.goto(`/${code}`)
+    await expect(visitor.locator('.rules')).toBeVisible()
+    await whole(visitor, `rules-${kinds.length}`)
+    return (await visitor.locator('.rules').innerText()).replace(/\s+/g, ' ')
+  }
+  const [list, pair, chain] = (['list', 'pair', 'chain'] as const).map((kind) => `« ${kindNames.fr[kind]} »`)
+  const all = await read([], ['list', 'pair', 'chain'])
+  for (const said of [
+    `jusqu’à 50 % de points en plus. Pas de bonus dans ${chain}.`,
+    `Se tromper coûte 25 points dans ${list} et ${pair}.`,
+    `Chaque erreur enlève 25 % du gain dans ${list}.`,
+    `Une réponse pour l’équipe dans ${pair} :`,
+    'la meilleure réponse de l’équipe compte pour tous',
+  ]) {
+    expect(all).toContain(said)
+  }
+  expect(await read(['Jouer en équipes'], ['chain'])).not.toMatch(/vitesse|tromper|équipe/)
+})

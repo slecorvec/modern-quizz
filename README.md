@@ -61,7 +61,7 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 
 | Pack | Licence |
 | --- | --- |
-| `general-knowledge`, `video-games`, `pokemon`, `pop-culture` | 0BSD |
+| `general-knowledge`, `video-games`, `pokemon`, `pop-culture`, `game-shows` | 0BSD |
 | `deezer` | 0BSD for the list of titles; the excerpts stay at [Deezer](https://www.deezer.com), whose [terms](docs/music.md) apply |
 | `openquizzdb` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from [OpenQuizzDB](https://www.openquizzdb.org) |
 | `trivia-api` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), from [The Trivia API](https://the-trivia-api.com): **no commercial use** |

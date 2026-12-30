@@ -123,7 +123,7 @@ const fr = {
   ruleSpeedMore: 'jusqu’à {n} de points en plus.',
   ruleSpeedExcept: 'jusqu’à {n} de points en plus, sauf dans {kinds} où ils baissent avec le temps.',
   ruleSpeedHints: 'les points baissent avec le temps.',
-  ruleSpeedNone: 'Rien de plus dans {kinds}.',
+  ruleSpeedNone: 'Pas de bonus dans {kinds}.',
   ruleLadder: '{kind} :',
   ruleLadderMore:
     'pas de bonus de vitesse. Une erreur ramène au dernier palier sûr, s’arrêter garde les points.',
@@ -481,7 +481,7 @@ const en: Record<Key, string> = {
   ruleSpeedMore: 'up to {n} more points.',
   ruleSpeedExcept: 'up to {n} more points, except in {kinds} where they fall with time.',
   ruleSpeedHints: 'the points fall with time.',
-  ruleSpeedNone: 'Nothing more in {kinds}.',
+  ruleSpeedNone: 'No bonus in {kinds}.',
   ruleLadder: '{kind}:',
   ruleLadderMore:
     'no speed bonus. A wrong answer brings you back to the last safe level, stopping keeps the points.',

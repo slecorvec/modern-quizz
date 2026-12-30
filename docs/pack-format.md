@@ -40,6 +40,7 @@ questions.
 | `openquizzdb` | French | CC BY-SA 4.0 |
 | `trivia-api` | English | CC BY-NC 4.0: no commercial use |
 | `wikidata` | French and English | CC0 |
+| `wikidata-lists` | French and English | CC0: the lists of *avoid the intruder*, added to the `wikidata` pack |
 | `wwtbm` | French | None stated by the authors of the dataset |
 
 An import only adds: the questions already in the pack stay as they are, corrections included, and

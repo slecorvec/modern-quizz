@@ -535,8 +535,14 @@
   }
   /* The whole setup without scrolling, on a laptop. */
   @media (min-width: 1100px) {
+    main {
+      padding-bottom: 0.4rem;
+    }
+    legend {
+      margin-bottom: 0.25rem;
+    }
     .columns {
-      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 2.2fr);
+      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 2.5fr);
       column-gap: 2.5rem;
     }
     .content {
@@ -550,9 +556,16 @@
     }
     /* A mouse needs less room than a finger. */
     @media (pointer: fine) {
+      fieldset,
+      .options {
+        gap: 0.4rem;
+      }
       .chip {
-        min-height: 38px;
-        padding-inline: 0.7rem;
+        min-height: 34px;
+        padding: 0.1rem 0.6rem;
+      }
+      .content {
+        gap: 0.7rem;
       }
       .kind {
         padding-block: 0;
@@ -562,7 +575,7 @@
       }
       .kind .stepper button {
         width: 30px;
-        min-height: 34px;
+        min-height: 30px;
       }
       legend button {
         min-height: 32px;

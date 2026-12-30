@@ -426,6 +426,7 @@ A chain of six questions, in normal, unless a case says otherwise.
 | CHAIN-12 | A refused answer at the third place, another at the fifth; tap "I was right" | The review file holds both texts with their place, once. No button when nothing was refused | G5 | unit |
 | CHAIN-13 | Look at what the phones and the main screen receive in a whole round, before the reveal, then at the journal | The questions, never an answer. The journal gives the questions, the answers expected, and those of each player in clear | S10, S11 | unit |
 | CHAIN-14 | Check a chain of six questions, of eight, one without an answer, with a question of 101 characters, with an answer of 41 | Every one is refused, and a correct one is accepted | K | unit |
+| CHAIN-15 | On a phone, read the rules of a game in teams with *avoid the intruder*, *this one, that one or both* and the *chain of memory*; then of a game with the chain alone, without teams | A mistake costs points in the first two, not in the chain. Speed counts, except in the chain. In teams, one answer by majority in *this one, that one or both*, and mistakes lower the gain in *avoid the intruder* only. Then neither the speed nor the price of a mistake | G3, S6, S7 | e2e |
 
 ## Typed answers
 
