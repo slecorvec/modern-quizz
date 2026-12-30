@@ -164,6 +164,8 @@ export interface SideResult {
   bonus: number
   /** Time of the right answer that counted: it separates equal scores. Null for a part. */
   seconds: number | null
+  /** Position of the answer that counted; null when none scored. */
+  counted: number | null
 }
 
 /**
@@ -178,11 +180,11 @@ export function pointsOf(
   factor = 1,
   deal?: Deal,
 ): SideResult {
-  let best: (Judged & { points: number }) | null = null
+  let best: (Judged & { points: number; at: number }) | null = null
   let loss = 0
   let wrong = 0
   const penalised = !['estimate', 'order', 'sudoku'].includes(question.type)
-  for (const judged of answers) {
+  for (const [at, judged] of answers.entries()) {
     const { answer, verdict, seconds } = judged
     const points = exactPoints(rules, question, answer, verdict, seconds, deal)
     if (verdict === 'wrong') {
@@ -192,10 +194,10 @@ export function pointsOf(
       verdict !== 'none' &&
       (!best || points > best.points || (points === best.points && seconds < best.seconds))
     ) {
-      best = { ...judged, points }
+      best = { ...judged, points, at }
     }
   }
-  if (!best) return { points: loss * factor, bonus: 0, seconds: null }
+  if (!best) return { points: loss * factor, bonus: 0, seconds: null, counted: null }
   const { wrongCost, floor } = rules.teams
   const share = Math.max(floor, 1 - wrongCost * wrong)
   const points = Math.round(best.points * share * factor)
@@ -206,5 +208,6 @@ export function pointsOf(
     points,
     bonus: points - Math.round(slow * share * factor),
     seconds: best.verdict === 'partial' ? null : best.seconds,
+    counted: best.at,
   }
 }
