@@ -400,6 +400,9 @@ describe('chain of memory', () => {
     ])
     expect(everyone(table, view).map(({ result }) => result!.bonus)).toEqual([0, 0, 0, 0, 0, 0, 0])
     expect(table.game.hostView().spread!.placed).toEqual([4, 4, 4, 5, 5, 4])
+    expect(view(table, 3).result!.places).toEqual([true, true, false, true, true, false])
+    expect(view(table, 6).result!.places).toEqual(Array(6).fill(true))
+    expect(view(table, 5).result).not.toHaveProperty('places')
   })
 
   it('[CHAIN-02] the usual tolerance, worth all the points', () => {

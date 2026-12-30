@@ -15,27 +15,31 @@
     )
   const bonus = $derived(share(rules.speedBonus.share))
   const falling = $derived(named(['hints']))
-  const costly = $derived(named(['risk', 'truefalse', 'music']))
+  const memory = $derived(named(['chain']))
+  const costly = $derived(named(['risk', 'truefalse', 'music', 'list', 'pair']))
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
+  /** Where answering fast brings more. */
+  const quick = $derived(others.some((kind) => kind !== 'hints' && kind !== 'chain'))
   /** The ladder has none, and is alone in its game. */
   const acting = $derived(options.actions && others.length > 0)
   /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
   const majority = $derived(named(options.kinds.filter(voted)))
   const best = $derived(!options.kinds.every(voted))
-  const lowered = $derived(named(['risk', 'music', 'hints']))
+  const lowered = $derived(named(['risk', 'music', 'list', 'hints']))
 </script>
 
 <div class="rules">
   <h2>{t('rules')}</h2>
   <ul>
-    {#if others.length > 0}
+    {#if quick || falling}
       <li>
         <b>{t('ruleSpeed')}</b>
         {#if !falling}{t('ruleSpeedMore', { n: bonus })}
-        {:else if others.length === 1}{t('ruleSpeedHints')}
+        {:else if !quick}{t('ruleSpeedHints')}
         {:else}{t('ruleSpeedExcept', { n: bonus, kinds: falling })}{/if}
+        {#if memory}{t('ruleSpeedNone', { kinds: memory })}{/if}
       </li>
     {/if}
     {#if costly}
@@ -60,7 +64,7 @@
         <li>
           <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
           {t('ruleMatesMore', { kinds: lowered })}
-          {#if named(['risk', 'music'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
+          {#if named(['risk', 'music', 'list'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
       {#if majority}<li><b>{t('ruleVote')}</b> {t('ruleVoteMore', { kinds: majority })}</li>{/if}

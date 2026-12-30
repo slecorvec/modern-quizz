@@ -10,9 +10,11 @@
   import { defaultRules } from '../../../shared/rules.ts'
   import {
     difficulties,
+    everyLevel,
+    fixedSize,
     kinds,
     langs,
-    mostQuestions,
+    mostOf,
     themeless,
     typeOf,
     type Difficulty,
@@ -91,7 +93,7 @@
   const lengths = ['short', 'normal', 'long'] as const
   const size = (kind: Kind) => sizeOf(rules, settings, kind)
   function resize(kind: Kind, by: number) {
-    const wanted = Math.max(1, Math.min(mostQuestions, size(kind) + by))
+    const wanted = Math.max(1, Math.min(mostOf(kind), size(kind) + by))
     settings.questions = { ...settings.questions, [kind]: wanted }
   }
   const isLength = (length: (typeof lengths)[number]) =>
@@ -105,8 +107,9 @@
     for (const pack of setup?.packs ?? []) {
       if (!settings.packs.includes(pack.name)) continue
       for (const { lang, type, theme, difficulty, count } of pack.counts) {
-        if (lang !== settings.lang || (difficulty > 0 && !levels.includes(difficulty))) continue
         const kind = kinds.find((k) => typeOf[k] === type)!
+        const near = difficulty === 0 || everyLevel(kind) || levels.includes(difficulty)
+        if (lang !== settings.lang || !near) continue
         const themes = byKind.get(kind)!
         themes.set(theme, (themes.get(theme) ?? 0) + count)
       }
@@ -300,7 +303,7 @@
                     {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
                   </small>
                 </label>
-                {#if on && kind !== 'ladder'}
+                {#if on && !fixedSize(kind)}
                   <span class="stepper" data-tip={t('tipSize')}>
                     <button
                       aria-label={t('oneLess')}
@@ -312,7 +315,7 @@
                     <button
                       aria-label={t('oneMore')}
                       aria-describedby="kind-{kind}"
-                      disabled={size(kind) >= mostQuestions}
+                      disabled={size(kind) >= mostOf(kind)}
                       onclick={() => resize(kind, 1)}>+</button
                     >
                   </span>

@@ -8,6 +8,7 @@
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Flag from '../lib/Flag.svelte'
+  import Found from '../lib/Found.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
@@ -17,8 +18,12 @@
   import MyRecap from '../lib/MyRecap.svelte'
   import { setMood } from '../lib/mood.ts'
   import Order from '../lib/Order.svelte'
+  import { choiceName } from '../lib/pair.ts'
+  import Picks from '../lib/Picks.svelte'
+  import Recall from '../lib/Recall.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
+  import Steps from '../lib/Steps.svelte'
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
   import { i18n, number, ordinal, recall, remember, share, t } from '../lib/i18n.svelte.ts'
@@ -47,6 +52,10 @@
   /** Sudoku: the whole grid; empty until a cell is filled. */
   let cells = $state.raw<number[]>([])
   let picked = $state<number | null>(null)
+  /** Avoid the intruder: positions of the propositions tapped. */
+  let picks = $state.raw<number[]>([])
+  /** Chain of memory: what is typed for each of its questions. */
+  let texts = $state.raw<string[]>([])
   /** The attack whose target is being chosen. */
   let attack = $state<'steal' | 'block' | null>(null)
 
@@ -67,6 +76,8 @@
   const started = $derived(session.open || view?.phase === 'question' || view?.phase === 'holding')
   /** Of the choice of risk. */
   const worth = $derived(rules.kinds[question?.kind === 'music' ? 'music' : 'risk'].points)
+  /** Before the answers: a chain of memory shows its questions. */
+  const toOpen = $derived(view?.openAt ? Math.max(0, (view.openAt - session.now) / 1000) : 0)
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
   const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
 
@@ -105,16 +116,21 @@
       artist = ''
       order = (same && kept.order) || []
       cells = (same && kept.cells) || []
+      picks = (same && kept.picks) || []
+      texts = (same && kept.texts) || question.steps?.map(() => '') || []
     }
   })
 
-  /** What an unfinished answer is worth sending, in the rounds without a penalty. */
+  /** What an unfinished answer is worth sending: without a penalty, or tapped by somebody who is sure. */
   interface Kept {
     id: number
     text: string
     order: number[]
     cells: number[]
+    picks: number[]
+    texts: string[]
   }
+  const unfinished = ['estimate', 'timeline', 'list', 'chain', 'sudoku']
   // svelte-ignore state_referenced_locally
   const draftName = `quiz.draft.${code}`
   const typedNumber = $derived(readNumber(text))
@@ -123,14 +139,18 @@
       return { mode: 'number', value: typedNumber }
     }
     if (question?.kind === 'timeline' && order.length > 0) return { mode: 'order', order }
+    if (question?.kind === 'list' && picks.length > 0) return { mode: 'picks', picks }
+    if (question?.kind === 'chain' && texts.some((one) => one.trim())) {
+      return { mode: 'chain', texts: texts.map((one) => one.trim()) }
+    }
     const { givens } = question ?? {}
     if (givens && cells.some((n, i) => n > 0 && !givens[i])) return { mode: 'grid', cells }
     return null
   })
   $effect(() => {
     session.keep(draft)
-    if (!question || !asking || !['estimate', 'timeline', 'sudoku'].includes(question.kind)) return
-    const kept: Kept = { id: question.id, text, order, cells }
+    if (!question || !asking || !unfinished.includes(question.kind)) return
+    const kept: Kept = { id: question.id, text, order, cells, picks, texts }
     remember(draftName, JSON.stringify(kept))
   })
   function sendDraft(event?: SubmitEvent) {
@@ -230,8 +250,9 @@
     if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
     if (answer.mode === 'number') return number(answer.value, question?.unit)
     // Shown item by item, or cell by cell.
-    if (answer.mode === 'order' || answer.mode === 'grid') return ''
-    return question?.choices?.[answer.choice] ?? ''
+    if (['order', 'picks', 'chain', 'grid'].includes(answer.mode)) return ''
+    const label = 'choice' in answer ? question?.choices?.[answer.choice] : undefined
+    return label === undefined ? '' : choiceName(question!, label)
   }
 </script>
 
@@ -644,6 +665,7 @@
       </p>
       <h1>{i18n.names.kinds[view.round.kind].name}</h1>
       {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
+      {#if view.round.options}<p class="options">{view.round.options.join(t('orElse'))}</p>{/if}
       <p>{i18n.names.kinds[view.round.kind].rule}</p>
       {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
       {@render bought()}
@@ -661,6 +683,10 @@
       {/if}
       <!-- A sudoku takes all the room, and its rule was given at the intro. -->
       {#if question.kind !== 'sudoku'}<h1>{question.text}</h1>{/if}
+      <!-- For who arrived late too: it is only to be looked at. -->
+      {#if question.steps && !started}
+        <Steps steps={question.steps} each={question.each!} left={toOpen} />
+      {/if}
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
 
       {#if !view.playing}
@@ -710,6 +736,39 @@
             <span aria-hidden="true">✗</span>{t('false')}
           </button>
         </div>
+      {:else if question.kind === 'pair'}
+        {@render oneAnswer()}
+        <div class="choices">
+          {#each question.choices! as choice, i (i)}
+            <button
+              class="choice option {'abc'[i]}"
+              disabled={!session.open}
+              onclick={() => session.answer({ mode: 'four', choice: i })}
+            >
+              <Mark index={i} />{choiceName(question, choice)}
+            </button>
+          {/each}
+        </div>
+      {:else if question.kind === 'list'}
+        <Picks
+          choices={question.choices!}
+          {picks}
+          points={rules.kinds.list.points}
+          disabled={!session.open}
+          onchange={(next) => (picks = next)}
+          onsend={() => sendDraft()}
+        />
+      {:else if question.kind === 'chain'}
+        {#if started && texts.length > 0}
+          {#key question.id}
+            <Recall
+              {texts}
+              disabled={!session.open}
+              onchange={(next) => (texts = next)}
+              onsend={() => sendDraft()}
+            />
+          {/key}
+        {/if}
       {:else if question.kind === 'hints'}
         {#if started}
           <ol class="hints">
@@ -895,13 +954,35 @@
             </p>
           {/if}
           <Grid givens={question.givens!} cells={own} solution={grid} />
+        {:else if view.solution.steps}
+          {const typedOnes = $derived(view.answer?.mode === 'chain' ? view.answer.texts : [])}
+          {const own = $derived(
+            view.result.places?.map((right, i) => ({ right, text: typedOnes[i] })) ?? null,
+          )}
+          {#if own}
+            <p>
+              <b>{t('wellPlaced', { n: own.filter(({ right }) => right).length, total: own.length })}</b>
+            </p>
+          {/if}
+          <Found solution={view.solution} {own} />
+        {:else if view.solution.intruder}
+          <Found solution={view.solution} choices={question.choices} />
+          {#if view.answer?.mode === 'picks'}
+            <p>{t('yourAnswer')} :</p>
+            <ul class="tapped">
+              {#each view.answer.picks as i (i)}
+                {const good = $derived(question.choices![i] !== view.solution.intruder)}
+                <li><b class={good ? 'good' : 'bad'}>{good ? '✓' : '✗'}</b> {question.choices![i]}</li>
+              {/each}
+            </ul>
+          {/if}
         {:else}
           <h2>
             {typeof view.solution.answer === 'boolean'
               ? t(view.solution.answer ? 'true' : 'false')
               : typeof view.solution.answer === 'number'
                 ? number(view.solution.answer, question.unit)
-                : view.solution.answer}
+                : choiceName(question, view.solution.answer!)}
           </h2>
         {/if}
         {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
@@ -1252,6 +1333,21 @@
   }
   .d {
     background: var(--d);
+  }
+  /* Big enough for a quick tap. */
+  .option {
+    min-height: 76px;
+    font-size: 1.3rem;
+  }
+  .options {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .tapped {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.9rem;
   }
   .choice .share {
     margin-left: auto;

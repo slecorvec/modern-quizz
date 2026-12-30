@@ -2479,6 +2479,9 @@ export class Game {
           (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last) - this.stake(side.id, last),
         bonus: this.speedBonus(side.id, last),
         seconds: outcome && outcome.verdict !== 'none' ? outcome.seconds : null,
+        ...(outcome?.answer.mode === 'chain' && {
+          places: judgeSteps(this.stepsOf(last), outcome.answer.texts).map((one) => one !== 'wrong'),
+        }),
         flagged: id in (last.flags ?? {}),
         mates: player.team
           ? this.members(player.team)

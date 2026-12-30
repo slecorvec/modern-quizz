@@ -324,6 +324,8 @@ export interface PlayerView extends CommonView {
     bonus: number
     /** Of the player's own answer, as the server counted it; null without an answer. */
     seconds: number | null
+    /** Chain of memory: which of the player's own answers were right at their place. */
+    places?: boolean[]
     /** Whether this player has flagged the question. */
     flagged: boolean
     /** "I was right": a trace for the review file, never points. */

@@ -10,15 +10,18 @@
   import Curve from '../lib/Curve.svelte'
   import { beatAt } from '../lib/countdown.ts'
   import Flag from '../lib/Flag.svelte'
+  import Found from '../lib/Found.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
   import { setMood } from '../lib/mood.ts'
+  import { choiceName } from '../lib/pair.ts'
   import Qr from '../lib/Qr.svelte'
   import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
+  import Steps from '../lib/Steps.svelte'
   import { adminKey, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { music } from '../lib/music.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
@@ -336,6 +339,9 @@
         <div class="big">
           <h1 class="pop">{i18n.names.kinds[view.round.kind].name}</h1>
           {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
+          {#if view.round.options}
+            <p class="versus">{view.round.options.join(t('orElse'))}</p>
+          {/if}
           <p>{i18n.names.kinds[view.round.kind].rule}</p>
         </div>
       {:else if phase === 'loading'}
@@ -381,13 +387,18 @@
                     {/each}
                   </ol>
                 </Axis>
+              {:else if view.solution.steps || view.solution.intruder}
+                {const { placed } = $derived(view.spread)}
+                <Found solution={view.solution} choices={question.choices}>
+                  {#snippet count(i)}{t('foundCount', { n: placed[i]! })}{/snippet}
+                </Found>
               {:else}
                 <strong>
                   {typeof view.solution.answer === 'boolean'
                     ? t(view.solution.answer ? 'true' : 'false')
                     : typeof view.solution.answer === 'number'
                       ? number(view.solution.answer, question.unit)
-                      : view.solution.answer}
+                      : choiceName(question, view.solution.answer!)}
                 </strong>
               {/if}
               {#if view.solution.explanation}<p>{view.solution.explanation}</p>{/if}
@@ -403,12 +414,13 @@
           {/if}
           {const most = $derived(Math.max(1, ...view.spread.choices.map(({ count }) => count)))}
           {#if view.spread.choices.length > 0}
-            <ul class="spread">
+            <ul class={['spread', { six: question.kind === 'list' }]}>
               {#each view.spread.choices as { label, count, right }, i (i)}
                 <li class={{ good: right }}>
                   <span class="label">
                     {#if typeof label === 'boolean'}{t(label ? 'true' : 'false')}
-                    {:else}<Mark index={i} />{label}{/if}
+                    {:else if question.kind === 'list'}{right ? '✓' : '✗'} {label}
+                    {:else}<Mark index={i} />{choiceName(question, label)}{/if}
                   </span>
                   <span class="bar {'abcd'[i]}" style:--share={count / most}></span>
                   <b class="number">{count}</b>
@@ -436,7 +448,12 @@
             <ul class="typed teams-said">
               {#each view.decided.slice(0, mostLines) as { name, badge, answer, right }, i (i)}
                 <li class={{ good: right }}>
-                  {right ? '✓' : '✗'} <Badge {badge} /> {name} <b>{t(answer ? 'true' : 'false')}</b>
+                  {right ? '✓' : '✗'} <Badge {badge} /> {name} 
+                  <b>
+                    {typeof answer === 'string'
+                      ? choiceName(question, answer)
+                      : t(answer ? 'true' : 'false')}
+                  </b>
                 </li>
               {/each}
             </ul>
@@ -469,6 +486,27 @@
           </p>
           {#if lacksFolder}{@render folder()}{/if}
           <p class="where">{t('four')} · {t('typed')} — {t('onPhones')}</p>
+        {:else if question.kind === 'list'}
+          <ul class="items six">
+            {#each question.choices! as choice (choice)}<li>{choice}</li>{/each}
+          </ul>
+          <p class="where">{t('intruderHere')}</p>
+        {:else if question.kind === 'pair'}
+          <ul class="items three">
+            {#each question.choices! as choice, i (i)}
+              <li class="label"><Mark index={i} />{choiceName(question, choice)}</li>
+            {/each}
+          </ul>
+        {:else if question.steps}
+          {#if phase === 'reading'}
+            <Steps
+              steps={question.steps}
+              each={question.each!}
+              left={view.openAt ? Math.max(0, (view.openAt - session.now) / 1000) : 0}
+            />
+          {:else}
+            <p class="where">{t('typeInOrder', { n: question.steps.length })}</p>
+          {/if}
         {:else if question.kind === 'truefalse'}
           <p class="where">{t('true')} · {t('false')}</p>
         {:else if question.kind === 'risk'}
@@ -987,6 +1025,25 @@
   .four {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14em, 40%)), 1fr));
     font-size: 1.15em;
+  }
+  .six {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12em, 30%)), 1fr));
+  }
+  .items.six,
+  .three {
+    font-size: 1.15em;
+  }
+  .spread.six {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18em, 40%)), 1fr));
+    gap: 0.35em 1.5em;
+  }
+  .three {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+  }
+  .versus {
+    font-size: 1.9em;
+    font-weight: 800;
+    line-height: 1.15;
   }
   .solved {
     display: flex;
