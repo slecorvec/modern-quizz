@@ -37,6 +37,7 @@ Canada
 Cap-Vert
 Centrafrique|République centrafricaine
 Chili
+Chine
 Chypre
 Colombie
 Comores
@@ -48,6 +49,7 @@ Costa Rica
 Côte d'Ivoire
 Croatie
 Cuba
+Danemark
 Djibouti
 Dominique
 Écosse
