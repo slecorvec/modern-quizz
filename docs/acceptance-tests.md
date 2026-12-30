@@ -22,11 +22,11 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `ci` | The container job of the CI |
 | `manual` | A person, with real devices |
 
-**In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps) and the music blind test:
-the Live game with *music blind test*, *choose your risk*, *true or false*, *four hints*,
+**In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), the music blind test and the
+hidden picture: the Live game with *music blind test*, *hidden picture*, *fun with flags*, *choose your risk*, *true or false*, *four hints*,
 *estimate*, *timeline*, *small sudoku* and *rising ladder*, simple teams, and the actions.
 
-**Out of scope:** the other media, Open mode.
+**Out of scope:** film clips, Open mode.
 
 Unless a case says otherwise, the values are those of the default rules, the last round is not
 doubled, and a time is counted from the moment the answers unlock. "At the limit" means an answer
@@ -38,7 +38,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
 | SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled, every kind of round on but the *rising ladder*. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
-| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5). Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
+| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5), *hidden picture* 165 s, *fun with flags* 217 s. Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
@@ -55,7 +55,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | SETUP-17 | On the setup page, put the mouse on an option, a level of difficulty, a kind of round, a theme and a pack; reach some of them with the keyboard, then press Escape; tap one with a finger, on a phone; look at the box at the edges of a screen of 320 px | A box explains each of them, the rule for the kind, and is the description of the control for a screen reader. It goes away with the mouse, the focus or Escape. The tap switches the option at once, and no box opens. The box never leaves the screen, and the one of an element never prevents a click on the next one | G2 | e2e |
 | SETUP-18 | Ask the server for a game with 1, then 20 questions of *true or false*; with 0, 21, 1.5; with a number for the *rising ladder*; without any number | Created twice; refused four times; created | S8 | network |
 | SETUP-19 | Compute the duration of a round of *true or false* of 5 questions, then of one of *four hints* when only *true or false* has been changed | 125.5 s (23 + 5 × 20.5), then 180 s. The one of a *rising ladder* never changes | G2 | unit |
-| SETUP-20 | Compute the numbers of the three shortcuts with the default rules, then with a rules file where *true or false* has 16 questions and *four hints* 1 | Short: 4, 5, 2, 3, 2, 5 and 2 for *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *blind test* and *sudoku*. Normal: 8, 10, 4, 5, 4, 10, 3. Long: 12, 15, 6, 8, 6, 15, 5. Then 8, 16, 20 for *true or false*, and 1, 1, 2 for *four hints* | S8 | unit |
+| SETUP-20 | Compute the numbers of the three shortcuts with the default rules, then with a rules file where *true or false* has 16 questions and *four hints* 1 | Short: 4, 5, 2, 3, 2, 5, 2, 2 and 4 for *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *blind test*, *sudoku*, *hidden picture* and *fun with flags*. Normal: 8, 10, 4, 5, 4, 10, 3, 4, 8. Long: 12, 15, 6, 8, 6, 15, 5, 6, 12. Then 8, 16, 20 for *true or false*, and 1, 1, 2 for *four hints* | S8 | unit |
 
 ## Lobby
 
@@ -343,6 +343,50 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | MUSIC-33 | Play a whole round of ten songs with the packs of the repository, in each difficulty, many times | No choice is ever a title already played in the game. Among the choices already shown as wrong ones, the right answer is found no more and no less often than chance would. An artist never comes twice alone: four different artists, or in hard two artists twice each | R | unit |
 | MUSIC-34 | A theme with songs only known in French and others known everywhere, at levels 1 to 3, some by the same artist. Draw the choices of the same song many times in easy, normal and hard; then once that artist's other songs have been played | Easy: the songs of every other artist come. Normal: only those known in the same languages, the nearest level first. Hard: always one by the same artist and two by another one; then three artists, as in normal | R | unit |
 | MUSIC-35 | A theme with four tracks at the levels of the game and two others at another level; play until nothing is left. Then the same without the two others | Four different choices each time. The two others only come once fewer than three unplayed titles are left, before any title already played; then titles already played | R | unit |
+
+## Hidden picture
+
+A *picture* is a file of a pack, an address, or the poster of a film. "Loaded" is said by the main screen.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| PICT-01 | Right answer at 0, 9.9, 10, 20, 25 and 30 s; the same at 5 s with one letter missing, then wrong, then nothing; right at 12 s in a doubled round | 100, 100, 70, 40, 10, 10; 75, 0, 0; 140. Never a speed bonus | S6, R | unit |
+| PICT-02 | A rules file with another limit alone; then with instants that do not start at 0, that go down, or that reach the limit | The instants keep their rhythm; then the server refuses to start and names the setting | R | unit |
+| PICT-03 | In a team, one member is right at 5 s and another one wrong; then nobody is right | 75, then 0: no loss | S7, R | unit |
+| PICT-04 | Answer with two choices, four choices, an empty text, then a text, then another one | The first three are refused, the fourth is kept, the last one changes nothing | R | unit |
+| PICT-05 | Look at everything the phones and the main screen receive, before and at the reveal | Before: no phone receives an address, a credit or the answer, and the main screen only has the address, not the answer nor the credit. At the reveal: the answer and the credit everywhere, the picture on the main screen only | S3, S10, R | unit |
+| PICT-06 | The main screen has the picture 5 s after the phones are ready; then it cannot load one; then three in a row; then it says nothing for 10 s, then has it | The reading phase starts then. Another one of the same theme comes, no score has changed; then the round ends; then the game is paused, says why, and resumes alone | S8, R | unit |
+| PICT-07 | Load a pack with pictures: by address, by file with its credit, by film; then with an address in `http`, on another host, or on an allowed host with a name and a port, a file that is missing, without credit, or out of its folder, two sources at once, none, an unknown effect | The first ones are played; each fault is reported, and leaves out its question only | S9, K | unit |
+| PICT-08 | Load a pack with questions on posters, without a key, then with one | Without: they are not counted at setup nor drawn, and nothing is reported. With: they are | S9, I | unit |
+| PICT-09 | With a simulated TMDB, ask the server for the picture of the running question with the key of the game, with a wrong key, with the number of another question; for the same film again; then when TMDB refuses, does not answer, or gives something else than a poster | The address of the poster, in the language of the game, then refusals; TMDB is asked once per film; then "not found". The key of TMDB is in no answer, no journal and no line printed by the server | S9, S10, I | network |
+| PICT-10 | Ask for the file of a pack in the same way; read the security header of the pages, with and without the key of TMDB | The file, then refusals. The pages may only load pictures from the server and the three hosts, and from TMDB with a key only | S9, S10 | network |
+| PICT-11 | Play a picture on a main screen 1920 px wide, then 768 px wide | Nothing before the answers open; then a blur of the same share of the width on both, at least 5 % at the start, which only goes down; the clear picture at the reveal, with the answer and its credit. The page never holds the address nor the name of the file. The phones say to look at the main screen, and ask nothing to any other site | S10, G3, R | e2e |
+| PICT-12 | The same on a screen that asks for less motion | The blur goes down in four steps | R | e2e |
+| PICT-13 | Play a silhouette | A black shape until the last five seconds, then its colours; in colours at the reveal | R | e2e |
+| PICT-14 | The site of the pictures does not answer; then *Pause* in the middle of a picture, then *Resume*; then reload the main screen in the middle of another one, and at its reveal | The round ends and the game goes on. The blur stays as it was during the pause, then goes on. After the reload, the picture is back, as blurred as it should be, and the question has not stopped | R | e2e |
+| PICT-15 | Open the setup with and without a key of TMDB | The sentence that TMDB asks for is at the bottom of the page with the key only | S9 | e2e |
+| PICT-16 | Read the journal of a game after a picture was shown, and another one replaced | Which picture was asked, by which one it was replaced, and why | S11 | unit |
+| PICT-17 | Check the pack `pictures` of the repository | In each language: at least 60 personalities, paintings, monuments, animals, dishes, films, video games and Pokémon; a full round in each difficulty without a key; no answer twice for the same subject; no file; every picture of Commons has a credit; the level of a Pokémon never goes down from one generation to a later one | S9, K | unit |
+| PICT-18 | Import the pictures from saved answers of Wikidata that hold an item without a French name, one without a picture, a drawing, a Pokémon of each generation, and an item twice | Only the items with both names and a photo, once each; the other names are accepted; the generation is the sub-theme | S9, K | unit |
+| PICT-19 | With a real key of TMDB and the real sites, play a round of each subject on a television | Each picture is the right one, hard to read at the start, and starts without waiting | S9 | manual |
+
+## Fun with flags
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| FLAG-01 | Right answer at 2 s and at the limit, wrong, nothing; right at 2 s in a doubled round | 150, 100, −25, 0; 300 | S6, R | unit |
+| FLAG-02 | Draw hundreds of rounds in each difficulty, in each language | 8 questions, at least four of the five forms, never the same form twice in a row; four different choices, the right one once; the levels are those of the difficulty | R | unit |
+| FLAG-03 | Play 20 rounds of 20 questions in each difficulty | No question comes twice. In the first round, no country is the answer twice | S8, R | unit |
+| FLAG-04 | Look at the wrong choices of many questions, in easy, normal and hard | Easy: countries as well known, within one level. Hard: closer flags than in easy, on average. Never two flags that cannot be told apart, nor two that only differ by their colours in a question without colours | R | unit |
+| FLAG-05 | For each question on a detail, compare with the data of the four flags | Only the right one has the colour or the symbol, or only it has not; no flag in doubt. No flag of plain bands without its colours | R | unit |
+| FLAG-06 | Look at everything the phones and the main screen receive for each form, before and at the reveal | Before: neither the name nor the code of a country when flags are the choices, nor that of the flag shown. At the reveal: the names, each with its flag | S10, R | unit |
+| FLAG-07 | Ask the server for the flags of the running question, of a place that does not exist, of another game, of a question not yet asked; for the colours of a flag shown in grey, before and after the reveal | The drawings, without a name or a code; then "not found"; the colours only after the reveal | S10, R | network |
+| FLAG-08 | Check the data of the flags | 194 states, with a name in both languages and a drawing each; no text, no link and no script in a drawing, 160 kB at most; the origin and the licence are written next to them | S9 | unit |
+| FLAG-09 | Check the written questions | 40 at least, in both languages, with a source each, four different choices, and the lengths of the format of the packs | R, K | unit |
+| FLAG-10 | Start a game with this kind alone, without a pack nor a theme; then with *true or false* too, which has no question | It is played, and nobody chooses a theme; then the game does not start | S8, R | unit |
+| FLAG-11 | Restart the server in the middle of a question on flags | Scores kept, game paused, the round goes on with its next question | S4 | unit |
+| FLAG-12 | An adaptive game: everybody is right at once, three times; then everybody is wrong, three times | The questions to come get harder, then easier | S8 | unit |
+| FLAG-13 | Play each form in French on phones 320 px wide and a main screen 1920 px wide | The flags are there when the answers open, on every screen; the choices fit on the phone without scrolling; at the reveal, the flags are next to the names; nothing overflows | G3, R | e2e |
 
 ## Typed answers
 

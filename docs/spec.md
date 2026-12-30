@@ -1,7 +1,7 @@
 # Specification
 
 **Status: 1.9, 2026-12-30**, from version 1.0 validated by the owner on 2026-12-27 and their
-decisions since. Stage 1 of section 12 is implemented, and the music blind test of stage 2. **V1**
+decisions since. Stage 1 of section 12 is implemented, and the music blind test and the hidden picture of stage 2. **V1**
 is the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
@@ -296,7 +296,9 @@ games.
   of a session, and score by progress, not only when finished.
 - **[P]** A film clip is fully loaded by the main screen before its round starts. If it
   cannot be played, the question is replaced and nobody loses points. The same goes for the music of
-  a blind test, loaded before its question.
+  a blind test and for a hidden picture, loaded before their question.
+- **[P]** [*Fun with flags*](round-types.md#fun-with-flags) needs no question from a pack either. Like a
+  sudoku, it never makes up for the lack of questions of the other kinds.
 
 ### Draw of the questions
 
@@ -372,6 +374,18 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[D]** The app also reads the packs of a folder put next to it.
 - **[D]** Music and film clips are **never** in the repository. **[P]** The same goes for any
   copyrighted picture; freely licensed pictures can be in the repository, with their credit.
+- **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted as long as they are
+  found publicly online. A pack only holds their address; the browser of the main screen loads them
+  during the game, like the excerpts of Deezer. **[P]** Three hosts are allowed, in the code: Wikimedia
+  Commons, the files of GitHub, for the pictures of PokéAPI, and the public pictures of Steam. A
+  picture of Commons is credited at the reveal.
+- **[P]** The posters come from [TMDB](https://www.themoviedb.org), whose official service gives their
+  address to the server. It takes a free key, given by whoever installs the app
+  ([how](install.md#film-posters)): without one, there is no question on a poster. The key is never
+  written in a journal nor sent to a screen. TMDB asks for a sentence on the page: it is there as soon
+  as there is a key.
+- **[P]** The flags are drawings in the public domain, from
+  [country-flags](https://github.com/hampusborgos/country-flags), kept in the repository.
 - **[D]** The music of a blind test comes from three places, which can be mixed:
   1. a folder of the admin's computer, chosen on the main screen: the files never leave the
      computer, the server only receives their names;
@@ -389,9 +403,9 @@ The fields are described in [pack-format.md](pack-format.md).
 ## 10. Privacy and safety
 
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the
-  database, no tracker, no third-party request from the pages. **[D]** One
-  exception: the main screen asks Deezer for its excerpts, when the online blind test is on. The
-  phones never do.
+  database, no tracker, no third-party request from the pages. **[D]** Two
+  exceptions: the main screen asks Deezer for its excerpts, when the online blind test is on, and the
+  sites named in [section 9](#9-question-packs) for the hidden pictures. The phones never do.
 - **[P]** The music files of the server are only given to the main screen of a game, one at a time,
   when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
@@ -493,7 +507,7 @@ where noted, by hand.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
    5. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
-2. **Media rounds**, after a working V1: music blind test (done), hidden picture, **[D]** film
+2. **Media rounds**, after a working V1: music blind test and hidden picture (done), **[D]** film
    clips. Their content is prepared in a separate session.
 3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
@@ -502,7 +516,7 @@ where noted, by hand.
 
 ## 13. To prepare
 
-- **[D]** Pictures and film clips: chosen and prepared in a separate session.
+- **[D]** Film clips: chosen and prepared in a separate session.
 - Music: [music.md](music.md) says where to find it and how to prepare it.
 - **Questions of the repository**, one pack per source:
 

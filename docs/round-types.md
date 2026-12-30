@@ -20,12 +20,14 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Small sudoku | Mini-sudoku | Mini sudoku |
 | Rising ladder | Qui veut gagner des millions ? | Who Wants to Be a Millionaire? |
 | Music blind test | Blind test | Blind test |
+| Hidden picture | Image mystère | Mystery picture |
+| Fun with flags | Drapeaux | Fun with Flags |
 
 | Engine | Round types | Inspiration |
 | --- | --- | --- |
-| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
+| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), [Fun with flags](#fun-with-flags), One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
 | **Typed answer** ([tolerates spelling](#typed-answers)) | Rapid fire in 60 s, Music blind test, Missing lyrics, Whose voice, What is this sound, Film line, Riddle | Les 12 coups de midi, N'oubliez pas les paroles |
-| **Progressive reveal** (the prize falls with time or hints) | Hidden picture, Zoom out, Silhouette, Four hints | L'étoile mystérieuse, Questions pour un champion |
+| **Progressive reveal** (the prize falls with time or hints) | [Hidden picture](#hidden-picture), silhouettes included, Zoom out, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
 | **Letters** | Guess the word in six tries, Word games | Motus, Tout le monde a son mot à dire |
@@ -61,6 +63,7 @@ one game, at setup, the *rising ladder* aside.
 | Rising ladder | 15 | 40 s | 50 to 2000: see [below](#rising-ladder) |
 | Music blind test | 10 | 25 s | 100 with four choices; typed: 75 for the artist, 75 for the title |
 | Hidden picture | 4 | 30 s | 100, then 70 after 10 s, 40 after 20 s, 10 after 25 s |
+| Fun with flags | 8 | 15 s | 100 |
 | Film clips | 6 | Clip + 15 s | 100 with four choices, 150 typed |
 
 - *Speed bonus*: up to half of the points earned, in every round except four hints and hidden
@@ -93,7 +96,7 @@ one game, at setup, the *rising ladder* aside.
 - *Small sudoku*: 4 × 4 with 10 cells to fill, 6 × 6 with 20 when hard. A wrong cell gives nothing.
   The speed bonus needs a complete grid, **[P]** all right. Each grid has a single solution. The
   blocks are 2 × 2, or 3 wide and 2 high. An unfinished grid can be sent.
-- *Music blind test*: see [below](#music-blind-test).
+- *Music blind test*, *hidden picture* and *fun with flags*: see [below](#music-blind-test).
 - The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
   others. It can also [follow the players](spec.md#adaptive-difficulty) during the game.
 
@@ -212,6 +215,68 @@ decides what is asked:
 - **[P]** The same title held by several sources is one track: it is played once in a game, from a
   file rather than online, and is never offered twice among the choices, even under another of its
   names.
+
+### Hidden picture
+
+**[D]** The main screen shows a blurred picture that gets clearer; everybody types what it is on their
+phone. The subjects: personalities, films (their posters), video games, paintings, monuments, animals,
+dishes, and Pokémon.
+
+- **[P]** The picture is on the main screen only: the phones say to look at it. It starts to show when
+  the answers open, and gets clearer without a jump until the limit. A screen that asks for less motion
+  gets it in four steps instead, at the instants when the value falls.
+- **[P]** The blur is a share of the width of the picture, so that a television and a laptop hide as
+  much. The clear picture is never on the screen before the reveal, not even for an instant.
+- **[P]** *Silhouette*: a Pokémon can be a black shape instead, which takes its colours during the last
+  five seconds.
+- **[D]** A single try, the value falls with time as in *four hints*, and a wrong answer costs nothing.
+  Spelling is [tolerated](#typed-answers). **[P]** The value falls at the instants of the rules file
+  (`at`): the first one is 0, they go up, and the last one is before the limit. No margin after them: the
+  picture does not change at once, as a hint does. A rules file that changes the limit without them
+  keeps the same rhythm.
+- **[P]** At the reveal, the main screen shows the clear picture, the answer, and the credit of the
+  picture when it has one.
+- **[P]** The question waits for its picture as a blind test waits for its music: 10 seconds at most,
+  another one of the same theme when it cannot be loaded, nobody loses points, the round ends after
+  three failures in a row, and the game pauses when the main screen says nothing.
+- **[P]** The page of the main screen holds neither the address nor the name of the file, which would
+  give the answer to a curious eye.
+- **[D]** Pictures under copyright are accepted as long as they are public online. They are never in the
+  repository nor on the server: see [the specification](spec.md#9-question-packs).
+
+### Fun with flags
+
+**[D]** Everything about the flags of the world, drawn by the server: it needs no pack and has no theme.
+Four choices, 100 points, the speed bonus, and the penalty of the choice rounds.
+
+**[P]** Five forms, mixed in each round. The same form never comes twice in a row:
+
+| Form | The question | The choices |
+| --- | --- | --- |
+| Which country | A flag | Four names |
+| Which flag | The name of a country | Four flags |
+| Without colours | A flag in shades of grey | Four names |
+| Detail | "Which of these countries has a star on its flag?", or has not, or a colour | Four names |
+| Story | A written question on the history or the meaning of a flag | Four texts |
+
+- **[P]** The flags are on the main screen and on the phones, and the choices too: nothing is asked
+  without them. At the reveal, each country has its flag next to its name.
+- **[P]** The difficulty is that of the country, from 1 (known by everybody) to 5, one more without the
+  colours. It follows that of the game, and the players when the game adapts.
+- **[P]** The wrong choices mislead more when the game is harder: in easy, countries as well known as
+  the right one; in normal, flags of the same part of the world or that look alike; in hard, those that
+  look most alike. Two flags that cannot be told apart, such as those of Chad and Romania, are never in
+  the same question.
+- **[P]** The question *without colours* leaves out the flags made of plain bands, which all look the same
+  then.
+- **[P]** A colour is only asked when it covers a good part of the flag, and the others have none of it;
+  a symbol, only when the flags in doubt are left out.
+- **[P]** No question comes twice in a game, and a country is not the answer again before the others that
+  suit the difficulty have been.
+- **[P]** The 194 states: the members of the United Nations, Palestine and the Vatican, without
+  Afghanistan, whose flag depends on who is asked.
+- **[P]** Nothing tells the country to a phone before the reveal: the address of a flag only holds the
+  number of the question and the place of the choice.
 
 ### Where is it?
 
