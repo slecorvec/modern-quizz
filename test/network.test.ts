@@ -1081,7 +1081,8 @@ describe.concurrent('bad network', () => {
       if (waited && phase === 'loading') host.client.send({ type: 'track', question: waited.id, ok: true })
     }
     host.admin({ do: 'start' })
-    await host.phase('podium', 60_000)
+    // Seventeen questions: about 57 s when nothing is late.
+    await host.phase('podium', 120_000)
     await Promise.all(players.map((player) => player.phase('podium')))
 
     const { standings } = host.host!
@@ -1169,7 +1170,7 @@ describe.concurrent('bad network', () => {
       const others = secrets.flatMap((pair, j) => (j === i ? [] : pair))
       expect(others.filter((secret) => all.includes(secret))).toEqual([])
     }
-  }, 90_000)
+  }, 150_000)
 
   it('[MINI-18] mini-games: nothing leaks, and only the main screen follows them', async ({ expect }) => {
     const rules = mergeRules(
