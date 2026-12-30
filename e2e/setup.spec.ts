@@ -1,10 +1,21 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { join, kindNames, openGame, realLibrary, smallLibrary, whole, withServer, words } from './helpers.ts'
+import {
+  join,
+  kindNames,
+  offeredNames,
+  openGame,
+  realLibrary,
+  sends,
+  smallLibrary,
+  whole,
+  withServer,
+  words,
+} from './helpers.ts'
 
 test.use({ locale: 'fr-FR' })
 
 const w = words.fr
-const kinds = Object.values(kindNames.fr)
+const kinds = offeredNames('fr')
 
 async function openSetup(page: Page) {
   await page.goto('/new')
@@ -59,15 +70,17 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
-  const [teams, actions, double] = [
+  const [teams, actions, games, double] = [
     'Jouer en équipes',
     'Actions entre joueurs',
+    w.games,
     'Dernière manche doublée',
-  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator]
+  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator, Locator]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')
   await expect(page.getByRole('radio', { name: 'Normale' })).toBeChecked()
   await expect(teams).toBeChecked()
   await expect(actions).toBeChecked()
+  await expect(games).toBeChecked()
   await expect(double).toBeChecked()
 
   const { themes, packs } = realLibrary()
@@ -82,7 +95,11 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
   )
-  boxes.push(teams, actions, double)
+  boxes.push(teams, actions, games, double)
+  await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
+    kinds.length,
+  )
+  await expect(page.getByLabel(kindNames.fr.sudoku)).toHaveCount(0)
   for (const box of boxes) {
     const before = await box.isChecked()
     await box.setChecked(!before)
@@ -201,16 +218,10 @@ twoPacks('[SETUP-07] English once its only pack is switched off', async ({ page 
   await refused(page)
 })
 
-test('[SETUP-13] sudoku alone, without a theme or a pack', async ({ page, browser }) => {
+test('[SETUP-13] sudoku alone, from an older setup page', async ({ page, browser }) => {
   await openSetup(page)
   const { sudoku } = kindNames.fr
-  for (const kind of kinds) if (kind !== sudoku) await page.getByLabel(kind).uncheck()
-  await expect(page.locator('label', { hasText: sudoku })).toContainText('sans thème')
-  await page.getByRole('button', { name: 'Aucun', exact: true }).click()
-  const packs = page.getByRole('group', { name: 'Packs' }).getByRole('checkbox')
-  await expect(packs).not.toHaveCount(0)
-  for (const pack of await packs.all()) await pack.uncheck()
-  await expect(page.getByText(/Environ \d+ min/)).toBeVisible()
+  await sends(page, ({ games: _, ...older }) => ({ ...older, kinds: ['sudoku'], themes: [], packs: [] }))
   await page.getByRole('button', { name: w.create }).click()
   await page.waitForURL(/\/host\/[A-Z]{4}$/)
   await join(browser, 'fr', page.url().slice(-4), 'Ana')
@@ -222,6 +233,7 @@ const usual = withServer({})
 usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) => {
   await openSetup(page)
   for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await page.getByLabel(kind).uncheck()
+  await page.getByLabel(w.games).uncheck()
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
   expect(Math.abs((await minutes()) - 30)).toBeLessThanOrEqual(1)

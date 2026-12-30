@@ -9,7 +9,7 @@ import { Library, type Pack } from '../server/library.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { mergeRules } from '../shared/rules.ts'
-import type { Kind, Question } from '../shared/types.ts'
+import { offeredKinds, type Kind, type Question, type Settings } from '../shared/types.ts'
 
 export type Lang = 'fr' | 'en'
 export const words = {
@@ -31,6 +31,7 @@ export const words = {
     resume: 'Reprendre',
     rounds: '−1',
     oneTheme: 'Une manche = un seul thème',
+    games: 'Mini-jeux',
   },
   en: {
     newGame: 'Create a game',
@@ -50,6 +51,7 @@ export const words = {
     resume: 'Resume',
     rounds: '−1',
     oneTheme: 'One round = one theme',
+    games: 'Mini-games',
   },
 }
 /** The names of the kinds of rounds, as the screens show them. */
@@ -75,6 +77,8 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     ladder: 'Who Wants to Be a Millionaire?',
   },
 }
+/** Those that the setup offers. */
+export const offeredNames = (lang: Lang) => offeredKinds.map((kind) => kindNames[lang][kind])
 const locale = { fr: 'fr-FR', en: 'en-GB' }
 const shots = process.env['SHOTS']
 const sizes = [
@@ -108,6 +112,20 @@ export async function fits(page: Page, name: string) {
   if (name.includes('host')) await expect(page.locator('nav')).toBeInViewport({ ratio: 1 })
 }
 
+/** On the setup page: these kinds of rounds only, and mini-games only when they are what is tested. */
+export async function choose(host: Page, lang: Lang, kinds: Kind[], games = false) {
+  for (const kind of offeredKinds) {
+    await host.getByLabel(kindNames[lang][kind]).setChecked(kinds.includes(kind))
+  }
+  await host.getByLabel(words[lang].games).setChecked(games)
+}
+
+/** Changes the settings that the setup page sends: those of an older one, for instance. */
+export const sends = (host: Page, change: (settings: Settings) => object) =>
+  host.route('**/api/games', (route) =>
+    route.continue({ postData: JSON.stringify(change(route.request().postDataJSON() as Settings)) }),
+  )
+
 export async function openGame(
   browser: Browser,
   lang: Lang,
@@ -119,6 +137,7 @@ export async function openGame(
   difficulty?: string,
   /** Rounds that draw from every theme: the default of the setup. */
   mixed = false,
+  games = false,
 ) {
   const w = words[lang]
   const host = await (
@@ -128,9 +147,10 @@ export async function openGame(
   await host.getByRole('link', { name: w.newGame }).click()
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
-  for (const [kind, name] of Object.entries(kindNames[lang])) {
-    await host.getByLabel(name).setChecked(kinds.includes(kind as Kind))
-  }
+  const older = kinds.includes('sudoku')
+  // Rounds of sudoku only come from an older page: this one needs another kind to create a game.
+  await choose(host, lang, older ? [...kinds, 'truefalse'] : kinds, games)
+  if (older) await sends(host, (settings) => ({ ...settings, kinds }))
   if (difficulty) await host.getByRole('radio', { name: difficulty }).check()
   for (const kind of without) await host.getByLabel(kind).uncheck()
   await host.getByLabel(w.oneTheme).setChecked(!mixed)
@@ -324,4 +344,109 @@ export function smallLibrary(langs = ['fr']): Library {
     smallThemes.map((id) => ({ id, fr: id, en: id })),
     packs,
   )
+}
+
+/** Every visible text under the AA contrast, measured on what is really painted behind it. */
+export function lowContrast(): string[] {
+  type Colour = [number, number, number, number]
+  interface Layer {
+    element: Element
+    colour: Colour
+  }
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const parse = (css: string): Colour => {
+    canvas.clearRect(0, 0, 1, 1)
+    canvas.fillStyle = css
+    canvas.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data
+    return [r!, g!, b!, a! / 255]
+  }
+  const over = (top: Colour, under: Colour): Colour => {
+    const alpha = top[3] + under[3] * (1 - top[3])
+    const mix = (i: 0 | 1 | 2) =>
+      alpha && (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / alpha
+    return [mix(0), mix(1), mix(2), alpha]
+  }
+  const paint = (element: Element): Layer => {
+    const style = getComputedStyle(element)
+    const shape = element instanceof SVGGeometryElement
+    return { element, colour: parse(shape ? style.fill : style.backgroundColor) }
+  }
+  /** The outermost half-transparent parent: it fades as a whole. */
+  const fading = (element: Element, root: Element | null) => {
+    let found: Element | null = null
+    for (let e: Element | null = element; e && e !== root; e = e.parentElement) {
+      if (Number(getComputedStyle(e).opacity) < 1) found = e
+    }
+    return found
+  }
+  const render = (layers: Layer[], root: Element | null): Colour => {
+    let result: Colour = [0, 0, 0, 0]
+    for (let i = 0; i < layers.length; ) {
+      const group = fading(layers[i]!.element, root)
+      if (!group) {
+        result = over(layers[i++]!.colour, result)
+        continue
+      }
+      const inside: Layer[] = []
+      while (i < layers.length && group.contains(layers[i]!.element)) inside.push(layers[i++]!)
+      const [r, g, b, a] = render(inside, group)
+      result = over([r, g, b, a * Number(getComputedStyle(group).opacity)], result)
+    }
+    return result
+  }
+  const luminance = (colour: Colour) => {
+    const [r, g, b] = colour.slice(0, 3).map((value) => {
+      const part = value / 255
+      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+
+  const found = new Set<string>()
+  const check = (
+    element: Element,
+    text: string,
+    box: DOMRect,
+    style: CSSStyleDeclaration,
+    fade = 1,
+  ) => {
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    const stack = document.elementsFromPoint(x, y)
+    const behind = stack.slice(stack.indexOf(element))
+    if (!stack.includes(element)) throw new Error(`Cannot see what is behind "${text}"`)
+    const layers = behind.reverse().map(paint)
+    const [r, g, b, a] = parse(style.color)
+    const back = render(layers, null)
+    const front = render([...layers, { element, colour: [r, g, b, a * fade] }], null)
+    const [low, high] = [luminance(front), luminance(back)].sort((p, q) => p - q)
+    const ratio = (high! + 0.05) / (low! + 0.05)
+    const size = parseFloat(style.fontSize)
+    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700)
+    if (ratio < (large ? 3 : 4.5)) found.add(`"${text}": ${ratio.toFixed(2)}`)
+  }
+  // Inactive controls are exempt from the criterion.
+  const dialog = document.querySelector('dialog:modal') ?? document.body
+  const seen = (element: Element) =>
+    dialog.contains(element) && element.checkVisibility() && !element.closest(':disabled')
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const text = texts.currentNode.textContent!.trim()
+    const element = texts.currentNode.parentElement!
+    if (!text || !seen(element) || element.closest('option, script, style')) continue
+    element.scrollIntoView({ block: 'center' })
+    const range = document.createRange()
+    range.selectNodeContents(texts.currentNode)
+    check(element, text, range.getClientRects()[0]!, getComputedStyle(element))
+  }
+  const fields = 'input[type=text], input[type=password]'
+  for (const input of document.querySelectorAll<HTMLInputElement>(fields)) {
+    if (!seen(input)) continue
+    input.scrollIntoView({ block: 'center' })
+    const own = getComputedStyle(input, input.value ? null : '::placeholder')
+    const fade = input.value ? 1 : Number(own.opacity)
+    check(input, input.value || input.placeholder, input.getBoundingClientRect(), own, fade)
+  }
+  scrollTo(0, 0)
+  return [...found]
 }

@@ -24,7 +24,8 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps) and the music blind test:
 the Live game with *music blind test*, *choose your risk*, *true or false*, *four hints*,
-*estimate*, *timeline*, *small sudoku* and *rising ladder*, simple teams, and the actions.
+*estimate*, *timeline* and *rising ladder*, the mini-games, *small sudoku* among them, simple teams, and
+the actions.
 
 **Out of scope:** the other media, Open mode.
 
@@ -37,18 +38,18 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled, every kind of round on but the *rising ladder*. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions and mini-games on, last round doubled, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds. Teams, actions, mini-games, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5). Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
-| SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
+| SETUP-04 | Keep only *true or false*, without mini-games, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
-| SETUP-07 | Switch off every kind, or every theme, or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why, although a sudoku needs no question | S8 | e2e |
+| SETUP-07 | Switch off every kind, or every theme, or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why | S8 | e2e |
 | SETUP-08 | Create two games on the same server and play both | Two different four-letter codes. Players, questions and scores never mix | S11 | network |
 | SETUP-09 | Arrive on the site for the first time | Two choices only: create a game, or join one | S1, G2 | e2e |
 | SETUP-10 | Ask the server for a game of 20 rounds, then of 21 | Created, then refused | S8 | network |
 | SETUP-11 | Create a game with a browser that refuses to keep data | It says why it cannot; no game is created | G2 | e2e |
 | SETUP-12 | Choose French questions, then English ones, with the packs of the repository, and play a game with every kind | All the questions are in the language chosen, whatever the language of each device | S8, G3 | unit |
-| SETUP-13 | Keep *sudoku* alone, and switch off every theme and every pack | The game can be created and starts; the setup says that it needs no theme | S8 | e2e |
+| SETUP-13 | Create a game with the settings of an older setup page: *sudoku* as the only kind of round, no theme, no pack, and nothing about mini-games | It is created and starts, with a round of sudokus as before | S8 | e2e |
 | SETUP-14 | Open the setup with every pack of the repository, in a window of 1600 × 760, in French and in English | The whole page is visible without scrolling, the sources included | G2 | e2e |
 | SETUP-15 | Look at where the duration and the sources are, on a computer and on a phone | The duration is on the line of the number of rounds, at the top. The attribution of each source comes after everything else, with the date on which its questions were extracted; a pack without attribution has no line there | S9, G2 | e2e |
 | SETUP-16 | Look at the setup before touching anything; add a question to *true or false*, then take two away; switch the kind off, then on; tap *short*, *long*, then *normal*; create the game with *true or false* alone at 3 questions, and start it | *One round = one theme* is off, the adaptive difficulty on. Each kind switched on has its number of questions, 10 for *true or false*, except the *rising ladder*, which has none to set. The number changes, and so does the duration; a kind switched off shows none, and finds its number again. The three shortcuts set them all: 5, 15, then 10 for *true or false*. The round has 3 questions | S8, G2 | e2e |
@@ -255,6 +256,39 @@ Five items. An order is worth 20 points for each item at its exact place.
 | SUDOKU-07 | Restart the server during the reveal of a sudoku, then during the next one | The same solved grid is shown again. The running one is cancelled, and the round goes on with its last grid | G6 | unit |
 | SUDOKU-08 | In a team, at 2 s: a grid all right, and one with every cell wrong | 150: the wrong one does not lower it | S7 | unit |
 
+The cases above also hold for the sudoku as a kind of round, in the games and settings of older versions.
+
+## Mini-games
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| MINI-01 | Draw the mini-games of thousands of games of 1 to 20 rounds, of 1 to 20 questions, some with a *rising ladder* | Each type once at most. One per round at most, in every round that can have one until no type is left. Before a round: never the first one of the game. Inside a round: never of a *rising ladder*, nor of one question, always between two of its questions, in its second third. As many before a round as inside one, to within one, when every round leaves the choice | R, S8 | unit |
+| MINI-02 | Draw each mini-game thousands of times, in easy, normal and hard | Every item has exactly one right answer, found again from what the player sees by a program that shares nothing with the one that drew it. The numbers of items, cells and taps are those of the rules. The choices of an item all differ. The same key gives the same game | R | unit |
+| MINI-03 | Look at what tells the right answer from the others, in the same drawings; compute the four colours of *colour or word* as seen by somebody who sees no red, no green or no blue | A shape or a direction, never a colour alone. The four colours stay far apart for each of them | S8 | unit |
+| MINI-04 | *Mental arithmetic*, at 2 s: 10 right; 5 right and the others wrong; 5 right and the others missing; none right; then 10 right at the limit. *Memory grid*: all the cells, in another order | 150, 50, 50, 0, 100; 150 | R | unit |
+| MINI-05 | In a team, one member has all right, another nothing right, a third passes. A score of 0, then of 40, and nothing right | 150 for the team: nobody lowers it. The scores stay at 0 and 40 | R, S7 | unit |
+| MINI-06 | Send an answer that is empty, longer than the game, with a choice that does not exist, with the same cell twice, or of another kind of question | Refused; the player can still answer | R | unit |
+| MINI-07 | A mini-game inside a round of 4 questions, the only one and then the last of two, doubled | It has its own intro, with its name, then a reading, a question, a reveal. The round goes on where it was: all its questions are played, and their numbers do not change. The mini-game is not doubled, the questions after it still are, and it has neither theme nor number | S8 | unit |
+| MINI-08 | A mini-game between two rounds of one theme each | The ranking announces it, with the next kind of round, and the last side chooses the theme as usual. The mini-game comes, then the round with the theme chosen, whose number is the next one | S7, S8 | unit |
+| MINI-09 | Adaptive difficulty: everybody has all right, at once, in a mini-game | The level does not change. The question after it is at the level that the questions before it have given | S8 | unit |
+| MINI-10 | Cancel a mini-game during its reading, its question, then its reveal, inside a round and before one | The game goes on after it, and it never comes back. At the reveal its points are taken back, and the question already on the phones is kept | S8 | unit |
+| MINI-11 | Restart the server in each phase of a mini-game, inside a round and before one, and in the question after it | At its intro or its reveal, it is shown again. While it is being played, it is cancelled. Then the game goes on where it was, with its scores and the theme chosen. It never comes back | G6 | unit |
+| MINI-12 | Buy *double* and *steal*, then *block* in another game, at the reveal before a mini-game that everybody has right, and buy again after it; the same, but cancel the mini-game | They apply to the mini-game. The phones say that they are for a mini-game. The price of a second one is higher in the same round. Nothing is paid when it is cancelled | S7 | unit |
+| MINI-13 | A mini-game just before a *rising ladder*, with actions | They can be bought at the last reveal before it, and apply to it. At its own reveal, nothing can be bought for the ladder | S7 | unit |
+| MINI-14 | Play many whole games of every kind of round, with every mini-game, pressing *Next* and *Skip* at random | Every game reaches the podium. No type of mini-game ever comes twice, nor comes back after it was cancelled. Every round that is not skipped has its questions | R, S8 | unit |
+| MINI-15 | Reach the podium after mini-games won by one player, with an action bought on one of them; then after mini-games only | The summary counts none of their answers, right, wrong or silent, nor names one as the best question or the best round. Their points are in those of the round they are in, or come before. The action is listed. With mini-games only, there is no summary | S6 | unit |
+| MINI-16 | A mini-game inside a *music blind test* round | The main screen is told of the next excerpt at the reveal of the mini-game, and the round goes on once it can play it | S8 | unit |
+| MINI-17 | Load a game saved by a version without mini-games, in a round of *sudoku*, and settings that do not speak of them; draw the mini-games when *sudoku* is among the kinds | Both go on to the podium without any mini-game. The sudoku never comes both as a round and as a mini-game | S11 | unit |
+| MINI-18 | Record the messages of the phones and of the main screen during every mini-game, one answer at a time | No phone receives the key, the seed or the solution of a mini-game before its reveal. The main screen follows how many answers each side has given, the most advanced member speaking for a team, never how many are right; at the reveal, it has the right answers and the points | S8, S10 | network |
+| MINI-19 | Compute the duration of 4 rounds of *true or false*, then of 1 round, with and without mini-games; of 20 rounds; with a single mini-game left by the rules file | One mini-game more per round, each worth 21 s and three quarters of the average limit, 44 s: 54 s. Never more than there are types | G2 | unit |
+| MINI-20 | A rules file with a limit of 0 for a mini-game, then of 0.5, then other limits for all | It never comes; refused; the limits apply | R, I | unit |
+| MINI-21 | Each mini-game in hard, on a phone of 320 px and a main screen, in French: one player has all right, the other passes | The intro says its name and its rule on both screens, with an example on the main one. Nothing of it is on the phone before the answers open. All that can be tapped is visible without scrolling, portrait and landscape, and at least 48 px high and wide. The answer is sent by itself after the last item; the main screen shows how far each side is, then the right answers and the ranking of the interlude. The game goes on with question 2. Nothing overflows | S8, S12, G3 | e2e |
+| MINI-22 | On the setup page, look at *Mini-games*, then switch them off, and create a game each time | On at first, with a box that explains it, and counted in the duration. The rules shown to the players speak of them only when they are on | S8, G2 | e2e |
+| MINI-23 | Answer some items, reload the page, then wait for the limit. In a memory grid, then in *repeat after me*, pause while it is being shown, resume; tap one, then reload | The items answered are still there, and are sent at the limit, with a part of the points. They are shown again after the pause, and not after the reload | G1, G6 | e2e |
+| MINI-24 | Tap twice, very quickly, on the same place of two items that follow each other | Only one item is answered | G3 | e2e |
+| MINI-25 | Look at the screens of a mini-game in light and in dark mode | An automatic check finds no contrast below AA | G3 | e2e |
+| MINI-26 | Print the timeline of a game with a mini-game inside a round and one before a round; flag one | Where each one is planned, then a line for each, its right answers and those of the players. The review file has the key that draws it again, and no success rate for it | S8, S11 | unit |
+
 ## Rising ladder
 
 Unless a case says otherwise: a ladder of 15 questions, two lone players, Ana and Bob. "Climbs" means a
@@ -374,9 +408,9 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s; or the admin taps *Next* before that | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
 | FLOW-13 | Look at the themes offered; then when a single one is possible, or when nobody is connected | Each one is switched on, differs from the last theme, and has enough questions for the next kind. Then the theme is settled at once, and nobody is waited for | S7 | unit |
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
-| FLOW-16 | Draw many games of 7, 9 and 14 rounds with the seven kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
+| FLOW-16 | Draw many games of 7, 9 and 14 rounds with the seven kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku (older settings) never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
-| FLOW-18 | One full game with the six kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
+| FLOW-18 | One full game with the six kinds, the sudoku of older settings among them, other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 
 ## Draw of the questions
 
