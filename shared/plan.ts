@@ -1,5 +1,39 @@
 import type { Rules } from './rules.ts'
-import { engineOf, type Kind } from './types.ts'
+import {
+  difficulties,
+  engineOf,
+  kinds,
+  mostQuestions,
+  type Kind,
+  type Settings,
+} from './types.ts'
+
+/** Number of questions of a round. The rising ladder has its own, by nature. */
+export const sizeOf = (rules: Rules, { questions }: Pick<Settings, 'questions'>, kind: Kind) =>
+  (kind === 'ladder' ? undefined : questions?.[kind]) ?? rules.kinds[kind].questions
+
+/** The numbers of questions of a short, normal or long game. */
+export function sizesFor(
+  rules: Rules,
+  length: keyof Rules['lengths'],
+): Partial<Record<Kind, number>> {
+  const size = (kind: Kind) => Math.round(rules.kinds[kind].questions * rules.lengths[length])
+  return Object.fromEntries(
+    kinds
+      .filter((kind) => kind !== 'ladder')
+      .map((kind) => [kind, Math.max(1, Math.min(mostQuestions, size(kind)))]),
+  )
+}
+
+/** The levels of the questions that a game may draw, the rising ladder aside. */
+export function levelsOf(
+  rules: Rules,
+  { difficulty, adaptive }: Pick<Settings, 'difficulty' | 'adaptive'>,
+): readonly number[] {
+  if (!adaptive) return difficulties[difficulty]
+  const [least, most] = rules.adaptive.bounds[difficulty] as [number, number]
+  return [1, 2, 3, 4, 5].filter((level) => level >= least && level <= most)
+}
 
 /**
  * The rising ladder comes once, anywhere, when it is possible; the others share the other rounds.
@@ -59,10 +93,15 @@ function planOthers(
 }
 
 /** Expected length of a game: questions usually end before their limit. */
-export function estimateSeconds(rules: Rules, plan: Kind[]): number {
+export function estimateSeconds(
+  rules: Rules,
+  plan: Kind[],
+  settings: Pick<Settings, 'questions'> = {},
+): number {
   const { intro, reading, reveal, ranking } = rules.phases
   return plan.reduce((total, kind) => {
-    const { questions, limit } = rules.kinds[kind]
+    const { limit } = rules.kinds[kind]
+    const questions = sizeOf(rules, settings, kind)
     return total + intro + ranking + questions * (reading + rules.earlyEndShare * limit + reveal)
   }, 0)
 }

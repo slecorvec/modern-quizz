@@ -19,7 +19,7 @@ import type {
   TeamView,
   TrackView,
 } from '../shared/messages.ts'
-import { planKinds } from '../shared/plan.ts'
+import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
@@ -40,6 +40,7 @@ import {
   type Use,
   type Verdict,
 } from '../shared/types.ts'
+import { drawFrom, gapTo, templateOf, wrongTitles, type Title } from './draw.ts'
 import {
   drawLadder,
   held,
@@ -50,6 +51,7 @@ import {
   type Climb,
   type Used,
 } from './ladder.ts'
+import { firstLevel, nextLevel } from './level.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 
@@ -144,11 +146,13 @@ interface Asked {
   /** Rising ladder: what each side decided, null for silence, and the climbs before that question. */
   finals?: Record<string, Answer | null>
   before?: Record<string, Climb>
+  /** Adaptive difficulty: what it changed the level by. */
+  shift?: number
 }
 
 interface Round {
   kind: Kind
-  /** Null for a sudoku and a rising ladder. */
+  /** Null for a sudoku and a rising ladder, and when the round draws from every theme. */
   theme: string | null
   keys: string[]
   index: number
@@ -197,6 +201,10 @@ export interface GameState {
   themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
   /** Blind test: the paths of the files that the main screen has. */
   tracks?: string[]
+  /** Blind test: how many times each label has been shown as a choice. */
+  offered?: Record<string, number>
+  /** Adaptive difficulty only. */
+  level?: number
 }
 
 export interface GameEvents {
@@ -212,6 +220,8 @@ export interface GameEvents {
   claimed(key: string, text: string): void
   asked(key: string, played: number, right: number): void
 }
+
+type Titles = Map<string, Map<string, AudioQuestion>>
 
 interface Presence {
   lastSeen: number
@@ -238,8 +248,10 @@ export class Game {
   private track: { id: number; ok: boolean } | null = null
   private failures = 0
   private loadingSince = 0
-  /** The labels that can be offered as choices, by theme then by title. */
-  private labelsByTheme: Map<string, Map<string, string>> | null = null
+  /** What can be offered as choices, by theme then by title: at the levels of the game, then at all. */
+  private titlesByTheme: { own: Titles; all: Titles } | null = null
+  /** What is left for each kind, and how many questions had been used then: this only shrinks. */
+  private readonly stock = new Map<Kind, { used: number; questions: Question[] }>()
   private ownTracks = new Map<string, AudioQuestion>()
   /** Null until it is asked for. */
   private startable: boolean | null = null
@@ -257,6 +269,7 @@ export class Game {
     state.settings.actions ??= false
     // Absent from the games saved before the sudoku.
     state.lastTheme ??= state.round?.theme ?? null
+    if (state.settings.adaptive) state.level ??= firstLevel(rules, state.settings.difficulty)
     this.readTracks()
     this.heartbeat = setInterval(() => this.beat(), 500)
     this.heartbeat.unref()
@@ -591,25 +604,68 @@ export class Game {
     return new Set(this.state.used)
   }
 
-  /** Themes with a full round left, else those with at least one question. */
-  private themesFor(kind: Kind, except?: string | null): string[] {
-    const counts = new Map<string, number>()
-    for (const { theme } of this.available(kind)) {
-      counts.set(theme, (counts.get(theme) ?? 0) + 1)
-    }
-    const all = [...counts.keys()]
-    const enough = all.filter((theme) => counts.get(theme)! >= this.rules.kinds[kind].questions)
-    for (const list of [enough, all]) {
-      const others = list.filter((theme) => theme !== except)
-      if (others.length > 0) return others
-    }
-    return all
+  private size(kind: Kind) {
+    return sizeOf(this.rules, this.state.settings, kind)
   }
 
+  /**
+   * How good a round of each theme would be, zero being the best: a full round near the level, a full
+   * round, one whose questions all come from the same template, a shorter one.
+   */
+  private rankThemes(kind: Kind): Map<string, number> {
+    const { level } = this.state
+    const themes = new Map<string, { count: number; near: number; template: string | null }>()
+    for (const question of this.available(kind)) {
+      const near = level === undefined || gapTo(level, question) <= this.rules.adaptive.reach
+      const template = templateOf(question)
+      const known = themes.get(question.theme)
+      if (!known) themes.set(question.theme, { count: 1, near: Number(near), template })
+      else {
+        known.count++
+        known.near += Number(near)
+        if (template !== known.template) known.template = null
+      }
+    }
+    const full = this.size(kind)
+    return new Map(
+      [...themes].map(([theme, { count, near, template }]) => [
+        theme,
+        count < full ? 3 : template !== null ? 2 : near < full ? 1 : 0,
+      ]),
+    )
+  }
+
+  /** The best themes for a round, other than the one given when there is another. */
+  private themesFor(kind: Kind, except?: string | null): string[] {
+    const ranks = this.rankThemes(kind)
+    const others = [...ranks].filter(([theme]) => theme !== except)
+    const best = Math.min(...others.map(([, rank]) => rank))
+    if (others.length === 0) return [...ranks.keys()]
+    return others.filter(([, rank]) => rank === best).map(([theme]) => theme)
+  }
+
+  /** What is left to ask: during a game, only what is used is taken away. */
   private available(kind: Kind): Question[] {
+    const { length } = this.state.used
+    const known = this.stock.get(kind)
+    if (known?.used === length) return known.questions
+    const questions = known ? this.unused(known.questions) : this.readStock(kind)
+    this.stock.set(kind, { used: length, questions })
+    return questions
+  }
+
+  private unused(questions: Question[]): Question[] {
+    const used = this.used()
+    const titles = this.titlesOf(used)
+    return questions.filter(
+      (one) => !used.has(one.key) && (one.type !== 'audio' || !titles.has(this.titleOf(one))),
+    )
+  }
+
+  private readStock(kind: Kind): Question[] {
     const { settings } = this.state
     const used = this.used()
-    const questions = this.library.available(settings, kind, used)
+    const questions = this.library.available(settings, kind, used, this.levels())
     if (kind !== 'music') return questions
     const own = [...this.ownTracks.values()].filter(
       ({ key, theme }) => settings.themes.includes(theme) && !used.has(key),
@@ -621,10 +677,14 @@ export class Game {
     return all.filter((question) => {
       const title = this.titleOf(question)
       if (titles.has(title)) return false
-      if (!question.wrong && this.labels(question.theme).size < leastTracks) return false
+      if (!question.wrong && this.titles().own.get(question.theme)!.size < leastTracks) return false
       titles.add(title)
       return true
     })
+  }
+
+  private levels() {
+    return levelsOf(this.rules, this.state.settings)
   }
 
   private titleOf(question: AudioQuestion) {
@@ -636,21 +696,23 @@ export class Game {
     return new Set(questions.flatMap((one) => (one?.type === 'audio' ? this.titleOf(one) : [])))
   }
 
-  /** What can be offered as choices in a theme, by title: the tracks already played included. */
-  private labels(theme: string): Map<string, string> {
+  /** What can be offered as choices: the tracks already played included. */
+  private titles() {
     // Neither the settings nor the tracks change during a game: they are read once.
-    this.labelsByTheme ??= this.readLabels()
-    return this.labelsByTheme.get(theme) ?? new Map()
+    return (this.titlesByTheme ??= {
+      own: this.readTitles(this.levels()),
+      all: this.readTitles([1, 2, 3, 4, 5]),
+    })
   }
 
-  private readLabels() {
-    const known = this.library.available(this.state.settings, 'music', new Set())
-    const themes = new Map<string, Map<string, string>>()
+  private readTitles(levels: readonly number[]): Titles {
+    const known = this.library.available(this.state.settings, 'music', new Set(), levels)
+    const themes: Titles = new Map()
     for (const question of [...known, ...this.ownTracks.values()] as AudioQuestion[]) {
-      const labels = themes.get(question.theme) ?? new Map<string, string>()
-      themes.set(question.theme, labels)
+      const titles = themes.get(question.theme) ?? new Map<string, AudioQuestion>()
+      themes.set(question.theme, titles)
       const title = this.titleOf(question)
-      if (!labels.has(title)) labels.set(title, labelOf(question))
+      if (!titles.has(title)) titles.set(title, question)
     }
     return themes
   }
@@ -659,10 +721,12 @@ export class Game {
   private stockOf(kind: Kind): number {
     if (kind === 'sudoku') return 1
     if (kind === 'ladder') {
-      const { length } = this.library.available(this.state.settings, kind, this.used())
-      return length >= this.rules.kinds.ladder.questions ? 1 : 0
+      return this.available(kind).length >= this.rules.kinds.ladder.questions ? 1 : 0
     }
-    return this.themesFor(kind).length
+    const ranks = [...this.rankThemes(kind).values()]
+    // A round that draws from every theme takes what each one has.
+    const full = this.state.settings.mixed ? 0 : ranks.filter((rank) => rank < 3).length
+    return full || ranks.length
   }
 
   /** The planned kind, or another one when its questions have run out. */
@@ -681,15 +745,15 @@ export class Game {
     if (state.themeChoice && !state.themeChoice.chosen) this.settleTheme()
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
-    const theme = themeless(kind)
+    const theme = this.withoutTheme(kind)
       ? null
       : (state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.lastTheme))[0]!)
     const keys =
-      theme !== null
-        ? this.drawQuestions(kind, theme)
-        : kind === 'ladder'
-          ? this.drawSteps()
-          : this.drawGrids()
+      kind === 'ladder'
+        ? this.drawSteps()
+        : kind === 'sudoku'
+          ? this.drawGrids()
+          : this.drawQuestions(kind, theme, this.size(kind))
     state.roundIndex++
     state.themeChoice = null
     state.lastTheme = theme ?? state.lastTheme
@@ -702,21 +766,46 @@ export class Game {
     this.events.prepare(this.questionView()!)
   }
 
-  private drawQuestions(kind: Kind, theme: string): string[] {
-    const pool = this.available(kind).filter((question) => question.theme === theme)
-    const questions = shuffle(pool).slice(0, this.rules.kinds[kind].questions)
-    if (kind === 'risk') questions.sort((a, b) => a.difficulty - b.difficulty)
-    return questions.map(({ key }) => key)
+  /** Nobody chooses a theme before such a round. */
+  private withoutTheme(kind: Kind) {
+    return themeless(kind) || !!this.state.settings.mixed
+  }
+
+  /** Null: from every theme. `asked`: the questions of the round that are already played. */
+  private drawQuestions(
+    kind: Kind,
+    theme: string | null,
+    count: number,
+    asked: string[] = [],
+  ): string[] {
+    const { level = null, history } = this.state
+    const pool = this.available(kind).filter((one) => theme === null || one.theme === theme)
+    const seen = new Map<string, number>()
+    for (const { key } of history) {
+      const past = this.themeOf(this.find(key))
+      if (past !== null) seen.set(past, (seen.get(past) ?? 0) + 1)
+    }
+    return drawFrom(pool, count, {
+      asked: asked.flatMap((key) => (this.find(key) as Question | undefined) ?? []),
+      level,
+      reach: this.rules.adaptive.reach,
+      seen,
+      rising: kind === 'risk',
+    }).map(({ key }) => key)
+  }
+
+  private themeOf(question: Playable | undefined): string | null {
+    return question && 'theme' in question ? question.theme : null
   }
 
   private drawSteps(): string[] {
-    const pool = shuffle(this.library.available(this.state.settings, 'ladder', this.used()))
+    const pool = shuffle(this.available('ladder'))
     return drawLadder(pool, this.rules.kinds.ladder.questions).map(({ key }) => key)
   }
 
   private drawGrids(): string[] {
     const { difficulty } = this.state.settings
-    return Array.from({ length: this.rules.kinds.sudoku.questions }, () =>
+    return Array.from({ length: this.size('sudoku') }, () =>
       sudokuKey(makeSudoku(difficulty, shuffle)),
     )
   }
@@ -767,12 +856,24 @@ export class Game {
   }
 
   private trackChoices(question: AudioQuestion): string[] {
-    const right = labelOf(question)
-    const title = this.titleOf(question)
-    const others = [...this.labels(question.theme)].flatMap(([other, label]) =>
-      other === title ? [] : label,
-    )
-    return shuffle([right, ...(question.wrong ?? shuffle(others).slice(0, leastTracks - 1))])
+    return shuffle([labelOf(question), ...(question.wrong ?? this.otherTitles(question))])
+  }
+
+  private otherTitles(question: AudioQuestion): string[] {
+    const { settings, used, offered = {} } = this.state
+    const { own, all } = this.titles()
+    const known = (one: AudioQuestion) => this.library.known(settings.lang, one)
+    const right = this.titleOf(question)
+    const played = this.titlesOf(used)
+    const playable = own.get(question.theme)
+    const titles = [...all.get(question.theme)!].flatMap(([title, one]): Title[] => {
+      if (title === right) return []
+      const label = labelOf(one)
+      const rank = played.has(title) ? 2 : playable?.has(title) ? 0 : 1
+      return [{ question: one, label, rank, shown: offered[label] ?? 0, known: known(one) }]
+    })
+    const from = { question, known: known(question) }
+    return wrongTitles(from, titles, leastTracks - 1, settings.difficulty)
   }
 
   // --- Blind test --------------------------------------------------------------------------
@@ -799,7 +900,8 @@ export class Game {
         return [key, { ...this.library.withNames(settings.lang, question), local: path }]
       }),
     )
-    this.labelsByTheme = null
+    this.titlesByTheme = null
+    this.stock.clear()
     this.startable = null
   }
 
@@ -869,18 +971,21 @@ export class Game {
     this.track = null
   }
 
-  /** Nobody has heard it: another one of the same theme takes its place. */
+  /** Nobody has heard it: another one, of the same theme if there is one, takes its place. */
   private replaceTrack(failed = true) {
     const { state } = this
     const round = state.round!
     if (failed) this.failures++
     const drawn = this.titlesOf(round.keys)
-    const [other] =
-      this.failures < maxFailures
-        ? shuffle(this.available('music')).filter(
-            (one) => one.theme === round.theme && !drawn.has(this.titleOf(one as AudioQuestion)),
-          )
-        : []
+    const theme = this.themeOf(this.find(round.keys[round.index]!))
+    const others = this.available('music').filter(
+      (one) => !drawn.has(this.titleOf(one as AudioQuestion)),
+    )
+    const same = others.filter((one) => one.theme === theme)
+    const pool = same.length > 0 || round.theme !== null ? same : others
+    const { level = null } = state
+    const { reach } = this.rules.adaptive
+    const [other] = this.failures < maxFailures ? drawFrom(pool, 1, { level, reach }) : []
     if (other) round.keys[round.index] = other.key
     else if (this.failures < maxFailures) round.keys.splice(round.index, 1)
     else round.keys.length = round.index
@@ -928,6 +1033,10 @@ export class Game {
     state.current!.participants = state.players.map(({ id }) => id)
     this.nextCandidates()
     state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
+    if (state.round!.kind === 'music') {
+      const offered = (state.offered ??= {})
+      for (const label of state.current!.deal!.choices) offered[label] = (offered[label] ?? 0) + 1
+    }
     this.enterUntil('reading', state.current!.openAt)
     this.events.save()
   }
@@ -1050,6 +1159,7 @@ export class Game {
     const answered = Object.values(outcomes)
     this.count(current!.key, answered)
     state.current = null
+    this.adapt(asked)
 
     if (this.goesOn()) {
       round!.index++
@@ -1065,6 +1175,30 @@ export class Game {
   private goesOn(): boolean {
     const { keys, index, climbs } = this.state.round!
     return index + 1 < keys.length && (!climbs || this.climbing() > 0)
+  }
+
+  /** Adaptive difficulty: the level follows the answers, and the questions to come follow it. */
+  private adapt(asked: Asked) {
+    const { state } = this
+    const { level } = state
+    if (level === undefined || themeless(asked.kind)) return
+    const silent = asked.participants.filter(
+      (id) => !asked.outcomes[id] && this.byId(id) && this.here(id),
+    )
+    const outcomes = Object.values(asked.outcomes)
+    const { difficulty } = state.settings
+    state.level = nextLevel(this.rules, difficulty, level, this.limit(), outcomes, silent.length)
+    asked.shift = state.level - level
+    if (asked.shift) this.redraw(state.round!.index + 1)
+  }
+
+  /** The questions of the round from that one on, which nobody has seen. */
+  private redraw(from: number) {
+    const round = this.state.round!
+    const count = round.keys.length - from
+    if (count <= 0) return
+    const asked = round.keys.slice(0, from)
+    round.keys = [...asked, ...this.drawQuestions(round.kind, round.theme, count, asked)]
   }
 
   /** Gives a side what its answers are worth. */
@@ -1133,7 +1267,7 @@ export class Game {
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
     const options =
-      themeless(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
+      this.withoutTheme(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
     const present = this.ranked().filter(
       (side) => !this.byId(side.id)?.late && this.sideHere(side),
     )
@@ -1326,6 +1460,12 @@ export class Game {
       for (const side of this.sides()) this.cancel(side, last)
       this.count(last.key, Object.values(last.outcomes), -1)
       last.outcomes = {}
+      if (last.shift) {
+        state.level! -= last.shift
+        delete last.shift
+        // The phones already have the next question.
+        this.redraw(state.round!.index + 2)
+      }
       if (state.round!.climbs) this.giveBack()
       this.redo(last.before)
       this.nextQuestion()
@@ -1672,7 +1812,7 @@ export class Game {
     if (!round.climbs) return
     if (before) round.climbs = before
     const level = this.library.get(state.settings.lang, round.keys[round.index]!)?.difficulty ?? 1
-    const pool = shuffle(this.library.available(state.settings, 'ladder', this.used())).filter(
+    const pool = shuffle(this.available('ladder')).filter(
       ({ key }) => !round.keys.includes(key),
     )
     const other = replacement(pool, level)
@@ -1866,12 +2006,12 @@ export class Game {
     const { state } = this
     if (!state.current || !state.round) return null
     const question = this.question()
-    const { kind, theme } = state.round
+    const { kind } = state.round
     const { deal } = state.current
     return {
       id: state.current.id,
       kind,
-      theme,
+      theme: themeless(kind) ? null : this.themeOf(question),
       text: question.text,
       limit: this.limit(),
       ...(question.type === 'choice' &&
@@ -1916,9 +2056,9 @@ export class Game {
 
   options(): Options {
     const { settings, plan } = this.state
-    const { kinds, teams, actions, lastDouble, rounds } = settings
+    const { kinds, teams, actions, lastDouble, rounds, mixed = false } = settings
     // The plan is made at the start; nothing is doubled in a game of one round.
-    return { kinds, teams, actions, lastDouble: lastDouble && (plan.length || rounds) > 1 }
+    return { kinds, teams, actions, lastDouble: lastDouble && (plan.length || rounds) > 1, mixed }
   }
 
   private common(): CommonView {
@@ -1933,7 +2073,7 @@ export class Game {
       question = {
         id: 0,
         kind: revealed.kind,
-        theme: round!.theme,
+        theme: themeless(revealed.kind) ? null : this.themeOf(source),
         text: source.text,
         limit: this.limit(),
         ...(source.type === 'choice' && { choices: revealed.deal!.choices }),
@@ -2076,6 +2216,7 @@ export class Game {
       answered,
       expected,
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
+      shift: state.phase === 'reveal' ? this.shiftOf(last!) : null,
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
       track: this.trackView(),
       startable: state.phase !== 'lobby' || this.canStart(),
@@ -2086,6 +2227,12 @@ export class Game {
           }
         : null,
     }
+  }
+
+  /** Said only when there is a question left to feel it. */
+  private shiftOf({ shift }: Asked): HostView['shift'] {
+    if (!shift || this.nextRound() === null) return null
+    return shift > 0 ? 'up' : 'down'
   }
 
   private spread(asked: Asked): Spread {

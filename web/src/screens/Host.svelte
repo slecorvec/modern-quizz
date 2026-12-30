@@ -243,7 +243,8 @@
       {#if view.round && playing}
         <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
         <span>{i18n.names.kinds[view.round.kind].name}</span>
-        {#if view.round.theme}<span class="theme">{themeName(view.round.theme)}</span>{/if}
+        {const theme = $derived(view.round.theme ?? question?.theme)}
+        {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
         {#if view.round.double}<b class="double">{t('double')}</b>{/if}
         {#if view.progress}
           <span class="number">
@@ -393,6 +394,9 @@
           {/if}
           {#if view.spread.silent > 0}
             <p class="soft">{t('silent', { n: view.spread.silent })}</p>
+          {/if}
+          {#if view.shift}
+            <p class="soft shift">{t(view.shift === 'up' ? 'harder' : 'easier')}</p>
           {/if}
           <Actions list={view.actions ?? []} />
           {#if view.fallen.length > 0}

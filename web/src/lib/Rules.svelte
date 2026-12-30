@@ -54,7 +54,11 @@
         </li>
       {/if}
       {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderTeam')}</li>{/if}
-      <li><b>{t('ruleLast')}</b> {t(options.actions ? 'ruleLastFree' : 'ruleLastTheme')}</li>
+      {#if !options.mixed}
+        <li><b>{t('ruleLast')}</b> {t(options.actions ? 'ruleLastFree' : 'ruleLastTheme')}</li>
+      {:else if options.actions}
+        <li><b>{t('ruleLast')}</b> {t('ruleLastGift')}</li>
+      {/if}
     </ul>
     {#if options.actions}
       <h3>{t('ruleActions')}</h3>

@@ -228,3 +228,122 @@ usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) =
   for (let n = 8; n > 4; n--) await page.getByRole('button', { name: w.rounds }).click()
   expect(Math.abs((await minutes()) - 15)).toBeLessThanOrEqual(1)
 })
+
+usual('[SETUP-16] the number of questions of each kind', async ({ page, browser }) => {
+  await openSetup(page)
+  await expect(page.getByLabel(w.oneTheme)).not.toBeChecked()
+  await expect(page.getByLabel('Difficulté qui s’adapte')).toBeChecked()
+  const line = (name: string) => page.locator('.kind', { has: page.getByLabel(name) })
+  const count = (name: string) => line(name).locator('output')
+  const { truefalse, ladder } = kindNames.fr
+  await page.getByLabel(ladder).check()
+  for (const kind of kinds) await expect(count(kind)).toHaveCount(kind === ladder ? 0 : 1)
+  await expect(count(truefalse)).toHaveText('10')
+  const minutes = async () =>
+    Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
+
+  for (const kind of kinds) if (kind !== truefalse) await page.getByLabel(kind).uncheck()
+  const usual = await minutes()
+  await line(truefalse).getByRole('button', { name: 'Une question de plus' }).click()
+  await expect(count(truefalse)).toHaveText('11')
+  expect(await minutes()).toBeGreaterThan(usual)
+  for (const left of ['10', '9']) {
+    await line(truefalse).getByRole('button', { name: 'Une question de moins' }).click()
+    await expect(count(truefalse)).toHaveText(left)
+  }
+  expect(await minutes()).toBeLessThan(usual)
+  await page.getByLabel(truefalse).uncheck()
+  await expect(count(truefalse)).toHaveCount(0)
+  await page.getByLabel(truefalse).check()
+  await expect(count(truefalse)).toHaveText('9')
+
+  for (const [name, wanted] of [['Court', '5'], ['Long', '15'], ['Normal', '10']] as const) {
+    const button = page.getByRole('button', { name, exact: true })
+    await expect(button).toHaveAttribute('aria-pressed', 'false')
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(count(truefalse)).toHaveText(wanted)
+  }
+  for (let n = 10; n > 3; n--) {
+    await line(truefalse).getByRole('button', { name: 'Une question de moins' }).click()
+  }
+  await page.getByRole('button', { name: w.create }).click()
+  await page.waitForURL(/\/host\/[A-Z]{4}$/)
+  await join(browser, 'fr', page.url().slice(-4), 'Ana')
+  await page.getByRole('button', { name: w.start }).click()
+  await expect(page.getByText('Question 1/3')).toBeVisible()
+})
+
+test('[SETUP-17] each element explains itself', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 760 })
+  await openSetup(page)
+  const tip = page.getByRole('tooltip')
+  await expect(tip).toHaveCount(0)
+  const group = (name: string) => page.getByRole('group', { name })
+  const cases: [Locator, RegExp][] = [
+    [page.getByLabel(w.oneTheme), /un seul thème/],
+    [page.getByRole('radio', { name: 'Difficile' }), /niveau 3-5 sur 5/],
+    [page.getByLabel(kindNames.fr.hints), /Quatre indices, un seul essai/],
+    [group('Thèmes').getByLabel('Géographie'), /questions avec ces réglages.*Vrai ou faux/],
+    [group('Packs').getByLabel('OpenQuizzDB'), /questions dans la langue choisie/],
+  ]
+  for (const [control, text] of cases) {
+    // Once the box of the element before is there, the next one can still be reached.
+    await control.hover()
+    await expect(tip).toHaveText(text)
+    await expect(control).toHaveAccessibleDescription(text)
+    await expect(tip).toBeInViewport({ ratio: 1 })
+  }
+  // Every control of the page is explained.
+  const silent = await page
+    .locator('section')
+    .locator('input, button')
+    .evaluateAll((all) => all.filter((one) => !one.closest('[data-tip]')).length)
+  expect(silent).toBe(0)
+  await page.mouse.move(0, 0)
+  await expect(tip).toHaveCount(0)
+
+  await page.getByRole('button', { name: w.rounds }).focus()
+  await page.keyboard.press('Tab')
+  await expect(tip).toHaveText(/série de questions/)
+  const difficult = page.getByRole('radio', { name: 'Normale' })
+  for (let i = 0; i < 6 && !(await difficult.evaluate((one) => one === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(difficult).toHaveAccessibleDescription(/niveau 1-3/)
+  await page.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+  await expect(difficult).toHaveAccessibleDescription('')
+  // The number of questions says of which kind it is, before what it does.
+  const more = page.locator('.kind').first().getByRole('button', { name: 'Une question de plus' })
+  await more.hover()
+  await expect(tip).toHaveText(/nombre de questions/)
+})
+
+test('[SETUP-17] a box never leaves a small screen, and a finger opens none', async ({ browser }) => {
+  const small = { width: 320, height: 568 }
+  const page = await browser.newPage({ locale: 'fr-FR', viewport: small })
+  await openSetup(page)
+  for (const label of await page.locator('[data-tip]').all()) {
+    await label.hover()
+    const tip = page.getByRole('tooltip')
+    await expect(tip).toHaveText((await label.getAttribute('data-tip'))!)
+    const { x, y, width, height } = (await tip.boundingBox())!
+    expect(Math.min(x, y)).toBeGreaterThanOrEqual(0)
+    expect(x + width).toBeLessThanOrEqual(small.width)
+    expect(y + height).toBeLessThanOrEqual(small.height)
+  }
+  const context = await browser.newContext({
+    locale: 'fr-FR',
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const phone = await context.newPage()
+  await openSetup(phone)
+  const option = phone.getByLabel(w.oneTheme)
+  await option.tap()
+  await expect(option).toBeChecked()
+  await phone.waitForTimeout(800)
+  await expect(phone.getByRole('tooltip')).toHaveCount(0)
+})

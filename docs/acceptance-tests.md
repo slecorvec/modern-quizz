@@ -51,6 +51,11 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | SETUP-13 | Keep *sudoku* alone, and switch off every theme and every pack | The game can be created and starts; the setup says that it needs no theme | S8 | e2e |
 | SETUP-14 | Open the setup with every pack of the repository, in a window of 1600 × 760, in French and in English | The whole page is visible without scrolling, the sources included | G2 | e2e |
 | SETUP-15 | Look at where the duration and the sources are, on a computer and on a phone | The duration is on the line of the number of rounds, at the top. The attribution of each source comes after everything else, with the date on which its questions were extracted; a pack without attribution has no line there | S9, G2 | e2e |
+| SETUP-16 | Look at the setup before touching anything; add a question to *true or false*, then take two away; switch the kind off, then on; tap *short*, *long*, then *normal*; create the game with *true or false* alone at 3 questions, and start it | *One round = one theme* is off, the adaptive difficulty on. Each kind switched on has its number of questions, 10 for *true or false*, except the *rising ladder*, which has none to set. The number changes, and so does the duration; a kind switched off shows none, and finds its number again. The three shortcuts set them all: 5, 15, then 10 for *true or false*. The round has 3 questions | S8, G2 | e2e |
+| SETUP-17 | On the setup page, put the mouse on an option, a level of difficulty, a kind of round, a theme and a pack; reach some of them with the keyboard, then press Escape; tap one with a finger, on a phone; look at the box at the edges of a screen of 320 px | A box explains each of them, the rule for the kind, and is the description of the control for a screen reader. It goes away with the mouse, the focus or Escape. The tap switches the option at once, and no box opens. The box never leaves the screen, and the one of an element never prevents a click on the next one | G2 | e2e |
+| SETUP-18 | Ask the server for a game with 1, then 20 questions of *true or false*; with 0, 21, 1.5; with a number for the *rising ladder*; without any number | Created twice; refused four times; created | S8 | network |
+| SETUP-19 | Compute the duration of a round of *true or false* of 5 questions, then of one of *four hints* when only *true or false* has been changed | 125.5 s (23 + 5 × 20.5), then 195 s. The one of a *rising ladder* never changes | G2 | unit |
+| SETUP-20 | Compute the numbers of the three shortcuts with the default rules, then with a rules file where *true or false* has 16 questions and *four hints* 1 | Short: 4, 5, 2, 3, 2, 5 and 2 for *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *blind test* and *sudoku*. Normal: 8, 10, 4, 5, 4, 10, 3. Long: 12, 15, 6, 8, 6, 15, 5. Then 8, 16, 20 for *true or false*, and 1, 1, 2 for *four hints* | S8 | unit |
 
 ## Lobby
 
@@ -315,6 +320,9 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | MUSIC-30 | The same title online, in the folder of the admin under another of its names, and in a pack with files; play until nothing is left. Then a theme with three different titles, one of them under two names | Played once, from a file. The choices never hold two names of the same title. The theme is not offered | S9, R | unit |
 | MUSIC-31 | Deezer gives the address of the first track after the second one was asked for; its page does not open the first time; it fails, then *Resume* once it works again | The excerpt is always the one of the question; the next track is asked for again; *Resume* tries again | S9, R | e2e |
 | MUSIC-32 | Switch the sound off during the reveal, then go to the next question; reload the main screen in the middle of a question | The game pauses in both cases, then resumes alone once the sound is back | R | e2e |
+| MUSIC-33 | Play a whole round of ten songs with the packs of the repository, in each difficulty, many times | No choice is ever a title already played in the game. No title is shown a second time as a wrong choice while others, never shown, could be | R | unit |
+| MUSIC-34 | A theme with songs only known in French and others known everywhere, at levels 1 to 3, some by the same artist. Draw the choices of the same song many times in easy, normal and hard; then once that artist's other songs have been played | Easy: every other song comes. Normal: only those known in the same languages, the nearest level first. Hard: always one by the same artist, the others as in normal; then none, as in normal | R | unit |
+| MUSIC-35 | A theme with four tracks at the levels of the game and two others at another level; play until nothing is left. Then the same without the two others | Four different choices each time. The two others only come once fewer than three unplayed titles are left, before any title already played; then titles already played, the least shown first | R | unit |
 
 ## Typed answers
 
@@ -349,6 +357,39 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | FLOW-16 | Draw many games of 7, 9 and 14 rounds with the seven kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
 | FLOW-18 | One full game with the six kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
+
+## Draw of the questions
+
+A *family* is the template of a question made from Wikidata, else its `subtheme`; a question without
+either is alone in its own.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| DRAW-01 | Look at the family of `wikidata/wd-border-…`, `wikidata/wd-manga-line-…`, of a question with a `subtheme`, of two questions without | The template (`border`, `manga`), the subtheme, then two different ones | S8 | unit |
+| DRAW-02 | Draw 10 questions among 50 of one family, 4 of a second one, 2 of a third one and 1 alone; then 5 among 3 of one family and 2 of another; then 4 of a single family; then a round of *choose your risk* | 3 or 4 of each of the first two families, 2 of the third one and the one alone. No family follows itself in the first two cases. The third case has four questions all the same. In the last one, the difficulty never goes down | S8 | unit |
+| DRAW-03 | Rounds of one theme, with a theme whose *true or false* questions all come from one template, another whose questions share a single `subtheme`, and two varied ones; then the first theme alone | The first one is never drawn nor offered, the three others are. Alone, it is played | S8 | unit |
+| DRAW-04 | A round that draws from three themes, ten questions; then with one of the three that has a single question; then look at the views during a question and at its reveal | Four, three and three questions, and never the same theme twice before each has come; over three rounds of two questions, two of each theme. The small theme gives its question, the others share the rest. The round has no theme; the question has its own, on both screens and at the reveal | S8, G3 | unit |
+| DRAW-05 | A game that draws from every theme, with two teams and actions; go to the ranking, then to the next round | No theme is offered and nobody chooses; the last team has its free action; the next round starts without a theme | S7, S8 | unit |
+| DRAW-06 | With the packs of the repository, in French, many rounds of *true or false* that draw from every theme; many rounds of *choose your risk* on *geography* alone | At most one question on borders per round of ten. At most one question on capitals made from Wikidata per round of eight | S8 | unit |
+| DRAW-07 | Set 3 questions of *choose your risk* and leave *true or false* alone; set 15 with two themes of 20 questions and one of 12, in rounds of one theme; play a *rising ladder* in the same game | Rounds of 3 and of 10. Only the two large themes are offered. The ladder has 15 questions | S8 | unit |
+| DRAW-08 | Load a game saved before these settings, in the middle of a round, then go on | It goes on with rounds of one theme, chosen by the last one, and the numbers of the rules | S8 | unit |
+| DRAW-09 | A blind test that draws from two themes; a track of the first one cannot be played; then the last one of a theme | The choices are always of the theme of their question. The other track is of the same theme; then of the other one | R | unit |
+| DRAW-10 | Create a game with the settings of the setup page, on two phones in two teams, and play a round of *true or false* | The intro names no theme. Each question shows its own, on the main screen and on the phones. No theme is chosen at the ranking, and the rules on the phones do not speak of it. Nothing overflows | S8, G3 | e2e |
+| DRAW-11 | From the setup page, tick *one round = one theme*, and play a round | The intro names the theme, and the last one chooses the next | S8 | e2e |
+
+## Adaptive difficulty
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| ADAPT-01 | Limit of 20 s, level 2. Ten players: 7 right in 10 s on average; 7 right in 10.1 s; 6 right at 1 s; 3 right; 4 right; 6 right, 2 partly right, at 1 s; 7 close at 1 s; 3 right and 7 who have passed; 7 right at 1 s and 3 connected silent; 6 right at 1 s and 4 connected silent; 3 right at 1 s, the 7 others away; nobody | 2.5; 2; 2; 1.5; 2; 2.5; 2.5; 1.5; 2.5; 2; 2.5; 2 | S8 | unit |
+| ADAPT-02 | Start in easy, normal, hard; then 10 rises, 20 falls | 1.5, 2, 3.5. The level stops at 3, 5, 5, then at 1, 1, 2 | S8 | unit |
+| ADAPT-03 | A pool with every level; everybody is right at once, question after question; then everybody is wrong | The very next question is nearer to the new level, and so are the next rounds. Then the opposite | S8 | unit |
+| ADAPT-04 | The level rises during a round that draws from several themes and families | No question comes twice, the round keeps its length, and the rules of the draw still hold, with the questions already asked | S8 | unit |
+| ADAPT-05 | Skip a question at its reveal after a rise, then after a fall, then at a bound; skip a question before its reveal | The level is the one before, and the question that the phones already have is kept, not those after it. The last skip changes nothing | S8, G4 | unit |
+| ADAPT-06 | Play a *rising ladder* and a *sudoku*, all right at once; then the same with the option off, with *true or false*; then load a game saved before the option | The level does not move, and no mention is shown. No level in the last two cases, and only questions of the usual levels | S8 | unit |
+| ADAPT-07 | Restart the server after a rise | The level is kept | S8, S4 | unit |
+| ADAPT-08 | In *normal*, a theme with questions of levels 1 to 3 and another of level 5 only, in rounds that draw from both, then in rounds of one theme | The second one only comes once the level is 4 or more, or when the first one has nothing left. In rounds of one theme, it is not offered while the first one has a full round | S8 | unit |
+| ADAPT-09 | On screen, a question that everybody gets right at once, then one that nobody does, then the last one of the game | The main screen says that the difficulty rises, then falls, then nothing. The phones never say it. Nothing overflows | S8, G3 | e2e |
 
 ## Main screen and reveal
 
@@ -456,7 +497,7 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | UI-01 | Every phase, main screen and phone, at 320, 768, 1920 and 3840 px, in French and in English | Nothing overflows sideways, no text is cut | S12, G3 | e2e |
-| UI-02 | A phone of 320 px, portrait then landscape, on each kind of question | All answers are visible without scrolling, and each touch target is at least 48 px high and wide | G3 | e2e |
+| UI-02 | A phone of 320 px, portrait then landscape, on each kind of question, in rounds that draw from every theme | All answers are visible without scrolling, and each touch target is at least 48 px high and wide | G3 | e2e |
 | UI-03 | On real phones over HTTPS, type an answer, then leave the phone untouched for a whole round | The field and the send button stay above the keyboard. The screen stays on | G3, G6 | manual |
 | UI-04 | The main screen opened on a phone | The side column is below the question; the QR code is still visible, smaller | G3 | e2e |
 | UI-05 | Browser in French, in English, then in German; use the switch; questions in French | French, English, then one of the two. The switch changes this device only and survives a reload. The questions stay in French | G3 | e2e |

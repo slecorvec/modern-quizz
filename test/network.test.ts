@@ -521,6 +521,16 @@ describe.concurrent('setup', () => {
     expect((await ask(app, { over: { rounds: 20 } })).status).toBe(200)
     expect((await ask(app, { over: { rounds: 21 } })).status).toBe(400)
   })
+
+  it('[SETUP-18] a round has 1 to 20 questions, and a ladder its own', async ({ expect }) => {
+    const { app } = await serve()
+    const status = async (questions?: object) =>
+      (await ask(app, { over: { ...(questions && { questions }) } })).status
+    for (const count of [1, 20]) expect(await status({ truefalse: count })).toBe(200)
+    for (const count of [0, 21, 1.5]) expect(await status({ truefalse: count })).toBe(400)
+    expect(await status({ ladder: 15 })).toBe(400)
+    expect(await status()).toBe(200)
+  })
 })
 
 describe.concurrent('time', () => {

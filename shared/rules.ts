@@ -1,4 +1,5 @@
 import defaults from './rules.json' with { type: 'json' }
+import type { Difficulty } from './types.ts'
 
 export type Rules = typeof defaults
 export const defaultRules: Rules = defaults
@@ -21,6 +22,12 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   }
   if (!Number.isInteger(rules.actions.step) || rules.actions.step < 1) {
     throw new Error('rules.actions.step: a whole number, one or more, is expected')
+  }
+  for (const [difficulty, start] of Object.entries(rules.adaptive.start)) {
+    const [least, most] = rules.adaptive.bounds[difficulty as Difficulty] as [number, number]
+    if (start < least || start > most) {
+      throw new Error(`rules.adaptive.start.${difficulty}: from ${least} to ${most} is expected`)
+    }
   }
   if (rules.actions.stolen > 1) throw new Error('rules.actions.stolen: one at most is expected')
   return rules

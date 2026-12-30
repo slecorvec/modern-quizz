@@ -119,7 +119,8 @@ for (const kind of all) {
   test.describe(() => {
     test.use({ limits: { hints: 12 } })
     test(`[UI-02] every answer in reach on a small phone: ${kind}`, async ({ browser }) => {
-      const { host, code } = await openGame(browser, 'fr', 1, only(kind))
+      // The theme of each question takes some room too.
+      const { host, code } = await openGame(browser, 'fr', 1, only(kind), undefined, undefined, true)
       const ana = await join(browser, 'fr', code, 'Ana')
       const found: string[] = []
       const look = async () => found.push(...(await outOfReach(ana)))
@@ -154,7 +155,7 @@ for (const [kind, difficulty] of [
   ['sudoku', 'Difficile'],
 ] as const) {
   test(`[UI-02] every answer in reach on a small phone: ${kind}, ${difficulty}`, async ({ browser }) => {
-    const { host, code } = await openGame(browser, 'fr', 1, [], [kind], difficulty)
+    const { host, code } = await openGame(browser, 'fr', 1, [], [kind], difficulty, true)
     const ana = await join(browser, 'fr', code, 'Ana')
     await button(host, 'Lancer la partie').click()
     await play(host, ana)

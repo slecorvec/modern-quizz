@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { normalise } from '../shared/typed.ts'
 import {
   difficulties,
+  langs,
   typeOf,
   type AudioQuestion,
   type Kind,
@@ -94,10 +95,23 @@ export class Library {
     return title
   }
 
-  available(settings: Settings, kind: Kind, used: ReadonlySet<string>): Question[] {
+  /** The languages in which a track is known, and its level, when a pack describes it. */
+  known(lang: string, question: AudioQuestion): { langs: string; difficulty: number } | null {
+    const described = this.tracks.get(trackName(lang, question))
+    if (!described) return null
+    const known = langs.filter((other) => this.get(other, described.key))
+    return { langs: known.join(), difficulty: described.difficulty }
+  }
+
+  /** `within`: the levels of the questions, when they are not those of the difficulty. */
+  available(
+    settings: Settings,
+    kind: Kind,
+    used: ReadonlySet<string>,
+    within: readonly number[] = difficulties[settings.difficulty],
+  ): Question[] {
     // The rising ladder has its own difficulty.
-    const levels: readonly number[] | null =
-      kind === 'ladder' ? null : difficulties[settings.difficulty]
+    const levels = kind === 'ladder' ? null : within
     return this.packs
       .filter((pack) => settings.packs.includes(pack.name))
       .flatMap((pack) => pack.questions[settings.lang] ?? [])

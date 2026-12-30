@@ -11,11 +11,11 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | --- | --- | --- | --- |
 | Setup | Admin decides | Settings and estimated duration | |
 | Lobby | Admin decides | Large QR code, live list of players and teams | Nickname, rules, team |
-| Round intro | 8 s | Kind of round, theme, rule in one sentence | Same sentence |
+| Round intro | 8 s | Kind of round, theme if it has a single one, rule in one sentence | Same sentence |
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
 | Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, team actions |
-| Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice and free action for the last |
+| Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme | Own rank; theme choice and free action for the last |
 | Podium | Admin closes | First three, then full ranking | Own rank and score |
 
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
@@ -42,7 +42,14 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 - **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at
   each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
-  questions end early. Eight rounds take about half an hour.
+  questions end early. Eight rounds take about half an hour. The number of questions is the one set for
+  each kind.
+- **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
+  take one away and one to add one; three buttons set them all: *short*, *normal*, *long*.
+- **[D]** Each option, level of difficulty, kind of round, theme and pack of the setup explains what it
+  does, in a small box, when the mouse stays on it or the keyboard reaches it; a kind of round gives
+  its rule. **[P]** Escape closes the box. It takes no click, and a finger never opens it: it must not
+  get in the way of a tap.
 - **[D]** On a computer screen of 1600 × 900, the whole setup is visible without scrolling. **[P]**
   The browser takes a part of that height: 760 pixels are left to the page.
 - **[D]** The attribution of the sources is at the very bottom of the setup, with the date on which
@@ -63,7 +70,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 
 **[D]** Phones are where people read and answer; the main screen gives the overview. It
 always shows the QR code, the number of players and teams, the progress of the game, the
-question, its possible answers in a small size, the running timer and the admin buttons.
+question, its possible answers in a small size, the running timer and the admin buttons. **[D]** In a
+round that draws from every theme, each question shows its own, here and on the phones.
 
 ```text
 +----------------------------------------------------------------+
@@ -90,6 +98,8 @@ question, its possible answers in a small size, the running timer and the admin 
 
 - **[D]** Shows the right answer or answers, the explanation when there is one, how the players'
   answers are spread, and the time left before the next question.
+- **[P]** When the [difficulty](spec.md#adaptive-difficulty) has just changed, a discreet line says so on
+  the main screen.
 - **[D]** For typed answers, only the most frequent ones are listed, **[P]** five at most,
   grouped after normalisation, with their count.
 - **[P]** Estimate: the right value and the closest five, with their nicknames. Timeline: the right
@@ -132,7 +142,7 @@ switched on, with the values of the rules file:
 - the last round counts double, losses included, when there are several;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
-  right; the last team chooses the next theme, and gets a free action;
+  right; the last team chooses the next theme, in rounds of one theme only, and gets a free action;
 - **[D]** the actions: what each one does, and that a thief must score; they are bought during the reveal for the next question, one
   per team, by the first member who taps; the stake is never given back; its price rises at each use
   and is lower for the teams behind; only a team ahead can be attacked;

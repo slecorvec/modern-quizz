@@ -26,7 +26,7 @@ export type Phase =
 export interface QuestionView {
   id: number
   kind: Kind
-  /** Null for a sudoku. */
+  /** Its own when the round draws from every theme. Null for a sudoku and a rising ladder. */
   theme: string | null
   text: string
   limit: number
@@ -171,7 +171,7 @@ export interface ClimbView {
 }
 
 /** What the rules shown to the players depend on. */
-export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble'>
+export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed'>
 
 export interface CommonView {
   code: string
@@ -261,6 +261,8 @@ export interface HostView extends CommonView {
   answered: number
   expected: number
   spread: Spread | null
+  /** The difficulty has just changed, for the questions to come. */
+  shift: 'up' | 'down' | null
   /** Rising ladder: who left it at the revealed question. */
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Of the running question, or of the next one as soon as it is known. */

@@ -448,6 +448,10 @@
           {#if view.round?.double}<b class="double">×2</b>{/if}
           {t('questionShort', { n: view.progress.index + 1, total: view.progress.total })}
         </span>
+        <!-- The theme of a whole round is given at its intro. -->
+        {#if !view.round?.theme && question?.theme}
+          <small class="own-theme">{themeName(question.theme)}</small>
+        {/if}
       {/if}
       <button
         class="quiet book"
@@ -930,6 +934,28 @@
   }
   .who .number {
     white-space: nowrap;
+  }
+  .own-theme {
+    max-width: 8.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  /* Upright, a line of its own: long names do not fit next to the rest. */
+  @media (orientation: portrait) {
+    header:has(.own-theme) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      row-gap: 0;
+      margin-bottom: -0.3rem;
+    }
+    .own-theme {
+      order: 1;
+      grid-column: 1 / -1;
+      max-width: none;
+      /* In the empty part of the buttons above: a timeline fills the rest of a small phone. */
+      margin-top: -0.35rem;
+      pointer-events: none;
+    }
   }
   .book {
     flex: none;
