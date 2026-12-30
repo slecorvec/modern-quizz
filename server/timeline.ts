@@ -72,7 +72,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
         [
           `${f['key']},${f['theme'] ? ` theme ${f['theme']},` : ''} difficulty ${text(f['difficulty'])}, ${f['players']} players`,
           ...shown.map((key) => `${key}: ${text(f[key])}`),
-          `right: ${text(right.answer ?? right.items?.map(({ label }: Any) => label) ?? right.grid?.join('') ?? right.play?.map((item: Any) => item.join('-')))}`,
+          `right: ${text(right.answer ?? right.items?.map(({ label }: Any) => label) ?? right.grid?.join('') ?? right.play?.flat())}`,
         ],
       ]
     }

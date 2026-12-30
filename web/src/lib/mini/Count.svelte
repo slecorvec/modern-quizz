@@ -77,6 +77,7 @@
   }
   .count :global(button) {
     min-height: 52px;
+    padding-inline: 0;
   }
   .count :global(.choices) {
     grid-template-columns: repeat(4, 1fr);

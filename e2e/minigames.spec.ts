@@ -78,6 +78,8 @@ async function begin(browser: Browser, nicks: string[], difficulty = 'Normale') 
   const shown: Shown = {}
   const without = ['Jouer en équipes']
   const { host, code } = await openGame(browser, 'fr', 1, without, ['truefalse'], difficulty, true, true)
+  // Nothing is looked at while it moves.
+  await host.emulateMedia({ reducedMotion: 'reduce' })
   const phones: Page[] = []
   for (const nick of nicks) phones.push(await join(browser, 'fr', code, nick, watch(shown)))
   await button(host, w.start).click()
@@ -128,8 +130,23 @@ async function reachable(phone: Page, name: string) {
       }),
     )
     expect(wrong, `${name}, ${size.width} × ${size.height}`).toEqual([])
+    const broken = await phone.locator('.play .number').evaluateAll((all) =>
+      all.flatMap((one) => {
+        const range = document.createRange()
+        range.selectNodeContents(one)
+        const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)))
+        return lines.size > 1 ? [one.textContent] : []
+      }),
+    )
+    expect(broken, name).toEqual([])
   }
   await phone.setViewportSize({ width: 320, height: 568 })
+}
+
+/** The main screen of a computer or of a television shows it all. */
+async function still(host: Page) {
+  await host.setViewportSize({ width: 1920, height: 1080 })
+  expect(await host.evaluate(() => document.documentElement.scrollHeight)).toBe(1080)
 }
 
 /** On both screens, in both modes. */
@@ -151,10 +168,12 @@ for (const game of miniGames) {
     await ana.setViewportSize({ width: 320, height: 568 })
     for (const page of [host, ana]) await expect(page.locator('h1')).toHaveText(names[game])
     await expect(host.getByText('Exemple')).toBeVisible()
+    await still(host)
     await whole(host, `mini-${game}-intro-host`)
     await whole(ana, `mini-${game}-intro`)
     await readable(host, ana)
     await open(host, [ana, bob])
+    await still(host)
     await whole(host, `mini-${game}-host`)
     await whole(ana, `mini-${game}`)
     await readable(host, ana)
@@ -186,6 +205,7 @@ for (const game of miniGames) {
     await expect(race.first()).toContainText('Ana')
     await expect(race.first()).toContainText(/1\d\d pts/)
     await expect(race.last()).toContainText(`0/${total}`)
+    await still(host)
     await whole(host, `mini-${game}-reveal-host`)
     await whole(ana, `mini-${game}-reveal`)
     await readable(host, ana, bob)

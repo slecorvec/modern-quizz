@@ -356,7 +356,7 @@
         <div class="big"><h1>{t('getReady')}</h1></div>
       {:else if view.interlude && game && question}
         {#if view.solution}
-          <div class="mini">
+          <div class="mini told">
             <div>
               <h1 class="question small">{game.name}</h1>
               <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'miniSolution')}</p>
@@ -747,6 +747,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.6em 1.2em;
+  }
+  /* Five grids and the ranking, without scrolling. */
+  @media (min-width: 1100px) {
+    .told {
+      grid-template-columns: 3fr 2fr;
+    }
+    .answers {
+      font-size: 0.8em;
+    }
   }
   .folder {
     display: grid;

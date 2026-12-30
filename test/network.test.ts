@@ -20,10 +20,12 @@ import type {
   QuestionView,
   ServerMessage,
 } from '../shared/messages.ts'
+import { miniGames, slotsOf } from '../shared/minigames.ts'
 import { mergeRules, type Rules } from '../shared/rules.ts'
 import { solve } from '../shared/sudoku.ts'
 import { kinds as everyKind, type Answer, type Settings } from '../shared/types.ts'
 import { settings, testLibrary } from './helpers.ts'
+import { rightAnswers } from './solvers.ts'
 
 /** Real server, real sockets, real time, with short phases and a simulated network. */
 
@@ -262,8 +264,9 @@ class Screen {
   }
 }
 
-const good = (view: PlayerView): Answer => {
+const good = (view: PlayerView, play?: (view: PlayerView) => number[]): Answer => {
   const { question } = view
+  if (question?.puzzle && play) return { mode: 'mini', play: play(view) }
   if (question?.kind === 'truefalse') return { mode: 'bool', value: true }
   if (question?.kind === 'hints') return { mode: 'typed', text: 'napoleon' }
   if (question?.kind === 'estimate') return { mode: 'number', value: 200 }
@@ -1114,6 +1117,82 @@ describe.concurrent('bad network', () => {
       const others = secrets.flatMap((pair, j) => (j === i ? [] : pair))
       expect(others.filter((secret) => all.includes(secret))).toEqual([])
     }
+  }, 90_000)
+
+  it('[MINI-18] mini-games: nothing leaks, and only the main screen follows them', async ({ expect }) => {
+    const rules = mergeRules(
+      {
+        phases: { intro: 0.1, reading: 0.3, reveal: 0.3, ranking: 0.1 },
+        kinds: { truefalse: { questions: 2, limit: 10 } },
+        minigames: { limits: Object.fromEntries(miniGames.map((game) => [game, 20])) },
+      },
+      quick,
+    )
+    const over = { rounds: 10, kinds: ['truefalse'], games: true, teams: true } satisfies Partial<Settings>
+    const { host, phones } = await gather(['Ana', 'Abe', 'Bob'], over, rules)
+    const [ana, abe, bob] = phones
+    await team('Reds', ana, abe)
+    const play = (view: PlayerView): number[] => view.question!.puzzle!.flatMap(rightAnswers)
+    for (const phone of phones) {
+      phone.autoplay(
+        (view) => (view.interlude ? null : good(view)),
+        () => 0,
+      )
+    }
+    host.admin({ do: 'start' })
+    const seen: string[] = []
+    const done = (name: string) => host.host!.race?.sides.find((side) => side.name === name)?.done
+    while (seen.length < miniGames.length) {
+      await until(
+        () => host.host!.phase === 'question' && !!host.host!.interlude && !seen.includes(host.host!.interlude.game),
+        `mini-game ${seen.length + 1}`,
+      )
+      const { game } = host.host!.interlude!
+      seen.push(game)
+      await Promise.all(phones.map((phone) => phone.opened()))
+      const { id, puzzle, givens } = ana.player!.question!
+      const total = givens
+        ? givens.filter((n) => n === 0).length
+        : puzzle!.reduce((sum, item) => sum + slotsOf(item), 0)
+      expect(host.host!.race!.total).toBe(total)
+      const say = (phone: Screen, count: number) =>
+        phone.client.send({ type: 'progress', question: id, done: count })
+      say(ana, 1)
+      await until(() => done('Reds') === 1, `${game}: one answer`)
+      say(abe, 2)
+      await until(() => done('Reds') === 2, `${game}: the most advanced speaks`)
+      say(bob, 1000)
+      await until(() => done('Bob') === total, `${game}: never more than there are`)
+      for (const { points } of host.host!.race!.sides) expect(points).toBeNull()
+      ana.client.answer(good(ana.player!, play))
+      abe.client.answer({ mode: 'pass' })
+      bob.client.answer({ mode: 'pass' })
+      await until(() => host.host!.phase === 'reveal', `${game}: reveal`)
+      const { race, solution } = host.host!
+      expect(race!.sides.map(({ name, done }) => [name, done])).toEqual([
+        ['Reds', total],
+        ['Bob', 0],
+      ])
+      expect(race!.sides[0]!.points).toBeGreaterThanOrEqual(100)
+      expect(solution!.play ?? solution!.grid).toBeTruthy()
+    }
+    expect(seen.sort()).toEqual([...miniGames].sort())
+
+    let shown = 0
+    for (const text of phones.flatMap(({ heard }) => heard)) {
+      expect(text).not.toMatch(/mini\/|sudoku\/|seed|"race"/)
+      const message = JSON.parse(text) as ServerMessage
+      const question = message.type === 'prepare' ? message.question : null
+      if (question?.puzzle) {
+        shown++
+        const known = ['id', 'kind', 'theme', 'text', 'limit', 'puzzle']
+        for (const key of Object.keys(question)) expect(known).toContain(key)
+        expect(JSON.stringify(question)).not.toMatch(/"right"|"play"|answer|solution/)
+      }
+      if (message.type === 'view' && message.view.phase !== 'reveal') expect(message.view.solution).toBeNull()
+    }
+    expect(shown).toBeGreaterThanOrEqual(27)
+    for (const text of host.heard) expect(text).not.toMatch(/mini\/\w+\/|sudoku\//)
   }, 90_000)
 
   it('[SEC-01] the place of the right answer says nothing', async ({ expect }) => {

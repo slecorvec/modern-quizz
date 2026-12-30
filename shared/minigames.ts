@@ -544,6 +544,6 @@ export function readMini(key: string): Puzzle | null {
 
 /** What the main screen shows before a game: always the same item, with its answer. */
 export function exampleOf(game: Drawn): { item: MiniItem; right: number[] } {
-  const { items, right } = makePuzzle(game, 'easy', 7)
+  const { items, right } = makePuzzle(game, 'easy', 3)
   return { item: items[0]!, right: right[0]! }
 }

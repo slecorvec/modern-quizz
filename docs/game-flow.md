@@ -50,6 +50,7 @@ between two questions of a round. **[P]**
 4. *Reveal*: the main screen shows the solution and the ranking of the interlude, eight sides at most, with
    what each one had right and its points. Each phone shows how many it had right, item by item.
 
+- The main screen shows all of it without scrolling, on a screen of 1920 × 1080.
 - Its screens say *Mini-game* in the place of the number of the round and of the question.
 - The ranking of a round says when a mini-game comes before the next round.
 - *Pause*, *Next*, *Skip* and *Flag* work as on a question. After *Skip* or a restart of the server, the game
