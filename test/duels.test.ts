@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Game, type GameState } from '../server/game.ts'
+import { Library } from '../server/library.ts'
 import { miniKey } from '../shared/minigames.ts'
 import { mergeRules } from '../shared/rules.ts'
-import { offeredKinds, type Kind, type Settings } from '../shared/types.ts'
+import { offeredKinds, type Kind, type Question, type Settings } from '../shared/types.ts'
 import {
   ask,
   bool,
@@ -569,6 +570,40 @@ it('[DUEL-12] never a question that the rounds to come need', () => {
     while (own.state.roundIndex === 0) next(own)
     expect(own.state.round).toMatchObject({ kind })
     expect(own.state.round!.keys).toHaveLength(size)
+  }
+})
+
+it('[DUEL-12] the next round keeps its kind, its theme and its questions', () => {
+  const choice = testLibrary().get('fr', 't/one-c0')!
+  const bools = testLibrary().get('fr', 't/one-b0')!
+  // Near the level, theme one has just a round; far from it, theme two has just another one.
+  const questions = [
+    ...Array.from({ length: 4 }, (_, i) => ({ ...choice, key: `t/a${i}`, theme: 'one', difficulty: 2 })),
+    ...Array.from({ length: 4 }, (_, i) => ({ ...choice, key: `t/b${i}`, theme: 'two', difficulty: 5 })),
+    ...Array.from({ length: 20 }, (_, i) => ({ ...bools, key: `t/v${i}`, theme: i % 2 ? 'two' : 'three', difficulty: 2 })),
+  ] as Question[]
+  const themes = ['one', 'two', 'three'].map((id) => ({ id, fr: id, en: id }))
+  const library = new Library(themes, [{ ...testLibrary().packs[0]!, questions: { fr: questions } }])
+  // Every pick is random: more than once, to meet each of them.
+  for (let i = 0; i < 10; i++) {
+    const own = table({
+      library,
+      rules: mergeRules({ kinds: { risk: { questions: 4 }, truefalse: { questions: 2 } } }),
+      settings: { kinds: ['truefalse'], themes: ['one', 'two', 'three'], mixed: false, adaptive: true, rounds: 4 },
+    })
+    // Risk has already been planned: from then on, it only comes with a full round.
+    own.state.settings.kinds = ['risk', 'truefalse']
+    own.state.plan = ['risk', 'risk', 'truefalse', 'truefalse']
+    toRanking(own)
+    expect(host(own).nextKind).toBe('risk')
+    own.state.themeChoice!.options = ['one']
+    own.state.themeChoice!.chosen = 'one'
+    challenge(own, 0, 1)
+    while (own.state.roundIndex === 0) next(own)
+    expect(lines(own, 'duel-theme')).toMatchObject([{ theme: 'two' }])
+    expect(own.state.round).toMatchObject({ kind: 'risk', theme: 'one' })
+    expect(own.state.round!.keys).toHaveLength(4)
+    own.game.dispose()
   }
 })
 

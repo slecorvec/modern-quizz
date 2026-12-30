@@ -438,7 +438,7 @@ switched on, with the values of the rules file:
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
-changes, an action is bought, a lifeline is used or the admin corrects a score, lobby included. When
+changes, an action is bought, a theme is chosen, a lifeline is used or the admin corrects a score, lobby included. When
 the server comes back, phones reconnect alone, the interrupted question is cancelled as by *Skip*,
 and the game waits, paused, for the admin. **[P]** A vote of *categories* is not cancelled: the words are
 saved when it opens, and it starts again from the beginning once resumed. A saved game that cannot be

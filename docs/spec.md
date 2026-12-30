@@ -388,7 +388,8 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
   next theme. Whoever has not picked an opponent when it ends has no duel.
 - **[P]** The opponent chooses the theme of the question among three, in ten seconds, during the intro of the
   duel; else the server draws it. The three are drawn among those that have a question left, without the theme
-  of the next round when there are others. A single one is not chosen. In a team, the first tap decides.
+  of the next round when there are others, and then near the adaptive level when there are some. A single one is
+  not chosen. In a team, the first tap decides.
 - **[D]** The question is never one already used in the game, and has the difficulty of the game. **[P]** It is
   taken among those of *choose your risk*, even when that kind is off, as near as possible to the
   [adaptive level](#adaptive-difficulty). It does not change that level.

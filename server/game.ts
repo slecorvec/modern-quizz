@@ -282,7 +282,14 @@ export interface GameState {
   bought: Bought[]
   /** Who tapped "I was right", and about which question of `history`. */
   claims: { player: string; asked: number }[]
-  themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
+  themeChoice: {
+    chooser: string | null
+    options: string[]
+    chosen: string | null
+    endsAt: number
+    /** What was announced with these themes. Absent from the games saved before the duels. */
+    kind?: Kind
+  } | null
   /** Blind test: the paths of the files that the main screen has. */
   tracks?: string[]
   /** Adaptive difficulty only. */
@@ -905,6 +912,11 @@ export class Game {
     const { plan, settings } = this.state
     const planned = plan[index]
     if (!planned) return null
+    // Once a theme is offered for a kind, a duel does not change that kind by taking a question elsewhere.
+    const { kind: announced, chosen } = this.state.themeChoice ?? {}
+    if (announced && chosen && index === this.state.roundIndex + 1 && this.rankThemes(announced).has(chosen)) {
+      return announced
+    }
     // A kind with little content has one short round; after that, a full one of another kind is better.
     const first = !plan.slice(0, index).includes(planned)
     if ((first || themeless(planned)) && this.stockOf(planned) > 0) return planned
@@ -931,9 +943,12 @@ export class Game {
     if (this.beginDuel()) return
     const interlude = this.interludeAt(state.roundIndex + 1)
     if (interlude) return this.beginInterlude(interlude)
+    const chosen = state.themeChoice?.chosen
     const theme = this.withoutTheme(kind)
       ? null
-      : (state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.lastTheme))[0]!)
+      : chosen && this.rankThemes(kind).has(chosen)
+        ? chosen
+        : shuffle(this.themesFor(kind, state.lastTheme))[0]!
     const keys =
       kind === 'ladder'
         ? this.drawSteps()
@@ -1079,10 +1094,15 @@ export class Game {
     return duel?.theme === null ? duel : null
   }
 
-  /** The themes of the questions with choices that are left, near the level if possible. */
+  /**
+   * The themes of the questions with choices that are left: not that of the next round if possible, then
+   * near the level if possible.
+   */
   private duelThemes(): string[] {
-    const { level } = this.state
-    const left = this.available('risk')
+    const { level, themeChoice } = this.state
+    const all = this.available('risk')
+    const others = all.filter(({ theme }) => theme !== themeChoice?.chosen)
+    const left = others.length > 0 ? others : all
     const near = left.filter((one) => level === undefined || gapTo(level, one) <= this.rules.adaptive.reach)
     return [...new Set((near.length > 0 ? near : left).map(({ theme }) => theme))]
   }
@@ -1144,10 +1164,7 @@ export class Game {
     // Whatever happens next, it does not come back.
     state.duel = null
     if (!challenger || !opponent) return false
-    const chosen = state.themeChoice?.chosen
-    const themes = this.duelThemes()
-    const others = themes.filter((theme) => theme !== chosen)
-    const options = shuffle(others.length > 0 ? others : themes).slice(0, 3)
+    const options = shuffle(this.duelThemes()).slice(0, 3)
     if (options.length === 0) return false
     const round = state.roundIndex + 1
     const duel: DuelPlayed = { kind: 'duel', challenger, opponent, options, theme: null, round, after: 0 }
@@ -2051,15 +2068,22 @@ export class Game {
     const last = present.at(-1) === ranked[0] ? undefined : present.at(-1)
     // Alone in the game, one chooses all the same.
     const chooser = ranked.length === 1 ? present[0] : last
-    state.themeChoice =
-      options.length === 0
-        ? null
-        : {
-            chooser: options.length > 1 ? (chooser?.id ?? null) : null,
-            options,
-            chosen: options.length > 1 && chooser ? null : options[0]!,
-            endsAt: Date.now() + rules.phases.themeChoice * 1000,
-          }
+    const endsAt = Date.now() + rules.phases.themeChoice * 1000
+    const before = state.themeChoice
+    // Just after a restart: whoever could choose still can, and what is chosen stays.
+    if (before && before.options.every((theme) => this.rankThemes(kind).has(theme))) before.endsAt = endsAt
+    else {
+      state.themeChoice =
+        options.length === 0
+          ? null
+          : {
+              chooser: options.length > 1 ? (chooser?.id ?? null) : null,
+              options,
+              chosen: options.length > 1 && chooser ? null : options[0]!,
+              endsAt,
+              kind,
+            }
+    }
     // Nobody is there just after a restart: the free actions already given are kept.
     if (present.length > 0) {
       // Nothing could be bought during a ladder: the actions given before it are not lost.
@@ -2071,7 +2095,7 @@ export class Game {
     this.log('ranking', {
       ranking: ranking(this.standings()),
       next: kind,
-      options,
+      options: state.themeChoice?.options ?? [],
       chooser: this.nameOf(state.themeChoice?.chooser ?? null),
       ...(this.withActions() && last && { free: this.nameOf(last.id) }),
       ...(state.duel && { duel: this.nameOf(state.duel.challenger) }),
@@ -2087,6 +2111,7 @@ export class Game {
     if (choice.chooser !== this.sideOf(player).id) return
     choice.chosen = theme
     this.log('theme', { ...this.who(id), theme })
+    this.events.save()
     this.events.changed()
   }
 
