@@ -1,0 +1,195 @@
+# Code, level (1: everybody knows its flag, 5: hardly anybody), region, French article with "de", French name | English name
+al 3 eu e' Albanie | Albania
+dz 2 af e' Algérie | Algeria
+ad 3 eu d' Andorre | Andorra
+ao 4 af e' Angola | Angola
+ag 5 am d' Antigua-et-Barbuda | Antigua and Barbuda
+ar 1 am e' Argentine | Argentina
+am 4 as e' Arménie | Armenia
+au 1 oc e' Australie | Australia
+at 2 eu e' Autriche | Austria
+az 4 as e' Azerbaïdjan | Azerbaijan
+bs 4 am des Bahamas | the Bahamas
+bh 4 as de Bahreïn | Bahrain
+bd 3 as du Bangladesh | Bangladesh
+bb 4 am la Barbade | Barbados
+by 4 eu la Biélorussie | Belarus
+be 1 eu la Belgique | Belgium
+bz 5 am du Belize | Belize
+bj 4 af du Bénin | Benin
+bt 4 as du Bhoutan | Bhutan
+bo 3 am la Bolivie | Bolivia
+ba 3 eu la Bosnie-Herzégovine | Bosnia and Herzegovina
+bw 4 af du Botswana | Botswana
+br 1 am du Brésil | Brazil
+bn 5 as du Brunei | Brunei
+bg 3 eu la Bulgarie | Bulgaria
+bf 4 af du Burkina Faso | Burkina Faso
+bi 4 af du Burundi | Burundi
+cv 4 af du Cap-Vert | Cape Verde
+kh 3 as du Cambodge | Cambodia
+cm 2 af du Cameroun | Cameroon
+ca 1 am du Canada | Canada
+cf 5 af la République centrafricaine | the Central African Republic
+td 4 af du Tchad | Chad
+cl 2 am du Chili | Chile
+cn 1 as la Chine | China
+co 2 am la Colombie | Colombia
+km 5 af des Comores | the Comoros
+cg 4 af du Congo-Brazzaville | the Republic of the Congo
+cd 4 af la République démocratique du Congo | the Democratic Republic of the Congo
+cr 3 am du Costa Rica | Costa Rica
+ci 2 af la Côte d’Ivoire | Ivory Coast
+hr 2 eu la Croatie | Croatia
+cu 2 am de Cuba | Cuba
+cy 3 eu de Chypre | Cyprus
+cz 2 eu la Tchéquie | Czechia
+dk 1 eu du Danemark | Denmark
+dj 5 af de Djibouti | Djibouti
+dm 5 am la Dominique | Dominica
+do 3 am la République dominicaine | the Dominican Republic
+ec 3 am e' Équateur | Ecuador
+eg 2 af e' Égypte | Egypt
+sv 4 am du Salvador | El Salvador
+gq 5 af la Guinée équatoriale | Equatorial Guinea
+er 5 af e' Érythrée | Eritrea
+ee 3 eu e' Estonie | Estonia
+sz 5 af e' Eswatini | Eswatini
+et 3 af e' Éthiopie | Ethiopia
+fj 4 oc des Fidji | Fiji
+fi 1 eu la Finlande | Finland
+fr 1 eu la France | France
+ga 4 af du Gabon | Gabon
+gm 5 af la Gambie | the Gambia
+ge 3 as la Géorgie | Georgia
+de 1 eu e' Allemagne | Germany
+gh 3 af du Ghana | Ghana
+gr 1 eu la Grèce | Greece
+gd 5 am la Grenade | Grenada
+gt 4 am du Guatemala | Guatemala
+gn 4 af la Guinée | Guinea
+gw 5 af la Guinée-Bissau | Guinea-Bissau
+gy 4 am du Guyana | Guyana
+ht 3 am d' Haïti | Haiti
+va 2 eu du Vatican | Vatican City
+hn 4 am du Honduras | Honduras
+hu 2 eu la Hongrie | Hungary
+is 2 eu e' Islande | Iceland
+in 1 as e' Inde | India
+id 2 as e' Indonésie | Indonesia
+ir 2 as e' Iran | Iran
+iq 3 as e' Irak | Iraq
+ie 1 eu e' Irlande | Ireland
+il 1 as d' Israël | Israel
+it 1 eu e' Italie | Italy
+jm 1 am la Jamaïque | Jamaica
+jp 1 as du Japon | Japan
+jo 4 as la Jordanie | Jordan
+kz 3 as du Kazakhstan | Kazakhstan
+ke 3 af du Kenya | Kenya
+ki 5 oc des Kiribati | Kiribati
+kp 2 as la Corée du Nord | North Korea
+kr 1 as la Corée du Sud | South Korea
+kw 4 as du Koweït | Kuwait
+kg 4 as du Kirghizistan | Kyrgyzstan
+la 4 as du Laos | Laos
+lv 3 eu la Lettonie | Latvia
+lb 2 as du Liban | Lebanon
+ls 5 af du Lesotho | Lesotho
+lr 4 af du Liberia | Liberia
+ly 4 af la Libye | Libya
+li 4 eu du Liechtenstein | Liechtenstein
+lt 3 eu la Lituanie | Lithuania
+lu 2 eu du Luxembourg | Luxembourg
+mg 3 af de Madagascar | Madagascar
+mw 5 af du Malawi | Malawi
+my 3 as la Malaisie | Malaysia
+mv 4 as des Maldives | the Maldives
+ml 3 af du Mali | Mali
+mt 3 eu de Malte | Malta
+mh 5 oc des Îles Marshall | the Marshall Islands
+mr 4 af la Mauritanie | Mauritania
+mu 4 af de Maurice | Mauritius
+mx 1 am du Mexique | Mexico
+fm 5 oc la Micronésie | Micronesia
+md 4 eu la Moldavie | Moldova
+mc 2 eu de Monaco | Monaco
+mn 3 as la Mongolie | Mongolia
+me 4 eu du Monténégro | Montenegro
+ma 1 af du Maroc | Morocco
+mz 4 af du Mozambique | Mozambique
+mm 4 as la Birmanie | Myanmar
+na 4 af la Namibie | Namibia
+nr 5 oc de Nauru | Nauru
+np 2 as du Népal | Nepal
+nl 1 eu des Pays-Bas | the Netherlands
+nz 2 oc la Nouvelle-Zélande | New Zealand
+ni 4 am du Nicaragua | Nicaragua
+ne 4 af du Niger | Niger
+ng 2 af du Nigeria | Nigeria
+mk 3 eu la Macédoine du Nord | North Macedonia
+no 1 eu la Norvège | Norway
+om 4 as e' Oman | Oman
+pk 2 as du Pakistan | Pakistan
+pw 5 oc des Palaos | Palau
+ps 2 as la Palestine | Palestine
+pa 3 am du Panama | Panama
+pg 4 oc la Papouasie-Nouvelle-Guinée | Papua New Guinea
+py 4 am du Paraguay | Paraguay
+pe 2 am du Pérou | Peru
+ph 3 as des Philippines | the Philippines
+pl 1 eu la Pologne | Poland
+pt 1 eu du Portugal | Portugal
+qa 2 as du Qatar | Qatar
+ro 2 eu la Roumanie | Romania
+ru 1 eu la Russie | Russia
+rw 4 af du Rwanda | Rwanda
+kn 5 am de Saint-Christophe-et-Niévès | Saint Kitts and Nevis
+lc 5 am de Sainte-Lucie | Saint Lucia
+vc 5 am de Saint-Vincent-et-les-Grenadines | Saint Vincent and the Grenadines
+ws 5 oc des Samoa | Samoa
+sm 4 eu de Saint-Marin | San Marino
+st 5 af de Sao Tomé-et-Principe | São Tomé and Príncipe
+sa 2 as e' Arabie saoudite | Saudi Arabia
+sn 2 af du Sénégal | Senegal
+rs 3 eu la Serbie | Serbia
+sc 4 af des Seychelles | Seychelles
+sl 5 af la Sierra Leone | Sierra Leone
+sg 3 as de Singapour | Singapore
+sk 3 eu la Slovaquie | Slovakia
+si 3 eu la Slovénie | Slovenia
+sb 5 oc des Îles Salomon | the Solomon Islands
+so 3 af la Somalie | Somalia
+za 1 af e' Afrique du Sud | South Africa
+ss 5 af du Soudan du Sud | South Sudan
+es 1 eu e' Espagne | Spain
+lk 3 as du Sri Lanka | Sri Lanka
+sd 4 af du Soudan | Sudan
+sr 5 am du Suriname | Suriname
+se 1 eu la Suède | Sweden
+ch 1 eu la Suisse | Switzerland
+sy 3 as la Syrie | Syria
+tj 5 as du Tadjikistan | Tajikistan
+tz 4 af la Tanzanie | Tanzania
+th 2 as la Thaïlande | Thailand
+tl 5 as du Timor oriental | East Timor
+tg 4 af du Togo | Togo
+to 4 oc des Tonga | Tonga
+tt 4 am la Trinité-et-Tobago | Trinidad and Tobago
+tn 2 af la Tunisie | Tunisia
+tr 1 as la Turquie | Turkey
+tm 4 as du Turkménistan | Turkmenistan
+tv 5 oc des Tuvalu | Tuvalu
+ug 4 af e' Ouganda | Uganda
+ua 1 eu e' Ukraine | Ukraine
+ae 3 as des Émirats arabes unis | the United Arab Emirates
+gb 1 eu du Royaume-Uni | the United Kingdom
+us 1 am des États-Unis | the United States
+uy 2 am e' Uruguay | Uruguay
+uz 4 as e' Ouzbékistan | Uzbekistan
+vu 5 oc du Vanuatu | Vanuatu
+ve 3 am du Venezuela | Venezuela
+vn 2 as du Vietnam | Vietnam
+ye 4 as du Yémen | Yemen
+zm 5 af la Zambie | Zambia
+zw 4 af du Zimbabwe | Zimbabwe

@@ -1,0 +1,9 @@
+# What is on each flag, noted by hand from the drawings. After the bar, the flags in doubt (a detail of
+# their coat of arms, a word that could be discussed): never asked about, nor offered as a choice.
+star: dz ao au az ba br bf bi cv cm cf cl cn km cd cu dj dm et gh gd gw hn jo kp lr ly my mr fm ma mz mm nz pk pa pg ph kn ws st sn sg sb so ss sr sy tj tl tg tn tr tm tv us uz ve vn zw | ag il mh nr cr sv gt ni bo hr si md py gq mn np mk bz kr uy ar bh do sm rw ad va
+crescent: dz az km ly my mv mr pk sg tn tr tm uz | np hr mn ir in
+cross: dk fi ge gr is no se ch gb to do dm mt sk | au nz fj tv bi jm pt es rs me md va ad sm li cf hr bs sz
+sun: ar uy ag ki kz kg mk mw na ph rw np | jp bd ne my mh nr bo ec cr sv ni mn in uz tj la pw lc pe hn cv vu gd pa mv ve jo
+animal: al ec eg mx md me rs zm zw ug ki pg dm lk gt pe kz | bt es hr ad ve bo bz fj li sm sz do ht va bd mn gw ls cz sk sv cr ni ir ke mz lt sa
+plant: ca lb mx cy er bz gt ht gq gd tm | pe sm do vc bo dm py fj es sv cr ec ni et ve rw mn nr md zw uy in mk mz mt tj pt kz va ad me us sk me so ao
+weapon: sa mz ao om ke sz lk | gt ec bb sv me es sm ht do bo fj ir va ad pt zw mx br bz tj gw kg hr al bn rs md mg ls ug vu ni hn cr
