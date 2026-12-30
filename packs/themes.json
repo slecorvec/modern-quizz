@@ -1028,7 +1028,6 @@
         "en": "Gods and goddesses",
         "from": [
           "wd-myth",
-          "wd-twin",
           "Mythologie grecque",
           "Mythologie romaine",
           "Mythologies asiatiques"
@@ -1046,6 +1045,7 @@
         "fr": "Acteurs et stars",
         "en": "Actors and stars",
         "from": [
+          "wd-actors",
           "Acteurs",
           "Anecdotes de célébrités",
           "Beaux gosses",
@@ -1089,6 +1089,7 @@
         "fr": "Football",
         "en": "Football",
         "from": [
+          "wd-footballers",
           "Coupe du monde de football",
           "FC Barcelone",
           "Foot 2000-2010",
@@ -1106,7 +1107,6 @@
         "fr": "Jeux olympiques",
         "en": "Olympic Games",
         "from": [
-          "wd-olympics",
           "Jeux olympiques",
           "Rio 2016",
           "Sportifs aux Jeux olympiques"
