@@ -12,6 +12,7 @@ import { rightLabel } from '../shared/scoring.ts'
 import type { Kind, Playable } from '../shared/types.ts'
 import { duelsOf } from './duel.ts'
 import type { GameState } from './game.ts'
+import { tokenOn } from './tokens.ts'
 
 type Asked = GameState['history'][number]
 /** A question of a round: a mini-game says nothing of what a player knows, and a duel has its own stakes. */
@@ -195,13 +196,25 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
   const scoresOf = (id: string) =>
     rankings.map(({ scores }) => scores.find((entry) => entry.id === id)?.score ?? null)
 
+  const found = state.star?.found
+  const star = state.star && source.find(state.star.key)
+  const starOf = (id: string): Pick<PlayerRecap, 'star'> =>
+    star?.type === 'picture'
+      ? { star: { answer: star.answer, points: found?.sides.includes(id) ? found.points : 0 } }
+      : {}
+
   const roundsOf = (id: string): PlayerRecap['rounds'] => {
     const scores = scoresOf(id)
     return rankings.flatMap(({ round: index, kind, theme }, i) => {
       const score = scores[i]!
       // The first ranking of a game saved before the recap covers several rounds.
       if (score === null || (i === 0 && all.some((asked) => (asked.round ?? 0) < index && counts(asked)))) return []
-      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0) }]
+      const token = tokenOn(state.tokens, id, index)
+      const pot = all.some((asked) => asked.round === index && asked.pot !== undefined)
+      const boosted = !!token && !token.back
+      // Apart: it is not won by the questions of the round.
+      const star = found?.round === index && found.sides.includes(id) ? found.points : 0
+      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0) - star, ...(boosted && { token: true as const }), ...(pot && { pot: true as const }) }]
     })
   }
 
@@ -333,6 +346,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       id,
       {
         rounds: roundsOf(id),
+        ...starOf(id),
         duels: duelsOf(duels, id),
         actions: actions.filter(({ team, target }) => team.id === id || target?.id === id),
       },

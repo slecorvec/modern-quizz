@@ -23,6 +23,8 @@ import type {
   Spread,
   Standing,
   TeamView,
+  StarView,
+  TokenView,
   TrackView,
 } from '../shared/messages.ts'
 import { chainLength, chainTimes, judgeSteps, refusedSteps } from '../shared/chain.ts'
@@ -33,8 +35,10 @@ import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, rightLabel, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
+import { drawPot, leastSides, potKinds, potShare } from '../shared/pot.ts'
+import { hasRankings, tilesGone } from '../shared/star.ts'
 import { labelOf, readTrack, trackQuestion } from '../shared/tracks.ts'
-import { normalise } from '../shared/typed.ts'
+import { judgeTyped, normalise } from '../shared/typed.ts'
 import {
   everyLevel,
   questionless,
@@ -49,6 +53,7 @@ import {
   type Interlude,
   type Kind,
   type LettersQuestion,
+  type PictureQuestion,
   type Playable,
   type Purchase,
   type Question,
@@ -105,6 +110,8 @@ import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 import { counts, summarise, type Summary } from './recap.ts'
 import { freeAt, offerOf, paidBefore, priceAt, readFree } from './rights.ts'
+import { drawStar, type Star } from './star.ts'
+import { tokenOn, tokensLeft, type Token } from './tokens.ts'
 import { decide } from './votes.ts'
 import { wordLists, type WordLists } from './words.ts'
 
@@ -218,6 +225,10 @@ interface Asked {
   shift?: number
   /** "Categories": what became of each word. */
   words?: Word[]
+  /** The sides whose gain a bonus token multiplied. */
+  tokens?: string[]
+  /** Shared pot: how many sides were right. */
+  pot?: number
 }
 
 interface Round {
@@ -229,6 +240,10 @@ interface Round {
   index: number
   /** Rising ladder: by side. Whoever arrived since has none, and is in the audience. */
   climbs?: Record<string, Climb>
+  /** Its points are shared between the sides that are right. */
+  pot?: true
+  /** How many questions were drawn: fewer are left when some cannot be played. */
+  size?: number
 }
 
 /** An interlude being played, which has taken the place of a round. */
@@ -299,6 +314,11 @@ export interface GameState {
   tracks?: string[]
   /** Adaptive difficulty only. */
   level?: number
+  /** The round whose points are shared, if any. */
+  pot?: number
+  star?: Star
+  /** The bonus tokens placed so far. */
+  tokens?: Token[]
   /** The ranking after each round. Absent from the games saved before the recap. */
   rankings?: Ranking[]
 }
@@ -338,6 +358,7 @@ const running: Phase[] = [
   'vote',
   'reveal',
   'ranking',
+  'star',
 ]
 const asking: Phase[] = ['loading', 'reading', 'question', 'holding']
 
@@ -469,6 +490,7 @@ export class Game {
     }
     if (this.forgetMissing() || asking.includes(state.phase)) this.nextQuestion()
     else if (state.phase === 'ranking') this.enterRanking()
+    else if (state.phase === 'star') this.star() ? this.showStar() : this.afterStar()
     else if (this.choosing()) this.enter('intro', this.rules.duel.choice)
     else {
       if (state.current?.vote) state.current.vote.said = {}
@@ -703,7 +725,9 @@ export class Game {
       case 'reveal':
         return this.nextQuestion()
       case 'ranking':
-        return this.beginRound()
+        return this.settleStar() ? this.showStar() : this.beginRound()
+      case 'star':
+        return this.afterStar()
       default:
         return
     }
@@ -774,9 +798,12 @@ export class Game {
     if (state.plan.length === 0) return
     state.interludes = drawInterludes(this.rules, state.settings, state.plan)
     const games = state.interludes.map(({ game, round, after }) => ({ game, round: round + 1, after }))
+    const pot = drawPot(state.settings, state.plan)
+    if (pot !== undefined) state.pot = pot
     this.freezeTeams()
     const sides = this.standings().map(({ id, name, team }) => ({ id, name, members: team?.members }))
-    this.log('started', { plan: state.plan, games, sides })
+    this.log('started', { plan: state.plan, games, pot: pot === undefined ? undefined : pot + 1, sides })
+    this.takeStar(1)
     this.beginRound()
   }
 
@@ -982,7 +1009,8 @@ export class Game {
     state.roundIndex++
     state.themeChoice = null
     state.lastTheme = theme ?? state.lastTheme
-    state.round = { kind, theme, keys, index: 0 }
+    state.round = { kind, theme, keys, index: 0, size: keys.length }
+    if (state.pot === state.roundIndex) this.openPot(state.round)
     if (kind === 'ladder') {
       this.giveBack()
       state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
@@ -991,7 +1019,8 @@ export class Game {
       // The round can be shorter than planned: there must still be a question after the interlude.
       if (planned.round === state.roundIndex) planned.after = Math.min(planned.after, keys.length - 1)
     }
-    this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), keys })
+    const { pot } = state.round
+    this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), pot, keys })
     this.deal()
     this.enter('intro', rules.phases.intro)
     this.events.prepare(this.questionView()!)
@@ -1290,6 +1319,249 @@ export class Game {
     // A mini-game before a round comes after the ranking.
     if (state.phase !== 'reveal' || state.interlude?.after === 0 || this.sides().length < 2) return false
     return this.nextRound() === state.roundIndex + 1 && this.canDuel()
+  }
+
+  // --- Mystery star ----------------------------------------------------------------------
+
+  /** Draws the picture of that number, and keeps the questions away from it. */
+  private takeStar(id: number) {
+    const { state, rules } = this
+    delete state.star
+    const drawn = drawStar(this.library, rules, state.settings, state.plan.length, state.used, id)
+    if (!drawn) return
+    state.star = drawn.star
+    state.used.push(...drawn.keys)
+    const { text, answer } = this.star()!
+    this.log('star', { key: drawn.star.key, text, answer })
+  }
+
+  /** The question that has its picture; null without a star, or once it has left the packs. */
+  private star(): PictureQuestion | null {
+    const question = this.state.star && this.find(this.state.star.key)
+    return question?.type === 'picture' ? question : null
+  }
+
+  /** There is a star, and no screen has shown it yet. */
+  private hidden(): boolean {
+    const { star } = this.state
+    return !!star && !star.over && !!this.star()
+  }
+
+  private goneTiles(): number[] {
+    const { star, plan } = this.state
+    const ranking = star!.round === undefined ? 0 : star!.round + 1
+    return star!.order.slice(0, tilesGone(this.rules, ranking, plan.length - 1))
+  }
+
+  private starPoints() {
+    return this.rules.star.points * (this.state.star!.order.length - this.goneTiles().length)
+  }
+
+  /** Some tiles leave, and each side has one more try; what was proposed before a restart is kept. */
+  private openRanking(): { left: number; points: number } | null {
+    const { star, roundIndex } = this.state
+    if (!this.hidden()) return null
+    if (star!.round !== roundIndex) {
+      star!.round = roundIndex
+      star!.named = []
+    }
+    return { left: star!.order.length - this.goneTiles().length, points: this.starPoints() }
+  }
+
+  /** The name that a side proposes for this ranking. */
+  nameStar(id: string, text: string): ErrorCode | null {
+    const { state } = this
+    const { star, phase } = state
+    const player = this.byId(id)
+    if (!player || phase !== 'ranking' || !this.hidden() || !normalise(text)) return 'star-refused'
+    const side = this.sideOf(player).id
+    if (star!.named.some((one) => one.side === side)) return 'star-refused'
+    star!.named.push({ side, by: id, nick: player.nick, text })
+    this.log('star-name', { ...this.who(id), text, right: this.isStar(text) })
+    this.events.save()
+    // The main screen counts the names.
+    this.events.progressed(player.team ? this.members(player.team).map((mate) => mate.id) : [id])
+    return null
+  }
+
+  private isStar(text: string) {
+    const { answer, accept = [] } = this.star()!
+    return judgeTyped(text, [answer, ...accept]) !== 'wrong'
+  }
+
+  /** The ranking is over: did anybody find? */
+  private settleStar(): boolean {
+    const { star, roundIndex } = this.state
+    if (!this.hidden() || star!.round !== roundIndex) return false
+    const right = star!.named.filter(({ text }) => this.isStar(text)).map(({ side }) => side)
+    const sides = this.sides().filter(({ id }) => right.includes(id))
+    if (sides.length === 0) return false
+    const points = this.starPoints()
+    for (const side of sides) side.score += points
+    star!.found = { round: roundIndex, sides: sides.map(({ id }) => id), points }
+    star!.over = true
+    this.noteRanking()
+    const by = sides.map(({ id }) => this.nameOf(id))
+    this.log('star-found', { by, points, ranking: ranking(this.standings()) })
+    return true
+  }
+
+  /** The whole picture, once found, or before the podium. */
+  private showStar() {
+    const { star } = this.state
+    if (!star!.over) this.log('star-shown', { answer: this.star()!.answer })
+    star!.over = true
+    this.enter('star', this.rules.phases.reveal)
+    this.events.save()
+  }
+
+  private afterStar() {
+    return this.kindOfRound(this.state.roundIndex + 1) ? this.beginRound() : this.finish()
+  }
+
+  /** What the server must give to the main screen: a file, or a free picture that it asks for. */
+  starSource(id: number): { file: string } | { url: string } | null {
+    const { state } = this
+    const question = state.star?.id === id && running.includes(state.phase) ? this.star() : null
+    if (!question) return null
+    const file = this.library.file(state.settings.lang, question.key)
+    return file ? { file } : question.url ? { url: question.url } : null
+  }
+
+  /** The server cannot have that picture. Once some of it was to be seen, it is too late for another one. */
+  starLost(id: number) {
+    const { star } = this.state
+    if (star?.id !== id || star.round !== undefined || star.over) return
+    this.takeStar(id + 1)
+    this.log('star-lost', { key: star.key, by: this.state.star?.key ?? null })
+    this.events.save()
+    this.events.changed()
+  }
+
+  private starView(): StarView | null {
+    const { state } = this
+    const { star, phase } = state
+    const question = running.includes(phase) ? this.star() : null
+    if (!question || (phase !== 'star' && !this.hidden())) return null
+    const { found } = star!
+    const { answer, credit = null, text } = question
+    return {
+      id: star!.id,
+      text,
+      open: this.goneTiles(),
+      points: this.starPoints(),
+      result:
+        phase === 'star'
+          ? { answer, credit, by: this.ranked().flatMap(({ id }) => (found?.sides.includes(id) ? this.sideView(id)! : [])), points: found?.points ?? 0 }
+          : null,
+    }
+  }
+
+  /** What the side of a phone has proposed: at the ranking, then while the next round is announced. */
+  private namedView(player: Player): StarView['mine'] {
+    const { star, phase } = this.state
+    const own = star!.named.find(({ side }) => side === this.sideOf(player).id)
+    if (!own || !['ranking', 'intro'].includes(phase)) return null
+    return { text: own.text, by: player.team ? own.nick : null, wrong: phase === 'intro' }
+  }
+
+  // --- Shared pot ------------------------------------------------------------------------
+
+  /** The round drawn at the start begins: a later one takes its place when it cannot be a pot. */
+  private openPot(round: Round) {
+    const { state } = this
+    if (potKinds.includes(round.kind as Kind) && this.sides().length >= leastSides) round.pot = true
+    else state.pot = drawPot(state.settings, state.plan, state.roundIndex + 1)
+  }
+
+  private sharedView = (sides: number) => ({ sides, points: sides && potShare(this.rules, sides) })
+
+  /** Between how many sides the question is shared: a team votes, or needs one right answer. */
+  private countShares({ outcomes }: Asked, question: Playable): number {
+    return this.sides().filter(({ id }) => {
+      const own = Object.entries(outcomes).filter(([, { side }]) => side === id)
+      const [first] = question.type === 'truefalse' ? this.votes(id, outcomes) : []
+      const counted = question.type === 'truefalse' ? own.filter(([by]) => by === first?.id) : own
+      return counted.some(([, { verdict }]) => verdict === 'right' || verdict === 'close')
+    }).length
+  }
+
+  // --- Bonus tokens ----------------------------------------------------------------------
+
+  /** Only during the intro of a round that has points of its own to multiply. */
+  private tokensOpen() {
+    const { settings, phase, interlude, round } = this.state
+    return !!settings.tokens && phase === 'intro' && !interlude && !!round && !round.climbs
+  }
+
+  /** Places a token on the round, or takes back the one of the side. */
+  placeToken(id: string, on: boolean): ErrorCode | null {
+    const { state, rules } = this
+    const player = this.byId(id)
+    if (!player || !this.tokensOpen()) return 'token-refused'
+    const side = this.sideOf(player).id
+    const placed = tokenOn(state.tokens, side, state.roundIndex)
+    // Tapped twice, or a team-mate was quicker: the phone shows it.
+    if (on === !!placed) return null
+    if (placed && !this.canTakeBack(placed, id)) return 'token-refused'
+    if (on && tokensLeft(rules, state.tokens, side) < 1) return 'token-refused'
+    state.tokens = (state.tokens ?? []).filter((token) => token !== placed)
+    if (on) state.tokens.push({ side, round: state.roundIndex, by: id, nick: player.nick })
+    this.log('token', { ...this.who(id), on, round: state.roundIndex + 1 })
+    this.events.save()
+    this.events.told(player.team ? this.members(player.team).map((mate) => mate.id) : [id])
+    return null
+  }
+
+  private canTakeBack({ by }: Token, id: string) {
+    return by === id || !this.byId(by)
+  }
+
+  /** The sides whose gains are multiplied, for the running question. */
+  private boosted(): string[] {
+    const { tokens = [], roundIndex, interlude } = this.state
+    return interlude ? [] : tokens.filter(({ round }) => round === roundIndex).map(({ side }) => side)
+  }
+
+  private boostOf(side: string, { tokens }: Asked) {
+    return tokens?.includes(side) ? this.rules.tokens.gain : 1
+  }
+
+  /** The questions of a round that have been revealed, whatever interrupted it left out. */
+  private revealedIn(round: number) {
+    const { history } = this.state
+    return history.filter((one) => one.round === round && one.kind !== 'mini' && one.kind !== 'duel')
+  }
+
+  /** The round is over: was it cancelled, or cut short for want of questions? */
+  private returnTokens() {
+    const { round, roundIndex, tokens = [] } = this.state
+    const placed = tokens.filter((token) => token.round === roundIndex && !token.back)
+    if (!round || placed.length === 0) return
+    const cut = round.keys.length < (round.size ?? 0)
+    if (!cut && this.revealedIn(roundIndex).some(counts)) return
+    for (const token of placed) token.back = true
+    const sides = placed.flatMap(({ side }) => this.nameOf(side) ?? [])
+    this.log('tokens-back', { round: roundIndex + 1, sides, reason: cut ? 'cut short' : 'cancelled' })
+  }
+
+  private tokenView(id: string, side: string): TokenView | null {
+    const { settings, tokens, roundIndex, interlude } = this.state
+    if (!settings.tokens) return null
+    const placed = interlude ? undefined : tokenOn(tokens, side, roundIndex)
+    return {
+      left: tokensLeft(this.rules, tokens, side),
+      open: this.tokensOpen(),
+      by: placed ? (this.byId(placed.by)?.nick ?? placed.nick) : null,
+      own: !!placed && this.canTakeBack(placed, id),
+      back: !!placed?.back,
+    }
+  }
+
+  /** Told to the room once the first question of the round is over, not before. */
+  private tokensShown({ round, tokens = [] }: Asked): SideView[] {
+    if (round === undefined || this.revealedIn(round).length !== 1) return []
+    return this.ranked().flatMap(({ id }) => (tokens.includes(id) ? this.sideView(id)! : []))
   }
 
   // --- Draw ------------------------------------------------------------------------------
@@ -1726,6 +1998,12 @@ export class Game {
     return true
   }
 
+  /** A question with choices that leaves no choice of risk. */
+  private onlyFour(): boolean {
+    const { kind, pot } = this.state.round!
+    return kind === 'duel' || (kind === 'risk' && !!pot)
+  }
+
   /** Is this kind of answer offered by the running question? */
   private fits(id: string, answer: Answer): boolean {
     const question = this.question()
@@ -1737,7 +2015,7 @@ export class Game {
       if (answer.mode !== 'four' || deal!.choices[answer.choice] === undefined) return false
       return this.choicesOf(side)?.includes(answer.choice) ?? true
     }
-    if (this.duelPlayed() && !['pass', 'four'].includes(answer.mode)) return false
+    if (this.onlyFour() && !['pass', 'four'].includes(answer.mode)) return false
     switch (answer.mode) {
       case 'pass':
         return true
@@ -1903,9 +2181,9 @@ export class Game {
   }
 
   /** By the sides of that moment: a player may have been removed since. */
-  private pointsOfWord({ double, outcomes }: Asked) {
+  private pointsOfWord({ double, outcomes }: Asked, boost = 1) {
     const sideOf = (id: string) => outcomes[id]?.side ?? id
-    return (word: Word) => worth(this.rules, word, sideOf) * (double ? 2 : 1)
+    return (word: Word) => Math.round(worth(this.rules, word, sideOf) * (double ? 2 : 1) * boost)
   }
 
   /** The best word of the side in each category. Nothing to gain by being quick, nor to lose. */
@@ -1914,7 +2192,7 @@ export class Game {
     const members = (team.length > 0 ? team : [side.id]).filter((id) => asked.outcomes[id])
     if (members.length === 0) return
     const won = sideWins(this.rules, asked.words!, members, this.sideId)
-    const points = won.points * (asked.double ? 2 : 1)
+    const points = Math.round(won.points * (asked.double ? 2 : 1) * this.boostOf(side.id, asked))
     side.score += points
     asked.gains[side.id] = { points, bonus: 0, seconds: null, delta: points }
     if (won.by !== null) asked.gains[side.id]!.by = won.by
@@ -1950,9 +2228,11 @@ export class Game {
       round: state.interlude?.after === 0 ? state.interlude.round : state.roundIndex,
       // They are for the question after a duel.
       actions: duel ? [] : state.bought.map((action) => ({ ...action, paid: 0, points: 0 })),
+      ...(this.boosted().length > 0 && { tokens: this.boosted() }),
       ...(duel && { duel: { challenger: duel.challenger, opponent: duel.opponent, winner: null } }),
       ...(words && { words }),
     }
+    if (round!.pot) asked.pot = this.countShares(asked, question)
     if (!duel) state.bought = []
     state.history.push(asked)
     this.pay(asked)
@@ -2041,13 +2321,19 @@ export class Game {
     if (given.length === 0) return
     // The first vote for what the team has decided stands for all of them.
     if (votes) given = given.filter(([id]) => id === votes[0]?.id)
-    const { points: worth, bonus, seconds, counted } = pointsOf(
+    const boost = this.boostOf(side.id, asked)
+    const result = pointsOf(
       this.rules,
       question,
       given.map(([, outcome]) => outcome),
       asked.double ? 2 : 1,
       asked.deal ?? undefined,
+      boost,
     )
+    const { seconds, counted } = result
+    const shares = asked.pot && seconds !== null ? asked.pot : 0
+    const worth = shares ? potShare(this.rules, shares, boost) : result.points
+    const bonus = shares ? 0 : result.bonus
     // Nobody loses anything in a duel.
     const points = asked.duel ? Math.max(0, worth) : worth
     const before = side.score
@@ -2105,10 +2391,12 @@ export class Game {
   private enterRanking() {
     const { state, rules } = this
     this.settleClimbs()
+    this.returnTokens()
     state.current = null
     const kind = this.kindOfRound(state.roundIndex + 1)
-    if (!kind) return this.finish()
+    if (!kind) return this.hidden() ? this.showStar() : this.finish()
     this.noteRanking()
+    const star = this.openRanking()
     const options =
       this.withoutTheme(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
     const ranked = this.ranked()
@@ -2148,8 +2436,9 @@ export class Game {
       chooser: this.nameOf(state.themeChoice?.chooser ?? null),
       ...(this.withActions() && last && { free: this.nameOf(last.id) }),
       ...(state.duel && { duel: this.nameOf(state.duel.challenger) }),
+      ...(star && { star }),
     })
-    this.enter('ranking', rules.phases.ranking)
+    this.enter('ranking', rules.phases.ranking + (star ? rules.star.time : 0))
     this.events.save()
   }
 
@@ -2172,6 +2461,8 @@ export class Game {
   }
 
   private finish() {
+    // Stopped by the admin: what was proposed counts.
+    if (this.state.phase === 'ranking') this.settleStar()
     this.resumeRound()
     this.settleClimbs()
     this.state.bought = []
@@ -2986,8 +3277,8 @@ export class Game {
       text: question.text,
       limit: this.limit(),
       ...(question.type === 'choice' &&
-        // On the ladder, the two choices of the 50:50 are only for who uses it. A duel has none.
-        (kind === 'ladder' || kind === 'duel'
+        // On the ladder, the two choices of the 50:50 are only for who uses it. A duel and a pot have none.
+        (kind === 'ladder' || this.onlyFour()
           ? { choices: deal!.choices }
           : { ...deal!, typed: question.typed !== false })),
       ...this.shown(question, deal),
@@ -3071,11 +3362,12 @@ export class Game {
 
   options(): Options {
     const { settings, plan } = this.state
-    const { kinds, teams, actions, lastDouble, rounds, mixed = false, games = false, duels = false } = settings
+    const { kinds, teams, actions, lastDouble, rounds, mixed = false, games = false, duels = false, tokens = false, pot = false, star = false } = settings
     // The plan is made at the start; nothing is doubled in a game of one round.
     // Nor is there a ranking before another round.
     const several = (plan.length || rounds) > 1
-    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several }
+    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several, tokens, pot: pot && kinds.some((kind) => potKinds.includes(kind)),
+      star: star && (plan.length > 0 ? !!this.state.star : hasRankings(this.rules, rounds)) }
   }
 
   private common(): CommonView {
@@ -3124,7 +3416,10 @@ export class Game {
         theme: round.theme,
         double: this.isDouble(),
         ...(round.kind === 'pair' && { options: this.optionsOf(round.keys[round.index]!) }),
+        pot: !!round.pot,
       },
+      star: this.starView(),
+      shared: revealed?.pot === undefined ? null : this.sharedView(revealed.pot),
       interlude: state.interlude?.kind === 'mini' ? interludeView(state.interlude) : null,
       nextInterlude: before ? interludeView(this.nextInterlude()) : null,
       duel: this.duelView(),
@@ -3174,6 +3469,7 @@ export class Game {
     return {
       ...common,
       question,
+      star: common.star && { ...common.star, mine: this.namedView(player) },
       actions: many ? common.actions!.filter(concerned) : common.actions,
       teams: state.phase === 'lobby' ? common.teams : null,
       role: 'player',
@@ -3212,13 +3508,14 @@ export class Game {
         claim: claimed ? 'sent' : this.claimable(id) ? 'possible' : null,
         words:
           last.words && outcome
-            ? ownWords(last.words, id, outcome.answer, this.pointsOfWord(last))
+            ? ownWords(last.words, id, outcome.answer, this.pointsOfWord(last, this.boostOf(outcome.side, last)))
             : null,
       },
       offer: offers.get(side.id) ?? null,
       bought: this.boughtView(side.id),
       rivals: this.rivalsOf(side),
       freeAction: this.withActions() && readFree(side.free).length > 0 && !this.endsOnLadder(),
+      token: this.tokenView(id, side.id),
       climb,
       podium: over ? standings.slice(0, 3) : null,
       recap: this.recap(standings)?.players.get(id) ?? null,
@@ -3228,7 +3525,7 @@ export class Game {
   hostView(common = this.common(), standings = this.standings()): HostView {
     const { state } = this
     let { question } = common
-    if (['risk', 'music'].includes(question?.kind ?? '') && state.phase !== 'reveal') {
+    if (['risk', 'music'].includes(question?.kind ?? '') && !state.round?.pot && state.phase !== 'reveal') {
       // Shown on the television, the choices would give the free answer away.
       question = { ...question! }
       delete question.choices
@@ -3259,6 +3556,7 @@ export class Game {
     return {
       ...common,
       question,
+      star: common.star && { ...common.star, named: state.star!.named.length },
       role: 'host',
       settings: state.settings,
       standings,
@@ -3293,6 +3591,7 @@ export class Game {
       race: this.raceView(),
       shift: state.phase === 'reveal' ? this.shiftOf(last!) : null,
       decided: state.phase === 'reveal' ? this.decided(last!) : [],
+      tokens: state.phase === 'reveal' ? this.tokensShown(last!) : [],
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
       track: this.trackView(),
       picture: this.pictureView(),

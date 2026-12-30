@@ -71,20 +71,19 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
-  const [teams, actions, games, duels, double] = [
-    'Jouer en équipes',
-    'Actions entre joueurs',
-    w.games,
-    w.duels,
-    'Dernière manche doublée',
-  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator, Locator, Locator]
+  const options: [name: string, on: boolean][] = [
+    ['Jouer en équipes', true],
+    ['Actions entre joueurs', true],
+    [w.games, true],
+    [w.duels, true],
+    [w.tokens, false],
+    [w.pot, true],
+    [w.star, true],
+    ['Dernière manche doublée', true],
+  ]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')
   await expect(page.getByRole('radio', { name: 'Normale' })).toBeChecked()
-  await expect(teams).toBeChecked()
-  await expect(actions).toBeChecked()
-  await expect(games).toBeChecked()
-  await expect(duels).toBeChecked()
-  await expect(double).toBeChecked()
+  for (const [name, checked] of options) await expect(page.getByLabel(name)).toBeChecked({ checked })
 
   const { themes, packs } = realLibrary()
   const line = page.getByText(`Packs de questions : ${packs.length} sur ${packs.length}`)
@@ -92,7 +91,8 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   await line.click()
   const offered = {
     'Types de manches': kinds,
-    Thèmes: themes.map(({ fr }) => fr),
+    // The adverts only come from a folder: [AD-05].
+    Thèmes: themes.flatMap(({ id, fr }) => (id === 'adverts' ? [] : fr)),
     'Packs de questions': packs.map(({ title }) => title),
   }
   for (const kind of kinds) {
@@ -101,7 +101,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
   )
-  boxes.push(teams, actions, games, duels, double)
+  boxes.push(...options.map(([name]) => page.getByLabel(name)))
   await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
     kinds.length,
   )
@@ -176,7 +176,10 @@ test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }
   for (const kind of kinds) await page.getByLabel(kind).check()
   await expect(page.getByRole('button', { name: w.create })).toBeEnabled()
   const themes = page.getByRole('group', { name: 'Thèmes' })
-  for (const { fr } of realLibrary().themes) await themes.getByLabel(fr).uncheck()
+  for (const { id, fr } of realLibrary().themes) {
+    // The adverts only come from a folder: [AD-05].
+    if (id !== 'adverts') await themes.getByLabel(fr).uncheck()
+  }
   await refused(page)
 })
 
@@ -253,6 +256,7 @@ usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) =
   await openSetup(page)
   for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await page.getByLabel(kind).uncheck()
   await page.getByLabel(w.games).uncheck()
+  await page.getByLabel(w.star).uncheck()
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
   expect(Math.abs((await minutes()) - 30)).toBeLessThanOrEqual(1)

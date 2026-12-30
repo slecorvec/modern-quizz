@@ -25,7 +25,8 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), the music blind test and the
 hidden picture: the Live game with *music blind test*, *hidden picture*, *fun with flags*,
 *avoid the intruder*, *this one, that one or both*, *chain of memory*, *choose your risk*, *true or
-false*, *four hints*, *estimate*, *timeline*, *categories* and *rising ladder*, the mini-games, *small sudoku* among them, the duels, simple teams, and the actions.
+false*, *four hints*, *estimate*, *timeline*, *categories* and *rising ladder*, the mini-games, *small sudoku*
+among them, the duels, the bonus tokens, the shared pot, the mystery star, simple teams, and the actions.
 
 **Out of scope:** film clips, Open mode.
 
@@ -38,12 +39,12 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games and duels on, last round doubled, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds, and *fun with flags* and *categories* are said to have no theme. Teams, actions, mini-games, duels, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; the packs are folded in one line, which says how many are on; unfolded, each one shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games, duels, shared pot and mystery star on, last round doubled, bonus tokens off, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds, and *fun with flags* and *categories* are said to have no theme. Teams, actions, mini-games, duels, bonus tokens, shared pot, mystery star, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; the packs are folded in one line, which says how many are on; unfolded, each one shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5), *hidden picture* 165 s, *fun with flags* 217 s, *avoid the intruder* 214 s (213.5), *this one, that one or both* 175 s, *chain of memory* 96, 108 and 121 s (95.5, 108, 120.5) in easy, normal and hard. Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
-| SETUP-04 | Keep only *true or false*, without mini-games, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
+| SETUP-04 | Keep only *true or false*, without mini-games nor a mystery star, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
-| SETUP-07 | Switch off every kind, or every theme, or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why, although *categories* needs no question | S8 | e2e |
+| SETUP-07 | Switch off every kind, or every theme listed (the adverts only are with a folder that has some), or choose English, then switch off the only pack that has English questions | The game cannot start, and the screen says why, although *categories* needs no question | S8 | e2e |
 | SETUP-08 | Create two games on the same server and play both | Two different four-letter codes. Players, questions and scores never mix | S11 | network |
 | SETUP-09 | Arrive on the site for the first time | Two choices only: create a game, or join one | S1, G2 | e2e |
 | SETUP-10 | Ask the server for a game of 20 rounds, then of 21 | Created, then refused | S8 | network |
@@ -397,6 +398,77 @@ Cleo and Dan play alone unless a team is named.
 | BAC-31 | Compute how many questions a game of *categories* has in all: 2 rounds; 12 rounds, in French, then in English; then 4 rounds with *true or false*, which has 10 questions left | 4; about 20, then about 22: the letters that can come; about 16, *categories* taking the place of the round that lacks questions | S8 | unit |
 | BAC-32 | Two rounds of *categories*, with a mini-game before the second one. At the ranking, the last player asks for a duel. In the vote of the second round, the same player asks for another; restart the server; the opponent of the duel is removed | The ranking, the duel, the mini-game, then the second round, without a theme; the points of the duel are kept. The vote shows no duel, and the second one is refused. After the restart, the vote starts again, without a duel. The vote goes on without the player removed, nor the words of that player | S8, G6 | unit |
 
+## Bonus tokens
+
+Unless a case says otherwise, every player is alone, the bonus tokens are on, and the rounds are of two questions of
+*true or false*.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| TOKEN-01 | Place a token during the intro of a round, twice; take it back, twice; place it again; then try during the reading, the question, the reveal and the ranking; the same with the setting off, then absent | 3 tokens at first, 2 once it is placed, 3 once taken back, never less for a second tap. Refused after the intro, to place as to take back. Without the setting, no phone hears of tokens, and they are refused | S8 | unit |
+| TOKEN-02 | Ana with a token, Bob without: both right at 2 s, both wrong, both silent; then an *estimate* 8 % away at 2 s; then the next round, without a token | 113 (112.5) and 75; −25 each; 0; 169 (168.75) and 113 (112.5). The next round is worth its usual points | S8, R | unit |
+| TOKEN-03 | The last round, doubled, with a token: right at 5 s, then wrong | 197 (196.875: neither 196 nor 198), then −50 | S8, R | unit |
+| TOKEN-04 | In a team of three, one places a token, a second one taps too, then wants to take it back; the first one takes it back; the second one places it, then is removed from the game | One token only, and the three phones say who placed it. The second one is refused, the first one is not. After the removal, another member can take it back | S8, G1 | unit |
+| TOKEN-05 | Try during the intro of a mini-game before a round, of a duel, of a *rising ladder*; then play a mini-game in the middle of a round with a token | Refused each time. The mini-game is worth its usual points, and the questions around it are multiplied | S8 | unit |
+| TOKEN-06 | Four rounds, a token on each of the first three | 2, 1, then none left; refused in the fourth one, which is worth its usual points | S8 | unit |
+| TOKEN-07 | Two sides out of three place a token: look at everything the main screen and the phones receive, from the intro to the reveal of the second question; the same with a first question skipped before its reveal | Before the first reveal, only the phones of a side know of its token. At that reveal, the main screen names the two, the best ranked first. Nothing any more at the next one. With the skip, it is said at the first reveal there is | S8, G1 | unit |
+| TOKEN-08 | With a token: skip both questions; skip one, answer the other; a blind test whose tracks cannot be played any more, after one question; a round played to its end | Given back, spent, given back, spent. The points won in the blind test stay multiplied. The phone says at the ranking that it has been given back | S8, G1 | unit |
+| TOKEN-09 | Ana has a token and is right at 2 s; she has bought *double*; then Bob steals from her, being right too | 226, twice her 113. Bob takes 57 (half of 113) | S8, S7 | unit |
+| TOKEN-10 | Restart the server during the intro, then during a question, with a token placed; open a game saved before the tokens | The token is still placed, and can be taken back during the intro. The older game goes on without any token | S8, G6 | unit |
+| TOKEN-11 | Print the timeline of a game where a token is placed, taken back, placed again, then given back | Each of these, with its author and its round; the reveal says whose gain was multiplied. What the server prints names nobody | S11 | unit |
+| TOKEN-12 | Finish a game of three rounds with a token on the second one | In the summary of the phone, only that round is marked. The points of the rounds add up to the score | G3 | unit |
+| TOKEN-13 | Send the message of a token with a wrong value, from the main screen, from a phone during a question, then during an intro | Nothing changes; an error for the phone during the question; placed | S8, S10 | network |
+| TOKEN-14 | A round with a token in French, on a phone of 320 px and a main screen of 1920 × 1080 | The phone says how many tokens are left and what one does; one tap places it, another one takes it back. The header has "×1,5" during the questions. The main screen names the player at the first reveal. Nothing overflows at any size, and the main screen does not scroll | G1, S12 | e2e |
+| TOKEN-15 | On the setup page, look at *Bonus tokens*, switch them on, and create a game each time; read the rules on a phone, in English | Off at first, with a box that explains them. The rules speak of the tokens only when they are on. The duration does not change | S8, G2, G3 | e2e |
+| TOKEN-16 | A rules file with one token, which doubles | The numbers are those of the file, on the phone too | R, I | unit |
+| TOKEN-17 | Ana with a token, Bob without, answers worth the same: a word of her own in *categories*; the five that fit in *avoid the intruder*, then the intruder; a round of *this one, that one or both*, of *chain of memory* | 30 and 20, the word itself being worth 30 on Ana's phone; 150 and 100, then −25 each; one and a half times Bob's points in the two others, but for one point of rounding | S8, R | unit |
+
+## Shared pot
+
+Unless a case says otherwise, every player is alone, the shared pot is on, and the round looked at is the pot round.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| POT-01 | Start many games of eight rounds of every kind, with three players; the same with two players; with the setting off, then absent; with *estimate* alone; then games of two rounds, the last one doubled or not, and of one round | Exactly one pot round, of *choose your risk*, *true or false* or *four hints*, not always the same one. None in the next four. Never the second round when it is doubled; either one otherwise. The only round of a game can be one | S8 | unit |
+| POT-02 | Seven players in *true or false*: 1, 2, 3, 4, 5, 6, then 7 of them right, some at 0.5 s and some at the limit, the others wrong; then one silent and one wrong | 150, 150, 100, 75, 60, 50 and 43 for each one who is right, whatever the time, without a speed bonus; −25 for the others. Then 0 and −25 | S8, R | unit |
+| POT-03 | Three players in *choose your risk*: look at what the phones and the main screen show; answer with two choices, then typed, then with four. The same in *four hints*, right at 1 s, right with one letter missing at 30 s, wrong | Four choices at once on both, before the reveal too, and never which one is right. The first two answers are refused. In *four hints*, 150 for both, and the wrong one costs nothing | S8 | unit |
+| POT-04 | A team of three and two lone players. *True or false*: two members right and one wrong, then the reverse. *Choose your risk*: one member right, two wrong; one lone player right too | The team votes: a whole share, then −25. A whole share again, whatever the wrong answers: 150 for each of the two sides | S8, S7 | unit |
+| POT-05 | Seven players right, one of them with a bonus token; then one alone, with a token | 64 (64.29: not 65) and 43 for the others; then 225 | S8, R | unit |
+| POT-06 | Three players right: one has bought *double*; then one steals from another; then one blocks another | 200 for the first. The thief wins 50 more, taken from the other. The one who is blocked wins nothing | S8, S7 | unit |
+| POT-07 | The pot is drawn for a round whose kind has no question left; then for one that begins with two sides, the third player joining after it | The first round of another kind that can be one, later, is the pot round. So is a later round in the second case. Still one per game at most | S8 | unit |
+| POT-08 | Skip a question of the pot at its reveal; restart the server during the round; open a game saved before the shared pot | The shares are taken back. The round is still a pot round. The older game goes on as usual | G4, G6 | unit |
+| POT-09 | Look at everything the screens receive during a pot round | Announced from the intro on, with its points. Before the reveal, nothing says how many are right. At the reveal: between how many, and how much each. A mini-game in the middle of the round is worth its usual points | S8, G1 | unit |
+| POT-10 | Print the timeline of a game with a pot round, and look at the summary of a phone | Which round is the pot, announced at the start; at each reveal, the number of sides right and the share. In the summary, only that round is marked. What the server prints names nobody | S11, G3 | unit |
+| POT-11 | A rules file with other values for the pot | The points to share and the limit are those of the file | R, I | unit |
+| POT-12 | A pot round of *choose your risk* in French, on phones of 320 px and a main screen of 1920 × 1080 | Both screens announce "Cagnotte : 300 points à partager". The four choices are on both, without scrolling. The reveal says between how many the points were shared. Nothing overflows at any size | G1, S12 | e2e |
+| POT-13 | A pot round of *four hints* in English; on the setup page, look at *Shared pot*, then switch it off; read the rules | On at first, with a box that explains it. No value next to *Send*. The rules speak of the pot only when it is on. The duration does not change | S8, G2, G3 | e2e |
+
+## Mystery star
+
+Unless a case says otherwise, every player is alone, the star is on, and it is worth 50 points a tile.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| STAR-01 | Start many games of three rounds with pictures of every subject and source; then of two rounds; with the setting off, then absent; with posters, dishes, animals, games and Pokémon only | A person, a painting or a place, from Commons or from the folder of a pack, not always the same, at the level of the game when there is one. None in the others, which start all the same | S8, S9 | unit |
+| STAR-02 | Go through games of 3, 5, 8, 12 and 20 rounds; restart the server during a ranking | The tiles still there are those of the table; at least one leaves at the first ranking, 10 are gone at the last one, none comes back. Not always the same ones first. The restart uncovers nothing more | S8, R | unit |
+| STAR-03 | Four players, 8 rounds. At the first ranking: the right name, the right one with a letter missing, a wrong one, nothing | Until the end of the ranking, no screen says who is right. Then the reveal of the star, 500 for the first two, nothing for the others and no loss; then the next round. The star does not come back, at the next rankings or before the podium | S8, G1 | unit |
+| STAR-04 | Wrong at the first ranking, then a second name at the same one; right at the second ranking. Propose an empty name, one of 81 characters, one before the first ranking and one during a question | The second name is refused. The phone says that the first one was wrong during the next intro, not before. 450. The last four are refused, and cost no try | S8, G1 | unit |
+| STAR-05 | In a team, two members propose, the first one is right; a lone player is right too | The second one is refused, and sees the name with who proposed it. 500 for the team, once, and 500 for the player | S8, S7 | unit |
+| STAR-06 | Play whole games of *hidden picture* with few pictures, some with the subject of the star under another key | Never the picture nor the subject of the star | S8 | unit |
+| STAR-07 | Nobody finds; then *Stop* during a ranking with a right name proposed; then *Stop* during a question | The star is shown for 10 s after the last question, with its credit, then the podium. Straight to the podium in the other two: the right name scores; the summary of the phones says who it was | S8, G1, G4 | unit |
+| STAR-08 | Look at everything the screens receive before the star is found, then at its reveal | Neither the name, the credit, the address, nor the name of the file, nor which tiles will leave. Then the name and the credit | S8, S3 | unit |
+| STAR-09 | Ask the server for the picture with the key of the game, with a wrong key, with another number, for a game without a star | The file, without its kind nor its name; then refusals | S8, S10 | network |
+| STAR-10 | The server asks for a picture of Commons that exists, twice; then one of another site, one that redirects, one that is not a picture, one too heavy, and a site that does not answer | It has the first one, asked for once. It never asks the other site. It has none of the others, and does not fail | S8, S10 | unit |
+| STAR-11 | The picture cannot be had before the first ranking; three times in a row; then after the first ranking | Another one takes its place, never one already tried; then the game goes on without a star; then nothing changes, and it can still be found | S8 | unit |
+| STAR-12 | Restart the server during a ranking with names proposed, then during the reveal of the star; open a game saved before the star; restart without the pack of the star | The names are still there. The reveal starts again, the points are given once. The older game goes on without a star. So does the last one | G6 | unit |
+| STAR-13 | Print the timeline of a game with a star, and look at the summary of a phone | Its picture and its name at the start, each name proposed, by whom and whether it is right, the tiles at each ranking, who has won what. In the summary, the points of the star are apart from those of the round. What the server prints names nobody | S11, G3 | unit |
+| STAR-14 | A rules file with other numbers for the star; then with zero tiles, or more than one as the share of tiles that leave | They are used; then the server refuses to start and names the setting | R, I | unit |
+| STAR-15 | Compute the duration of a game of 8 rounds with the star, then of 2 rounds | 10 s more for each of the 7 rankings and 10 s for its reveal; nothing more | G2 | unit |
+| STAR-16 | A game in French, on a phone of 320 px and a main screen of 1920 × 1080: look at the first ranking, propose a wrong name, then at the second one, a right one | Only the tiles that are gone let the picture through; the page of the main screen holds neither its address nor its name. The field, then the name sent. Then the whole picture, its name, its credit and who has found it. Everything on the main screen without scrolling, nothing overflows | S8, G1, S12 | e2e |
+| STAR-17 | On the setup page, look at *Mystery star*, with a pack that has a picture, with this pack off, with two rounds; read the rules; then with a server without any picture; play to the podium without finding it, in English | On at first, with a box that explains it, and a longer duration; not available, and the box says why, in the next two. The rules speak of it only when it is on. Absent. The picture before the podium | S8, G2, G3 | e2e |
+| STAR-19 | Thirty players with long names, at a ranking, on a main screen of 1920 × 1080, with a picture taller than wide; then a theme to choose | The star, its points and the full ranking, all without scrolling. The tall picture has three columns of tiles and four rows | G1, S12 | e2e |
+| STAR-18 | With the real site, play the first two rankings on a television | The picture is there at the first ranking, and what is uncovered is sharp | S9 | manual |
+
 ## Rising ladder
 
 Unless a case says otherwise: a ladder of 15 questions, two lone players, Ana and Bob. "Climbs" means a
@@ -543,6 +615,16 @@ A chain of six questions, in normal, unless a case says otherwise.
 | CHAIN-14 | Check a chain of six questions, of eight, one without an answer, with a question of 101 characters, with an answer of 41 | Every one is refused, and a correct one is accepted | K | unit |
 | CHAIN-15 | On a phone, read the rules of a game in teams with *avoid the intruder*, *this one, that one or both* and the *chain of memory*; then of a game with the chain alone, without teams | A mistake costs points in the first two, not in the chain. Speed counts, except in the chain. In teams, one answer by majority in *this one, that one or both*, and mistakes lower the gain in *avoid the intruder* only. Then neither the speed nor the price of a mistake | G3, S6, S7 | e2e |
 | CHAIN-16 | Play whole games of a *chain of memory* and *true or false*, with mini-games and duels on | Every mini-game that was drawn comes. A mini-game comes before a chain at times, never between its questions and its answers: the phase after the reading of a chain is always the one where its answers are typed | S8, R | unit |
+
+## Adverts
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| AD-01 | Read files in folders called `pubs`, `Publicités`, `adverts` and `ads`, at any depth, with a slogan after the brand, a number in front; then one without a letter in its name | The theme *adverts* and the brand alone; the last one is left out | R, K | unit |
+| AD-02 | Put adverts of six brands on the server, two of them for the same one, and play a blind test on this theme, in French, then in English | "Quelle marque ?", "Which brand?". Four different brands of the folder, the right one once. Each brand asked for once. A small spelling mistake is accepted. No phone receives the name of the file, nor which choice is right | R, S3 | unit |
+| AD-03 | The same with three brands, in four files; then the folder of the admin with four brands, then three | The theme is never offered, and a game that has nothing else does not start; it starts; it does not | R, S9 | unit |
+| AD-04 | Look for adverts in the repository | No question of the theme *adverts* in its packs, and no sound file | S9 | unit |
+| AD-05 | In the setup, look for *Publicités*, then tick *Ma musique est sur cet ordinateur*, untick it, tick it again; keep this theme only, choose a folder on the main screen, and play a question on a phone of 320 px | Absent at first; there and ticked; absent; there. The box of the option says how to name the files. The main screen says how many adverts it found. "Quelle marque ?" and four brands; nothing overflows | R, G2 | e2e |
 
 ## Hidden picture
 

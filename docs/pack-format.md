@@ -151,6 +151,7 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 | `films`, `movies`, `series` | Films and series | `Film - Anything.mp3` or `Film.mp3` |
 | `games`, `jeux`, `jeux-video` | Video games | `Game - Anything.mp3` or `Game.mp3` |
 | `anthems`, `hymnes` | Geography | `Country - Anything.mp3` or `Country.mp3` |
+| `pubs`, `publicites`, `adverts`, `ads` | Adverts | `Brand - Anything.mp3` or `Brand.mp3` |
 
 - The formats are those that the browser of the main screen plays: `mp3`, `m4a`, `aac`, `ogg`,
   `oga`, `opus`, `flac`, `wav`.
@@ -168,7 +169,7 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 
 The first themes are: general knowledge, video games, films and series, geek culture, music,
 history, geography, science and mathematics, food, literature and comics, technology, myths and
-legends, celebrities, sport, Pokémon. They are a data file with a French and an English label; adding
+legends, celebrities, sport, Pokémon, adverts. They are a data file with a French and an English label; adding
 a theme needs no code.
 
 A theme can declare `subthemes`, which the setup offers from 20 questions on

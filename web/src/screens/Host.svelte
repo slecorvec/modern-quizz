@@ -25,13 +25,15 @@
   import Mark from '../lib/Mark.svelte'
   import { setMood } from '../lib/mood.ts'
   import { choiceName } from '../lib/pair.ts'
+  import Star from '../lib/Star.svelte'
   import Picture from '../lib/Picture.svelte'
   import Qr from '../lib/Qr.svelte'
   import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
   import Steps from '../lib/Steps.svelte'
-  import { adminKey, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, i18n, number, recall, remember, sharedOut, someOf, t } from '../lib/i18n.svelte.ts'
   import { music } from '../lib/music.svelte.ts'
+  import { starPicture } from '../lib/star.svelte.ts'
   import { pictures } from '../lib/pictures.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
   import { sound } from '../lib/sound.svelte.ts'
@@ -149,6 +151,11 @@
     const waiting = phase === 'loading' || view?.paused?.music
     if (waiting && picture && pictures.get(picture.id)) session.track(picture.id, true)
   })
+  // --- Mystery star: asked again at each phase, when the server could not give it.
+  $effect(() => {
+    if (view?.star && phase) void starPicture.load(code, session.key, view.star.id)
+  })
+
   const drawn = $derived(phase === 'reveal' ? view?.revealed : view?.picture)
   const image = $derived(pictures.get(drawn?.id))
 
@@ -241,10 +248,13 @@
   const countdown = $derived.by(() => {
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
-    if (phase !== 'vote' && phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro') return null
-    const { phases, duel: times } = publicInfo()?.rules ?? defaultRules
-    const total = duel && !duel.theme ? times.choice : phases[phase]
-    return { left: session.until(view.endsAt, phase, total), total }
+    if (phase !== 'vote' && phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star') return null
+    const { phases, duel: times, star: { time } } = publicInfo()?.rules ?? defaultRules
+    // The star is shown for as long as an answer.
+    const like = phase === 'star' ? 'reveal' : phase
+    const more = phase === 'ranking' && view.star ? time : 0
+    const total = duel && !duel.theme ? times.choice : phases[like] + more
+    return { left: session.until(view.endsAt, like, total), total }
   })
   const beat = $derived(countdown && beatAt(countdown.left))
   $effect(() => {
@@ -274,6 +284,11 @@
     if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button')?.blur()
   }
 </script>
+
+{#snippet star(open: number[] | null)}
+  {const { tiles, columns } = $derived((publicInfo()?.rules ?? defaultRules).star)}
+  <Star image={starPicture.image} {tiles} {columns} {open} />
+{/snippet}
 
 {#snippet folder()}
   <div class="folder">
@@ -326,6 +341,7 @@
         {const theme = $derived(view.round.theme ?? question?.theme)}
         {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
         {#if view.round.double}<b class="double">{t('double')}</b>{/if}
+        {#if view.round.pot}<b class="double">{t('pot')}</b>{/if}
         {#if view.progress}
           <span class="number">
             {t('question', { n: view.progress.index + 1, total: view.progress.total })}
@@ -408,7 +424,11 @@
           {#if view.round.options}
             <p class="versus">{view.round.options.join(t('orElse'))}</p>
           {/if}
-          <p>{i18n.names.kinds[view.round.kind].rule}</p>
+          {#if view.round.pot}
+            {const { points: n, most } = $derived((publicInfo()?.rules ?? defaultRules).pot)}
+            <h2 class="pop">{t('potTitle', { n })}</h2>
+            <p>{t('potRule', { n, most })}</p>
+          {:else}<p>{i18n.names.kinds[view.round.kind].rule}</p>{/if}
         </div>
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
@@ -568,7 +588,21 @@
           {#if view.shift}
             <p class="soft shift">{t(view.shift === 'up' ? 'harder' : 'easier')}</p>
           {/if}
+          {#if view.shared}<p><b>{sharedOut(view.shared)}</b></p>{/if}
           <Actions list={view.actions ?? []} most={mostLines} />
+          {#if view.tokens.length > 0}
+            {const { gain } = $derived((publicInfo()?.rules ?? defaultRules).tokens)}
+            <p class="tokens">
+              <span class="soft">{t('tokenShown', { gain: number(gain) })}</span>
+              {#each view.tokens.slice(0, mostLines) as { id, name, badge }, i (id)}
+                {i > 0 ? ', ' : ''}{#if badge !== null}<Badge {badge} />{/if}
+                <b>{name}</b>
+              {/each}
+              {#if view.tokens.length > mostLines}
+                {t('tokenOthers', { n: view.tokens.length - mostLines })}
+              {/if}
+            </p>
+          {/if}
           {#if view.decided.length > 0}
             <p class="soft">{t('teamsAnswered')}</p>
             <ul class="typed teams-said">
@@ -603,7 +637,7 @@
               <li class="label"><Mark index={i} /><Banner {address} /></li>
             {/each}
           </ul>
-        {:else if question.kind === 'ladder' || question.kind === 'flags' || question.kind === 'duel'}
+        {:else if question.kind === 'ladder' || question.kind === 'flags' || question.kind === 'duel' || (question.kind === 'risk' && view.round?.pot)}
           <ul class="items four">
             {#each question.choices! as choice, i (i)}
               <li class="label"><Mark index={i} />{choice}</li>
@@ -659,7 +693,27 @@
         {:else if question.unit}
           <p class="where">{t('aNumber')} ({question.unit})</p>
         {/if}
+      {:else if phase === 'star' && view.star?.result}
+        {const { answer, credit, by, points } = $derived(view.star.result)}
+        <div class="big">
+          <h2>★ {t('star')}</h2>
+          {@render star(null)}
+          <h1 class="pop">{answer}</h1>
+          <p><b>{by.length > 0 ? t('starFound', { names: someOf(by, mostLines), n: points }) : t('starNobody')}</b></p>
+          {#if credit}<small>{t('credit', { credit })}</small>{/if}
+        </div>
       {:else if phase === 'ranking'}
+        {#if view.star}
+          {const { text, open, points, named = 0 } = $derived(view.star)}
+          <div class="big starred">
+            <h2>★ {t('star')}</h2>
+            {@render star(open)}
+            <p>{text} <b class="number">{t('starWorth', { n: points })}</b></p>
+            <p class="soft">
+              {t('starPhones')}{#if named > 0}{' '}· {t(named === 1 ? 'starNamed1' : 'starNamed', { n: named })}{/if}
+            </p>
+          </div>
+        {/if}
         <div class="choice">
           {#if view.duel}
             <h2 class="pop">
@@ -755,7 +809,7 @@
           {view.paused ? t('resume') : t('pause')}
         </button>
         <button onclick={() => act({ do: 'next' })}>{t('next')}</button>
-        {#if phase !== 'intro' && phase !== 'ranking'}
+        {#if phase !== 'intro' && phase !== 'ranking' && phase !== 'star'}
           <button onclick={() => act({ do: 'skip' })}>{t('skip')}</button>
         {/if}
       {/if}
@@ -1305,6 +1359,29 @@
   .typed .good {
     color: var(--right);
     font-weight: 700;
+  }
+  /* The star on the left, the ranking on the right; one above the other on a narrow screen. */
+  @media (min-width: 1000px) {
+    main:has(> .starred) {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 1.5em;
+    }
+    .starred {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+  }
+  .starred {
+    gap: 0.5em;
+  }
+  /* Three columns there, for thirty players. */
+  .starred ~ .columns {
+    font-size: 0.8em;
+  }
+  .starred ~ .columns :global(ol) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11em), 1fr));
   }
   .choice {
     display: grid;

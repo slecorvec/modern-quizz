@@ -292,8 +292,8 @@ real games.
 - **[D]** Kinds of rounds: classic questions, music blind test, film clips with a line to
   guess, pictures from films, series and comics to recognise. Very short
   [mini-games](#mini-games) are scattered between them. **[D]** Since then, *categories*, a word game.
-- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, each
-  theme, each kind of round (video, blind test, pictures…).
+- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, bonus
+  tokens, shared pot, mystery star, each theme, each kind of round (video, blind test, pictures…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
@@ -423,6 +423,79 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
   1900 points to 2150. The last side, right 40 times out of 100, wins 32 % of its duels. A duel is a chance to
   come back at once, not a help on average: over a game, it brings more to those ahead.
 
+### Bonus tokens
+
+Their numbers are in [round-types.md](round-types.md#bonus-tokens).
+
+- **[D]** Each side has 3 tokens for the whole game. During the intro of a round, once its kind and its theme
+  are shown and before any question, a phone can place one on that round: the gains of the side are then
+  multiplied by 1.5, its losses never. One token per round.
+- **[D]** A setting switches the tokens on or off, **[P]** off by default in the setup. A game saved without it
+  has none.
+- **[D]** In a team, the first member who taps decides, and the others see it. The token can be taken back until
+  the intro ends, **[P]** by the member who placed it, or by anybody once that member has been removed.
+- **[D]** None can be placed on a mini-game, a duel or a *rising ladder*. **[P]** A mini-game in the middle of a
+  round is not multiplied either.
+- **[D]** With the last round doubled, both apply, once each, and the result is rounded once.
+- **[D]** The main screen says at the reveal of the first question of the round who has placed one, never
+  before. **[P]** Nor do the phones of the others.
+- **[D]** The tokens left are shown on the phones; those that are not used are worth nothing.
+- **[D]** A token is given back when its round is cancelled, or ends early for want of questions. **[P]** Cancelled:
+  none of its questions counts, each one having been skipped, or left without any answer. The points already
+  won stay multiplied.
+- **[P]** [Actions](#actions) apply to the gain as multiplied. A player who arrives during the game has 3 tokens too.
+
+### Shared pot
+
+Its numbers are in [round-types.md](round-types.md#shared-pot).
+
+- **[D]** In a pot round, the points of each question are shared between the sides that are right.
+- **[P]** One round per game at most, from three sides up, drawn at the start among those of *choose your risk*,
+  *true or false* and *four hints*. If it cannot be one when it begins, because another kind has taken its place or
+  fewer than three sides are left, a later round is drawn. The last round is never one when it is doubled.
+- **[P]** Both screens announce it at its intro, with the points to share.
+- **[P]** Each question shares 300 points: divided by the number of sides that are right, rounded, 150 at most for one
+  side. Time does not count: no speed bonus, and in *four hints* the points do not fall. The usual penalty
+  applies: 25 points where an answer can be wrong, nothing in *four hints*.
+- **[P]** A close answer is right. A team has one share: the wrong answers of its members do not lower it, and in *true or
+  false* its [vote](#one-answer-for-the-team) decides.
+- **[P]** Every way to answer *choose your risk* would be worth the same: there is nothing to choose, the four choices come at
+  once, on both screens.
+- **[P]** [Actions](#actions) apply to the share as to any gain. So does a [bonus token](#bonus-tokens), after the limit of
+  150: the result is rounded once.
+- **[P]** A setting switches it on or off, on by default in the setup. A game saved without it has none.
+
+### Mystery star
+
+The one of *Les 12 coups de midi*. Its numbers are in [round-types.md](round-types.md#mystery-star).
+
+- **[D]** Over the whole game, the main screen hides a picture behind tiles: a famous person or a work. **[P]** That is, a person, a
+  painting or a well-known place.
+- **[D]** At each ranking of a round, some tiles leave, spread so that about 80 % are gone at the last ranking. **[P]** They
+  leave at random. There is no ranking after the last round.
+- **[D]** At each ranking, each side can propose one name, typed on a phone, with the [tolerance](round-types.md#typed-answers) of typed
+  answers. A wrong one costs nothing. **[P]** In a team, the first member who sends decides, and the others see it.
+- **[P]** The ranking lasts 10 seconds more as long as the star is there. What was proposed is only judged at its end: until then,
+  no screen says whether a name is right.
+- **[D]** The first ranking where somebody is right ends it: every side that is right at that ranking wins the same points,
+  50 for each tile still there. **[P]** Both screens then show the picture, the name and who has found it. Actions and bonus tokens
+  do not apply.
+- **[D]** Found by nobody, it is shown before the podium. **[P]** *Stop* goes straight to the podium: the names already proposed are
+  judged, and the summary of the phones says who it was.
+- **[D]** A setting switches it on or off, on by default in the setup when a picture is available. It takes a game of three rounds
+  at least. **[P]** A game saved without it has none.
+- **[D]** Its picture is never that of a question of the same game. **[P]** Nor is its subject, under another key.
+- **[P]** It comes from the packs that are on, whatever the themes: a *hidden picture* on people, general knowledge or
+  places, at the level of the game when there is one. Only two sources: Wikimedia Commons, whose pictures are free, and the
+  `media` folder of a pack. The server reads it, which pictures under copyright forbid: neither posters, nor games, nor
+  Pokémon.
+- **[D]** The messages never make it readable. **[P]** The server asks for the picture itself and gives it to the main screen only,
+  at an address that says nothing; the screens only know which tiles are gone. The main screen receives the whole
+  file, though, since the server cannot cut a picture without a library: its page only draws what is uncovered, but
+  whoever takes its memory apart finds the rest.
+- **[P]** When the server cannot have the picture, another one takes its place before the first ranking, three times at most, then the
+  game goes on without a star.
+
 ### Sub-themes
 
 - **[D]** A theme can hold sub-themes: *Harry Potter* in *geek culture*, the generations of
@@ -519,7 +592,7 @@ The fields are described in [pack-format.md](pack-format.md).
   copyrighted picture; freely licensed pictures can be in the repository, with their credit.
 - **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted as long as they are
   found publicly online. A pack only holds their address; the browser of the main screen loads them
-  during the game, like the excerpts of Deezer. **[P]** Three hosts are allowed, in the code: Wikimedia
+  during the game, like the excerpts of Deezer. The [mystery star](#mystery-star) is an exception, for free pictures only. **[P]** Three hosts are allowed, in the code: Wikimedia
   Commons, the files of GitHub, for the pictures of PokéAPI, and the public pictures of Steam. A
   picture of Commons is credited at the reveal.
 - **[P]** The posters come from [TMDB](https://www.themoviedb.org), whose official service gives their
@@ -537,6 +610,7 @@ The fields are described in [pack-format.md](pack-format.md).
      only holds the list of titles, as a pack that is switched off at setup like any other.
 - **[P]** Shortcut for the first two: files named `Artist - Title.mp3` in a folder, and the app
   builds the questions: see [pack-format.md](pack-format.md#a-folder-of-music).
+- **[D]** Adverts come from these folders only: the repository holds neither their sound nor a list of them.
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which
   shows the title. Playing them in the blind test departs from them, on the owner's decision. To
   respect them, switch the pack off or delete the folder `packs/deezer`.
@@ -548,7 +622,9 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the
   database, no tracker, no third-party request from the pages. **[D]** Two
   exceptions: the main screen asks Deezer for its excerpts, when the online blind test is on, and the
-  sites named in [section 9](#9-question-packs) for the hidden pictures. The phones never do.
+  sites named in [section 9](#9-question-packs) for the hidden pictures. The phones never do. **[P]** The
+  picture of the [mystery star](#mystery-star) is asked by the server itself, to `upload.wikimedia.org` only, with nothing
+  about the game or its players.
 - **[P]** The music files of the server are only given to the main screen of a game, one at a time,
   when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
@@ -614,12 +690,12 @@ The fields are described in [pack-format.md](pack-format.md).
   adds what helps to understand a network problem: connections, pages hidden or shown, phones that
   have loaded a question, phases with their end, messages refused as invalid.
 - **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
-  teams; the plan of the game, with its mini-games; each round and its questions; each mini-game; each duel, who
+  teams; the plan of the game, with its mini-games, its shared pot and its mystery star; each round and its questions; each mini-game; each duel, who
   asked for it, against whom, its theme and its winner; each question with its choices as they are
   shown, its theme, its right answer and its difficulty; each change of the level of an
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
   and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
-  each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the
+  each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
   theme, and who chose it; the ranking after each round, and who gets the free actions; every command of the admin; pauses, flags and
   "I was right"; the music that could not be played; the podium and the end.
 - **[P]** Read alone, the journal is enough to find the final scores again.
@@ -721,7 +797,7 @@ where noted, by hand.
 ## 14. Out of scope
 
 - **[P]** From the owner's design notes: teams playing in turns, the race-style finale,
-  the 500-point entry threshold, power tokens, jokers (the lifelines of the rising ladder aside) and
+  the 500-point entry threshold, power tokens (the [bonus tokens](#bonus-tokens) aside), jokers (the lifelines of the rising ladder aside) and
   sabotages, perfect round
   bonus, and answers judged aloud by a host. The rules above replace them.
 - **[P]** Player accounts, native apps, a public marketplace of packs.

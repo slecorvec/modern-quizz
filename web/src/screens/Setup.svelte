@@ -25,11 +25,12 @@
   } from '../../../shared/types.ts'
   import { rest, subKey } from '../../../shared/subthemes.ts'
   import { groupKey, totalOf } from '../../../shared/total.ts'
+  import { hasRankings } from '../../../shared/star.ts'
   import { folderThemes } from '../../../shared/tracks.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Subthemes from '../lib/Subthemes.svelte'
   import Tips from '../lib/Tips.svelte'
-  import { adminKey, day, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, day, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, themeName } from '../lib/session.svelte.ts'
 
   interface Setup {
@@ -40,6 +41,8 @@
       licence: string
       attribution?: string
       extracted?: string
+      /** The languages in which it has a picture for the mystery star. */
+      stars: string[]
       counts: {
         lang: string
         type: string
@@ -75,6 +78,9 @@
     adaptive: true,
     games: true,
     duels: true,
+    tokens: false,
+    pot: true,
+    star: true,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -184,13 +190,25 @@
     }
     return counts
   })
-  const allThemes = $derived(publicInfo()?.themes ?? [])
+  /** Themes that only a folder can fill, such as the adverts: nothing to show without one. */
+  const folderOnly = $derived.by(() => {
+    const stocked = new Set(setup?.packs.flatMap((pack) => pack.counts.map(({ theme }) => theme)))
+    return (publicInfo()?.themes ?? []).flatMap(({ id }) => folderThemes.includes(id) && !stocked.has(id) ? id : [])
+  })
+  const allThemes = $derived(
+    (publicInfo()?.themes ?? []).filter(({ id }) => settings.ownMusic || !folderOnly.includes(id)),
+  )
+  function setOwnMusic(on: boolean) {
+    settings.ownMusic = on
+    for (const theme of folderOnly) setTheme(theme, on)
+  }
   const inTheme = (theme: string) =>
     kinds.reduce((sum, kind) => sum + (stock.get(kind)!.get(theme) ?? 0), 0)
   /** What the box says of a theme and of a pack. */
   const aboutTheme = (theme: string) => {
     const has = kinds.filter((kind) => kind !== 'ladder' && stock.get(kind)!.has(theme))
     const list = new Intl.ListFormat(i18n.lang).format(has.map((kind) => i18n.names.kinds[kind].name))
+    if (has.length === 0 && folderOnly.includes(theme)) return t('tipFolderTheme')
     return has.length === 0 ? t('tipNoTheme') : t('tipTheme', { n: inTheme(theme), kinds: list })
   }
   const aboutPack = ({ author, attribution, counts }: Setup['packs'][number]) => {
@@ -263,6 +281,10 @@
     if (count === 0) return ''
     return t(count === 1 ? 'oneQuestion' : 'questionsCount', { n: exact ? count : `≈ ${count}` })
   }
+  const starReady = $derived(
+    hasRankings(rules, settings.rounds) &&
+      !!setup?.packs.some(({ name, stars }) => settings.packs.includes(name) && stars.includes(settings.lang)),
+  )
   const minutes = $derived.by(() => {
     if (!publicInfo()) return 0
     const plan = planKinds(
@@ -270,7 +292,7 @@
       settings.kinds.map((kind) => ({ kind, themes: themesOf(kind) })),
       () => 0.5,
     )
-    return Math.round(estimateSeconds(rules, plan, settings) / 60)
+    return Math.round(estimateSeconds(rules, plan, { ...settings, star: settings.star && starReady }) / 60)
   })
   const languages = $derived(
     langs.filter((l) => setup?.packs.some((pack) => pack.counts.some((c) => c.lang === l))),
@@ -287,7 +309,7 @@
     if (recall('quiz.memory') !== 'yes') return (problem = t('noMemory'))
     remember('quiz.memory', null)
     busy = true
-    const reply = await call('/api/games', $state.snapshot(settings))
+    const reply = await call('/api/games', { ...$state.snapshot(settings), star: settings.star && starReady })
     busy = false
     if (reply?.status === 429 || reply?.status === 503) return (problem = t('tooMany'))
     if (!reply?.ok) return (problem = t('failed'))
@@ -386,13 +408,39 @@
               <input type="checkbox" bind:checked={settings.duels} />
               {t('withDuels')}
             </label>
+            <label class="chip" data-tip={t('tipTokens', { n: rules.tokens.count, gain: number(rules.tokens.gain) })}>
+              <input type="checkbox" bind:checked={settings.tokens} />
+              {t('withTokens')}
+            </label>
+            <label class="chip" data-tip={t('tipPot', { n: rules.pot.points })}>
+              <input type="checkbox" bind:checked={settings.pot} />
+              {t('withPot')}
+            </label>
+            {#if setup.packs.some(({ stars }) => stars.length > 0)}
+              <label
+                class={['chip', { empty: !starReady }]}
+                data-tip={t(starReady ? 'tipStar' : 'tipNoStar', { n: rules.star.rounds })}
+              >
+                <input
+                  type="checkbox"
+                  disabled={!starReady}
+                  checked={settings.star && starReady}
+                  onchange={({ currentTarget }) => (settings.star = currentTarget.checked)}
+                />
+                {t('withStar')}
+              </label>
+            {/if}
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}
             </label>
             {#if settings.kinds.includes('music')}
               <label class="chip" data-tip={t('tipOwnMusic')}>
-                <input type="checkbox" bind:checked={settings.ownMusic} />
+                <input
+                  type="checkbox"
+                  checked={settings.ownMusic}
+                  onchange={({ currentTarget }) => setOwnMusic(currentTarget.checked)}
+                />
                 {t('ownMusic')}
               </label>
             {/if}
@@ -479,7 +527,7 @@
                 class={[
                   'chip',
                   'theme',
-                  { empty: inTheme(id) === 0, partial, unfolded: unfolded === id },
+                  { empty: inTheme(id) === 0 && !folderOnly.includes(id), partial, unfolded: unfolded === id },
                 ]}
               >
                 <label data-tip={aboutTheme(id)}>
@@ -490,7 +538,7 @@
                     onchange={() => setTheme(id, !all)}
                   />
                   <span id="theme-{id}">{themeName(id)}</span>
-                  <small class="number">{inTheme(id)}</small>
+                  <small class="number">{folderOnly.includes(id) ? '?' : inTheme(id)}</small>
                 </label>
                 {#if subsOf(id).length > 0}
                   <Subthemes
@@ -778,7 +826,15 @@
         min-height: 26px;
       }
       .columns > .stack {
-        gap: 0.75rem;
+        gap: 0.55rem;
+      }
+      /* The name of a short choice is on its line: a floating legend is laid out as any other element. */
+      .columns > .stack:first-child fieldset {
+        align-items: center;
+      }
+      .columns > .stack:first-child legend {
+        float: left;
+        margin: 0 0.35rem 0 0;
       }
       .line .stepper button {
         min-height: 40px;

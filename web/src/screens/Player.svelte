@@ -33,9 +33,11 @@
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
   import Steps from '../lib/Steps.svelte'
+  import StarName from '../lib/StarName.svelte'
+  import Token from '../lib/Token.svelte'
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
-  import { i18n, number, ordinal, recall, remember, share, t } from '../lib/i18n.svelte.ts'
+  import { i18n, number, ordinal, recall, remember, share, sharedOut, someOf, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
@@ -119,8 +121,11 @@
     const slower = dueling && !view.me.team && view.result?.verdict === 'right'
     return t(slower ? 'duelSlower' : 'duelWinner', { name })
   })
-  /** A duel has its four choices at once. */
-  const taken = $derived(question?.kind === 'duel' ? 'four' : mode)
+  /** Shared pot: the running question, or the round about to begin. */
+  const pot = $derived(!!view?.round?.pot && !view.interlude && !duel)
+  const potTitle = $derived(t('potTitle', { n: rules.pot.points }))
+  /** A duel has its four choices at once, and so has a pot. */
+  const taken = $derived(question?.kind === 'duel' || pot ? 'four' : mode)
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
   const mood = $derived(
@@ -339,7 +344,7 @@
   }
 </script>
 
-{#snippet field(value: number)}
+{#snippet field(value: number | null)}
   <form class="typed" onsubmit={send}>
     <!-- svelte-ignore a11y_autofocus -->
     <input
@@ -357,7 +362,7 @@
       readonly={!session.open}
     />
     <button class="main" disabled={!session.open || !text.trim()}>
-      {t('send')} <small class="number">{t('pointsShort', { n: value })}</small>
+      {t('send')} {#if value !== null}<small class="number">{t('pointsShort', { n: value })}</small>{/if}
     </button>
   </form>
 {/snippet}
@@ -602,7 +607,11 @@
         {#if duel.theme}<small class="own-theme">{themeName(duel.theme)}</small>{/if}
       {:else if view.progress && view.phase !== 'podium'}
         <span class="soft number progress">
-          {#if view.round?.double}<b class="double">×2</b>{/if}
+          <!-- One above the other: a nickname needs the width. -->
+          <span class="times">
+            {#if view.round?.double}<b class="double">×2</b>{/if}
+            {#if view.token?.by && !view.token.back}<b class="double">×{number(rules.tokens.gain)}</b>{/if}
+          </span>
           {t('questionShort', { n: view.progress.index + 1, total: view.progress.total })}
         </span>
         <!-- The theme of a whole round is given at its intro. -->
@@ -778,14 +787,26 @@
         {/if}
         <p>{duelStake}</p>
       {:else}
+        {#if view.star?.mine?.wrong}<p class="soft" role="status">{t('starWrong', { text: view.star.mine.text })}</p>{/if}
         <p class="soft number">
           {t('round', { n: view.round.index + 1, total: view.round.total })}
         </p>
         <h1>{i18n.names.kinds[view.round.kind].name}</h1>
         {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
         {#if view.round.options}<p class="options">{view.round.options.join(t('orElse'))}</p>{/if}
-        <p>{i18n.names.kinds[view.round.kind].rule}</p>
+        {#if pot}
+          <h2>{potTitle}</h2>
+          <p>{t('potRule', { n: rules.pot.points, most: rules.pot.most })}</p>
+        {:else}<p>{i18n.names.kinds[view.round.kind].rule}</p>{/if}
         {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
+        {#if view.token?.open}
+          <Token
+            token={view.token}
+            gain={rules.tokens.gain}
+            team={view.me.team !== null}
+            onplace={(on) => session.placeToken(on)}
+          />
+        {/if}
       {/if}
       {@render bought()}
     </section>
@@ -825,6 +846,7 @@
           {dueling && view.me.team ? t('duelTeamPlays', { n: rules.duel.points }) : duelStake}
         </p>
       {/if}
+      {#if pot && view.playing && !session.answered}<p class="soft">{potTitle}</p>{/if}
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
@@ -916,7 +938,7 @@
               <li class="pop"><b aria-label={t('hint', { n: i + 1 })}>{i + 1}</b>{hint}</li>
             {/each}
           </ol>
-          {@render field(hintValue(rules, seconds))}
+          {@render field(pot ? null : hintValue(rules, seconds))}
         {/if}
       {:else if question.kind === 'picture'}
         {#if started}
@@ -1076,6 +1098,7 @@
         <Duel {duel} />
         <p role="status"><b>{duelEnd}</b></p>
       {/if}
+      {#if view.shared}<p role="status"><b>{sharedOut(view.shared)}</b></p>{/if}
       {@render bought()}
       {#if view.offer}{@render offer(view.offer)}{/if}
       {#if view.playing}
@@ -1219,6 +1242,18 @@
       {/if}
       <Flag done={flagged} onflag={() => session.flag()} />
     </section>
+  {:else if view.phase === 'star' && view.star?.result}
+    {const { answer, by, points } = $derived(view.star.result)}
+    <section class="center">
+      <Look />
+      <p class="soft">★ {t('star')}</p>
+      <h1 class="pop">{answer}</h1>
+      {#if by.some(({ id }) => id === view.me.side)}<p class="huge number pop">+{points}</p>
+      {:else}
+        <p>{by.length > 0 ? t('starFound', { names: someOf(by), n: points }) : t('starNobody')}</p>
+      {/if}
+      <p class="number">{t('points', { n: view.me.score })}</p>
+    </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
       {#if !view.rivals && (view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side)}
@@ -1228,6 +1263,12 @@
       <p class="number">{t('points', { n: view.me.score })}</p>
       {#if view.nextInterlude}
         <p class="soft">{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
+      {/if}
+      {#if view.token}
+        <p class="soft">
+          {#if view.token.back}<b>{t('tokenReturned')}</b>{/if}
+          {t('tokensLeft', { n: view.token.left })}
+        </p>
       {/if}
       {#if view.freeAction}
         {const later = $derived(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}
@@ -1254,6 +1295,12 @@
             </button>
           {/each}
         </div>
+      {/if}
+      {#if view.star}
+        <StarName star={view.star} team={!!view.me.team} onname={(name) => session.nameStar(name)} />
+        {#if session.error === 'star-refused'}
+          <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
+        {/if}
       {/if}
       {#if view.rivals}
         <button onclick={() => challenging?.showModal()}>{t('duelAsk')}</button>
@@ -1464,6 +1511,16 @@
     color: var(--on-lamp);
     border-radius: 99px;
     padding: 0.15rem 0.6rem;
+  }
+  .times {
+    display: inline-grid;
+    gap: 0.1rem;
+    vertical-align: middle;
+    text-align: center;
+  }
+  .times .double:not(:only-child) {
+    padding-block: 0;
+    line-height: 1.2;
   }
   .huge {
     font-size: 5rem;

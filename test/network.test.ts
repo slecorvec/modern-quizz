@@ -1319,6 +1319,32 @@ describe.concurrent('bad network', () => {
     }
   })
 
+  it('[TOKEN-13] a token is placed by a phone, during an intro only', async ({ expect }) => {
+    const rules = mergeRules({ phases: { intro: 30 }, kinds: { truefalse: { limit: 30 } } }, quick)
+    const { host, phones } = await gather(['Ana', 'Bob'], { kinds: ['truefalse'], tokens: true }, rules)
+    const [ana, bob] = phones
+    host.admin({ do: 'start' })
+    await until(() => !!ana.player!.token?.open, 'the intro')
+    for (const on of ['yes', undefined]) ana.client.send({ type: 'token', on } as never)
+    host.client.send({ type: 'token', on: true })
+    ana.client.send({ type: 'token', on: true })
+    await until(() => ana.player!.token!.by === 'Ana', 'the token')
+    expect(ana.player!.token).toMatchObject({ left: 2, own: true })
+    host.admin({ do: 'next' })
+    await bob.opened()
+    bob.client.send({ type: 'token', on: true })
+    await until(() => bob.errors.length > 0, 'the refusal')
+    expect(bob.errors).toEqual(['token-refused'])
+    expect(bob.player!.token).toMatchObject({ left: 3, by: null })
+    for (const screen of [host, bob]) {
+      for (const message of screen.messages()) {
+        if (message.type !== 'view') continue
+        expect(JSON.stringify(message.view)).not.toContain('"by":"Ana"')
+        expect(message.view).toMatchObject(message.view.role === 'host' ? { tokens: [] } : { token: {} })
+      }
+    }
+  })
+
   it('[SEC-01] the place of the right answer says nothing', async ({ expect }) => {
     const rules = mergeRules({ kinds: { risk: { questions: 40 } } }, quick)
     const library = testLibrary(40)
@@ -1860,7 +1886,7 @@ describe.concurrent('access', () => {
   /** A pack `p` with pictures only, from a folder of its own. */
   const picturePack = (sources: object[], posters = false) => {
     const packs = temporary()
-    writeFileSync(join(packs, 'themes.json'), '[{"id":"screen","fr":"S","en":"S"}]')
+    writeFileSync(join(packs, 'themes.json'), '[{"id":"screen","fr":"S","en":"S"},{"id":"people","fr":"P","en":"P"}]')
     mkdirSync(join(packs, 'p', 'media'), { recursive: true })
     writeFileSync(join(packs, 'p', 'pack.json'), '{"title":"P","author":"A","licence":"0BSD"}')
     writeFileSync(join(packs, 'p', 'media', 'panda.png'), 'a panda')
@@ -1959,6 +1985,32 @@ describe.concurrent('access', () => {
     expect(await images(app)).toEqual(usual)
     const withKey = await serve(quick, undefined, undefined, { tmdb: { key: 'k', service: 'http://127.0.0.1:1' } })
     expect(await images(withKey.app)).toEqual([...usual, 'https://image.tmdb.org'])
+  })
+
+  it('[STAR-09] the picture of the star, for the main screen only', async ({ expect }) => {
+    const { library } = picturePack(Array(4).fill({ theme: 'people', file: 'panda.png', credit: 'Ada, CC0' }))
+    const over = { kinds: ['flags' as const], packs: ['p'], rounds: 3, star: true }
+    const { app, code, key, host, phones } = await gather(['Ana'], over, quick, { library })
+    const load = async (number: number, admin?: string) => {
+      const headers = admin === undefined ? {} : { 'x-quiz-key': admin }
+      const { statusCode, body, headers: got } = await app.http.inject({ url: `/api/games/${code}/star/${number}`, headers })
+      return { statusCode, body, type: got['content-type'], all: JSON.stringify(got) }
+    }
+    expect((await load(1, key)).statusCode).toBe(404)
+    host.admin({ do: 'start' })
+    await until(() => !!host.host!.star, 'the star is there')
+    const { id } = host.host!.star!
+    const { all, ...given } = await load(id, key)
+    expect(given).toEqual({ statusCode: 200, type: 'application/octet-stream', body: 'a panda' })
+    expect(all).not.toMatch(/panda|png/)
+    for (const admin of ['wrong', phones[0].key!, undefined]) expect((await load(id, admin)).statusCode).toBe(403)
+    for (const number of [id + 1, 0, Number.NaN]) expect((await load(number, key)).statusCode).toBe(404)
+    const without = await gather(['Ana'], { ...over, star: false }, quick, { library })
+    without.host.admin({ do: 'start' })
+    await without.phones[0].opened()
+    const url = `/api/games/${without.code}/star/1`
+    const { statusCode } = await without.app.http.inject({ url, headers: { 'x-quiz-key': without.key } })
+    expect(statusCode).toBe(404)
   })
 
   it('[FLAG-07] the drawings of the running question only', async ({ expect }) => {

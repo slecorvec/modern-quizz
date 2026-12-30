@@ -1,6 +1,7 @@
 import { chainLength, chainTimes } from './chain.ts'
 import { countPlaces, gamesFor } from './interludes.ts'
 import type { Rules } from './rules.ts'
+import { hasRankings } from './star.ts'
 import {
   difficulties,
   engineOf,
@@ -109,7 +110,7 @@ function planOthers(
 export function estimateSeconds(
   rules: Rules,
   plan: Kind[],
-  settings: Pick<Settings, 'questions' | 'games'> &
+  settings: Pick<Settings, 'questions' | 'games' | 'star'> &
     Partial<Pick<Settings, 'kinds' | 'difficulty'>> = {},
 ): number {
   const { intro, vote, reveal, ranking } = rules.phases
@@ -120,6 +121,7 @@ export function estimateSeconds(
   const usual = games.reduce((sum, game) => sum + rules.minigames.limits[game], 0) / games.length
   const once = intro + rules.phases.reading + rules.earlyEndShare * usual + reveal
   const minis = games.length > 0 ? countPlaces(places, games.length) * once : 0
+  const star = settings.star && hasRankings(rules, plan.length) ? (plan.length - 1) * rules.star.time + reveal : 0
   return plan.reduce((total, kind) => {
     const { reading, limit } =
       kind === 'chain'
@@ -128,5 +130,5 @@ export function estimateSeconds(
     const questions = sizeOf(rules, settings, kind)
     const open = rules.earlyEndShare * (limit + (kind === 'letters' ? vote : 0))
     return total + intro + ranking + questions * (reading + open + reveal)
-  }, minis)
+  }, minis + star)
 }

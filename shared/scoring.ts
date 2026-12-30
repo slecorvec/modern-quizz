@@ -235,7 +235,8 @@ export interface SideResult {
 
 /**
  * What the answers of one side, a team or a lone player, are worth together: the best right one,
- * lowered by each wrong one. Nobody right: the penalty, once. `factor`: 2 in a doubled round.
+ * lowered by each wrong one. Nobody right: the penalty, once. `factor`: 2 in a doubled round. `boost`: of
+ * the gains only, with a bonus token.
  * In the rounds where every answer scores a part, no answer is wrong.
  */
 export function pointsOf(
@@ -244,6 +245,7 @@ export function pointsOf(
   answers: Judged[],
   factor = 1,
   deal?: Deal,
+  boost = 1,
 ): SideResult {
   let best: (Judged & { points: number; at: number }) | null = null
   let loss = 0
@@ -265,13 +267,13 @@ export function pointsOf(
   if (!best) return { points: loss * factor, bonus: 0, seconds: null, counted: null }
   const { wrongCost, floor } = rules.teams
   const share = Math.max(floor, 1 - wrongCost * wrong)
-  const points = Math.round(best.points * share * factor)
+  const points = Math.round(best.points * share * factor * boost)
   // The value of "four hints" and of a picture falls with time, but it has no speed bonus.
   const slowest = valueAt[question.type] ? best.seconds : Infinity
   const slow = exactPoints(rules, question, best.answer, best.verdict, slowest, deal)
   return {
     points,
-    bonus: points - Math.round(slow * share * factor),
+    bonus: points - Math.round(slow * share * factor * boost),
     seconds: best.verdict === 'partial' ? null : best.seconds,
     counted: best.at,
   }

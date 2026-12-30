@@ -271,6 +271,12 @@ export interface Settings {
   games?: boolean
   /** The last side of a ranking can ask for a duel. Absent: no, as in older games. */
   duels?: boolean
+  /** Bonus tokens, to place on a round. Absent: none, as in older games. */
+  tokens?: boolean
+  /** One round shares its points between those who are right. Absent: none, as in older games. */
+  pot?: boolean
+  /** A picture uncovered from one ranking to the next. Absent: none, as in older games. */
+  star?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }

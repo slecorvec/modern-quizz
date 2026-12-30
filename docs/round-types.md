@@ -246,6 +246,13 @@ decides what is asked:
 | Films and series | The film or the series |
 | Video games | The game |
 | Geography | The country of an anthem |
+| Adverts | The brand |
+
+**[D]** Adverts are back, with their sound. The repository ships none, their rights belong to others: they come from the
+[folder of music](pack-format.md#a-folder-of-music) of whoever plays. **[P]** They are a theme of the blind test: four
+different brands are needed, and the wrong choices are the other brands of the folder. A brand with several adverts is
+asked for once in a game. Without any on the server, the setup shows this theme only once the music is said to be on
+the computer.
 
 **[P]** Any other theme asks for the answer of the pack, like *films and series*.
 
@@ -453,6 +460,39 @@ plays, is in the [specification](spec.md#duels). **[P]** The numbers, in the rul
 | First of the two who is right | 200 points, without a speed bonus. A team gives [one answer](spec.md#one-answer-for-the-team) |
 | The other one | 0 |
 | Any other player | 100 points when right, and up to 50 for speed; 0 when wrong |
+
+### Bonus tokens
+
+The [bonus tokens](spec.md#bonus-tokens) are not a round.
+
+- **[D]** 3 tokens per side for a game. The gains of a round played with one are multiplied by 1.5.
+- **[D]** Rounded once, with the speed bonus and the last round doubled: a right *true or false* at 5 s is worth
+  65.625 points; with a token in a doubled round, 197 (196.875). A wrong one costs 50 there, as without a token.
+
+### Shared pot
+
+The [shared pot](spec.md#shared-pot) is not a kind of round but a way to count one. **[P]** 300 points per question, 150 at
+most for one side:
+
+| Sides that are right | 1 or 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Points for each | 150 | 100 | 75 | 60 | 50 | 43 |
+
+### Mystery star
+
+The [mystery star](spec.md#mystery-star), over the whole game:
+
+- **[P]** 12 tiles, 50 points for each tile still there, three rounds at least.
+- **[D]** About 80 % of the tiles are gone at the last ranking: **[P]** 10 of the 12. After the ranking *k* of the *r* rankings of a game,
+  10 × *k* / *r* are gone, rounded up:
+
+| Rounds | Tiles still there at each ranking |
+| --- | --- |
+| 3 | 7, 2 |
+| 5 | 9, 7, 4, 2 |
+| 8 | 10, 9, 7, 6, 4, 3, 2 |
+
+- **[P]** Beyond 11 rounds, there are more rankings than tiles to remove: nothing leaves at some of them.
 
 ### Where is it?
 

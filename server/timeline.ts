@@ -63,8 +63,23 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       )
       const games = ((f['games'] ?? []) as Any[]).map((one) => `${one.game} ${where(one)}`)
       const more = games.length > 0 ? [`mini-games: ${words(games)}`] : []
+      if (f['pot']) more.push(`shared pot: round ${f['pot']}`)
       return [who, `starts. Rounds: ${words(f['plan'])}`, [...more, ...sides]]
     }
+    case 'token':
+      return [who, `${f['on'] ? 'places' : 'takes back'} a bonus token on round ${f['round']}`]
+    case 'star':
+      return [who, `hides the mystery star: ${f['answer']} (${f['key']})`]
+    case 'star-lost':
+      return [who, `cannot have the picture of the star (${f['key']}): ${f['by'] ? `${f['by']} takes its place` : 'no star'}`]
+    case 'star-name':
+      return [who, `says that the star is ${said(f['text'])}: ${f['right'] ? 'right' : 'wrong'}`]
+    case 'star-found':
+      return [who, `STAR found by ${words(f['by'])}: ${signed(f['points'])}`, ranked(f['ranking'])]
+    case 'star-shown':
+      return [who, `STAR found by nobody: ${f['answer']}`]
+    case 'tokens-back':
+      return [who, `gives back the bonus token of ${words(f['sides'])}: round ${f['round']} ${f['reason']}`]
     case 'duel':
       return [who, `asks for a duel against ${f['target']}`]
     case 'interlude':
@@ -75,7 +90,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       return [who, `MINI-GAME ${f['name']}, ${where(f)}`]
     case 'round': {
       const theme = f['theme'] ? `, theme ${f['theme']}` : ''
-      return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}`]
+      return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}${f['pot'] ? ', shared pot' : ''}`]
     }
     case 'question': {
       const { right } = f
@@ -120,13 +135,15 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
           ...((f['actions'] ?? []) as Any[]).map(
             (one) => `${one.team}: ${one.do}${on(one.target)}, paid ${one.paid}, moved ${one.points}`,
           ),
+          ...(f['pot'] ? [`pot: ${f['pot'].sides} sides right, ${f['pot'].points} points each`] : []),
           ...(f['duel']
             ? [`duel: ${f['duel'].winner ? `${f['duel'].winner} wins` : 'nobody wins'}`]
             : []),
           ...(f['sides'] as Any[]).map((one) => {
             const step = one.level === undefined ? '' : `, level ${one.level}${one.left ? ` (${one.left})` : ''}`
             const answer = one.decided === undefined ? '' : `, answer ${said(one.decided)}`
-            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}${answer}`
+            const token = one.token ? ', with a bonus token' : ''
+            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}${answer}${token}`
           }),
         ],
       ]
@@ -145,7 +162,8 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
       const free = f['free'] ? `, free actions for ${f['free']}` : ''
       const duel = f['duel'] ? `, a duel offered to ${f['duel']}` : ''
-      return [who, `ranking. Next round: ${f['next']}${choice}${free}${duel}`, ranked(f['ranking'])]
+      const star = f['star'] ? `. Star: ${f['star'].left} tiles, ${f['star'].points} points` : ''
+      return [who, `ranking. Next round: ${f['next']}${choice}${free}${duel}${star}`, ranked(f['ranking'])]
     }
     case 'level':
       return [who, `the level goes from ${f['from']} to ${f['to']}`, [`questions: ${words(f['keys'])}`]]

@@ -2,9 +2,10 @@ import { appendFileSync, createReadStream, mkdirSync, readdirSync, rmSync, statS
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Standing } from '../shared/messages.ts'
+import { potShare } from '../shared/pot.ts'
 import type { Rules } from '../shared/rules.ts'
 import { pointsOf, type Deal } from '../shared/scoring.ts'
-import type { Answer, Playable } from '../shared/types.ts'
+import type { Answer, Playable, Verdict } from '../shared/types.ts'
 import type { GameState } from './game.ts'
 
 export const logLevels = ['off', 'info', 'debug'] as const
@@ -188,6 +189,8 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
   }
 }
 
+const isRight = (verdict: Verdict) => verdict === 'right' || verdict === 'close'
+
 export const ranking = (standings: Standing[]) =>
   standings.map(({ rank, id, name, score }) => ({ rank, id, name, score }))
 
@@ -198,7 +201,7 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words, duel } =
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words, duel, tokens, pot } =
     history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
@@ -207,11 +210,13 @@ export function revealed(
     question: id,
     key,
     double,
+    ...(pot !== undefined && { pot: { sides: pot, points: pot && potShare(rules, pot) } }),
     players: participants.flatMap((one) => {
       const player = playerOf(one)
       if (!player) return []
       const outcome = outcomes[one]
       const factor = double ? 2 : 1
+      const boost = tokens?.includes(player.team ?? one) ? rules.tokens.gain : 1
       return {
         id: one,
         player: player.nick,
@@ -224,7 +229,12 @@ export function revealed(
         ...(outcome &&
           kind !== 'ladder' &&
           kind !== 'duel' &&
-          !words && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
+          !words && {
+            points:
+              pot !== undefined && isRight(outcome.verdict)
+                ? potShare(rules, Math.max(1, pot), boost)
+                : pointsOf(rules, question, [outcome], factor, deal ?? undefined, boost).points,
+          }),
       }
     }),
     sides: [...teams, ...players.filter(({ team }) => !team)].map((side) => {
@@ -235,6 +245,7 @@ export function revealed(
         name: nameOf(side.id),
         ...(finals && side.id in finals && { decided: inClear(finals[side.id], deal) }),
         ...(finals && climb && { level: climb.level, left: climb.left }),
+        ...(tokens?.includes(side.id) && { token: true }),
         points,
         bonus,
         paid: paid(side.id),

@@ -64,6 +64,31 @@ that are in the public domain or under CC BY or CC BY-SA. Their authors are in i
 The question goes to the theme *geography*. It takes about a quarter of an hour, on purpose: one
 request at a time. With Docker Compose, restart the application afterwards.
 
+## Adverts
+
+*Which brand?* is asked from a folder named `pubs` (or `publicites`, `adverts`, `ads`): in `my-music` on the server, or in the folder
+chosen on the main screen. One file per advert, named after the brand; what follows the hyphen is only for you:
+
+```text
+my-music/pubs/Brand.mp3
+my-music/pubs/Other Brand - The slogan.mp3
+```
+
+- Four different brands at least: the wrong choices are the other brands of the folder. With fewer, the theme is not played.
+- Only the first 15 seconds are heard. An advert often says its brand: cut the file before that.
+- The sound of a video that you have, from its 3rd second and for 12 seconds:
+
+  ```sh
+  ffmpeg -ss 3 -t 12 -i advert.mp4 -vn -af loudnorm=I=-16:TP=-1.5 -b:a 128k "my-music/pubs/Brand.mp3"
+  ```
+
+- The music, the voices and the pictures of an advert belong to their authors and to the brand. The repository ships none:
+  keep yours at home, among family, and out of a public server.
+
+In the setup, the theme is called *Publicités* (*Adverts*). It is there when the server has some, or once *Ma musique est sur
+cet ordinateur* is ticked. Its questions are mixed with the other themes of the blind test; tick *Une manche = un seul
+thème* (*One round = one theme*) for whole rounds of adverts.
+
 ## To complete the list
 
 | Source | Good for | Terms |

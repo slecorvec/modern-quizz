@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http'
 import { isIPv6 } from 'node:net'
 import { extname, join } from 'node:path'
@@ -20,6 +21,7 @@ import type { Library } from './library.ts'
 import { clientMessage, gameSettings, trackNames } from './protocol.ts'
 import { makeCode } from './random.ts'
 import type { Store } from './store.ts'
+import { StarPictures, starsOf } from './star.ts'
 import { Posters } from './tmdb.ts'
 
 interface Client {
@@ -244,6 +246,7 @@ export async function createApp(config: Config, library: Library, store: Store):
   await http.register(rateLimit, { global: false })
 
   const posters = config.tmdbKey ? new Posters(config.tmdbKey, config.tmdbService) : null
+  const stars = new StarPictures()
   const pictures = [...pictureHosts, ...(posters ? [posterHost] : [])]
     .map((host) => `https://${host}`)
     .join(' ')
@@ -287,6 +290,8 @@ export async function createApp(config: Config, library: Library, store: Store):
       licence: pack.licence,
       attribution: pack.attribution,
       extracted: pack.extracted,
+      // The languages in which it has a picture for the mystery star.
+      stars: Object.keys(pack.questions).filter((lang) => starsOf(pack, lang).length > 0),
       counts: Object.entries(pack.questions).flatMap(([lang, list]) => {
         const counts = new Map<string, number>()
         for (const question of list) {
@@ -379,6 +384,21 @@ export async function createApp(config: Config, library: Library, store: Store):
     return reply
       .type(pictureTypes[extname(source.file).toLowerCase()] ?? 'application/octet-stream')
       .send(createReadStream(source.file))
+  })
+
+  /** Mystery star: the bytes of its picture, for the main screen only. Neither the address nor the type says a thing. */
+  http.get('/api/games/:code/star/:number', track, async (request, reply) => {
+    const game = owned(request)
+    if (!game) return reply.code(403).send({ error: 'not-admin' })
+    const number = Number((request.params as { number: string }).number)
+    const source = game.starSource(number)
+    const picture =
+      source && ('url' in source ? await stars.get(source.url) : await readFile(source.file).catch(() => null))
+    if (!picture) {
+      if (source) game.starLost(number)
+      return reply.code(404).send({ error: 'not-found' })
+    }
+    return reply.header('cache-control', 'no-store').type('application/octet-stream').send(picture)
   })
 
   /** A flag of a question: `shown`, `colours` once it is revealed, or the number of a choice. */
@@ -491,7 +511,7 @@ export async function createApp(config: Config, library: Library, store: Store):
 
   const fail = (client: Client, code: ErrorCode) => send(client, { type: 'error', code })
 
-  type Request = Extract<ClientMessage, { type: 'join' | 'team' | 'duel' | 'action' | 'lifeline' | 'admin' }>
+  type Request = Extract<ClientMessage, { type: 'join' | 'team' | 'duel' | 'token' | 'star' | 'action' | 'lifeline' | 'admin' }>
   /** None of these messages holds a key. */
   const refuse = (client: Client, asked: Request, error: ErrorCode) => {
     const game = client.game!
@@ -595,6 +615,16 @@ export async function createApp(config: Config, library: Library, store: Store):
       case 'duel': {
         if (message.do === 'theme') return game.chooseDuelTheme(player, message.theme)
         const problem = game.challenge(player, message.target)
+        if (problem) refuse(client, message, problem)
+        return
+      }
+      case 'star': {
+        const problem = game.nameStar(player, message.text)
+        if (problem) refuse(client, message, problem)
+        return
+      }
+      case 'token': {
+        const problem = game.placeToken(player, message.on)
         if (problem) refuse(client, message, problem)
         return
       }
