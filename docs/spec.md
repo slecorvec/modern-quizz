@@ -285,7 +285,7 @@ real games.
   guess, pictures from films, series and comics to recognise. Very short
   [mini-games](#mini-games) are scattered between them.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, bonus
-  tokens, each theme, each kind of round (video, blind test, pictures…).
+  tokens, shared pot, each theme, each kind of round (video, blind test, pictures…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
@@ -427,6 +427,26 @@ Their numbers are in [round-types.md](round-types.md#bonus-tokens).
   none of its questions counts, each one having been skipped, or left without any answer. The points already
   won stay multiplied.
 - **[P]** [Actions](#actions) apply to the gain as multiplied. A player who arrives during the game has 3 tokens too.
+
+### Shared pot
+
+Its numbers are in [round-types.md](round-types.md#shared-pot).
+
+- **[D]** In a pot round, the points of each question are shared between the sides that are right.
+- **[P]** One round per game at most, from three sides up, drawn at the start among those of *choose your risk*,
+  *true or false* and *four hints*. If it cannot be one when it begins, because another kind has taken its place or
+  fewer than three sides are left, a later round is drawn. The last round is never one when it is doubled.
+- **[P]** Both screens announce it at its intro, with the points to share.
+- **[P]** Each question shares 300 points: divided by the number of sides that are right, rounded, 150 at most for one
+  side. Time does not count: no speed bonus, and in *four hints* the points do not fall. The usual penalty
+  applies: 25 points where an answer can be wrong, nothing in *four hints*.
+- **[P]** A close answer is right. A team has one share: the wrong answers of its members do not lower it, and in *true or
+  false* its [vote](#one-answer-for-the-team) decides.
+- **[P]** Every way to answer *choose your risk* would be worth the same: there is nothing to choose, the four choices come at
+  once, on both screens.
+- **[P]** [Actions](#actions) apply to the share as to any gain. So does a [bonus token](#bonus-tokens), after the limit of
+  150: the result is rounded once.
+- **[P]** A setting switches it on or off, on by default in the setup. A game saved without it has none.
 
 ### Sub-themes
 
@@ -615,7 +635,7 @@ The fields are described in [pack-format.md](pack-format.md).
   adds what helps to understand a network problem: connections, pages hidden or shown, phones that
   have loaded a question, phases with their end, messages refused as invalid.
 - **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
-  teams; the plan of the game, with its mini-games; each round and its questions; each mini-game; each duel, who
+  teams; the plan of the game, with its mini-games and its shared pot; each round and its questions; each mini-game; each duel, who
   asked for it, against whom, its theme and its winner; each question with its choices as they are
   shown, its theme, its right answer and its difficulty; each change of the level of an
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone

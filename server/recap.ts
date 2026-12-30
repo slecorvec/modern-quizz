@@ -199,8 +199,9 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       // The first ranking of a game saved before the recap covers several rounds.
       if (score === null || (i === 0 && index > 0)) return []
       const token = tokenOn(state.tokens, id, index)
+      const pot = all.some((asked) => asked.round === index && asked.pot !== undefined)
       const boosted = !!token && !token.back
-      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0), ...(boosted && { token: true as const }) }]
+      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0), ...(boosted && { token: true as const }), ...(pot && { pot: true as const }) }]
     })
   }
 

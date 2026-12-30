@@ -98,6 +98,12 @@ const fr = {
   duelNobody: 'Personne ne gagne le duel',
   duelSlower: 'Bonne réponse, mais {name} a été plus rapide',
   notForDuel: 'Sans effet pendant un duel.',
+  pot: 'Cagnotte',
+  potTitle: 'Cagnotte : {n} points à partager',
+  potRule: 'À chaque question, ceux qui trouvent se partagent {n} points : {most} au plus chacun. La vitesse ne compte pas.',
+  potShared: '{n} bonnes réponses : {points} points chacun',
+  potShared1: '1 bonne réponse : {points} points',
+  potNobody: 'Personne ne touche la cagnotte',
   tokenPlace: 'Poser un jeton bonus',
   tokenHelp: 'Tes gains de la manche × {gain}, pas tes pertes.',
   tokenHelpTeam: 'Les gains de l’équipe × {gain}, pas ses pertes.',
@@ -168,6 +174,9 @@ const fr = {
     'du classement, s’il le demande, après chaque manche : une question contre quelqu’un devant lui. Le premier des deux qui trouve gagne {n} points. Les autres jouent pour les points normaux. Personne ne peut rien perdre.',
   ruleDuelActions: 'Une action ne sert pas pendant un duel : elle attend la question d’après.',
   ruleTokens: '{n} jetons bonus',
+  rulePot: 'Une manche cagnotte :',
+  rulePotMore:
+    'à chaque question, ceux qui trouvent se partagent {n} points, {most} au plus chacun. La vitesse ne compte pas.',
   ruleTokens1: '1 jeton bonus',
   ruleTokensMore:
     'pour toute la partie. Pose-en un au début d’une manche, avant la première question : tes gains sont × {gain}, pas tes pertes. Un seul par manche, sauf dans un duel, un mini-jeu ou une manche à paliers.',
@@ -383,6 +392,7 @@ const fr = {
   withGames: 'Mini-jeux',
   withDuels: 'Duels',
   withTokens: 'Jetons bonus',
+  withPot: 'Manche cagnotte',
   duration: 'Environ {n} min',
   extracted: 'Questions extraites le {date}.',
   create: 'Créer la partie',
@@ -409,6 +419,7 @@ const fr = {
   tipGames: 'De petits jeux de moins d’une minute, sans connaissances, entre deux manches ou deux questions. Chacun vient une fois au plus par partie.',
   tipDuels: 'Après chaque manche, le dernier du classement peut défier quelqu’un devant lui, sur une question. Chaque duel ajoute environ 40 secondes, non comptées dans la durée.',
   tipTokens: 'Chacun a {n} jetons pour la partie. Posé au début d’une manche, un jeton multiplie les gains par {gain}, jamais les pertes.',
+  tipPot: 'Dans une manche tirée au sort, {n} points sont partagés à chaque question entre ceux qui trouvent. Il faut au moins trois joueurs ou équipes.',
   tipActions: 'Pendant les résultats, un joueur ou une équipe peut miser des points pour doubler son prochain gain, ou pour voler ou bloquer celui de quelqu’un devant.',
   tipDouble: 'Les gains et les pertes de la dernière manche comptent double : tout peut encore changer.',
   tipOwnMusic: 'Le blind test utilise aussi un dossier de musique de cet ordinateur. Il sera demandé avant le départ, et les fichiers ne sont pas envoyés.',
@@ -524,6 +535,12 @@ const en: Record<Key, string> = {
   duelNobody: 'Nobody wins the duel',
   duelSlower: 'Right, but {name} was quicker',
   notForDuel: 'No effect during a duel.',
+  pot: 'Pot',
+  potTitle: 'Pot: {n} points to share',
+  potRule: 'At each question, those who are right share {n} points: {most} at most each. Speed does not count.',
+  potShared: '{n} right answers: {points} points each',
+  potShared1: '1 right answer: {points} points',
+  potNobody: 'Nobody wins the pot',
   tokenPlace: 'Place a bonus token',
   tokenHelp: 'Your gains of the round × {gain}, not your losses.',
   tokenHelpTeam: 'The gains of the team × {gain}, not its losses.',
@@ -594,6 +611,9 @@ const en: Record<Key, string> = {
     'in the ranking, who can ask for one after each round: a question against somebody ahead. The first of the two who is right wins {n} points. The others play for normal points. Nobody can lose anything.',
   ruleDuelActions: 'An action is not used during a duel: it waits for the question after it.',
   ruleTokens: '{n} bonus tokens',
+  rulePot: 'One pot round:',
+  rulePotMore:
+    'at each question, those who are right share {n} points, {most} at most each. Speed does not count.',
   ruleTokens1: '1 bonus token',
   ruleTokensMore:
     'for the whole game. Place one at the start of a round, before the first question: your gains are × {gain}, not your losses. Only one per round, but not in a duel, a mini-game or a rising ladder.',
@@ -807,6 +827,7 @@ const en: Record<Key, string> = {
   withGames: 'Mini-games',
   withDuels: 'Duels',
   withTokens: 'Bonus tokens',
+  withPot: 'Shared pot',
   duration: 'About {n} min',
   extracted: 'Questions extracted on {date}.',
   create: 'Create the game',
@@ -833,6 +854,7 @@ const en: Record<Key, string> = {
   tipGames: 'Small games of less than a minute, without any knowledge, between two rounds or two questions. Each one comes once per game at most.',
   tipDuels: 'After each round, the last in the ranking can challenge somebody ahead, on one question. Each duel adds about 40 seconds, not counted in the duration.',
   tipTokens: 'Everybody has {n} tokens for the game. Placed at the start of a round, a token multiplies the gains by {gain}, never the losses.',
+  tipPot: 'In one round drawn at random, {n} points are shared at each question between those who are right. It needs at least three players or teams.',
   tipActions: 'During the results, a player or a team can stake points to double the next gain, or to steal or block the one of somebody ahead.',
   tipDouble: 'The gains and losses of the last round count double: everything can still change.',
   tipOwnMusic: 'The blind test also uses a folder of music of this computer. It is asked for before the start, and the files are not sent.',
@@ -1121,6 +1143,9 @@ export const number = (value: number, unit?: string): string => {
   const text = new Intl.NumberFormat(i18n.lang, options).format(value)
   return unit ? `${text} ${unit}` : text
 }
+/** Shared pot: what became of it, once the question is over. */
+export const sharedOut = ({ sides, points }: { sides: number; points: number }) =>
+  t(sides === 0 ? 'potNobody' : sides === 1 ? 'potShared1' : 'potShared', { n: sides, points })
 export const ordinal = (n: number) => (n === 1 ? t('rank1') : t('rank', { n }))
 /** 0.25 as "25 %". */
 export const share = (value: number) =>

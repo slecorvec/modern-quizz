@@ -72,6 +72,7 @@
     games: true,
     duels: true,
     tokens: false,
+    pot: true,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -370,6 +371,10 @@
             <label class="chip" data-tip={t('tipTokens', { n: rules.tokens.count, gain: number(rules.tokens.gain) })}>
               <input type="checkbox" bind:checked={settings.tokens} />
               {t('withTokens')}
+            </label>
+            <label class="chip" data-tip={t('tipPot', { n: rules.pot.points })}>
+              <input type="checkbox" bind:checked={settings.pot} />
+              {t('withPot')}
             </label>
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />

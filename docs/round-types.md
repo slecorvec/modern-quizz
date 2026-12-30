@@ -337,6 +337,15 @@ The [bonus tokens](spec.md#bonus-tokens) are not a round.
 - **[D]** Rounded once, with the speed bonus and the last round doubled: a right *true or false* at 5 s is worth
   65.625 points; with a token in a doubled round, 197 (196.875). A wrong one costs 50 there, as without a token.
 
+### Shared pot
+
+The [shared pot](spec.md#shared-pot) is not a kind of round but a way to count one. **[P]** 300 points per question, 150 at
+most for one side:
+
+| Sides that are right | 1 or 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Points for each | 150 | 100 | 75 | 60 | 50 | 43 |
+
 ### Where is it?
 
 **[D]** Accepted for a later stage: a place is named or shown, and each player puts a pin on a blank

@@ -49,6 +49,9 @@
     {#if options.duels}
       <li><b>{t('ruleDuel')}</b> {t('ruleDuelMore', { n: rules.duel.points })}</li>
     {/if}
+    {#if options.pot}
+      <li><b>{t('rulePot')}</b> {t('rulePotMore', { n: rules.pot.points, most: rules.pot.most })}</li>
+    {/if}
     {#if options.tokens}
       <li>
         <b>{t(rules.tokens.count === 1 ? 'ruleTokens1' : 'ruleTokens', { n: rules.tokens.count })}</b>

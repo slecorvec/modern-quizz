@@ -25,7 +25,7 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), the music blind test and the
 hidden picture: the Live game with *music blind test*, *hidden picture*, *fun with flags*,
 *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline* and *rising ladder*, the
-mini-games, *small sudoku* among them, the duels, the bonus tokens, simple teams, and the actions.
+mini-games, *small sudoku* among them, the duels, the bonus tokens, the shared pot, simple teams, and the actions.
 
 **Out of scope:** film clips, Open mode.
 
@@ -38,7 +38,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games and duels on, last round doubled, bonus tokens off, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds. Teams, actions, mini-games, duels, bonus tokens, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games, duels and shared pot on, last round doubled, bonus tokens off, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds. Teams, actions, mini-games, duels, bonus tokens, shared pot, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5), *hidden picture* 165 s, *fun with flags* 217 s. Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, without mini-games, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
@@ -378,6 +378,26 @@ Unless a case says otherwise, every player is alone, the bonus tokens are on, an
 | TOKEN-14 | A round with a token in French, on a phone of 320 px and a main screen of 1920 × 1080 | The phone says how many tokens are left and what one does; one tap places it, another one takes it back. The header has "×1,5" during the questions. The main screen names the player at the first reveal. Nothing overflows at any size, and the main screen does not scroll | G1, S12 | e2e |
 | TOKEN-15 | On the setup page, look at *Bonus tokens*, switch them on, and create a game each time; read the rules on a phone, in English | Off at first, with a box that explains them. The rules speak of the tokens only when they are on. The duration does not change | S8, G2, G3 | e2e |
 | TOKEN-16 | A rules file with one token, which doubles | The numbers are those of the file, on the phone too | R, I | unit |
+
+## Shared pot
+
+Unless a case says otherwise, every player is alone, the shared pot is on, and the round looked at is the pot round.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| POT-01 | Start many games of eight rounds of every kind, with three players; the same with two players; with the setting off, then absent; with *estimate* alone; then games of two rounds, the last one doubled or not, and of one round | Exactly one pot round, of *choose your risk*, *true or false* or *four hints*, not always the same one. None in the next four. Never the second round when it is doubled; either one otherwise. The only round of a game can be one | S8 | unit |
+| POT-02 | Seven players in *true or false*: 1, 2, 3, 4, 5, 6, then 7 of them right, some at 0.5 s and some at the limit, the others wrong; then one silent and one wrong | 150, 150, 100, 75, 60, 50 and 43 for each one who is right, whatever the time, without a speed bonus; −25 for the others. Then 0 and −25 | S8, R | unit |
+| POT-03 | Three players in *choose your risk*: look at what the phones and the main screen show; answer with two choices, then typed, then with four. The same in *four hints*, right at 1 s, right with one letter missing at 30 s, wrong | Four choices at once on both, before the reveal too, and never which one is right. The first two answers are refused. In *four hints*, 150 for both, and the wrong one costs nothing | S8 | unit |
+| POT-04 | A team of three and two lone players. *True or false*: two members right and one wrong, then the reverse. *Choose your risk*: one member right, two wrong; one lone player right too | The team votes: a whole share, then −25. A whole share again, whatever the wrong answers: 150 for each of the two sides | S8, S7 | unit |
+| POT-05 | Seven players right, one of them with a bonus token; then one alone, with a token | 64 (64.29: not 65) and 43 for the others; then 225 | S8, R | unit |
+| POT-06 | Three players right: one has bought *double*; then one steals from another; then one blocks another | 200 for the first. The thief wins 50 more, taken from the other. The one who is blocked wins nothing | S8, S7 | unit |
+| POT-07 | The pot is drawn for a round whose kind has no question left; then for one that begins with two sides, the third player joining after it | The first round of another kind that can be one, later, is the pot round. So is a later round in the second case. Still one per game at most | S8 | unit |
+| POT-08 | Skip a question of the pot at its reveal; restart the server during the round; open a game saved before the shared pot | The shares are taken back. The round is still a pot round. The older game goes on as usual | G4, G6 | unit |
+| POT-09 | Look at everything the screens receive during a pot round | Announced from the intro on, with its points. Before the reveal, nothing says how many are right. At the reveal: between how many, and how much each. A mini-game in the middle of the round is worth its usual points | S8, G1 | unit |
+| POT-10 | Print the timeline of a game with a pot round, and look at the summary of a phone | Which round is the pot, announced at the start; at each reveal, the number of sides right and the share. In the summary, only that round is marked. What the server prints names nobody | S11, G3 | unit |
+| POT-11 | A rules file with other values for the pot | The points to share and the limit are those of the file | R, I | unit |
+| POT-12 | A pot round of *choose your risk* in French, on phones of 320 px and a main screen of 1920 × 1080 | Both screens announce "Cagnotte : 300 points à partager". The four choices are on both, without scrolling. The reveal says between how many the points were shared. Nothing overflows at any size | G1, S12 | e2e |
+| POT-13 | A pot round of *four hints* in English; on the setup page, look at *Shared pot*, then switch it off; read the rules | On at first, with a box that explains it. No value next to *Send*. The rules speak of the pot only when it is on. The duration does not change | S8, G2, G3 | e2e |
 
 ## Rising ladder
 

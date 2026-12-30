@@ -27,7 +27,7 @@
   import Token from '../lib/Token.svelte'
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
-  import { i18n, number, ordinal, recall, remember, share, t } from '../lib/i18n.svelte.ts'
+  import { i18n, number, ordinal, recall, remember, share, sharedOut, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
@@ -100,8 +100,11 @@
     const slower = dueling && !view.me.team && view.result?.verdict === 'right'
     return t(slower ? 'duelSlower' : 'duelWinner', { name })
   })
-  /** A duel has its four choices at once. */
-  const taken = $derived(question?.kind === 'duel' ? 'four' : mode)
+  /** Shared pot: the running question, or the round about to begin. */
+  const pot = $derived(!!view?.round?.pot && !view.interlude && !duel)
+  const potTitle = $derived(t('potTitle', { n: rules.pot.points }))
+  /** A duel has its four choices at once, and so has a pot. */
+  const taken = $derived(question?.kind === 'duel' || pot ? 'four' : mode)
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
   const mood = $derived(
@@ -297,7 +300,7 @@
   }
 </script>
 
-{#snippet field(value: number)}
+{#snippet field(value: number | null)}
   <form class="typed" onsubmit={send}>
     <!-- svelte-ignore a11y_autofocus -->
     <input
@@ -315,7 +318,7 @@
       readonly={!session.open}
     />
     <button class="main" disabled={!session.open || !text.trim()}>
-      {t('send')} <small class="number">{t('pointsShort', { n: value })}</small>
+      {t('send')} {#if value !== null}<small class="number">{t('pointsShort', { n: value })}</small>{/if}
     </button>
   </form>
 {/snippet}
@@ -745,7 +748,10 @@
         </p>
         <h1>{i18n.names.kinds[view.round.kind].name}</h1>
         {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
-        <p>{i18n.names.kinds[view.round.kind].rule}</p>
+        {#if pot}
+          <h2>{potTitle}</h2>
+          <p>{t('potRule', { n: rules.pot.points, most: rules.pot.most })}</p>
+        {:else}<p>{i18n.names.kinds[view.round.kind].rule}</p>{/if}
         {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
         {#if view.token?.open}
           <Token
@@ -780,6 +786,7 @@
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
       {#if question.flag}<p class="flag"><Banner address={question.flag} /></p>{/if}
       {#if duel && view.playing && !session.answered}<p class="soft">{duelStake}</p>{/if}
+      {#if pot && view.playing && !session.answered}<p class="soft">{potTitle}</p>{/if}
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
@@ -838,7 +845,7 @@
               <li class="pop"><b aria-label={t('hint', { n: i + 1 })}>{i + 1}</b>{hint}</li>
             {/each}
           </ol>
-          {@render field(hintValue(rules, seconds))}
+          {@render field(pot ? null : hintValue(rules, seconds))}
         {/if}
       {:else if question.kind === 'picture'}
         {#if started}
@@ -983,6 +990,7 @@
         <Duel {duel} />
         <p role="status"><b>{duelEnd}</b></p>
       {/if}
+      {#if view.shared}<p role="status"><b>{sharedOut(view.shared)}</b></p>{/if}
       {@render bought()}
       {#if view.offer}{@render offer(view.offer)}{/if}
       {#if view.playing}

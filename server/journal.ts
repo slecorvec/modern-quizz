@@ -2,9 +2,10 @@ import { appendFileSync, createReadStream, mkdirSync, readdirSync, rmSync, statS
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Standing } from '../shared/messages.ts'
+import { potShare } from '../shared/pot.ts'
 import type { Rules } from '../shared/rules.ts'
 import { pointsOf, type Deal } from '../shared/scoring.ts'
-import type { Answer, Playable } from '../shared/types.ts'
+import type { Answer, Playable, Verdict } from '../shared/types.ts'
 import type { GameState } from './game.ts'
 
 export const logLevels = ['off', 'info', 'debug'] as const
@@ -182,6 +183,8 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
   }
 }
 
+const isRight = (verdict: Verdict) => verdict === 'right' || verdict === 'close'
+
 export const ranking = (standings: Standing[]) =>
   standings.map(({ rank, id, name, score }) => ({ rank, id, name, score }))
 
@@ -192,7 +195,7 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, duel, tokens } = history.at(-1)!
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, duel, tokens, pot } = history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
   const nameOf = (one: string | null) => playerOf(one)?.nick ?? teamOf(one)?.name ?? null
@@ -200,6 +203,7 @@ export function revealed(
     question: id,
     key,
     double,
+    ...(pot !== undefined && { pot: { sides: pot, points: pot && potShare(rules, pot) } }),
     players: participants.flatMap((one) => {
       const player = playerOf(one)
       if (!player) return []
@@ -216,7 +220,12 @@ export function revealed(
         // What this answer is worth alone; on a ladder and in a duel, only the side has points.
         ...(outcome &&
           kind !== 'ladder' &&
-          kind !== 'duel' && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined, boost).points }),
+          kind !== 'duel' && {
+            points:
+              pot !== undefined && isRight(outcome.verdict)
+                ? potShare(rules, Math.max(1, pot), boost)
+                : pointsOf(rules, question, [outcome], factor, deal ?? undefined, boost).points,
+          }),
       }
     }),
     sides: [...teams, ...players.filter(({ team }) => !team)].map((side) => {

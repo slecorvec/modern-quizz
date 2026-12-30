@@ -76,6 +76,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     [w.games, true],
     [w.duels, true],
     [w.tokens, false],
+    [w.pot, true],
     ['Dernière manche doublée', true],
   ]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')

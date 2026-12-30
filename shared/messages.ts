@@ -211,7 +211,7 @@ export interface TokenView {
 /** What the rules shown to the players depend on. */
 export type Options = Pick<
   Settings,
-  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels' | 'tokens'
+  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels' | 'tokens' | 'pot'
 >
 
 /** Somebody named in the summary of the game: a player, or a side. */
@@ -272,8 +272,8 @@ export interface PlayerRecap {
   streak: number
   bestKind: Kind | null
   bestQuestion: { text: string; points: number } | null
-  /** `token`: played with a bonus token. */
-  rounds: { index: number; kind: Kind; theme: string | null; points: number; token?: true }[]
+  /** `token`: played with a bonus token. `pot`: the points were shared. */
+  rounds: { index: number; kind: Kind; theme: string | null; points: number; token?: true; pot?: true }[]
   /** Of the side; null when it has played none. `nobody`: neither was right. */
   duels: { won: number; lost: number; nobody: number } | null
   /** Null for a player alone. */
@@ -328,7 +328,17 @@ export interface CommonView {
   players: number
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
-  round: { index: number; total: number; kind: Kind; theme: string | null; double: boolean } | null
+  round: {
+    index: number
+    total: number
+    kind: Kind
+    theme: string | null
+    double: boolean
+    /** The points of each of its questions are shared. */
+    pot: boolean
+  } | null
+  /** Shared pot, at the reveal: between how many sides, and what each one has before a token or an action. */
+  shared: { sides: number; points: number } | null
   /** Null too during an interlude. */
   progress: { index: number; total: number } | null
   /** What is being played in the place of a question of the round. */

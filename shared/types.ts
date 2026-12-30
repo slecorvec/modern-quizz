@@ -206,6 +206,8 @@ export interface Settings {
   duels?: boolean
   /** Bonus tokens, to place on a round. Absent: none, as in older games. */
   tokens?: boolean
+  /** One round shares its points between those who are right. Absent: none, as in older games. */
+  pot?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }

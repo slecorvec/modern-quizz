@@ -56,6 +56,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       )
       const games = ((f['games'] ?? []) as Any[]).map((one) => `${one.game} ${where(one)}`)
       const more = games.length > 0 ? [`mini-games: ${words(games)}`] : []
+      if (f['pot']) more.push(`shared pot: round ${f['pot']}`)
       return [who, `starts. Rounds: ${words(f['plan'])}`, [...more, ...sides]]
     }
     case 'token':
@@ -72,7 +73,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       return [who, `MINI-GAME ${f['name']}, ${where(f)}`]
     case 'round': {
       const theme = f['theme'] ? `, theme ${f['theme']}` : ''
-      return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}`]
+      return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}${f['pot'] ? ', shared pot' : ''}`]
     }
     case 'question': {
       const { right } = f
@@ -112,6 +113,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
           ...((f['actions'] ?? []) as Any[]).map(
             (one) => `${one.team}: ${one.do}${on(one.target)}, paid ${one.paid}, moved ${one.points}`,
           ),
+          ...(f['pot'] ? [`pot: ${f['pot'].sides} sides right, ${f['pot'].points} points each`] : []),
           ...(f['duel']
             ? [`duel: ${f['duel'].winner ? `${f['duel'].winner} wins` : 'nobody wins'}`]
             : []),

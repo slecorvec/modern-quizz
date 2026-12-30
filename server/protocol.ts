@@ -113,8 +113,9 @@ export const gameSettings = object({
   games: { type: 'boolean' },
   duels: { type: 'boolean' },
   tokens: { type: 'boolean' },
+  pot: { type: 'boolean' },
   questions,
-}, ['without', 'ownMusic', 'mixed', 'adaptive', 'games', 'duels', 'tokens', 'questions'])
+}, ['without', 'ownMusic', 'mixed', 'adaptive', 'games', 'duels', 'tokens', 'pot', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

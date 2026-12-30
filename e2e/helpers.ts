@@ -34,6 +34,7 @@ export const words = {
     games: 'Mini-jeux',
     duels: 'Duels',
     tokens: 'Jetons bonus',
+    pot: 'Manche cagnotte',
   },
   en: {
     newGame: 'Create a game',
@@ -56,6 +57,7 @@ export const words = {
     games: 'Mini-games',
     duels: 'Duels',
     tokens: 'Bonus tokens',
+    pot: 'Shared pot',
   },
 }
 /** The names of the kinds of rounds, as the screens show them. */
@@ -121,7 +123,7 @@ export async function fits(page: Page, name: string) {
 }
 
 /** Options of the setup that are off in a test unless they are what it tests. */
-export const extras = ['tokens'] as const
+export const extras = ['tokens', 'pot'] as const
 export type Extra = (typeof extras)[number]
 
 /** On the setup page: these kinds of rounds only, and mini-games or duels only when they are what is tested. */

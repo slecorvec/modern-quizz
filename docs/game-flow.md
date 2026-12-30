@@ -89,6 +89,16 @@ With the [bonus tokens](spec.md#bonus-tokens) switched on. **[P]**
 - *Ranking*: the phone says how many tokens are left, and that one has been given back.
 - *Summary*: on the phones, the rounds played with a token are marked.
 
+### Shared pot
+
+In a [pot round](spec.md#shared-pot): **[P]**
+
+- *Intro*: both screens say *Pot: 300 points to share*, and how it is shared in the place of the rule of the round.
+- During the round, the header of the main screen has a *Pot* mark; the phones say how many points there are to share
+  above the answers, and show no other value.
+- *Reveal*: both screens say between how many the points were shared and how much each has, or that nobody has any.
+- *Summary*: on the phones, the round is marked.
+
 ## 2. Setup and lobby
 
 - **[D]** The home page offers two choices: *Create a game* and *Join a game*, the second with the
@@ -301,6 +311,7 @@ switched on, with the values of the rules file:
 - the duel: who can ask for one and when, what the first of the two wins, what the others play for, and that
   actions do not apply to it;
 - **[P]** the bonus tokens: how many, what one does, when it is placed, and on what it cannot be;
+- **[P]** the shared pot: how the points are shared, and that speed does not count;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
   right; in *true or false* and the *rising ladder*, one answer for the team: the majority wins, the first

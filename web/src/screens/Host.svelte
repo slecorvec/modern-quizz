@@ -26,7 +26,7 @@
   import Qr from '../lib/Qr.svelte'
   import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
-  import { adminKey, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, i18n, number, recall, remember, sharedOut, t } from '../lib/i18n.svelte.ts'
   import { music } from '../lib/music.svelte.ts'
   import { pictures } from '../lib/pictures.svelte.ts'
   import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
@@ -318,6 +318,7 @@
         {const theme = $derived(view.round.theme ?? question?.theme)}
         {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
         {#if view.round.double}<b class="double">{t('double')}</b>{/if}
+        {#if view.round.pot}<b class="double">{t('pot')}</b>{/if}
         {#if view.progress}
           <span class="number">
             {t('question', { n: view.progress.index + 1, total: view.progress.total })}
@@ -397,7 +398,11 @@
         <div class="big">
           <h1 class="pop">{i18n.names.kinds[view.round.kind].name}</h1>
           {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
-          <p>{i18n.names.kinds[view.round.kind].rule}</p>
+          {#if view.round.pot}
+            {const { points: n, most } = $derived((publicInfo()?.rules ?? defaultRules).pot)}
+            <h2 class="pop">{t('potTitle', { n })}</h2>
+            <p>{t('potRule', { n, most })}</p>
+          {:else}<p>{i18n.names.kinds[view.round.kind].rule}</p>{/if}
         </div>
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
@@ -540,6 +545,7 @@
           {#if view.shift}
             <p class="soft shift">{t(view.shift === 'up' ? 'harder' : 'easier')}</p>
           {/if}
+          {#if view.shared}<p><b>{sharedOut(view.shared)}</b></p>{/if}
           <Actions list={view.actions ?? []} most={mostLines} />
           {#if view.tokens.length > 0}
             {const { gain } = $derived((publicInfo()?.rules ?? defaultRules).tokens)}
@@ -583,7 +589,7 @@
               <li class="label"><Mark index={i} /><Banner {address} /></li>
             {/each}
           </ul>
-        {:else if question.kind === 'ladder' || question.kind === 'flags' || question.kind === 'duel'}
+        {:else if question.kind === 'ladder' || question.kind === 'flags' || question.kind === 'duel' || (question.kind === 'risk' && view.round?.pot)}
           <ul class="items four">
             {#each question.choices! as choice, i (i)}
               <li class="label"><Mark index={i} />{choice}</li>
