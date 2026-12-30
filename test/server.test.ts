@@ -1,6 +1,6 @@
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -153,5 +153,154 @@ describe.concurrent('server', () => {
     expect([...played].sort()).toEqual(['mine-1?', 'mine-2?', 'uneven-1?'])
     expect(host.view).toMatchObject({ standings: [{ name: 'Ana', score: 225 }] })
     expect(errors).toEqual([])
+  }, 40_000)
+
+  /** A whole game of two teams behind a proxy; Bob closes his page and comes back with his recovery code. */
+  async function played(settingsOfServer: Record<string, string>) {
+    const folder = temporary()
+    const phases = { intro: 0.2, reading: 0.2, reveal: 0.4, ranking: 0.2, themeChoice: 0.1 }
+    const rules = { phases, network: { readyWait: 0.5 }, kinds: { truefalse: { questions: 3, limit: 5 } } }
+    writeFileSync(join(folder, 'rules.json'), JSON.stringify(rules))
+    const { url, state } = await start(folder, settingsOfServer)
+    const created = await fetch(`${url}/api/games`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.7' },
+      body: JSON.stringify(
+        settings({ rounds: 1, kinds: ['truefalse'], themes: ['general'], packs: ['general-knowledge'], teams: true }),
+      ),
+    })
+    const { code, key } = (await created.json()) as { code: string; key: string }
+    const keys = [key]
+    const connect = (hello: ClientMessage) => {
+      const client: QuizClient = new QuizClient({
+        open: () => {
+          const headers = { 'x-forwarded-for': '203.0.113.7' }
+          return new WebSocket(`${url.replace('http', 'ws')}/ws`, { headers }) as unknown as Socket
+        },
+        hello: () => hello,
+        onChange: () => client.answer({ mode: 'bool', value: true }),
+        onKey: (own) => own && keys.push(own),
+      })
+      cleanups.push(() => client.stop())
+      return client
+    }
+    const me = (client: QuizClient) => (client.view?.role === 'player' ? client.view.me : null)
+    const phone = async (first: ClientMessage) => {
+      const client = connect({ type: 'hello', role: 'player', code })
+      await until(() => client.welcome !== null, () => 'the welcome')
+      client.send(first)
+      await until(() => me(client) !== null, () => 'the player')
+      return client
+    }
+    const host = connect({ type: 'hello', role: 'host', code, key })
+    const ana = await phone({ type: 'join', nick: 'Anastasia' })
+    ana.send({ type: 'team', do: 'create', name: 'Crocodiles' })
+    const bob = await phone({ type: 'join', nick: 'Bobby' })
+    const { recovery } = me(bob)!
+    keys.push(recovery, me(ana)!.recovery)
+    bob.stop()
+    const back = await phone({ type: 'recover', recovery })
+    await until(() => host.view?.teams?.length === 1, () => 'the team')
+    back.send({ type: 'team', do: 'join', team: host.view!.teams![0]!.id })
+    back.send({ type: 'visible', visible: true })
+    back.send({ type: 'ready', question: 0 })
+    await until(() => me(back)!.team !== null, () => 'the second member')
+    // A third player, removed before the start: the journal names who was removed.
+    const zoe = await phone({ type: 'join', nick: 'Zoe' })
+    host.send({ type: 'admin', action: { do: 'remove', player: me(zoe)!.id } })
+    await until(() => host.view?.players === 2, () => 'the removal')
+    zoe.stop()
+    host.send({ type: 'admin', action: { do: 'start' } })
+    await until(() => host.view?.phase === 'podium', () => 'the podium')
+    ana.send({ type: 'nonsense' } as never)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    host.send({ type: 'admin', action: { do: 'close' } })
+    await until(() => host.view?.phase === 'closed', () => 'the end')
+    const logs = join(folder, 'logs')
+    const files = existsSync(logs) ? readdirSync(logs) : []
+    const paths = files.map((name) => join(logs, name))
+    return { folder, code, url, keys, files, paths, printed: () => state.log }
+  }
+  const debugging = ['connected', 'disconnected', 'invalid', 'phase', 'ready', 'visible']
+
+  it.for<[string, string[]]>([
+    ['off', []],
+    ['', ['joined', 'question', 'answer', 'reveal', 'podium', 'closed']],
+    ['debug', ['joined', 'question', 'answer', 'reveal', 'podium', 'closed', ...debugging]],
+  ])('[LOG-04] what is written with LOG_LEVEL="%s"', { timeout: 40_000 }, async ([level, expected], { expect }) => {
+    const { paths, printed, code } = await played({ LOG_LEVEL: level })
+    if (level === 'off') {
+      expect(paths).toEqual([])
+      expect(printed()).not.toContain(code)
+      return
+    }
+    expect(paths).toHaveLength(1)
+    const lines = readFileSync(paths[0]!, 'utf8').trim().split('\n')
+    const events = lines.map((line) => (JSON.parse(line) as { event: string }).event)
+    expect(events).toEqual(expect.arrayContaining(expected))
+    if (level === '') expect(events.filter((event) => debugging.includes(event))).toEqual([])
+  })
+
+  it('[LOG-04] a wrong LOG_LEVEL stops the server', async ({ expect }) => {
+    const { state } = await start(temporary(), { LOG_LEVEL: 'loud' })
+    expect(state.code, state.log).toBeGreaterThan(0)
+    expect(state.log).toMatch(/LOG_LEVEL.*off, info, debug/)
+  }, 40_000)
+
+  it('[LOG-05] no key and no address in the journal, no name in what is printed', async ({ expect }) => {
+    const { keys, files, paths, printed, url, code } = await played({ LOG_LEVEL: 'debug' })
+    const journal = readFileSync(paths[0]!, 'utf8')
+    // The admin, two players and the two recovery codes, at least.
+    expect(new Set(keys).size).toBeGreaterThanOrEqual(5)
+    for (const secret of [...keys, '203.0.113.7', '127.0.0.1']) {
+      expect(journal).not.toContain(secret)
+      expect(printed()).not.toContain(secret)
+    }
+    expect(journal).toContain('recovered')
+    for (const word of ['Anastasia', 'Bobby', 'Crocodiles', '"answer"', 'right']) {
+      expect(journal).toContain(word)
+      expect(printed()).not.toContain(word)
+    }
+    for (const step of ['created', 'started', 'round', 'question', 'reveal', 'podium', 'closed']) {
+      expect(printed()).toContain(`Game ${code}: ${step}`)
+    }
+    for (const path of [`logs/${files[0]}`, `data/logs/${files[0]}`, `api/logs/${files[0]}`, 'logs']) {
+      expect(await (await fetch(`${url}/${path}`)).text()).not.toContain('Anastasia')
+    }
+  }, 40_000)
+
+  it('[LOG-09] the command lists the games and prints one of them', async ({ expect }) => {
+    const { folder, code, paths } = await played({})
+    const journal = readFileSync(paths[0]!, 'utf8')
+    // An older game of the same code, and one of another code.
+    const older = journal.replaceAll('Anastasia', 'Zebulon')
+    writeFileSync(join(folder, 'logs', `2025-01-02-${code}-1735819200000.jsonl`), `${older}{"at":"2025-`)
+    const other = code === 'AAAA' ? 'BBBB' : 'AAAA'
+    writeFileSync(join(folder, 'logs', `2025-06-01-${other}-1748779200000.jsonl`), '')
+    const run = (...args: string[]) => {
+      const env = { DATA_DIR: folder, TZ: 'UTC' }
+      return spawnSync(process.execPath, ['server/timeline.ts', ...args], { cwd: root, env, encoding: 'utf8' })
+    }
+    const list = run()
+    expect(list.status).toBe(0)
+    const lines = list.stdout.trim().split('\n')
+    expect(lines.map((line) => line.slice(0, 4))).toEqual([code, other, code])
+    expect(lines[0]).toMatch(/3 players, 3 questions, won by Crocodiles with \d+ points/)
+    expect(lines[2]).toContain('2025-01-02 12:00:00')
+
+    const { stdout, status } = run(code.toLowerCase())
+    expect(status).toBe(0)
+    expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}Anastasia +joins$/m)
+    expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}Bobby \(Crocodiles\) +answers true in [\d.]+ s/m)
+    expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}admin +command: start$/m)
+    expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}admin +command: remove "Zoe"$/m)
+    expect(stdout).toMatch(/QUESTION 1: .+\n.*general-knowledge\//)
+    expect(stdout).toMatch(/PODIUM\n +1\. Crocodiles: \d+ points/)
+    expect(stdout).not.toContain('Zebulon')
+    expect(stdout).not.toContain('undefined')
+
+    const missing = run('ZZZZ')
+    expect(missing.status).toBe(1)
+    expect(missing.stderr).toContain('ZZZZ')
   }, 40_000)
 })

@@ -7,6 +7,7 @@ import { Game, type GameState } from '../server/game.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { shuffle } from '../server/random.ts'
 import { Store } from '../server/store.ts'
+import { endsOf } from '../shared/ends.ts'
 import { readNumber } from '../shared/number.ts'
 import { planKinds } from '../shared/plan.ts'
 import { defaultRules as rules } from '../shared/rules.ts'
@@ -211,6 +212,29 @@ describe('timeline', () => {
     })
     expect(seen).toBe(100)
     expect(orders.size).toBeGreaterThan(30)
+  })
+
+  it('[LINE-08] the two ends of the axis are read in the sentence', () => {
+    const { packs } = loadLibrary([join(import.meta.dirname, '..', 'packs')]).library
+    const sentences = packs.flatMap(({ questions }) =>
+      Object.values(questions).flatMap((list) =>
+        list.flatMap((question) => (question.type === 'order' ? [question.direction] : [])),
+      ),
+    )
+    expect(Object.fromEntries([...new Set(sentences)].map((text) => [text, endsOf(text)]))).toEqual({
+      'Du plus ancien au plus récent': ['Le plus ancien', 'Le plus récent'],
+      'Du plus court au plus long': ['Le plus court', 'Le plus long'],
+      'De la plus courte à la plus longue': ['La plus courte', 'La plus longue'],
+      'Du plus bas au plus haut': ['Le plus bas', 'Le plus haut'],
+      'From the oldest to the newest': ['The oldest', 'The newest'],
+      'From the shortest to the longest': ['The shortest', 'The longest'],
+      'From the lowest to the highest': ['The lowest', 'The highest'],
+    })
+    expect(endsOf(' des plus petits  aux plus grands. ')).toEqual(['Les plus petits', 'Les plus grands'])
+    expect(endsOf('De l’est à l\'ouest')).toEqual(['L’est', 'L’ouest'])
+    for (const other of ['Par ordre croissant', 'Oldest first', 'De 1 à 10', '']) {
+      expect(endsOf(other), other).toBeNull()
+    }
   })
 
   it('[LINE-04] an order that is not one is refused', () => {

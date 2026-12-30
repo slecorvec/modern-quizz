@@ -1,17 +1,21 @@
 <script lang="ts">
-  import type { ClimbView, Offer } from '../../../shared/messages.ts'
+  import type { ClimbView, MateView, Offer, SideView } from '../../../shared/messages.ts'
   import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
   import { readNumber } from '../../../shared/number.ts'
-  import { hintValue, placed } from '../../../shared/scoring.ts'
+  import { hintsAt, hintValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
+  import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Look from '../lib/Look.svelte'
   import Mark from '../lib/Mark.svelte'
+  import MyRecap from '../lib/MyRecap.svelte'
+  import { setMood } from '../lib/mood.ts'
   import Order from '../lib/Order.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
@@ -62,11 +66,24 @@
   /** Of the choice of risk. */
   const worth = $derived(rules.kinds[question?.kind === 'music' ? 'music' : 'risk'].points)
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
-  const hintsShown = $derived(
-    question?.hints
-      ? Math.min(question.hints.length, 1 + Math.floor(seconds / (question.limit / 4)))
-      : 0,
+  const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
+
+  /** Null in the lobby and at the podium, which have the colours of the site. */
+  const mood = $derived(
+    !view || ['lobby', 'podium', 'closed'].includes(view.phase)
+      ? null
+      : asking && started && view.playing && !view.paused
+        ? 'question'
+        : 'between',
   )
+  $effect(() => setMood(mood))
+  $effect(() => () => setMood(null))
+  /** The answers are open and wait for this player. */
+  const called = $derived(session.open && !session.answered)
+  $effect(() => {
+    // Only offered by some browsers, and only once the page has been touched.
+    if (called) navigator.vibrate?.(200)
+  })
 
   // Each question starts from a blank screen.
   let shown = 0
@@ -194,6 +211,11 @@
     event.preventDefault()
     session.createTeam(teamName)
     teamName = ''
+  }
+  const doing = ({ did, answer }: MateView): string => {
+    if (did === 'waiting') return t('mateWaiting')
+    if (did === 'passed') return t('matePassed')
+    return answer ? given(answer) : t('mateAnswered')
   }
   const given = (answer: Answer): string => {
     if (answer.mode === 'pass') return ''
@@ -384,34 +406,45 @@
   <b class="number">{free ? t('free') : t('stake', { n: points })}</b>
 {/snippet}
 
-<!-- What the team has bought: on its own phones only. -->
+<!-- What the side has bought: on its own phones only. -->
 {#snippet bought()}
   {#if view?.bought}
     {const { do: kind, target, price: paid, free, by } = $derived(view.bought)}
     <div class="card action" role="status">
+      <h2>{t('actionsTitle')}</h2>
       <p class="soft">{t('forNext')}</p>
       <p>
         <b>{t(names[kind])}</b>
-        {#if target}<Badge badge={target.badge} /> {target.name}{/if}
+        {#if target}{@render side(target)}{/if}
       </p>
-      <p>{@render price(paid, free)} <span class="soft">{t('boughtBy', { nick: by })}</span></p>
+      <p>
+        {@render price(paid, free)}
+        {#if view.me.team}<span class="soft">{t('boughtBy', { nick: by })}</span>{/if}
+      </p>
     </div>
   {/if}
+{/snippet}
+
+{#snippet side({ name, badge }: SideView)}
+  {#if badge !== null}<Badge {badge} />{/if}
+  {name}
 {/snippet}
 
 {#snippet offer(it: Offer)}
   {const ready = $derived(settled && it.possible)}
   <div class="card action">
+    <h2>{t('actionsTitle')}</h2>
     <p class="soft">{t('forNext')}</p>
     {#if attack}
       <p><b>{t(names[attack])}</b> : {t('whom')}</p>
       <p>{@render price(it.price, it.free)}</p>
-      {#each it.targets as target (target.id)}
-        <button disabled={!settled} onclick={() => attack && buy(attack, target.id)}>
-          <Badge badge={target.badge} />
-          {target.name}
-        </button>
-      {/each}
+      <div class={['targets', { many: it.targets.length > 6 }]}>
+        {#each it.targets as target (target.id)}
+          <button disabled={!settled} onclick={() => attack && buy(attack, target.id)}>
+            {@render side(target)}
+          </button>
+        {/each}
+      </div>
       <button class="quiet" onclick={() => (attack = null)}>{t('back')}</button>
     {:else}
       <p>{@render price(it.price, it.free)}</p>
@@ -448,6 +481,10 @@
           {#if view.round?.double}<b class="double">×2</b>{/if}
           {t('questionShort', { n: view.progress.index + 1, total: view.progress.total })}
         </span>
+        <!-- The theme of a whole round is given at its intro. -->
+        {#if !view.round?.theme && question?.theme}
+          <small class="own-theme">{themeName(question.theme)}</small>
+        {/if}
       {/if}
       <button
         class="quiet book"
@@ -518,9 +555,11 @@
       <p class="number">{t('points', { n: view.me.score })}</p>
       {#if view.podium}<Standings list={view.podium} me={view.me.side} />{/if}
       <p class="soft">{view.phase === 'closed' ? t('gameClosed') : t('thanks')}</p>
+      {#if view.recap}<MyRecap recap={view.recap} me={view.me} />{/if}
     </section>
   {:else if view.paused && !view.paused.resumeAt && view.phase !== 'reveal' && view.phase !== 'ranking'}
     <section class="center">
+      <Look />
       <h1>{t('paused')}</h1>
       {#if view.paused.auto}
         <p class="soft">{t(view.paused.music ? 'pausedMusic' : 'pausedAuto')}</p>
@@ -587,6 +626,7 @@
     </section>
   {:else if view.phase === 'intro' && view.round}
     <section class="center">
+      <Look />
       <p class="soft number">
         {t('round', { n: view.round.index + 1, total: view.round.total })}
       </p>
@@ -597,21 +637,19 @@
       {@render bought()}
     </section>
   {:else if view.phase === 'loading'}
-    <section class="center"><h1>{t('getReady')}</h1></section>
+    <section class="center"><Look /><h1>{t('getReady')}</h1></section>
   {:else if question && asking}
     <section
       class={['question', { sudoku: question.kind === 'sudoku', climb: view.climb && !session.answered }]}
       aria-label={question.text}
     >
-      {#if !started}
-        <p class="soft">{t('getReady')}</p>
-      {:else}
+      {#if mood === 'between'}<Look />{/if}
+      {#if started}
         <Lamps {left} total={question.limit} />
       {/if}
       <!-- A sudoku takes all the room, and its rule was given at the intro. -->
       {#if question.kind !== 'sudoku'}<h1>{question.text}</h1>{/if}
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
-      {#if question.direction}<p><b>{question.direction}</b></p>{/if}
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
@@ -627,7 +665,18 @@
           {#if given(session.answered)}
             <p>{t('yourAnswer')} : <b>{given(session.answered)}</b></p>
           {/if}
-          <p class="soft">{t('waitOthers')}</p>
+          {#if view.mates}
+            <ul class="card fellows">
+              {#each view.mates as mate (mate.nick)}
+                <li>
+                  <span>{mate.nick}</span>
+                  {#if mate.answer}<b>{doing(mate)}</b>{:else}<i class="soft">{doing(mate)}</i>{/if}
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="soft">{t('waitOthers')}</p>
+          {/if}
         </div>
       {:else if view.climb}
         {@render climbing(view.climb)}
@@ -663,6 +712,7 @@
         <div class="arrange">
           <Order
             items={question.items!}
+            direction={question.direction!}
             order={order.length > 0 ? order : question.items!.map((_, i) => i)}
             disabled={!session.open}
             onmove={(next) => (order = next)}
@@ -730,6 +780,7 @@
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
     {const { verdict, points, bonus, seconds, flagged, claim, mates } = $derived(view.result)}
     <section class="question reveal">
+      <Look />
       {#if view.playing}
         <div class="verdict pop {verdict}" role="status">
           <div>
@@ -752,6 +803,10 @@
         {:else if view.climb && !view.climb.left}
           <p role="status"><b>{t('climbs', { n: view.climb.now })}</b></p>
         {/if}
+      {/if}
+      {@render bought()}
+      {#if view.offer}{@render offer(view.offer)}{/if}
+      {#if view.playing}
         {#if view.me.team}
           <div class="card mates">
             <b class="number">
@@ -768,11 +823,11 @@
             </ul>
             <Actions list={mine} />
           </div>
+        {:else if mine.length > 0}
+          <div class="card"><Actions list={mine} /></div>
         {/if}
       {/if}
       {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
-      {@render bought()}
-      {#if view.offer}{@render offer(view.offer)}{/if}
       <p class="soft">{question.text}</p>
       <div class="card stack solution">
         <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'goodAnswer')}</p>
@@ -784,14 +839,16 @@
           {#if own}
             <p><b>{t('wellPlaced', { n: own.filter(Boolean).length, total: own.length })}</b></p>
           {/if}
-          <ol class="ordered">
-            {#each items as { label, value }, i (i)}
-              <li>
-                {#if own}<b class={own[i] ? 'good' : 'bad'}>{own[i] ? '✓' : '✗'}</b>{/if}
-                <span>{label}</span> <b class="number">{value}</b>
-              </li>
-            {/each}
-          </ol>
+          <Axis direction={question.direction!}>
+            <ol class="ordered">
+              {#each items as { label, value }, i (i)}
+                <li>
+                  {#if own}<b class={own[i] ? 'good' : 'bad'}>{own[i] ? '✓' : '✗'}</b>{/if}
+                  <span>{label}</span> <b class="number">{value}</b>
+                </li>
+              {/each}
+            </ol>
+          </Axis>
         {:else if view.solution.grid}
           {const own = $derived(view.answer?.mode === 'grid' ? view.answer.cells : undefined)}
           {const grid = $derived(view.solution.grid)}
@@ -826,21 +883,26 @@
       {:else if claim === 'sent'}
         <p class="soft" role="status">{t('claimSent')}</p>
       {/if}
-      <Flag done={flagged} onflag={(reason) => session.flag(reason)} />
+      <Flag done={flagged} onflag={() => session.flag()} />
     </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
+      {#if view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side}<Look />{/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
       {#if view.freeAction}
-        <p><b>{t(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}</b></p>
+        {const later = $derived(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}
+        <p><b>{t(view.me.team ? `${later}Team` : later)}</b></p>
       {/if}
       {@render bought()}
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
         <h1>{themeName(view.themeChoice.chosen)}</h1>
       {:else if view.themeChoice?.chooser === view.me.side}
-        <h1>{t(view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}</h1>
+        <!-- The first only chooses when it is alone in the game. -->
+        <h1>
+          {t(view.me.rank === 1 ? 'chooseThemeAlone' : view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}
+        </h1>
         <div class="risks">
           {#each view.themeChoice.options as theme (theme)}
             <button class="main" onclick={() => session.chooseTheme(theme)}>
@@ -930,6 +992,28 @@
   }
   .who .number {
     white-space: nowrap;
+  }
+  .own-theme {
+    max-width: 8.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  /* Upright, a line of its own: long names do not fit next to the rest. */
+  @media (orientation: portrait) {
+    header:has(.own-theme) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      row-gap: 0;
+      margin-bottom: -0.3rem;
+    }
+    .own-theme {
+      order: 1;
+      grid-column: 1 / -1;
+      max-width: none;
+      /* In the empty part of the buttons above: a timeline fills the rest of a small phone. */
+      margin-top: -0.35rem;
+      pointer-events: none;
+    }
   }
   .book {
     flex: none;
@@ -1056,6 +1140,20 @@
     gap: 0.5rem;
     width: 100%;
     text-align: left;
+    border: 3px solid var(--lamp);
+  }
+  .action h2 {
+    font-size: 1.25rem;
+  }
+  .targets {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .targets.many {
+    grid-template-columns: 1fr 1fr;
+  }
+  .many button {
+    padding-inline: 0.6rem;
   }
   .action button {
     justify-content: flex-start;
@@ -1276,6 +1374,24 @@
     margin: auto;
     text-align: center;
   }
+  .fellows {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    min-width: min(16rem, 80vw);
+    text-align: left;
+  }
+  .fellows li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    line-height: 1.2;
+  }
+  .fellows :is(b, i) {
+    min-width: 0;
+    text-align: right;
+  }
   .verdict {
     display: flex;
     align-items: baseline;
@@ -1375,14 +1491,18 @@
     }
     /* The button takes the sixth place, after the five items. */
     .arrange {
-      grid-template: repeat(3, auto) / 1fr 1fr;
+      grid-template: repeat(4, auto) / 1fr 1fr;
       gap: 0.4rem;
     }
-    .arrange > :global(.order) {
-      grid-area: 1 / 1 / -1 / -1;
+    .arrange :global(.order) {
+      grid-area: 2 / 1 / -1 / -1;
+    }
+    /* The direction, when it is a sentence. */
+    .arrange > :global(p) {
+      grid-area: 1 / 1 / auto / -1;
     }
     .arrange > button {
-      grid-area: 3 / 2;
+      grid-area: 4 / 2;
       z-index: 1;
     }
     /* The grid is as high as the screen: everything else goes beside it. */

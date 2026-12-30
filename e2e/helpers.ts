@@ -30,6 +30,7 @@ export const words = {
     pause: 'Pause',
     resume: 'Reprendre',
     rounds: '−1',
+    oneTheme: 'Une manche = un seul thème',
   },
   en: {
     newGame: 'Create a game',
@@ -48,6 +49,7 @@ export const words = {
     pause: 'Pause',
     resume: 'Resume',
     rounds: '−1',
+    oneTheme: 'One round = one theme',
   },
 }
 /** The names of the kinds of rounds, as the screens show them. */
@@ -115,6 +117,8 @@ export async function openGame(
   /** The kinds of rounds that may be played. */
   kinds: Kind[] = ['risk', 'truefalse', 'hints'],
   difficulty?: string,
+  /** Rounds that draw from every theme: the default of the setup. */
+  mixed = false,
 ) {
   const w = words[lang]
   const host = await (
@@ -129,6 +133,7 @@ export async function openGame(
   }
   if (difficulty) await host.getByRole('radio', { name: difficulty }).check()
   for (const kind of without) await host.getByLabel(kind).uncheck()
+  await host.getByLabel(w.oneTheme).setChecked(!mixed)
   if (rounds === 3) await fits(host, `setup-${lang}`)
   await host.getByRole('button', { name: w.create }).click()
   await host.waitForURL(/\/host\/[A-Z]{4}$/)
@@ -168,12 +173,19 @@ export const show = (page: Page, visible: boolean) =>
     document.dispatchEvent(new Event('visibilitychange'))
   }, visible)
 
+/** What follows its own size, like the curve of the scores, is drawn again one frame after a resize. */
+const drawn = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+
 /** Nothing sticks out sideways and no text is cut, whatever the width. */
 export async function whole(page: Page, name: string) {
   const before = page.viewportSize()!
   const wrong: Record<string, string[]> = {}
   for (const size of name.includes('host') ? [...sizes, television] : sizes) {
     await page.setViewportSize(size)
+    await drawn(page)
     const found = await page.evaluate(() => {
       const width = document.documentElement.clientWidth
       const out: string[] = []

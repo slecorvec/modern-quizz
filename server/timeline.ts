@@ -1,0 +1,180 @@
+import { join } from 'node:path'
+import { readConfig } from './config.ts'
+import { journalsIn, printable, readJournal, type Line } from './journal.ts'
+
+/**
+ * Prints what happened in the last game that had a code, or the list of the games without one. For the
+ * owner of the server: the network never gives it.
+ */
+
+type Any = any
+
+const text = (value: Any): string => {
+  if (value === null || value === undefined) return '-'
+  if (typeof value === 'string') return `"${value}"`
+  if (Array.isArray(value)) return value.map(text).join(', ')
+  if (typeof value !== 'object') return String(value)
+  const known = Object.entries(value).filter(([, one]) => one !== undefined && one !== null)
+  return known.map(([key, one]) => `${key}: ${text(one)}`).join(', ')
+}
+const on = (target: string | null) => (target ? ` ${text(target)}` : '')
+const signed = (points: number) => (points > 0 ? `+${points}` : String(points))
+const seconds = (value: number) => `${Math.round(value * 100) / 100} s`
+const ranked = (list: Any[] = []) =>
+  list.map(({ rank, name, score }) => `${rank}. ${name}: ${score} points`)
+const words = (list: string[] = []) => list.join(', ')
+
+/** Who, what, then what goes under it. */
+function tell(line: Line): [who: string, what: string, details?: string[]] {
+  const { at: _at, game: _game, event, id: _id, player, team, admin, host, ...rest } = line
+  const f = rest as Record<string, Any>
+  const who = player
+    ? `${player as string}${team ? ` (${team as string})` : ''}`
+    : admin || host || event === 'command'
+      ? 'admin'
+      : 'game'
+  switch (event) {
+    case 'created':
+      return [who, `created with ${text(f['settings'])}`]
+    case 'joined':
+      return [who, f['late'] ? 'joins, the game under way' : 'joins']
+    case 'left':
+      return [who, 'is not here any more']
+    case 'back':
+      return [who, 'is back']
+    case 'team':
+      return [player as string, `creates the team ${text(f['created'])}`]
+    case 'moved':
+      return [player as string, team ? `goes to the team ${text(team)}` : 'plays alone']
+    case 'started': {
+      const sides = (f['sides'] as Any[]).map(({ name, members }) =>
+        members ? `${name}: ${words(members)}` : `${name}, alone`,
+      )
+      return [who, `starts. Rounds: ${words(f['plan'])}`, sides]
+    }
+    case 'round': {
+      const theme = f['theme'] ? `, theme ${f['theme']}` : ''
+      return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}`]
+    }
+    case 'question': {
+      const { right } = f
+      const shown = ['choices', 'items', 'hints', 'givens', 'clue'].filter((key) => f[key])
+      return [
+        who,
+        `QUESTION ${f['question']}: ${f['text']}`,
+        [
+          `${f['key']},${f['theme'] ? ` theme ${f['theme']},` : ''} difficulty ${text(f['difficulty'])}, ${f['players']} players`,
+          ...shown.map((key) => `${key}: ${text(f[key])}`),
+          `right: ${text(right.answer ?? right.items?.map(({ label }: Any) => label) ?? right.grid?.join(''))}`,
+        ],
+      ]
+    }
+    case 'answer':
+      return [
+        who,
+        f['mode'] === 'pass'
+          ? f['silent']
+            ? 'has answered nothing in time'
+            : `passes, in ${seconds(f['seconds'])}`
+          : `answers ${text(f['answer'])} in ${seconds(f['seconds'])} (${f['mode']}, ${seconds(f['claimed'])} for the phone)`,
+      ]
+    case 'not-counted':
+      return [who, `answers ${text(f['answer'])}: not counted, ${f['reason']}`]
+    case 'reveal':
+      return [
+        who,
+        `reveals question ${f['question']}`,
+        [
+          ...(f['players'] as Any[]).map((one) => {
+            const points = one.points === undefined ? '' : `, worth ${signed(one.points)}`
+            return `${one.player}: ${text(one.answer)}, ${one.verdict}${points}`
+          }),
+          ...((f['actions'] ?? []) as Any[]).map(
+            (one) => `${one.team}: ${one.do}${on(one.target)}, paid ${one.paid}, moved ${one.points}`,
+          ),
+          ...(f['sides'] as Any[]).map((one) => {
+            const step = one.level === undefined ? '' : `, level ${one.level}${one.left ? ` (${one.left})` : ''}`
+            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}`
+          }),
+        ],
+      ]
+    case 'ranking': {
+      const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
+      const free = f['free'] ? `, free action for ${f['free']}` : ''
+      return [who, `ranking. Next round: ${f['next']}${choice}${free}`, ranked(f['ranking'])]
+    }
+    case 'level':
+      return [who, `the level goes from ${f['from']} to ${f['to']}`, [`questions: ${words(f['keys'])}`]]
+    case 'theme':
+      return [who, f['drawn'] ? `draws the theme ${f['theme']}` : `chooses the theme ${f['theme']}`]
+    case 'cancelled':
+      return [who, `cancels question ${f['question']} (${f['key']})`, ranked(f['ranking'])]
+    case 'podium':
+      return [who, 'PODIUM', ranked(f['ranking'])]
+    case 'command': {
+      const { do: name, on: whom, player: _player, ...more } = f
+      const details = text(more)
+      return [who, `command: ${name}${on(whom)}${details ? `, ${details}` : ''}`]
+    }
+    case 'action':
+      return [who, `buys ${f['do']}${on(f['target'])} for ${f['free'] ? 'nothing' : f['price']}`]
+    case 'refused':
+      return [who, `is refused (${f['error']}): ${text(f['asked'])}`]
+    default: {
+      const details = text(f)
+      return [who, `${event}${details ? `: ${details}` : ''}`]
+    }
+  }
+}
+
+/** A line written by another version may lack something: it is then shown as it is. */
+function told(line: Line): ReturnType<typeof tell> {
+  try {
+    return tell(line)
+  } catch {
+    return ['game', JSON.stringify(line)]
+  }
+}
+
+const two = (value: number) => String(value).padStart(2, '0')
+const time = (at: string | number) => {
+  const date = new Date(at)
+  return [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':')
+}
+const day = (at: string | number) => {
+  const date = new Date(at)
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(two).join('-')
+}
+const print = (line: string) => process.stdout.write(`${printable(line)}\n`)
+
+// `head` or `less` may stop reading before the end.
+process.stdout.on('error', () => process.exit(0))
+
+const journals = journalsIn(join(readConfig(process.env).dataFolder, 'logs'))
+const code = process.argv[2]?.toUpperCase()
+const found = journals.find((journal) => journal.code === code)
+if (code && found) {
+  print(`Game ${code}, ${day(found.createdAt)} ${time(found.createdAt)}`)
+  for await (const line of readJournal(found.path)) {
+    const [who, what, details = []] = told(line)
+    print(`${time(line.at)}  ${who.padEnd(20)}  ${what}`)
+    for (const detail of details) print(`${' '.repeat(34)}${detail}`)
+  }
+} else if (code) {
+  console.error(`No journal for a game ${printable(code)}`)
+  process.exitCode = 1
+} else {
+  if (journals.length === 0) console.error('No journal')
+  for (const { path, code, createdAt } of journals) {
+    let joined = 0
+    let asked = 0
+    let first: Any
+    for await (const { event, ranking } of readJournal(path)) {
+      if (event === 'joined') joined++
+      if (event === 'question') asked++
+      if (event === 'podium') first = (ranking as Any[] | undefined)?.[0]
+    }
+    const end = first ? `won by ${first.name} with ${first.score} points` : 'not finished'
+    print(`${code}  ${day(createdAt)} ${time(createdAt)}  ${joined} players, ${asked} questions, ${end}`)
+  }
+}

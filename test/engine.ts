@@ -22,11 +22,13 @@ export function lobby(options: Options = {}) {
   const events = {
     changed: vi.fn(),
     progressed: vi.fn(),
+    told: vi.fn<GameEvents['told']>(),
     prepare: vi.fn(),
     save: vi.fn(),
     flagged: vi.fn<GameEvents['flagged']>(),
     claimed: vi.fn(),
     asked: vi.fn(),
+    log: vi.fn<GameEvents['log']>(),
   }
   const game = new Game(state, library, rules, events)
   const ids = nicks.map((nick) => {

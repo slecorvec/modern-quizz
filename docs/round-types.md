@@ -47,13 +47,14 @@ the neutral names below, and so does the app where no show fits, or none in that
 
 **[D]** Times and points come from the design notes, brought to a 100-point scale. **[P]** What
 the notes did not say is filled in. All of it is a starting point, to adjust after real games:
-see [Tuning](spec.md#tuning).
+see [Tuning](spec.md#tuning). **[D]** The number of questions can also be changed for
+one game, at setup, the *rising ladder* aside.
 
 | Round | Questions | Limit | Points |
 | --- | --- | --- | --- |
 | Choose your risk | 8 | 25 s | 50 with two choices, 100 with four, 150 typed |
 | True or false | 10 | 10 s | 50 |
-| Four hints | 4 | 40 s | 100, 75, 50, 25: a new hint every 10 s |
+| Four hints | 4 | 35 s | 100, 75, 50, 25: the hints come at 0, 6, 14 and 22 s |
 | Estimate | 5 | 25 s | 100, 75, 50, 25 up to a gap of 5, 10, 20, 40 % |
 | Timeline | 4 | 45 s | 20 for each of the 5 items at its exact place |
 | Small sudoku | 3 | 60 s | 100 shared between the cells to fill |
@@ -74,6 +75,10 @@ see [Tuning](spec.md#tuning).
   pack says so (`typed`). About 150 of the 2,404 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
   lowers the value 3 seconds after it appears, so that someone who is typing is not caught out.
+  **[D]** The second hint comes soon, and each one leaves a little more time than the one before. The
+  instants are in the rules file (`at`): the first one is 0, they go up, and the last one is before the
+  limit. **[P]** A rules file that changes the limit without them keeps the same rhythm, stretched or
+  shortened with it.
 - *Estimate*: **[D]** the gap to the right value counts, not the other players. A question can set
   its own tolerance, for dates in particular; the steps are then 1, 2, 4 and 8 times that value.
   **[P]** A gap equal to a step is within it. A decimal comma or point is accepted, spaces and
@@ -81,12 +86,16 @@ see [Tuning](spec.md#tuning).
 - *Timeline*: the order on screen is sent at the limit if the player moved at least one item.
   **[P]** The first order is the same for everybody and never the right one. An item is dragged, or
   tapped, then tapped to its new place. It can be sent once an item has been moved.
+  **[D]** The two ends are named on the list itself, above the first place and below the last one, for
+  example "The oldest" and "The newest", with an axis between them: on the phone while ordering, on the
+  main screen, and at the reveal. **[P]** They are read in the `direction` sentence of the question; when it
+  has another form, the sentence is shown instead.
 - *Small sudoku*: 4 × 4 with 10 cells to fill, 6 × 6 with 20 when hard. A wrong cell gives nothing.
   The speed bonus needs a complete grid, **[P]** all right. Each grid has a single solution. The
   blocks are 2 × 2, or 3 wide and 2 high. An unfinished grid can be sent.
 - *Music blind test*: see [below](#music-blind-test).
 - The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
-  others.
+  others. It can also [follow the players](spec.md#adaptive-difficulty) during the game.
 
 ### Rising ladder
 
@@ -148,11 +157,11 @@ decides at each question. **[P]**
 - *Ask the room* counts the other sides only, every player of a team included. *Peek* shows what the
   target team has decided, not the advice of its members.
 
-**[D]** The usual actions between teams are off in this round.
+**[D]** The usual actions against the other players are off in this round.
 
 ### Music blind test
 
-**[D]** The main screen plays an excerpt; everybody answers on their phone. The theme of the round
+**[D]** The main screen plays an excerpt; everybody answers on their phone. The theme of the question
 decides what is asked:
 
 | Theme | What is asked |
@@ -176,11 +185,25 @@ decides what is asked:
 - **[P]** The three other choices come from the pack, else from the other tracks of the same theme:
   a theme needs four different answers to be played. The choices are not on the main screen before
   the reveal.
+- **[D]** The choices must not be found by elimination, and mislead more when the game is harder.
+  **[P]** Those taken from the other tracks follow these rules, in this order:
+  1. never a title already played in this game: everybody knows that it is wrong;
+  2. nothing that happened before tells the right one: a title already shown as a wrong choice can come
+     back, as a wrong one or as the right one;
+  3. in hard, two artists with two songs each when there are such songs, one of the four being the right
+     one; otherwise four different artists. An artist that would come twice alone would give the answer;
+  4. in normal and hard, for a song or a work, those known in the same languages as the right one (the
+     packs tell a song only known in French from one known everywhere), then those of the nearest
+     level. In easy, any of them. The packs do not know the year of a song.
+
+  When fewer than three are left, titles of the same theme and packs at the other levels complete them,
+  then titles already played.
 - **[P]** The excerpt starts at the `start` of its question, else at the beginning of a file of one
   minute at most, else 30 seconds in.
 - **[P]** A track taken from a file name has no difficulty: it is played whatever that of the game.
 - **[P]** The question waits for its music for 10 seconds at most. When the main screen cannot
-  play it (file missing, no network), another track replaces it, and nobody loses points; after
+  play it (file missing, no network), another track of the same theme replaces it (of any theme when
+  the round draws from all of them and that one has none left), and nobody loses points; after
   three failures in a row, the round ends. When the main screen says nothing, because its sound is
   off or waits for a click, or because the folder must be chosen again after a reload, the game
   pauses and the main screen says what to do; it resumes alone once the music is loaded. A main

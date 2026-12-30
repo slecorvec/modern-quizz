@@ -11,12 +11,12 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | --- | --- | --- | --- |
 | Setup | Admin decides | Settings and estimated duration | |
 | Lobby | Admin decides | Large QR code, live list of players and teams | Nickname, rules, team |
-| Round intro | 8 s | Kind of round, theme, rule in one sentence | Same sentence |
+| Round intro | 8 s | Kind of round, theme if it has a single one, rule in one sentence | Same sentence |
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
-| Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, team actions |
-| Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice and free action for the last |
-| Podium | Admin closes | First three, then full ranking | Own rank and score |
+| Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
+| Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme | Own rank; theme choice and free action for the last |
+| Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
   **[P]** "Everybody" means the connected players: a phone disconnected for 5 seconds is not
@@ -28,6 +28,8 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   make the others wait.
 - **[P]** An answer is final once sent. There is no trial question: the round intro gives the
   rule.
+- **[D]** The phone of a member of a team who has answered shows what the others have done: see
+  [below](#what-the-team-has-answered).
 - **[P]** In estimate, timeline and sudoku, which have no penalty, the phone sends at the limit what
   is on its screen: the number typed, the order if an item was moved, the cells filled. A page
   reloaded before that finds them again.
@@ -42,7 +44,14 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 - **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at
   each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
-  questions end early. Eight rounds take about half an hour.
+  questions end early. Eight rounds take about half an hour. The number of questions is the one set for
+  each kind.
+- **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
+  take one away and one to add one; three buttons set them all: *short*, *normal*, *long*.
+- **[D]** Each option, level of difficulty, kind of round, theme and pack of the setup explains what it
+  does, in a small box, when the mouse stays on it or the keyboard reaches it; a kind of round gives
+  its rule. **[P]** Escape closes the box. It takes no click, and a finger never opens it: it must not
+  get in the way of a tap.
 - **[D]** On a computer screen of 1600 × 900, the whole setup is visible without scrolling. **[P]**
   The browser takes a part of that height: 760 pixels are left to the page.
 - **[D]** The attribution of the sources is at the very bottom of the setup, with the date on which
@@ -57,13 +66,15 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 - **[P]** The setup asks whether the music of the blind test is on this computer. If so, the main
   screen asks for its folder in the lobby, and says how many tracks it found in each theme; the game
   starts once there is one to play. After a reload of the page, the browser needs the folder again.
-- **[P]** The game starts with one player or more. Actions need two teams or more.
+- **[P]** The game starts with one player or more. Actions need two sides or more, a side
+  being a team or a lone player.
 
 ## 3. Main screen
 
 **[D]** Phones are where people read and answer; the main screen gives the overview. It
 always shows the QR code, the number of players and teams, the progress of the game, the
-question, its possible answers in a small size, the running timer and the admin buttons.
+question, its possible answers in a small size, the running timer and the admin buttons. **[D]** In a
+round that draws from every theme, each question shows its own, here and on the phones.
 
 ```text
 +----------------------------------------------------------------+
@@ -83,13 +94,37 @@ question, its possible answers in a small size, the running timer and the admin 
 - **[D]** Exception: in *choose your risk* and *music blind test*, the choices are not shown on
   the main screen before the reveal, otherwise the free answer is given away.
 - **[P]** Estimate shows the unit, and the clue if there is one; timeline the five items, in the same
-  shuffled order as the phones; sudoku the grid to solve.
-- **[D]** While a question runs, nothing tells who answered what; **[P]** only how many did.
+  shuffled order as the phones, between the two ends of the axis; sudoku the grid to solve.
+- **[D]** While a question runs, nothing on the main screen tells who answered what; **[P]** only how many
+  did.
+
+### Where to look
+
+- **[D]** The main screen and the phones have one colour mood while a question is open, and another one for
+  everything between: round intro, reading, reveal, round ranking, **[P]** and a pause. Blue: look at
+  your phone. Burgundy: look at the main screen. The lobby and the podium keep the colours of the
+  site.
+- **[D]** In the second mood, the phone says "Look at the big screen", **[P]** except to who must
+  choose the next theme on it, and while the game is about to resume: it is time to take the phone. A player who arrived during the question has that mood until the next one.
+- **[D]** The phone vibrates briefly when the answers open, where the browser allows it. **[P]** Also
+  after a pause; not on the phone of a player who has already answered.
+- The [sounds](#sounds) follow the same rule.
+
+### What the team has answered
+
+**[D]** Once a player has answered, their phone lists their team-mates, live: waiting, passed, or the answer in
+clear, text, choice or value. For a timeline and a sudoku it only says that they have answered.
+
+- **[D]** Only to a player who has answered, **[P]** or passed: neither can answer any more. The server does not
+  send it to the others, nor to another team, nor to the main screen.
+- **[D]** In every round but the *rising ladder*, which has its own line of advice.
 
 ### Reveal
 
 - **[D]** Shows the right answer or answers, the explanation when there is one, how the players'
   answers are spread, and the time left before the next question.
+- **[P]** When the [difficulty](spec.md#adaptive-difficulty) has just changed, a discreet line says so on
+  the main screen.
 - **[D]** For typed answers, only the most frequent ones are listed, **[P]** five at most,
   grouped after normalisation, with their count.
 - **[P]** Estimate: the right value and the closest five, with their nicknames. Timeline: the right
@@ -105,11 +140,72 @@ question, its possible answers in a small size, the running timer and the admin 
   that of the answer that counted, doubled, stolen or blocked with the rest of the gain by the
   actions. Nothing is said of a bonus of zero.
 - **[P]** The actions of the question: who did what to whom, and the points moved, or that the action
-  is lost. The phones of a team show those it bought or suffered, and what its score has
-  changed by, stake included.
-- **[P]** The phones of a team offer the actions for the next question, with their price and what
-  they do; attacks ask for the target. Buttons that have just appeared cannot be tapped for half a
-  second, so that a double tap buys nothing. Once one is bought, they show it, up to that question.
+  is lost. The main screen shows eight at most, those that moved the most points, and how many others.
+  The phones of a side show those it bought or suffered, and what its score has changed by, stake
+  included.
+- **[D]** Right after the result, before anything else, each phone that may act shows *Actions against
+  the other players*, for the next question. **[P]** With their price and what they do, or that there
+  are not enough points to pay; attacks ask for the target, in two columns when there are more than six.
+  Buttons that have just appeared cannot be tapped for half a second, so that a double tap buys nothing. Once one is bought, they show it, up to that question.
+
+### Summary of the game
+
+**[D]** Shown with the podium: a synthesis on the main screen, the details on the phones. The rest of
+this part is **[P]**. It stays until the screens leave, the game once closed included. A game without
+any question that counts only has its podium.
+
+**What counts.** A question cancelled, or that no phone answered at all, does not count. A passed or
+missing answer is a silence. A *sure* round is one where an answer is right or wrong: all of them but
+*estimate*, *timeline* and *sudoku*, where each answer scores a part. The shares of right answers, the
+streaks, the hardest and the easiest question only look at the sure rounds. A close answer is right; a
+song of which only the artist or the title is right is not. The *rising ladder* is a sure round like
+the others, for its candidates, advisers and audience alike, but its times count nowhere, since one
+takes the time to think, and its points only count in those of the round, since they come when a side
+leaves. A player removed from the game is named nowhere; their answers stay in the figures of the
+game. A player who arrived late counts from their first question.
+
+**Main screen**, all of it visible without scrolling on a screen of 1920 × 1080:
+
+- the first three and the full ranking, as before; a long ranking scrolls in its own frame;
+- the number of questions, of answers given, and the share of right ones among these;
+- the scores after each round, as a line for each of the first six, with its name and score at its
+  end, from two rounds played. Someone who arrived late starts from zero when they arrived;
+- the awards, each only when it means something. Equal results share it, up to three; beyond, nobody
+  stands out and it is not given. The first three need two players in the game, and at least half as
+  many right answers, or answers for the second one, as the player who has the most:
+
+  | Award | For | From |
+  | --- | --- | --- |
+  | Fastest | The shortest average time of right answers, to a tenth of a second | 3 right answers |
+  | Most accurate | The highest share of right answers among those given, to one percent; when equal, the most answers | 5 answers |
+  | Longest streak | Right answers one after the other; a wrong one or a silence ends it | 3 in a row |
+  | Comeback | The side that climbed the most places from the ranking of a round to that of a later one; when equal, the one that finished the climb the highest. At the start of the climb, equal scores share the best place. Whoever was removed since takes none | 2 places |
+  | Best action | The action that moved the most points; when equal, the cheapest, then the first | 1 point |
+  | Best of each team | The best performing member of each of the first four teams, below | |
+
+- the hardest and the easiest question, with the right answer and how many found it, out of the phones
+  that were there: from three questions, and when these two shares differ. When equal: the question
+  asked to the most phones, then the first. For *four hints*, its last hint tells which one it was.
+
+**Best performing member**: the most right answers, then the most answers that counted for the team,
+then the shortest average time. None when all the members are equal, or when nobody scored. The answer
+that *counts* is the one whose points the team took; on the *rising ladder*, a right answer decided by
+the candidate. Nobody is ever shown as the worst.
+
+**Phones**: own rank and score, the first three, then
+
+- own answers: right, partly right, wrong, silences; average time of the right ones, longest streak;
+  best kind of round, from three questions of it, a partly right answer counting for half; best
+  question, the one where their own answer brought the most points;
+- the points of each round, what the actions and the admin changed included: their sum is the score;
+- in a team: for each member, right answers, average time and how many times their answer counted, the
+  best one highlighted. Only the phones of that team receive these details;
+- the actions that the team, or the player alone, bought and suffered, with their stake and the points
+  moved: on their own phones only.
+
+The scores are saved at each ranking, since the points of the questions do not tell everything: the
+admin corrects scores, and a ladder interrupted pays without a question. In a game saved before this
+summary existed, the rounds already played are missing from the scores by round; the rest is there.
 
 ### Absent players
 
@@ -132,10 +228,13 @@ switched on, with the values of the rules file:
 - the last round counts double, losses included, when there are several;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
-  right; the last team chooses the next theme, and gets a free action;
-- **[D]** the actions: what each one does, and that a thief must score; they are bought during the reveal for the next question, one
-  per team, by the first member who taps; the stake is never given back; its price rises at each use
-  and is lower for the teams behind; only a team ahead can be attacked;
+  right;
+- **[D]** the last of the ranking, team or lone player, chooses the next theme, in rounds of one theme
+  only, and gets a free action; **[P]** said when there are teams or actions;
+- **[D]** the actions: what each one does, and that a thief must score; they are bought during the
+  reveal for the next question, one at a time, by the first member who taps in a team; the stake is
+  never given back; its price rises at each use and is lower for those behind; only somebody ahead can be
+  attacked. **[P]** Not said when the *rising ladder* is the only kind of round;
 - in the *rising ladder*: no speed bonus, a mistake brings back to the last safe level, stopping
   keeps the points; in teams, another member decides at each question, and there are no actions.
 
@@ -149,12 +248,17 @@ switched on, with the values of the rules file:
 - **[D]** No countdown and no tune during a question whose sound or video is played by the main
   screen: only the music is heard.
 - **[D]** A countdown is heard during the whole time of each other question, and another one, with a
-  different sound, between two questions: round intro, reveal, round ranking. It tells roughly how
-  much time is left without looking at the screen. **[P]** One beat every two seconds, then every
-  second for the last ten, then two per second for the last five; and the beats go from low to high
-  between the start and the end. The pause is silent.
-- **[P]** A short tune at the start of the question, at the reveal and at the podium. All the sounds are
-  generated by the app or in the public domain.
+  clearly different sound, between two questions: round intro, reveal, round ranking. It tells roughly
+  how much time is left without looking at the screen. **[P]** One beat every two seconds, then every
+  second for the last ten, then two per second for the last five. The pause is silent.
+- **[D]** That of a question is the clock of a TV quiz: a soft tick-tock on two pitches, with a low pulse on
+  each beat; a heartbeat and a tension that rises in the last ten seconds, stronger in the last five;
+  then a clear "time's up", **[P]** only when the time has run out. **[P]** The two pitches climb slowly
+  from the start to the end. The other countdown is made of soft bells that climb too, without pulse nor
+  tension.
+- **[D]** A "to your phones!" jingle when the answers open, **[P]** also after a pause; a softer one, with
+  another timbre, when the reveal begins. **[P]** A tune at the podium.
+- **[D]** Nothing harsh: every sound is filtered. **[P]** They are all generated by the app.
 
 ### Any screen size
 
@@ -194,11 +298,13 @@ switched on, with the values of the rules file:
 ## 5. Questions to review
 
 - **[D]** The admin flags the last question revealed, at any time; each player flags the one whose
-  result is on their screen, with a button of the same name, *Flag*. **[P]** One flag per person and
-  question, to which a reason can be added. The flags of the players change nothing in the game and do
+  result is on their screen, with a button of the same name, *Flag*. One tap is enough: the button says
+  *Flagged*, and nothing else is asked during the game. **[P]** One flag per person and
+  question. The flags of the players change nothing in the game and do
   not show on the main screen. They stay when the question is then skipped.
 - **[D]** A flagged question is stored on the server. **[P]** With the question's identifier, its
-  pack, the date and an optional reason: wrong answer, ambiguous, badly written, too hard, other.
+  pack and the date. The flags of the older versions keep the reason that was asked then: wrong answer,
+  ambiguous, badly written, too hard, other.
 - **[D]** "I was right" serves to improve the questions, not to contest a score. **[P]** The button
   appears during the reveal, on a refused typed answer. A tap writes the question and what was typed
   in the review file, once per player and question; the phone says thank you, no score changes and
@@ -218,7 +324,7 @@ switched on, with the values of the rules file:
 | Known phone comes back | Same player, same score, without typing anything |
 | Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
-| Team that disappears, its last member removed, after an action was bought by it or against it | **[P]** The action is cancelled, its stake or free action given back |
+| Team that disappears, its last member removed, or lone player removed, after an action was bought by it or against it | **[P]** The action is cancelled, its stake or free action given back |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
 | Phone asleep at the start of a question | **[P]** Not waited for; joins with the time left. Its time starts when it shows the question, within [the limits](spec.md#5-fair-response-time-on-an-uneven-network) of the server |
 | Same player in several tabs | **[P]** Here as long as one of them is on screen |

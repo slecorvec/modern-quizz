@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from '@playwright/test'
+import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
 import type { Kind, Question } from '../shared/types.ts'
 import {
@@ -19,10 +19,12 @@ const next = (host: Page) => host.getByRole('button', { name: w.next, exact: tru
 const button = (phone: Page, name: string) => phone.getByRole('button', { name, exact: true })
 const send = (phone: Page) => phone.getByRole('button', { name: /^Envoyer/ })
 
+const library = smallLibrary()
+
 /** One question in each round, and phases that wait for the admin. */
 const server = (limit: number) =>
   withServer({
-    library: smallLibrary(),
+    library,
     rules: {
       phases: stillPhases,
       kinds: Object.fromEntries(
@@ -139,6 +141,53 @@ async function arrange(phone: Page, order: string[]) {
     await lines(phone).nth(place).getByRole('button').click()
     await expect(lines(phone).nth(place)).toContainText(name)
   }
+}
+
+/** What is written on the axis of a timeline, and where: above the first line, below the last. */
+async function ends(page: Page, list: string) {
+  const [first, last] = [page.locator('.axis .first'), page.locator('.axis .last')]
+  const top = async (line: Locator) => (await line.boundingBox())!.y
+  const box = (await page.locator(list).boundingBox())!
+  expect(await top(first)).toBeLessThan(box.y)
+  expect(await top(last)).toBeGreaterThanOrEqual(box.y + box.height - 1)
+  const said = async (line: Locator) => (await line.innerText()).trim().replace(/\s+/, ' ')
+  return [await said(first), await said(last)]
+}
+for (const [direction, expected] of [
+  ['Du plus petit au plus grand', ['▲ Le plus petit', '▼ Le plus grand']],
+  ['Par taille croissante', null],
+] as const) {
+  const sized = withServer({
+    library: new Library(
+      library.themes,
+      library.packs.map((pack) => ({
+        ...pack,
+        questions: {
+          fr: pack.questions['fr']!.map((q) => (q.type === 'order' ? { ...q, direction } : q)),
+        },
+      })),
+    ),
+    rules: { phases: stillPhases, kinds: { timeline: { questions: 1, limit: 60 } } },
+  })
+  sized(`[LINE-09] the ends of a timeline: ${direction}`, async ({ browser }) => {
+    const { host, phones } = await begin(browser, 'timeline', ['Ana'])
+    const ana = phones[0]!
+    const look = async (lists: [Page, string][]) => {
+      for (const [page, list] of lists) {
+        await expect(page.locator(list)).toBeVisible()
+        if (expected) {
+          expect(await ends(page, list)).toEqual(expected)
+          await expect(page.getByText(direction)).toHaveCount(0)
+        } else {
+          await expect(page.getByText(direction)).toBeVisible()
+          await expect(page.locator('.axis')).toHaveCount(0)
+        }
+      }
+    }
+    await look([[host, '.items'], [ana, '.order']])
+    await button(ana, w.pass).click()
+    await look([[host, '.ordered'], [ana, '.ordered']])
+  })
 }
 
 test('[LINE-06] the reveal of a timeline', async ({ browser }) => {

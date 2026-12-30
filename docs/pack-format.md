@@ -64,7 +64,7 @@ an import must leave out).
 | `id` | yes | Unique in the pack, never reused: flags refer to it |
 | `type` | yes | See below |
 | `theme` | yes | A theme identifier |
-| `subtheme` | no | Free text |
+| `subtheme` | no | Free text. Questions that share one are [spread out](spec.md#draw-of-the-questions) |
 | `difficulty` | yes | 1 (very easy) to 5 (expert) |
 | `text` | yes | 140 characters at most |
 | `explanation` | no | Shown at the reveal, 200 characters at most |
@@ -82,7 +82,7 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `truefalse` | True or false | `answer` (boolean) |
 | `hints` | Four hints | `hints` (four, hardest first), `answer`, `accept` |
 | `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (all three optional) |
-| `order` | Timeline | `direction` (sentence, 60 characters at most), `items`: five `label` (40) + `value` (20), in the right order |
+| `order` | Timeline | `direction` (sentence, 60 characters at most; "Du plus … au plus …" or "From the … to the …" names the two ends on the screens), `items`: five `label` (40) + `value` (20), in the right order |
 | `audio` | Music blind test | `media` or `deezer`, `start` (optional), `answer`, `accept`, `artist` and `acceptArtist` (songs), `wrong` (three, optional) |
 | `picture` | Hidden picture | `media`, `reveal` (`tiles` or `blur`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |
@@ -93,8 +93,8 @@ All statuses are played. A question found wrong is corrected or removed from the
   text asks for: a film, a series, a game, a country.
 - `media` is the name of a file of the `media` folder of the pack; `deezer`, the number of a track
   of Deezer, whose excerpt is then played online. One of them, not both. `start` is in seconds.
-- `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app takes them
-  from the other tracks of the same theme.
+- `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app
+  [takes them](round-types.md#music-blind-test) from the other tracks of the same theme.
 - `typed`: `false` when the question cannot be answered without seeing its choices.
 - `tolerance` is the gap, in the unit, worth full points. Default: 5 % of the answer. A date needs
   its own, for example 2 (years), because 5 % of 1789 is 89 years.

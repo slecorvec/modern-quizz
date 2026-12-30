@@ -1,4 +1,5 @@
 import defaults from './rules.json' with { type: 'json' }
+import type { Difficulty } from './types.ts'
 
 export type Rules = typeof defaults
 export const defaultRules: Rules = defaults
@@ -6,11 +7,22 @@ export const defaultRules: Rules = defaults
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   const rules = merge(base, custom, 'rules') as Rules
+  const { hints } = rules.kinds
+  const own = (custom as { kinds?: { hints?: { at?: unknown } } }).kinds?.hints
+  if (own && own.at === undefined) {
+    // Another limit alone, as in the files older than `at`: the hints keep their rhythm.
+    const stretch = hints.limit / base.kinds.hints.limit
+    rules.kinds.hints = { ...hints, at: hints.at.map((at) => at * stretch) }
+  }
   for (const [kind, { questions, limit }] of Object.entries(rules.kinds)) {
     if (!Number.isInteger(questions) || questions < 1) {
       throw new Error(`rules.kinds.${kind}.questions: a whole number, one or more, is expected`)
     }
     if (limit < 1) throw new Error(`rules.kinds.${kind}.limit: one second or more is expected`)
+  }
+  const { at, limit } = rules.kinds.hints
+  if (at[0] !== 0 || at.some((time, i) => time >= (at[i + 1] ?? limit))) {
+    throw new Error('rules.kinds.hints.at: from 0, each one later, the last one before the limit')
   }
   const { questions, points } = rules.kinds.ladder
   if (questions > points.length) {
@@ -21,6 +33,12 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   }
   if (!Number.isInteger(rules.actions.step) || rules.actions.step < 1) {
     throw new Error('rules.actions.step: a whole number, one or more, is expected')
+  }
+  for (const [difficulty, start] of Object.entries(rules.adaptive.start)) {
+    const [least, most] = rules.adaptive.bounds[difficulty as Difficulty] as [number, number]
+    if (start < least || start > most) {
+      throw new Error(`rules.adaptive.start.${difficulty}: from ${least} to ${most} is expected`)
+    }
   }
   if (rules.actions.stolen > 1) throw new Error('rules.actions.stolen: one at most is expected')
   return rules

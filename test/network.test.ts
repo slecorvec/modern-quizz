@@ -139,6 +139,7 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup
     webFolder: join(folder, 'none'),
     rules,
     keepDays: 30,
+    logLevel: 'off',
     proxies,
   }
   const app = await createApp(config, library, new Store(join(folder, 'quiz.sqlite')))
@@ -520,6 +521,16 @@ describe.concurrent('setup', () => {
     const { app } = await serve()
     expect((await ask(app, { over: { rounds: 20 } })).status).toBe(200)
     expect((await ask(app, { over: { rounds: 21 } })).status).toBe(400)
+  })
+
+  it('[SETUP-18] a round has 1 to 20 questions, and a ladder its own', async ({ expect }) => {
+    const { app } = await serve()
+    const status = async (questions?: object) =>
+      (await ask(app, { over: { ...(questions && { questions }) } })).status
+    for (const count of [1, 20]) expect(await status({ truefalse: count })).toBe(200)
+    for (const count of [0, 21, 1.5]) expect(await status({ truefalse: count })).toBe(400)
+    expect(await status({ ladder: 15 })).toBe(400)
+    expect(await status()).toBe(200)
   })
 })
 
@@ -934,6 +945,66 @@ describe.concurrent('coming back', () => {
   })
 })
 
+describe.concurrent('the summary of the game', () => {
+  it('[RECAP-15] each phone only receives what concerns it, the game once closed too', async ({
+    expect,
+  }) => {
+    const nicks = ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve', 'Fay'] as const
+    // The time to buy, before the next question.
+    const rules = mergeRules({ phases: { reveal: 3 } }, quick)
+    const over: Partial<Settings> = { teams: true, actions: true, kinds: ['risk'] }
+    const { host, phones } = await gather(nicks, over, rules)
+    const [ana, bob, cleo, dan, eve, fay] = phones
+    await team('Reds', ana, bob)
+    await team('Blues', cleo, dan)
+    host.admin({ do: 'start' })
+    const answer = async (right: Screen[]) => {
+      await Promise.all(phones.map((phone) => phone.opened()))
+      for (const phone of phones) {
+        const given: Answer = right.includes(phone) ? good(phone.player!) : { mode: 'pass' }
+        phone.client.answer(given)
+      }
+      await host.phase('reveal')
+    }
+    await answer([ana, bob, cleo, eve])
+    await until(() => ana.player!.offer !== null, 'the offer')
+    ana.client.send({ type: 'action', do: 'double', price: ana.player!.offer!.price })
+    await until(() => bob.player!.bought !== null, 'bought')
+    eve.client.send({ type: 'action', do: 'double', price: eve.player!.offer!.price })
+    await until(() => eve.player!.bought !== null, 'bought by a lone player')
+    await answer([bob, cleo, eve])
+    await Promise.all(phones.map((phone) => phone.phase('podium')))
+
+    const reds = ana.player!.recap!.team!
+    expect(bob.player!.recap!.team).toEqual(reds)
+    expect(reds.mates.map(({ nick, right }) => [nick, right])).toEqual([['Ana', 1], ['Bob', 2]])
+    const bought = (phone: Screen) => phone.player!.recap!.actions.map(({ team }) => team.name)
+    expect(phones.map(bought)).toEqual([['Reds'], ['Reds'], [], [], ['Eve'], []])
+    const blues = cleo.player!.recap!.team!
+    expect(dan.player!.recap!.team).toEqual(blues)
+    expect(blues.mates.map(({ nick }) => nick)).toEqual(['Cleo', 'Dan'])
+    for (const alone of [eve, fay]) expect(alone.player!.recap!.team).toBeNull()
+
+    host.admin({ do: 'close' })
+    await Promise.all(phones.map((phone) => phone.phase('closed')))
+    await host.phase('closed')
+    expect(host.host!.recap).toMatchObject({ questions: 2, answers: 7 })
+    expect(ana.player!.recap!.team).toEqual(reds)
+    // Every message, and not only the last one.
+    for (const phone of phones) {
+      for (const message of phone.messages()) {
+        if (message.type !== 'view' || message.view.role !== 'player') continue
+        const { phase, recap, me } = message.view
+        if (phase !== 'podium' && phase !== 'closed') expect(recap).toBeNull()
+        else {
+          const mates = recap!.team?.mates.map(({ nick }) => nick)
+          expect(mates).toEqual(me.team?.members)
+        }
+      }
+    }
+  })
+})
+
 describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
@@ -1166,6 +1237,45 @@ describe.concurrent('a removed choice', () => {
     ana.client.answer(good(ana.player!))
     await ana.phase('reveal')
     expect(ana.player!.climb).toMatchObject({ left: null, now: 50 })
+  })
+})
+
+describe.concurrent('what the team has answered', () => {
+  it('[TEAM-20] an answer is sent to the team-mates who have answered, to nobody else', async ({ expect }) => {
+    const rules = mergeRules({ kinds: { risk: { questions: 1, limit: 15 } } }, quick)
+    const nicks = ['Ana', 'Bob', 'Cleo', 'Eve', 'Fay', 'Gus'] as const
+    const { host, phones } = await gather(nicks, { teams: true }, rules)
+    const [ana, bob, cleo, eve, fay, gus] = phones
+    await team('Reds', ana, bob, cleo)
+    await team('Blues', eve, fay)
+    host.admin({ do: 'start' })
+    await Promise.all(phones.map((phone) => phone.opened()))
+    for (const phone of [ana, eve, gus]) phone.client.answer({ mode: 'pass' })
+    await until(() => host.host!.answered === 3, 'three answers')
+    await until(() => [ana, eve, gus].every(({ player }) => player!.answer), 'acknowledged')
+    await wait(100)
+    const marks = phones.map(({ heard }) => heard.length)
+    const views = () =>
+      phones.map((phone, i) =>
+        phone.messages().slice(marks[i]!).filter(({ type }) => type === 'view').length,
+      )
+    expect(ana.player!.mates).toEqual([
+      { nick: 'Bob', did: 'waiting', answer: null },
+      { nick: 'Cleo', did: 'waiting', answer: null },
+    ])
+
+    const answer: Answer = { mode: 'typed', text: 'Volga' }
+    bob.client.answer(answer)
+    await until(() => ana.player!.mates![0]!.did === 'answered', 'Ana sees it')
+    await until(() => host.host!.answered === 4, 'the main screen counts it')
+    await wait(200)
+    expect(ana.player!.mates![0]).toEqual({ nick: 'Bob', did: 'answered', answer })
+    expect(bob.player!.mates![0]).toEqual({ nick: 'Ana', did: 'passed', answer: null })
+    expect(views()).toEqual([1, 1, 0, 0, 0, 0])
+    for (const screen of [host, cleo, eve, fay, gus]) {
+      expect(screen.heard.join()).not.toContain('Volga')
+    }
+    expect(cleo.player!.mates).toBeNull()
   })
 })
 

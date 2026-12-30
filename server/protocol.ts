@@ -1,4 +1,4 @@
-import { attacks, difficulties, kinds, langs } from '../shared/types.ts'
+import { attacks, difficulties, kinds, langs, mostQuestions } from '../shared/types.ts'
 
 /** JSON Schemas of everything that comes from outside: a message that does not fit is refused. */
 
@@ -82,6 +82,14 @@ const list = (items: object, maxItems: number, minItems = 0) => ({
   uniqueItems: true,
 })
 
+const sized = kinds.filter((kind) => kind !== 'ladder')
+const questions = object(
+  Object.fromEntries(
+    sized.map((kind) => [kind, { type: 'integer', minimum: 1, maximum: mostQuestions }]),
+  ),
+  sized,
+)
+
 export const gameSettings = object({
   lang: { enum: langs },
   difficulty: { enum: Object.keys(difficulties) },
@@ -94,7 +102,10 @@ export const gameSettings = object({
   teams: { type: 'boolean' },
   actions: { type: 'boolean' },
   ownMusic: { type: 'boolean' },
-}, ['ownMusic'])
+  mixed: { type: 'boolean' },
+  adaptive: { type: 'boolean' },
+  questions,
+}, ['ownMusic', 'mixed', 'adaptive', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

@@ -90,6 +90,7 @@ its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`), set the `d
 | `PACKS_DIR` | none | One more folder of [question packs](pack-format.md). Compose sets it. |
 | `MUSIC_DIR` | `music` in the data folder | Folder of [music](music.md) for the blind test. Compose sets it. |
 | `KEEP_DAYS` | `30` | Days before a game nobody touches any more is deleted. |
+| `LOG_LEVEL` | `info` | What the [journal of the games](#journal-of-the-games) holds: `off`, `info` or `debug`. |
 | `PROXIES` | `1` | Reverse proxies between the phones and the server. `0` without any: the address given by the visitor is then ignored. |
 
 The port on the server is changed in `compose.yaml`. Without Docker, `PORT` sets it.
@@ -114,6 +115,7 @@ The volume `/data` holds:
 
 - `quiz.sqlite`: running games, flagged questions and success rates. A restart in the middle of
   a game keeps the scores and pauses the game.
+- `logs/`: the [journal](#journal-of-the-games) of each game, deleted after `KEEP_DAYS`.
 - `packs/`: your own packs, one folder each ([format](pack-format.md)), read at startup.
 - `rules.json`, optional: the values to change among those of
   [`shared/rules.json`](../shared/rules.json), for example
@@ -128,3 +130,24 @@ docker compose exec -T quiz node server/review.ts > review.json
 
 With a folder of the server instead of a named volume, give it to the user of the container:
 `chown -R 1000:1000 <folder>`.
+
+## Journal of the games
+
+Everything that happens in a game is written in a file of its own: who joined, the questions, who
+answered what and when, the points, the actions, the commands of the admin
+([details](spec.md#journal)). List the games, then print the last one that had a code:
+
+```sh
+docker compose exec -T quiz node server/timeline.ts
+docker compose exec -T quiz node server/timeline.ts ABCD
+```
+
+Without Docker: `npm run journal`, then `npm run journal -- ABCD`. The times are those of the server's
+time zone: UTC in the container, unless its `TZ` variable says otherwise.
+
+The files are `logs/<date>-<code>-<number>.jsonl` in the data folder, with one JSON object per line, for
+`jq` and the like. `LOG_LEVEL=debug` in the `.env` file adds the connections and the phases, to
+understand a network problem; `off` writes nothing.
+
+`docker compose logs -f` follows the main steps of the games live, without any nickname or answer: Docker
+keeps them for longer than `KEEP_DAYS`.

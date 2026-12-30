@@ -39,6 +39,7 @@ interface Common {
   /** Pack name and identifier: unique on the server. */
   key: string
   theme: string
+  subtheme?: string
   difficulty: number
   text: string
   explanation?: string
@@ -134,7 +135,15 @@ export interface Settings {
   actions: boolean
   /** The music of the blind test is in a folder of the admin's computer. */
   ownMusic?: boolean
+  /** Rounds draw from every theme, instead of one each. The three below: absent from older games. */
+  mixed?: boolean
+  /** The difficulty follows the players. */
+  adaptive?: boolean
+  /** Of a round of each kind, when it is not the one of the rules. */
+  questions?: Partial<Record<Kind, number>>
 }
+/** The most questions of a round that the setup can ask for. */
+export const mostQuestions = 20
 
 export type Answer =
   | { mode: 'two' | 'four'; choice: number }

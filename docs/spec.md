@@ -1,6 +1,6 @@
 # Specification
 
-**Status: 1.8, 2026-12-29**, from version 1.0 validated by the owner on 2026-12-27 and their
+**Status: 1.9, 2026-12-30**, from version 1.0 validated by the owner on 2026-12-27 and their
 decisions since. Stage 1 of section 12 is implemented, and the music blind test of stage 2. **V1**
 is the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
@@ -55,17 +55,24 @@ with them.
 | Screen | Used by | Content |
 | --- | --- | --- |
 | Main screen | TV, projector, computer | QR code, question, timer, ranking, admin buttons |
-| Player | Phone | Join, rules, answer, own score and rank, team actions |
+| Player | Phone | Join, rules, answer, own score and rank, actions |
 
 - **[D]** The game runs by itself, and the admin can play too.
 - **[D]** The admin buttons are on the main screen, which never shows an answer before the
   question closes. The admin plays on their phone like anybody else.
+- **[D]** Colours and sounds say where to look: one mood while a question is open, when phones matter,
+  another one for everything between two questions, when the main screen does. Details:
+  [game-flow.md](game-flow.md#where-to-look).
 - **[D]** The admin can pause on any question, and flag the previous question. Each player can flag,
-  on their phone, the question whose result is on screen. A flag changes no score: it goes to the
-  [review file](game-flow.md#5-questions-to-review). **[P]** The admin can also skip a question, adjust a score, remove or rename a player. Details:
+  on their phone, the question whose result is on screen. One tap records it, and nothing else is
+  asked during the game. A flag changes no score: it goes to the
+  [review file](game-flow.md#5-questions-to-review), read outside the game. **[P]** The admin can also skip a question, adjust a score, remove or rename a player. Details:
   [game-flow.md](game-flow.md#4-admin-controls).
 - **[D]** A player whose typed answer was refused can tap "I was right". It does not contest the
   score, which never changes: it leaves a trace in the same file, to improve the questions later.
+- **[D]** The game ends with a [summary](game-flow.md#summary-of-the-game), not only a podium: the main
+  screen shows a synthesis, and each phone the details of its player and team, the best performing
+  member included.
 - **[D]** The [rules](game-flow.md#rules-on-the-phones) that a player could not guess are on the page
   where they join, then behind a button of their screen during the whole game.
 - **[P]** The player screen shows the question too, so a player who cannot see the main
@@ -137,7 +144,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 - **[D]** Everybody can score a little, even on an unknown theme. **[P]** How: the choice of
   risk, partial points (near estimate, partly ordered timeline, hints that lower the
   prize; no penalty there), and themes that never come twice in a row, **[P]** unless a single one
-  is left.
+  is left. When rounds [draw from every theme](#draw-of-the-questions), it is within a round.
 - **[D]** The last round counts double: on or off, chosen by the admin. **[P]** On by default. Gains
   and losses are doubled, the price of actions is not. In a game of one round, nothing is doubled.
 
@@ -159,6 +166,9 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   result as it is, even when another member scores nothing. In four hints and hidden picture, wrong answers lower the gain, without a loss.
 - **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
   question, helped by the others. The two rules above do not apply there.
+- **[D]** Once a player has answered, their phone shows what each team-mate has done, live. Before,
+  it shows nothing: otherwise one would copy. Details:
+  [game-flow.md](game-flow.md#what-the-team-has-answered).
 - Effect: four team-mates who tap four different choices get 25 to 38 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
 
@@ -166,48 +176,58 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 
 Actions are bought between two questions, during the reveal, and apply to the next one,
 in the following round if need be. Nothing can be bought after the last question of the game.
-**[D]** Any member can buy, one action per team and per question: the first tap decides, and
+
+**[D]** Lone players act and are attacked like teams, in a game without teams too. A *side* is a team
+or a lone player. **[P]** There are actions as soon as the setting is on and the game has two sides,
+late arrivals and absent ones included. **[D]** On the phones they are under the title *Actions against
+the other players*, right after the result of the question, on every phone that may act.
+
+**[D]** Any member of a team can buy, one action per side and per question: the first tap decides, and
 **[P]** cannot be undone.
 
 **[D]** There are no actions in the *rising ladder*, which has its own lifelines. **[P]** Nothing can be
-bought for it, and the free action of a team that was last before it is kept for the round after.
+bought for it, and the free action of a side that was last before it is kept for the round after, if
+there is one: otherwise, nobody is told of it. An action already bought when a ladder comes, because the
+round it was for has ended without a question, is given back.
 
 | Action | Effect | Can be lost when |
 | --- | --- | --- |
-| **Double** | The team's gain is doubled | The team is wrong |
-| **Steal** | Takes half of the target's gain | The team or the target is wrong |
+| **Double** | The side's gain is doubled | The side is wrong |
+| **Steal** | Takes half of the target's gain | The side or the target is wrong |
 | **Block** | Cancels the target's gain | The target is wrong anyway |
 
-- **[D]** An action is a stake, paid with the team's own points, and its price rises at each
+- **[D]** An action is a stake, paid with the side's own points, and its price rises at each
   use to discourage repetition.
-- **[D]** The price depends on the rank: half price for the last team, full price for the
-  first. Only a team ahead can be attacked, so the leader can only double.
+- **[D]** The price depends on the rank: half price for the last side, full price for the
+  first. Only a side ahead can be attacked, so the leader can only double.
 - **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last, evenly spread in between) ×
   repetition (1, then 1.5, 2, 2.5…), rounded up to a multiple of 5. The repetition counts the actions
-  that the team has paid for in the round of the question to come, whatever they are. The rank is
-  counted among teams only, and a team that cannot pay cannot buy.
+  that the side has paid for in the round of the question to come, whatever they are. The rank is
+  counted among all the sides. A side that cannot pay cannot buy, and its phones say so.
+- **[P]** A phone offers 30 targets at most: those just ahead, the best one first. With more sides
+  ahead, offering the best ones would send everybody against the same few, who can only be attacked once.
 - **[P]** Rank, price and "ahead" are those of the ranking at the moment of buying, equal scores
   included: what the admin corrects afterwards does not change an action already bought.
 - **[P]** The stake is never given back, even after a correct answer, unless the question is
-  cancelled, never comes because the game is stopped, or loses a team that the action concerns.
+  cancelled, never comes because the game is stopped, or loses a side that the action concerns.
 - **[P]** The stake leaves the score at the reveal of the question it was bought for, before the
   points of that question: a score going down earlier would tell who has bought. If a correction has
-  left less than the stake, the team pays what it has.
-- **[P]** A team suffers at most one attack per question: the second attacker is told so, pays
+  left less than the stake, the side pays what it has.
+- **[P]** A side suffers at most one attack per question: the second attacker is told so, pays
   nothing and can buy something else.
 - **[P]** The price is shown before buying: a tap that arrives when the action has become dearer, or
-  when its target is no longer ahead, is refused with a message. If it has become cheaper, the team
+  when its target is no longer ahead, is refused with a message. If it has become cheaper, the side
   pays the lower price.
-- **[P]** Only teams can act or be attacked, not lone players.
-- **[P]** When actions cross, they apply in this order: each team's own gain; *double*; then *block*
+- **[P]** When actions cross, they apply in this order: each side's own gain; *double*; then *block*
   and *steal*, computed on that own gain. Points won by stealing cannot be blocked or stolen in
-  turn. Example: a team doubles 100 into 200; another one steals 100 from it.
+  turn. Example: a side doubles 100 into 200; another one steals 100 from it.
 - **[P]** Hence a thief whose own gain is blocked or stolen still steals. *Double* never doubles a
   loss. Half of a gain is rounded once, and the thief wins exactly what the target loses. A target
   that did not answer has no gain: the attack is lost. A thief that did not answer steals nothing,
-  but a team that is wrong or silent still blocks.
+  but a side that is wrong or silent still blocks.
 - **[P]** The reveal shows who did what to whom, and the points it moved. Nobody is told beforehand,
-  not even the admin; the team itself sees on its phones what was bought, by whom and at what price.
+  not even the admin; the side itself sees on its phones what was bought, at what price and, in a team,
+  by whom. The main screen tells the eight that moved the most points when there are more.
 
 These rules were compared in a rough simulation (four uneven teams, 8 rounds of 6
 questions, actions picked at random). The strongest team, acting on every question, wins
@@ -215,19 +235,23 @@ questions, actions picked at random). The strongest team, acting on every questi
 rules above: repetition does not pay. The values are a starting point, to adjust after real
 games.
 
-### Keeping the teams close
+### Keeping the scores close
 
-- **[D]** After each round, the last team gets an advantage. **[P]** It chooses the next
-  theme, among up to three that have enough questions for the next kind of round, and gets one
-  free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku or a
-  rising ladder, which have no theme, it only gets the free action.
-- **[P]** The free action is the next one that the team buys, until the end of the next round: it
+- **[D]** After each round, the last side of the whole ranking gets an advantage, a team counting as
+  one player. **[P]** It chooses the next theme, among up to three that have enough questions for the
+  next kind of round, and gets one free action. Without an answer after ten seconds, the app picks the
+  theme. Before a sudoku or a rising ladder, which have no theme, it only gets the free action.
+  **[P]** The same goes for a round that [draws from every theme](#draw-of-the-questions), which is the
+  default: nobody chooses a theme before it.
+- **[P]** The free action is the next one that the side buys, until the end of the next round: it
   costs nothing and does not count as a repetition. The other rules apply to it. Unused, it is lost
   when the next ranking comes, unless a rising ladder has just been played; given back with a
-  cancelled question, it can be used again, but a team never holds more than one.
-- **[P]** Without teams, the last player chooses the theme; with teams, the last team, even when a
-  player who plays alone is behind it. Players who arrived after the start are not counted as last,
-  nor is a player or team with nobody connected at that moment: the next one above chooses.
+  cancelled question, it can be used again, but a side never holds more than one.
+- **[P]** Players who arrived after the start are not counted as last, nor is a side with nobody
+  connected at that moment: the next one above is.
+- **[P]** The first of the ranking is never the last. When it is the only one left to be counted, nobody
+  is last: the app draws the theme, and nobody gets a free action. Alone in the game, a side still
+  chooses its themes.
 - In the same simulation, this advantage is what brings the scores together; the actions
   alone do not.
 
@@ -239,13 +263,22 @@ games.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, each
   theme, each kind of round (video, blind test, pictures, mini-games…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
-  most). Teams and actions are on by default; without teams, there is no action. **[D]** The setup
+  most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
-- **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5).
-- **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start:
+- **[D]** The number of questions of each kind of round is set too, **[P]** from 1 to 20, except for
+  the *rising ladder*, which has 15 by nature. By default, it is the one of the
+  [rules](round-types.md#numbers-for-each-round). A shortcut sets them all: short (half), normal, long
+  (half as many again), rounded, 20 at most.
+- **[D]** Each element of the setup page explains what it does: see
+  [game-flow.md](game-flow.md#2-setup-and-lobby).
+- **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5). It can then
+  [follow the players](#adaptive-difficulty).
+- **[D]** A round draws from every theme switched on. An option of the setup, *one round = one theme*,
+  off by default, gives each round a single theme.
+- **[P]** The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *sudoku*. The last team or player chooses the theme.
+  two themes, and than *sudoku*. In rounds of one theme, the last side of the ranking chooses it.
   The first theme is drawn, and a sudoku has none.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
@@ -257,12 +290,62 @@ games.
 - **[D]** A question already seen in an earlier game can come back: the more content, the rarer.
   **[P]** Never twice in the same game.
 - **[D]** The questions of a game are all in one language, French or English, chosen at setup.
-- **[P]** Only rounds that have enough content for the chosen settings are offered.
+- **[P]** Only rounds that have content for the chosen settings are offered. A kind that has too little
+  for a full round comes once, shorter; after that, a kind that still has a full round takes its place.
 - **[P]** Mini-games are generated by the app (nothing to write), identical for all players
   of a session, and score by progress, not only when finished.
 - **[P]** A film clip is fully loaded by the main screen before its round starts. If it
   cannot be played, the question is replaced and nobody loses points. The same goes for the music of
   a blind test, loaded before its question.
+
+### Draw of the questions
+
+- **[D]** A round is varied: it does not ask ten times whether two countries share a border.
+  **[P]** Each question belongs to a *family*: the template that produced it for the questions made
+  from Wikidata (`wd-border-…`), else its `subtheme` within its theme, else none:
+  it is then alone of its kind.
+- **[P]** No family comes twice in a round while another one still has questions, nor twice in a row
+  when it can be avoided. In *choose your risk*, where the difficulty rises, that order is only
+  arranged within a level.
+- **[P]** In a round that draws from every theme:
+  - no theme comes twice while another one still has questions of that kind; those seen least since the
+    start of the game come first. The rule on families comes next;
+  - each question shows its own theme on both screens; the round has none;
+  - nobody chooses a theme before it. The last side still gets its free action.
+- **[P]** In rounds of one theme, a theme whose questions of that kind all come from one template is
+  only offered when no other theme is available: ten borders in a row are no round. A theme with a
+  single `subtheme`, such as *Pokémon*, is not concerned: its questions are written one by one.
+- **[P]** A game saved before these settings goes on with rounds of one theme.
+
+### Adaptive difficulty
+
+- **[D]** If a big majority has the right answer, and quickly, the difficulty rises at once, during the
+  game. **[P]** On by default in the setup, it can be switched off. Every number is in the rules file.
+- **[P]** The game has a level, which starts at 1.5 (easy), 2 (normal) or 3.5 (hard). It moves at the
+  reveal of each question:
+
+  | Right answers | Average time of the right answers | Level |
+  | --- | --- | --- |
+  | 70 % or more | First half of the limit | + 0.5 |
+  | 30 % or less | Any | − 0.5 |
+  | Any other case | | Unchanged |
+
+- **[P]** A close answer is right, a partly right one counts for half, and is left out of the average
+  time. A pass is wrong, and so is the silence of a connected player; a player who is away and has said
+  nothing does not count.
+- **[P]** The level stays from 1 to 3 in easy, 1 to 5 in normal, 2 to 5 in hard, and so do the questions.
+- **[P]** Questions are drawn as near as possible to the level: first among those one level away at
+  most, where the rules of the draw apply, then the nearest of the others. When the level moves, the
+  questions of the round that nobody has seen are drawn again, the very next one included, and the
+  next rounds follow. In rounds of one theme, a theme without a full round that near is only offered
+  when no other one has it. In *choose your risk*, the difficulty then rises within what is left of the
+  round.
+- **[P]** The *rising ladder*, which has its own difficulty, and the *sudoku* neither change the level
+  nor depend on it.
+- **[P]** A question cancelled at its reveal gives its effect back. The next question, already on the
+  phones, is kept; those after it are drawn again.
+- **[P]** At the reveal, the main screen says in a few words that the difficulty rises or falls, unless
+  no question is left. The phones say nothing.
 
 ## 9. Question packs
 
@@ -312,6 +395,11 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** The music files of the server are only given to the main screen of a game, one at a time,
   when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
+- **[D]** Everything that happens in a game is written in its [journal](#journal). **[P]** It holds
+  nicknames, team names and answers, so it is deleted after the same number of days as the game, and
+  only the owner of the server can read it, with a command on the server. It never holds the key of the
+  admin or of a player, a recovery code, or an address. What the server prints, which Docker keeps for
+  as long as it likes, has no nickname, no team name and no answer.
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to
   a phone before the question closes. In *choose your risk* and *music blind test*, a phone gets
   the four choices with the question, without which one is right: asking the server for them after
@@ -359,6 +447,31 @@ The fields are described in [pack-format.md](pack-format.md).
   compressed beforehand, never converted during a game, and loaded ahead of time.
 - **[P]** Tests simulate slow, lossy and interrupted connections: fairness (section 5) and
   resuming (section 4) are checked by the CI, not only by hand.
+
+### Journal
+
+- **[D]** The journal of a game says everything that happened in it: who answered what, the questions
+  asked, their answers, and every other event. A setting gives its level.
+- **[P]** The levels: `off` writes nothing; `info`, the default, writes the events of the game; `debug`
+  adds what helps to understand a network problem: connections, pages hidden or shown, phones that
+  have loaded a question, phases with their end, messages refused as invalid.
+- **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
+  teams; the plan of the game; each round and its questions; each question with its choices as they are
+  shown, its theme, its right answer and its difficulty; each change of the level of an
+  [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
+  and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
+  each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the
+  theme, and who chose it; the ranking after each round, and who gets the free action; every command of the admin; pauses, flags and
+  "I was right"; the music that could not be played; the podium and the end.
+- **[P]** Read alone, the journal is enough to find the final scores again.
+- **[P]** One file per game, in the data folder, with one JSON object per line. After a restart, a game
+  goes on in the same file. A command lists the games, and prints one of them as a timeline.
+- **[P]** The server also prints one line for each main step of a game, to be followed live.
+- **[P]** What players type can neither add a line to the journal nor send a command to the terminal
+  that shows it.
+- **[P]** A journal that cannot be written never stops a game: the server says so once. A game stops
+  writing after 80 MB, about twice what the longest game with 300 players takes, and the oldest
+  journals are deleted beyond 500 MB in all: anyone can create a game, and nobody may fill the disk.
 
 ## 12. Delivery steps
 
