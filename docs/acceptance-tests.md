@@ -420,7 +420,7 @@ A *picture* is a file of a pack, an address, or the poster of a film. "Loaded" i
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
 | FLOW-16 | Draw many games of 9, 11 and 16 rounds with the nine kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk*, *true or false* and *fun with flags* never follow each other, nor do *four hints* and *hidden picture* | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
-| FLOW-18 | One full game with the six kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
+| FLOW-18 | One full game with the six kinds other than *rising ladder*, *music blind test* (MUSIC-14 to MUSIC-20), *hidden picture* (PICT-11 to PICT-14) and *fun with flags* (FLAG-13), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 
 ## Draw of the questions
 
