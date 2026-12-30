@@ -274,6 +274,7 @@ real games.
 - **[P]** The first of the ranking is never the last. When it is the only one left to be counted, nobody
   is last: the app draws the theme, and nobody gets free actions. Alone in the game, a side still
   chooses its themes.
+- **[D]** That last side can also ask for a [duel](#duels), at each ranking.
 - In the same simulation, this advantage is what brings the scores together: with the free actions, the
   strongest team wins 77 % of games instead of 81 %, and the gap between the first and the last falls by
   a fifth (1900 points instead of 2450; 2550 without any action).
@@ -283,7 +284,7 @@ real games.
 - **[D]** Kinds of rounds: classic questions, music blind test, film clips with a line to
   guess, pictures from films, series and comics to recognise. Very short
   [mini-games](#mini-games) are scattered between them.
-- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, each
+- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, each
   theme, each kind of round (video, blind test, pictures…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
@@ -357,6 +358,51 @@ Their rules and numbers are in [round-types.md](round-types.md#mini-games).
 - **[P]** No mini-game relies on colours alone: what must be told apart has a shape or a place of its own. One
   exception, *colour or word*, whose very subject is the colour: its four colours also differ in
   lightness, and passing costs nothing.
+
+### Duels
+
+The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-types.md](round-types.md#duel).
+
+- **[D]** At each round ranking, the last side can ask for a duel, for nothing. It picks its opponent among
+  the sides ahead, or does nothing. The duel is one question with four choices, played right after the
+  ranking, before the next round. **[P]** The last side is the one that
+  [chooses the theme and has the free actions](#keeping-the-scores-close): there is no duel when nobody is last.
+- **[D]** A setting switches the duels on or off, on by default in the setup. **[P]** A game saved without it
+  has none.
+- **[D]** In a team, the first member who taps decides, **[P]** and it cannot be undone. A phone offers twelve
+  opponents at most: those just ahead who are connected, the best one first.
+- **[P]** Asking for a duel changes nothing to the ranking: it lasts as long, and the last side still chooses the
+  next theme. Whoever has not picked an opponent when it ends has no duel.
+- **[P]** The opponent chooses the theme of the question among three, in ten seconds, during the intro of the
+  duel; else the server draws it. The three are drawn among those that have a question left, without the theme
+  of the next round when there are others. A single one is not chosen. In a team, the first tap decides.
+- **[D]** The question is never one already used in the game, and has the difficulty of the game. **[P]** It is
+  taken among those of *choose your risk*, even when that kind is off, as near as possible to the
+  [adaptive level](#adaptive-difficulty). It does not change that level.
+- **[D]** The two sides play for double points: **[P]** 200 for the first of the two who is right, by the time
+  measured on the phones, not by the order in which the answers arrive. The other one wins nothing and loses
+  nothing; neither right, nobody wins. At exactly the same time, the side that asked for the duel wins.
+- **[D]** In a team, the whole side plays the duel, and its first right answer counts, whatever the others
+  have answered.
+- **[D]** The other players answer the same question, for the points of a question with four choices, speed
+  bonus included, and without penalty. **[P]** In a team, wrong answers still lower the gain.
+- **[P]** A duel is an *interlude*, like a [mini-game](#mini-games): it is counted neither among the rounds nor
+  among the questions, and is never doubled. Its points are in the score at once, and in those of the round
+  that it comes before.
+- **[P]** [Actions](#actions) do not apply to a duel: neither paid, nor lost. Those bought before it are for the
+  next question of the game after it, even when the duel is cancelled. The phones say so where they say what an
+  action is for. The free actions of the last side can still be used at the reveal of the duel.
+- **[P]** When a mini-game is planned at the same place, the duel comes first, then the mini-game, then the round.
+- **[P]** No duel is offered when it would take a question that the next round, or a *rising ladder* to come,
+  needs.
+- **[P]** Cancelled by the admin, by a restart of the server while it is being played, or because one of its two
+  sides has been removed, a duel gives no point to anybody and does not come back: the ranking where it
+  was asked for is over, and another one comes after the next round. If a side is removed before the duel
+  begins, the last side can pick somebody else.
+- In the [simulation](#actions) of the actions, with a duel at each ranking against a side ahead drawn at random,
+  the strongest team wins 80 % of games instead of 77 %, and the gap between the first and the last goes back up from
+  1900 points to 2150. The last side, right 40 times out of 100, wins 32 % of its duels. A duel is a chance to
+  come back at once, not a help on average: over a game, it brings more to those ahead.
 
 ### Sub-themes
 
@@ -531,7 +577,8 @@ The fields are described in [pack-format.md](pack-format.md).
   adds what helps to understand a network problem: connections, pages hidden or shown, phones that
   have loaded a question, phases with their end, messages refused as invalid.
 - **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
-  teams; the plan of the game, with its mini-games; each round and its questions; each mini-game; each question with its choices as they are
+  teams; the plan of the game, with its mini-games; each round and its questions; each mini-game; each duel, who
+  asked for it, against whom, its theme and its winner; each question with its choices as they are
   shown, its theme, its right answer and its difficulty; each change of the level of an
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
   and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
@@ -635,6 +682,6 @@ where noted, by hand.
 
 - **[P]** From the owner's design notes: teams playing in turns, the race-style finale,
   the 500-point entry threshold, power tokens, jokers (the lifelines of the rising ladder aside) and
-  sabotages, duels, perfect round
+  sabotages, perfect round
   bonus, and answers judged aloud by a host. The rules above replace them.
 - **[P]** Player accounts, native apps, a public marketplace of packs.

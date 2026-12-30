@@ -11,6 +11,14 @@
     value === null ? '–' : `${number(Math.round(value * 10) / 10)} s`
   const signed = (points: number) =>
     points > 0 ? `+${points}` : points < 0 ? `−${-points}` : '0'
+  const duels = $derived.by(() => {
+    const { won, lost, nobody } = recap.duels ?? { won: 0, lost: 0, nobody: 0 }
+    return [
+      won > 0 && t(won > 1 ? 'duelsWonMore' : 'duelsWon', { n: won }),
+      lost > 0 && t(lost > 1 ? 'duelsLostMore' : 'duelsLost', { n: lost }),
+      nobody > 0 && t('duelsNobody', { n: nobody }),
+    ].filter(Boolean)
+  })
   const made = $derived(recap.actions.filter(({ team }) => team.id === me.side))
   const suffered = $derived(recap.actions.filter(({ team }) => team.id !== me.side))
 </script>
@@ -41,6 +49,7 @@
     {#if recap.streak > 1}
       <div><dt>{t('bestStreak')}</dt><dd>{recap.streak}</dd></div>
     {/if}
+    {#if recap.duels}<div><dt>{t('myDuels')}</dt><dd>{duels.join(', ')}</dd></div>{/if}
     {#if recap.bestKind}
       <div><dt>{t('bestKind')}</dt><dd>{i18n.names.kinds[recap.bestKind].name}</dd></div>
     {/if}

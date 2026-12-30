@@ -35,6 +35,9 @@
   </li>
   <li><b>{recap.answers}</b> {t(recap.answers === 1 ? 'figAnswers1' : 'figAnswers')}</li>
   {#if recap.share !== null}<li><b>{share(recap.share)}</b> {t('figShare')}</li>{/if}
+  {#if recap.duels > 0}
+    <li><b>{recap.duels}</b> {t(recap.duels === 1 ? 'figDuels1' : 'figDuels')}</li>
+  {/if}
 </ul>
 
 {#if recap.awards.length + recap.best.length > 0}

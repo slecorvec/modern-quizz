@@ -8,6 +8,7 @@
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
+  import Duel from '../lib/Duel.svelte'
   import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
@@ -58,6 +59,7 @@
   /** Rising ladder: stopping is final, so it takes two taps. */
   let stopping = $state(false)
   let peeking = $state<HTMLDialogElement>()
+  let challenging = $state<HTMLDialogElement>()
 
   const view = $derived(session.player)
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
@@ -74,6 +76,30 @@
   const worth = $derived(rules.kinds[question?.kind === 'music' ? 'music' : 'risk'].points)
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
   const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
+
+  /** During a duel; at the ranking, it is only asked for. */
+  const duel = $derived(view?.phase === 'ranking' ? null : (view?.duel ?? null))
+  /** Is this phone one of the two sides? */
+  const dueling = $derived(
+    !!duel && [duel.challenger.id, duel.opponent.id].includes(view?.me.side ?? ''),
+  )
+  /** The opponent, before the theme is known. */
+  const choosing = $derived(!!duel && !duel.theme && duel.opponent.id === view?.me.side)
+  const duelStake = $derived(
+    !dueling
+      ? t('duelNotYours')
+      : t(view?.me.team ? 'duelYoursTeam' : 'duelYours', { n: rules.duel.points }),
+  )
+  const duelEnd = $derived.by(() => {
+    if (!duel || duel.winner === undefined || !view) return ''
+    if (duel.winner === null) return t('duelNobody')
+    const { id, name } = duel[duel.winner]
+    if (id === view.me.side) return t(view.me.team ? 'duelWinnerTeam' : 'duelWinnerMe')
+    const slower = dueling && !view.me.team && view.result?.verdict === 'right'
+    return t(slower ? 'duelSlower' : 'duelWinner', { name })
+  })
+  /** A duel has its four choices at once. */
+  const taken = $derived(question?.kind === 'duel' ? 'four' : mode)
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
   const mood = $derived(
@@ -189,7 +215,7 @@
 
   /** An action is for what comes next, a mini-game or a question. */
   const forGame = $derived(
-    view?.phase === 'intro' ? view.interlude !== null : view?.nextInterlude != null,
+    view?.phase === 'intro' && !duel ? view.interlude !== null : view?.nextInterlude != null,
   )
 
   function buy(kind: Action, target = '') {
@@ -216,6 +242,15 @@
   $effect(() => {
     if (!session.open) peeking?.close()
   })
+
+  // A team-mate was quicker, or the ranking is over.
+  $effect(() => {
+    if (!view?.rivals) challenging?.close()
+  })
+  function challenge(target: string) {
+    session.challenge(target)
+    challenging?.close()
+  }
 
   function risk(chosen: 'two' | 'four' | 'typed') {
     mode = chosen
@@ -444,7 +479,9 @@
     {const { do: kind, target, price: paid, free, by } = $derived(view.bought)}
     <div class="card action" role="status">
       <h2>{t('actionsTitle')}</h2>
-      <p class="soft">{t(forGame ? 'forNextGame' : 'forNext')}</p>
+      <p class="soft">
+      {t(forGame ? 'forNextGame' : 'forNext')}{view?.duelAhead ? `. ${t('notForDuel')}` : ''}
+    </p>
       <p>
         <b>{t(names[kind])}</b>
         {#if target}{@render side(target)}{/if}
@@ -480,7 +517,9 @@
 {#snippet offer(it: Offer)}
   <div class="card action">
     <h2>{t('actionsTitle')}</h2>
-    <p class="soft">{t(forGame ? 'forNextGame' : 'forNext')}</p>
+    <p class="soft">
+      {t(forGame ? 'forNextGame' : 'forNext')}{view?.duelAhead ? `. ${t('notForDuel')}` : ''}
+    </p>
     {#if attack}
       <p><b>{t(names[attack])}</b> : {t('whom')}</p>
       <p>{@render price(it.price, it.actions[attack].free)}</p>
@@ -514,6 +553,9 @@
       </button>
       {#if view.interlude}
         <span class="soft progress">{t('miniGame')}</span>
+      {:else if duel && view.phase !== 'podium'}
+        <span class="soft progress">{t('duel')}</span>
+        {#if duel.theme}<small class="own-theme">{themeName(duel.theme)}</small>{/if}
       {:else if view.progress && view.phase !== 'podium'}
         <span class="soft number progress">
           {#if view.round?.double}<b class="double">×2</b>{/if}
@@ -665,12 +707,31 @@
     </section>
   {:else if view.phase === 'intro' && view.round}
     <section class="center">
-      <Look />
+      {#if !choosing}<Look />{/if}
       {#if game}
         <p class="soft">{t('miniGame')}</p>
         <h1>{game.name}</h1>
         <p>{game.rule}</p>
         <p class="soft">{t('miniHelp')}</p>
+      {:else if duel}
+        <p class="soft">{t('duel')}</p>
+        <Duel {duel} />
+        {#if duel.theme}
+          <h1>{themeName(duel.theme)}</h1>
+        {:else if choosing}
+          <h1>{t('duelChoose')}</h1>
+          <div class="risks">
+            {#each duel.options as theme (theme)}
+              <button class="main" onclick={() => session.chooseDuelTheme(theme)}>
+                {themeName(theme)}
+              </button>
+            {/each}
+          </div>
+        {:else}
+          <h2>{t('duelChooses', { name: duel.opponent.name })}</h2>
+          <p class="soft">{duel.options.map(themeName).join(' · ')}</p>
+        {/if}
+        <p>{duelStake}</p>
       {:else}
         <p class="soft number">
           {t('round', { n: view.round.index + 1, total: view.round.total })}
@@ -702,6 +763,7 @@
         <p>{game.rule}</p>
       {:else if !question.givens && !question.puzzle}<h1>{question.text}</h1>{/if}
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
+      {#if duel && view.playing && !session.answered}<p class="soft">{duelStake}</p>{/if}
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
@@ -780,7 +842,7 @@
         {#if started}
           <Play items={question.puzzle} {play} open={session.open} onplay={playOn} />
         {/if}
-      {:else if mode === null}
+      {:else if taken === null}
         <div class="risks">
           {#if question.kind === 'risk'}
             <button disabled={!session.open} onclick={() => risk('two')}>
@@ -796,18 +858,18 @@
             </button>
           {/if}
         </div>
-      {:else if mode === 'typed' && question.song}
+      {:else if taken === 'typed' && question.song}
         {@render songField(worth.typed)}
-      {:else if mode === 'typed'}
+      {:else if taken === 'typed'}
         {@render field(worth.typed)}
       {:else}
         <div class="choices">
           {#each question.choices! as choice, i (i)}
-            {#if mode === 'four' || question.two!.includes(i)}
+            {#if taken === 'four' || question.two!.includes(i)}
               <button
                 class="choice {'abcd'[i]}"
                 disabled={!session.open}
-                onclick={() => session.answer({ mode: mode as 'two' | 'four', choice: i })}
+                onclick={() => session.answer({ mode: taken, choice: i })}
               >
                 <Mark index={i} />{choice}
               </button>
@@ -878,6 +940,10 @@
         {:else if view.climb && !view.climb.left}
           <p role="status"><b>{t('climbs', { n: view.climb.now })}</b></p>
         {/if}
+      {/if}
+      {#if duel}
+        <Duel {duel} />
+        <p role="status"><b>{duelEnd}</b></p>
       {/if}
       {@render bought()}
       {#if view.offer}{@render offer(view.offer)}{/if}
@@ -978,7 +1044,9 @@
     </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
-      {#if view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side}<Look />{/if}
+      {#if !view.rivals && (view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side)}
+        <Look />
+      {/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
       {#if view.nextInterlude}
@@ -987,6 +1055,11 @@
       {#if view.freeAction}
         {const later = $derived(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}
         <p><b>{t(view.me.team ? `${later}Team` : later)}</b></p>
+      {/if}
+      {#if view.duel}
+        <p role="status">
+          <b>{t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}</b>
+        </p>
       {/if}
       {@render bought()}
       {#if view.themeChoice?.chosen}
@@ -1005,9 +1078,33 @@
           {/each}
         </div>
       {/if}
+      {#if view.rivals}
+        <button onclick={() => challenging?.showModal()}>{t('duelAsk')}</button>
+      {/if}
+      {#if session.error === 'duel-refused'}
+        <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
+      {/if}
     </section>
   {/if}
 </main>
+
+{#if view?.rivals}
+  <dialog bind:this={challenging} aria-label={t('duelWhom')}>
+    <div class="stack">
+      <h2>{t('duelWhom')}</h2>
+      <p class="soft">
+        {t(view.me.team ? 'duelHelpTeam' : 'duelHelp', { n: rules.duel.points })}
+      </p>
+      {#each view.rivals as { id, name, badge } (id)}
+        <button onclick={() => challenge(id)}>
+          {#if badge !== null}<Badge {badge} />{/if}
+          {name}
+        </button>
+      {/each}
+      <button class="quiet" onclick={() => challenging?.close()}>{t('back')}</button>
+    </div>
+  </dialog>
+{/if}
 
 {#if view?.climb}
   <dialog bind:this={peeking} aria-label={t('peekWhom')}>

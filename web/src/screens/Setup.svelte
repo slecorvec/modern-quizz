@@ -69,6 +69,7 @@
     mixed: true,
     adaptive: true,
     games: true,
+    duels: true,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -357,6 +358,10 @@
             <label class="chip" data-tip={t('tipGames')}>
               <input type="checkbox" bind:checked={settings.games} />
               {t('withGames')}
+            </label>
+            <label class="chip" data-tip={t('tipDuels')}>
+              <input type="checkbox" bind:checked={settings.duels} />
+              {t('withDuels')}
             </label>
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />

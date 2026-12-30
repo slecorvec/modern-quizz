@@ -58,7 +58,13 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       const more = games.length > 0 ? [`mini-games: ${words(games)}`] : []
       return [who, `starts. Rounds: ${words(f['plan'])}`, [...more, ...sides]]
     }
+    case 'duel':
+      return [who, `asks for a duel against ${f['target']}`]
     case 'interlude':
+      if (f['kind'] === 'duel') {
+        const among = `theme for ${f['opponent']} among ${words(f['options'])}`
+        return [who, `DUEL ${f['challenger']} against ${f['opponent']}, ${where(f)}, ${among}`]
+      }
       return [who, `MINI-GAME ${f['name']}, ${where(f)}`]
     case 'round': {
       const theme = f['theme'] ? `, theme ${f['theme']}` : ''
@@ -102,6 +108,9 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
           ...((f['actions'] ?? []) as Any[]).map(
             (one) => `${one.team}: ${one.do}${on(one.target)}, paid ${one.paid}, moved ${one.points}`,
           ),
+          ...(f['duel']
+            ? [`duel: ${f['duel'].winner ? `${f['duel'].winner} wins` : 'nobody wins'}`]
+            : []),
           ...(f['sides'] as Any[]).map((one) => {
             const step = one.level === undefined ? '' : `, level ${one.level}${one.left ? ` (${one.left})` : ''}`
             const answer = one.decided === undefined ? '' : `, answer ${said(one.decided)}`
@@ -112,12 +121,19 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
     case 'ranking': {
       const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
       const free = f['free'] ? `, free actions for ${f['free']}` : ''
-      return [who, `ranking. Next round: ${f['next']}${choice}${free}`, ranked(f['ranking'])]
+      const duel = f['duel'] ? `, a duel offered to ${f['duel']}` : ''
+      return [who, `ranking. Next round: ${f['next']}${choice}${free}${duel}`, ranked(f['ranking'])]
     }
     case 'level':
       return [who, `the level goes from ${f['from']} to ${f['to']}`, [`questions: ${words(f['keys'])}`]]
     case 'theme':
       return [who, f['drawn'] ? `draws the theme ${f['theme']}` : `chooses the theme ${f['theme']}`]
+    case 'duel-theme': {
+      const keys = `question ${words(f['keys'])}`
+      return [who, `${f['drawn'] ? 'draws' : 'chooses'} the theme ${f['theme']} for the duel, ${keys}`]
+    }
+    case 'duel-cancelled':
+      return [who, `cancels the duel: ${f['reason']}`]
     case 'cancelled':
       return [who, `cancels question ${f['question']} (${f['key']})`, ranked(f['ranking'])]
     case 'podium':
