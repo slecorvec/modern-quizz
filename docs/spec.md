@@ -529,6 +529,7 @@ where noted, by hand.
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
   | `wikidata` | fr, en | CC0 | 1,316 in each language: choice, true or false, estimate, timeline |
+  | `pictures` | fr, en | CC0, the pictures at their own sites | 988 in each language: hidden picture, from 94 paintings to 158 personalities by subject |
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*. *Estimate*
   and *timeline* only come from `wikidata`, in both languages.

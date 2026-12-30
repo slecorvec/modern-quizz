@@ -547,14 +547,22 @@
     .end {
       align-self: end;
     }
+    /* One source after the other, and not one per line. */
     footer {
-      gap: 0.1rem;
+      display: block;
+    }
+    footer p {
+      display: inline;
+      margin-right: 0.75em;
     }
     /* A mouse needs less room than a finger. */
     @media (pointer: fine) {
       .chip {
-        min-height: 38px;
-        padding-inline: 0.7rem;
+        min-height: 34px;
+        padding-inline: 0.65rem;
+      }
+      .content fieldset {
+        gap: 0.4rem;
       }
       .kind {
         padding-block: 0;
@@ -563,8 +571,8 @@
         margin-right: -0.5rem;
       }
       .kind .stepper button {
-        width: 30px;
-        min-height: 34px;
+        width: 28px;
+        min-height: 30px;
       }
       legend button {
         min-height: 32px;

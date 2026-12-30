@@ -50,6 +50,10 @@ pack, which it replaces: to get the repository's again, with its later correctio
 folder. The answers of the sites are kept in `data/import`, so an interrupted import resumes; delete
 this folder to ask again. OpenQuizzDB takes about ten minutes, on purpose: one request at a time.
 
+The items of `pictures` are chosen by hand, in `tools/sources/pictures.txt`; the Pokémon are the best
+known ones of each generation. `node tools/pictures.ts` asks each address of the pack whether it still
+answers with an image, in a quarter of an hour, and prints those that do not.
+
 To add a source, write a module in `tools/sources/` that turns its data into questions, with the
 licence of the source, and name it in `tools/import.ts`.
 

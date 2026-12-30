@@ -1,0 +1,866 @@
+# What the pack "pictures" asks about: one subject per section, one item of Wikidata per line. Chosen by
+# hand among the items that the most Wikipedias talk about; the name is only there to be read. After `=`, better
+# names than those of Wikidata: the French answer and what is accepted too, then the English ones.
+
+[person]
+Q76 Barack Obama
+Q22686 Donald Trump
+Q2831 Michael Jackson
+Q937 Albert Einstein
+Q7747 Vladimir Putin
+Q8023 Nelson Mandela
+Q207 George W. Bush
+Q6279 Joe Biden
+Q882 Charlie Chaplin
+Q5593 Pablo Picasso
+Q8016 Winston Churchill
+Q9682 Elizabeth II
+Q8027 Martin Luther King Jr.
+Q9696 John F. Kennedy
+Q5577 Salvador Dalí
+Q5284 Bill Gates
+Q4616 Marilyn Monroe
+Q34424 Shakira
+Q450675 Pope Francis
+Q19837 Steve Jobs
+Q615 Lionel Messi
+Q5809 Che Guevara
+Q1124 Bill Clinton
+Q2042 Charles de Gaulle
+Q567 Angela Merkel
+Q1615 Neil Armstrong
+Q8704 Walt Disney
+Q157 François Hollande
+Q303 Elvis Presley
+Q3874799 Volodymyr Zelenskyy
+Q11571 Cristiano Ronaldo
+Q7416 Margaret Thatcher
+Q989 John Paul II
+Q23434 Ernest Hemingway
+Q7327 Yuri Gagarin
+Q317521 Elon Musk
+Q3052772 Emmanuel Macron
+Q17714 Stephen Hawking
+Q9364 Jean-Paul Sartre
+Q5588 Frida Kahlo
+Q6294 Hillary Clinton
+Q30547 Mother Teresa
+Q35064 Agatha Christie
+Q19848 Lady Gaga
+Q1744 Madonna
+Q9588 Richard Nixon
+Q329 Nicolas Sarkozy
+Q7251 Alan Turing
+Q15031 Xi Jinping
+Q7197 Simone de Beauvoir
+Q7374 Alfred Hitchcock
+Q392 Bob Dylan
+Q1203 John Lennon
+Q36107 Muhammad Ali
+Q12897 Pelé
+Q34660 J. K. Rowling
+Q26876 Taylor Swift
+Q1779 Louis Armstrong
+Q34086 Justin Bieber
+Q5603 Andy Warhol
+Q36153 Beyoncé
+Q15869 Freddie Mercury
+Q43274 Charles III
+Q83287 Selena Gomez
+Q9391 Ludwig Wittgenstein
+Q17515 Diego Maradona
+Q1058 Narendra Modi
+Q1149 Indira Gandhi
+Q5608 Eminem
+Q9671 Michael Schumacher
+Q13909 Angelina Jolie
+Q4583 Anne Frank
+Q8877 Steven Spielberg
+Q36215 Mark Zuckerberg
+Q16397 Bruce Lee
+Q17293 Tenzin Gyatso = Dalaï-lama | Dalai Lama
+Q2908 Antoine de Saint-Exupéry
+Q409 Bob Marley
+Q11860 Silvio Berlusconi
+Q1426 Roger Federer
+Q5105 Céline Dion
+Q36970 Jackie Chan
+Q2001 Stanley Kubrick
+Q83338 Robin Williams
+Q37150 Lana Del Rey
+Q2105 Jacques Chirac
+Q142794 Neymar
+Q32732 Malala Yousafzai
+Q34012 Marlon Brando
+Q36844 Rihanna
+Q39246 Richard Feynman
+Q56434717 Greta Thunberg
+Q34436 Scarlett Johansson
+Q25089 Woody Allen
+Q10132 Rafael Nadal
+Q2685 Arnold Schwarzenegger
+Q5812 Novak Djokovic
+Q34253 Linus Torvalds
+Q9685 Diana, Princess of Wales
+Q42786 Audrey Hepburn
+Q36268 Brigitte Bardot
+Q180589 Boris Johnson
+Q38111 Leonardo DiCaprio
+Q44301 Jim Morrison
+Q2599 Paul McCartney
+Q11975 Britney Spears
+Q35332 Brad Pitt
+Q37175 Johnny Depp
+Q1835 Zinedine Zidane
+Q34851 Elizabeth Taylor
+Q39829 Stephen King
+Q1631 Édith Piaf
+Q39476 Emma Watson
+Q151892 Ariana Grande
+Q4573 Sean Connery
+Q43203 Clint Eastwood
+Q41421 Michael Jordan
+Q36949 Robert De Niro
+Q40912 Frank Sinatra
+Q40715 Jennifer Lopez
+Q106529 Alain Delon
+Q10520 David Beckham
+Q13133 Michelle Obama
+Q23215 Adele
+Q37876 Natalie Portman
+Q42493 Katy Perry
+Q55800 Oprah Winfrey
+Q873 Meryl Streep
+Q1189 Usain Bolt
+Q2263 Tom Hanks
+Q34389 Whitney Houston
+Q40096 Will Smith
+Q5383 David Bowie
+Q5928 Jimi Hendrix
+Q6107 Tupac Shakur
+Q2038 François Mitterrand
+Q37459 Nicole Kidman
+Q38222 George Lucas
+Q41163 Al Pacino
+Q43303 Malcolm X
+Q21621995 Kylian Mbappé
+Q106255 Jean-Paul Belmondo
+Q106508 Gérard Depardieu
+Q83233 Jacques Cousteau
+Q1785 Charles Aznavour
+Q2737 Louis de Funès
+Q8927 Marion Cotillard
+Q106418 Catherine Deneuve
+Q8298 David Guetta
+Q19877770 Timothée Chalamet
+Q43697 Jean Reno
+Q212015 Johnny Hallyday
+Q162753 Sophie Marceau
+Q357387 Omar Sy
+Q1698 Serge Gainsbourg
+Q468190 Dany Boon
+Q189422 Jean Dujardin
+Q304123 Audrey Tautou
+Q23844 George Clooney
+Q45901 Thierry Henry
+
+[painting]
+Q12418 Mona Lisa = La Joconde, Mona Lisa | Mona Lisa, La Gioconda
+Q45585 The Starry Night
+Q185372 Girl with a Pearl Earring
+Q29530 Liberty Leading the People
+Q219831 The Night Watch
+Q208758 Las Meninas
+Q151047 The Birth of Venus
+Q154469 The Potato Eaters
+Q328523 Impression, Sunrise
+Q1752990 The Death of Socrates
+Q698487 The Kiss
+Q474338 Lady with an Ermine
+Q1892745 Salvator Mundi
+Q321303 The Garden of Earthly Delights
+Q311243 Wanderer above the Sea of Fog
+Q212616 The Raft of the Medusa
+Q464782 American Gothic
+Q152509 Luncheon on the Grass
+Q661378 The Anatomy Lesson of Dr. Nicolaes Tulp
+Q1091086 The Third of May 1808
+Q167605 The Milkmaid
+Q683274 Bal du moulin de la Galette
+Q634122 Wheatfield with Crows
+Q220859 Arnolfini Portrait
+Q737062 Olympia
+Q2282256 Irises
+Q476458 The Oath of the Horatii
+Q549847 Primavera
+Q636537 The Death of Marat
+Q523974 View of Delft
+Q1025704 Café Terrace at Night
+Q500985 The Hunters in the Snow
+Q604761 The Blue Boy
+Q1245354 A Bar at the Folies-Bergère
+Q674846 The Night Café
+Q533619 Netherlandish Proverbs
+Q1133420 The Surrender of Breda
+Q1231009 The Coronation of Napoleon
+Q1070896 The Ninth Wave
+Q1150997 Saturn Devouring His Son
+Q1170315 Black Square (1915) = Carré noir, Carré noir sur fond blanc | Black Square
+Q1213917 The Church at Auvers
+Q1926628 The Red Vineyard
+Q2200610 The Yellow House
+Q175628 Barge Haulers on the Volga
+Q354396 Portrait of Adele Bloch-Bauer I
+Q1044742 A Sunday Afternoon on the Island of La Grande Jatte = Un dimanche après-midi à l’île de la Grande Jatte, La Grande Jatte | A Sunday on La Grande Jatte, La Grande Jatte
+Q2629559 The Swing = L’Escarpolette, Les Hasards heureux de l’escarpolette, La Balançoire | The Swing
+Q540488 A Burial at Ornans
+Q1212937 The Ambassadors
+Q1978815 Grande Odalisque
+Q544315 The Astronomer
+Q588695 The Art of Painting
+Q890678 Where Do We Come From? What Are We? Where Are We Going?
+Q969377 The Calling of Saint Matthew
+Q1065493 Ophelia
+Q185255 The Wedding at Cana
+Q500951 The Yellow Christ
+Q644856 The Triumph of Death
+Q687182 Whistler's Mother = La Mère de Whistler, Arrangement en gris et noir | Whistler’s Mother
+Q275349 Rokeby Venus
+Q3869871 When Will You Marry?
+Q603751 The Peasant Wedding
+Q1133821 Death of Sardanapalus
+Q1167907 Luncheon of the Boating Party
+Q1192570 The Blind Leading the Blind
+Q1239950 L'Absinthe
+Q2366825 The Hay Wain
+Q94802 The Burial of the Count of Orgaz
+Q500554 At Eternity's Gate
+Q1215604 The Source
+Q2293905 Medusa
+Q2470123 Judith Beheading Holofernes
+Q152867 La maja desnuda
+Q2735507 The Clothed Maja
+Q1122842 The Magpie on the Gallows
+Q194137 The Sea of Ice
+Q700251 Girl Reading a Letter at an Open Window
+Q568847 The Descent from the Cross
+Q2664039 Madame X
+Q969367 Woman Holding a Balance
+Q1219263 The Sleeping Gypsy
+Q2027662 The Turkish Bath
+Q405814 Ship of Fools
+Q1368055 The Gleaners = Les Glaneuses, Des glaneuses | The Gleaners
+Q2339059 Rain, Steam and Speed – The Great Western Railway = Pluie vapeur et vitesse | Rain Steam and Speed
+Q45130 The Geographer
+Q166937 Woman in Blue Reading a Letter
+Q663133 The Cardsharps
+Q776175 The Harvesters
+Q2360329 Three Graces
+Q2395218 Woman with a Parasol – Madame Monet and Her Son = La Femme à l’ombrelle | Woman with a Parasol
+Q7536969 Skull of a Skeleton with Burning Cigarette
+Q509806 Washington Crossing the Delaware = Washington traversant le Delaware | Washington Crossing the Delaware
+Q257580 The Fighting Temeraire
+Q1216387 The Lacemaker
+Q471379 The Scream
+
+[monument]
+Q12501 Great Wall of China = Grande Muraille de Chine, Grande Muraille, Muraille de Chine | Great Wall of China, Great Wall
+Q243 Eiffel Tower
+Q9141 Taj Mahal
+Q19675 Louvre = Louvre, Pyramide du Louvre | Louvre
+Q9202 Statue of Liberty
+Q12506 Hagia Sophia
+Q676203 Machu Picchu
+Q10285 Colosseum
+Q35525 White House
+Q12495 Burj Khalifa
+Q5086 Berlin Wall
+Q10288 Parthenon = Parthénon, Acropole | Parthenon, Acropolis
+Q43473 Angkor Wat
+Q39671 Stonehenge
+Q29466 Kaaba
+Q12512 St. Peter's Basilica = Basilique Saint-Pierre, Saint-Pierre de Rome, Vatican | St. Peter’s Basilica, Vatican
+Q9188 Empire State Building
+Q37200 Great Pyramid of Giza = Pyramide de Khéops, Pyramides de Gizeh, Pyramide | Great Pyramid of Giza, Pyramids of Giza, Pyramid
+Q2981 Notre-Dame de Paris = Notre-Dame de Paris, Notre-Dame | Notre-Dame de Paris, Notre-Dame
+Q23402 Musée d'Orsay = Musée d’Orsay, Orsay | Musée d’Orsay, Orsay
+Q39054 Leaning Tower of Pisa = Tour de Pise | Leaning Tower of Pisa, Tower of Pisa
+Q5788 Petra
+Q44440 Golden Gate Bridge = Golden Gate, Pont du Golden Gate | Golden Gate Bridge, Golden Gate
+Q48435 Basilica and Expiatory Church of the Holy Family = Sagrada Família | Sagrada Família
+Q2946 Palace of Versailles = Château de Versailles, Versailles | Palace of Versailles, Versailles
+Q5859 Chichen Itza
+Q6373 British Museum
+Q80290 Forbidden City
+Q42798 Borobudur
+Q129072 Persepolis
+Q12192963 Al-Aqsa Mosque
+Q11208 The Pentagon
+Q41116 Red Square
+Q45178 Sydney Opera House
+Q133274 Kremlin
+Q29294 Willis Tower
+Q47476 Alhambra
+Q42182 Buckingham Palace = Palais de Buckingham, Buckingham | Buckingham Palace, Buckingham
+Q79961 Christ the Redeemer = Christ Rédempteur, Corcovado, Christ de Rio | Christ the Redeemer
+Q134140 Abu Simbel = Abou Simbel | Abu Simbel
+Q4152 Neuschwanstein Castle = Château de Neuschwanstein, Neuschwanstein | Neuschwanstein Castle, Neuschwanstein
+Q160236 Metropolitan Museum of Art
+Q5933 Westminster Abbey
+Q2943 Sistine Chapel
+Q83063 Petronas Towers = Tours Petronas, Petronas | Petronas Towers, Petronas
+Q159848 Camp Nou
+Q80541 Sultan Ahmed Mosque
+Q133423 Valley of the Kings
+Q155174 Maracanã Stadium = Maracanã, Stade Maracanã | Maracanã, Maracanã Stadium
+Q41225 Big Ben
+Q160409 Central Park
+Q62378 Tower of London
+Q132783 Hermitage Museum
+Q172077 Dome of the Rock
+Q71229 Potala Palace
+Q83125 Tower Bridge
+Q64436 Arc de Triomphe = Arc de triomphe | Arc de Triomphe
+Q82425 Brandenburg Gate = Porte de Brandebourg | Brandenburg Gate
+Q4176 Cologne Cathedral
+Q83101 Taipei 101
+Q130958 The Great Sphinx = Sphinx de Gizeh, Sphinx | Great Sphinx of Giza, Sphinx
+Q42646 Windsor Castle
+Q125006 Brooklyn Bridge
+Q134821 Western Wall
+Q214619 The Little Mermaid
+Q57357 Hadrian's Wall
+Q99309 Pantheon = Panthéon de Rome, Panthéon | Pantheon
+Q160112 Museo del Prado
+Q127429 Allianz Arena
+Q134883 CN Tower
+Q172613 Teotihuacan
+Q129846 St. Basil's Cathedral = Cathédrale Saint-Basile, Saint-Basile | St. Basil’s Cathedral, Saint Basil
+Q170495 Topkapı Palace
+Q188754 Himeji Castle
+Q221716 Kiyomizu-dera
+Q160659 London Eye
+Q62939 Jumeirah Burj Al Arab
+Q128468 Wembley Stadium
+Q18068 Milan Cathedral = Cathédrale de Milan, Dôme de Milan, Duomo de Milan | Milan Cathedral, Duomo
+Q171857 Agra Fort
+Q177549 Krak des Chevaliers
+Q54109 United States Capitol = Capitole, Capitole des États-Unis | US Capitol, Capitol
+Q71719 Hollywood Walk of Fame = Walk of Fame, Hollywood Boulevard | Hollywood Walk of Fame, Walk of Fame
+Q11274 Chrysler Building
+Q45957 Red Fort
+Q138908 Bolshoi Theatre
+Q151897 Reichstag building = Reichstag, Palais du Reichstag | Reichstag
+Q47721 Prambanan
+Q106187 Giant's Causeway
+Q180274 Chartres Cathedral = Cathédrale de Chartres, Chartres | Chartres Cathedral
+Q187635 Qutb Minar
+Q99236 Millau Viaduct
+Q5471 La Scala
+Q173882 St Paul's Cathedral = Cathédrale Saint-Paul, Saint-Paul de Londres | St Paul’s Cathedral
+Q129143 Trafalgar Square
+Q172822 Hoover Dam = Barrage Hoover | Hoover Dam
+Q125445 Temple of Heaven
+Q57965 Tokyo Skytree
+Q13205 Stade de France
+Q7604504 Statue of Unity
+Q231140 Hiroshima Peace Memorial = Dôme de Genbaku, Dôme de la bombe atomique, Hiroshima | Atomic Bomb Dome, Hiroshima Peace Memorial, Hiroshima
+Q191763 Itsukushima Shrine
+Q191739 Florence Cathedral = Cathédrale de Florence, Santa Maria del Fiore, Duomo de Florence | Florence Cathedral, Santa Maria del Fiore, Duomo
+Q184213 Akashi Kaikyō Bridge = Pont du détroit d’Akashi, Pont d’Akashi | Akashi Kaikyō Bridge
+Q3125051 Meteora = Météores | Meteora
+Q12514 Three Gorges Dam
+Q51252 Uffizi Gallery
+
+[animal]
+Q144 dog
+Q146 cat
+Q140 lion
+Q19939 tiger
+Q7368 sheep
+Q18498 grey wolf = Loup | Wolf
+Q7378 elephant
+Q34706 leopard
+Q58697 wild boar = Sanglier | Wild boar, Boar
+Q8332 red fox = Renard | Fox
+Q33609 Ursus maritimus = Ours blanc, Ours polaire, Ours | Polar bear, Bear
+Q780 chicken = Poule, Coq | Chicken, Hen, Rooster
+Q23907 cheetah
+Q34505 Nile hippopotamus = Hippopotame | Hippopotamus, Hippo
+Q17592 Common ostrich = Autruche | Ostrich
+Q33602 Giant panda = Panda, Panda géant | Panda, Giant panda
+Q9394 rabbit
+Q36341 brown bear = Ours brun, Ours | Brown bear, Bear, Grizzly
+Q25307 Eurasian Magpie = Pie | Magpie
+Q25348 mallard = Canard colvert, Canard, Colvert | Mallard, Duck
+Q25247 Eurasian Hoopoe = Huppe | Hoopoe
+Q30197 snow leopard = Panthère des neiges, Léopard des neiges, Once | Snow leopard
+Q35694 jaguar
+Q35517 moose = Élan, Orignal | Moose, Elk
+Q25234 common blackbird = Merle | Blackbird
+Q36101 koala
+Q35255 cougar = Puma, Cougar | Cougar, Puma, Mountain lion
+Q27066 Eurasian badger = Blaireau | Badger
+Q25311 Mustela nivalis = Belette | Weasel
+Q39624 Rangifer tarandus = Renne, Caribou | Reindeer, Caribou
+Q25334 European robin = Rouge-gorge | Robin
+Q29995 Eurasian otter = Loutre | Otter
+Q308841 snail
+Q15343 platypus
+Q40994 walrus
+Q42326 Rock Dove = Pigeon | Pigeon, Dove
+Q26843 Orcinus orca = Orque, Épaulard | Orca, Killer whale
+Q43375 Eurasian lynx = Lynx | Lynx
+Q25273 Grey Heron = Héron, Héron cendré | Heron, Grey heron
+Q41960 Red Panda = Panda roux | Red panda
+Q42196 Balaenoptera musculus = Baleine bleue, Baleine | Blue whale, Whale
+Q121439 raccoon
+Q41181 Golden Eagle = Aigle, Aigle royal | Eagle, Golden eagle
+Q79794 red deer = Cerf | Deer, Red deer, Stag
+Q123141 goldfish
+Q25440 Great Cormorant = Cormoran | Cormorant
+Q30535 Peregrine Falcon = Faucon, Faucon pèlerin | Falcon, Peregrine falcon
+Q44299 coyote
+Q25352 White stork = Cigogne | Stork
+Q46212 aardvark
+Q79803 guinea pig = Cochon d’Inde, Cobaye | Guinea pig
+Q122069 roe deer = Chevreuil | Roe deer
+Q130933 Eurasian Eagle-owl = Hibou, Hibou grand-duc, Grand-duc | Owl, Eagle owl
+Q129026 great white shark = Requin blanc, Grand requin blanc, Requin | Great white shark, White shark, Shark
+Q160042 African buffalo = Buffle, Buffle d’Afrique | Buffalo, African buffalo
+Q14334 wolverine = Glouton, Carcajou | Wolverine
+Q30178 jellyfish
+Q30034 Apis mellifera = Abeille | Bee, Honey bee
+Q42569 llama
+Q82738 Arctic fox = Renard polaire, Renard arctique | Arctic fox
+Q131538 capybara = Capybara | Capybara
+Q4764 Common Crane = Grue | Crane
+Q25317 Western Barn Owl = Chouette effraie, Chouette, Effraie | Barn owl
+Q4504 Komodo dragon
+Q25392 Northern Lapwing = Vanneau | Lapwing
+Q61865 Indian Peafowl = Paon | Peacock, Peafowl
+Q42699 serval
+Q71516 Camelus dromedarius = Dromadaire | Dromedary, Dromedary camel
+Q79915 Common Kingfisher = Martin-pêcheur | Kingfisher
+Q25382 Eurasian Bullfinch = Bouvreuil | Bullfinch
+Q81564 Vicugna pacos = Alpaga | Alpaca
+Q25404 Eurasian blue tit = Mésange, Mésange bleue | Blue tit, Tit
+Q25432 Common Pheasant = Faisan | Pheasant
+Q82037 Okapia johnstoni = Okapi | Okapi
+Q132922 Camelus bactrianus = Chameau | Bactrian camel, Camel
+Q25402 Mute Swan = Cygne | Swan
+Q81214 sperm whale = Cachalot | Sperm whale
+Q82728 American bison = Bison | Bison
+Q93208 Emu = Émeu | Emu
+Q126167 bearded vulture = Gypaète barbu, Gypaète, Vautour | Bearded vulture, Vulture, Lammergeier
+Q166111 Musca domestica = Mouche | Fly
+Q165278 pike = Brochet | Pike
+Q4126704 chimpanzee = Chimpanzé | Chimpanzee, Chimp
+Q19537 Bonobo
+Q9458574 wasps = Guêpe | Wasp
+Q83310 house mouse = Souris | Mouse
+Q5070208 kangaroo
+Q7369 dolphin
+Q30847 caracal
+Q4388 Eurasian Red Squirrel = Écureuil | Squirrel
+Q726 horse
+Q787 pig = Cochon, Porc | Pig
+Q2934 goat
+Q830 cattle = Vache, Bœuf, Taureau | Cow, Cattle, Bull, Ox
+Q43502 Dodo
+
+[dish]
+Q177 pizza
+Q7802 bread
+Q195 chocolate
+Q13233 ice cream
+Q46383 sushi
+Q6663 hamburger
+Q28803 sandwich
+Q152088 fries = Frites | French fries, Fries, Chips
+Q179010 kebab
+Q177378 tofu
+Q20129 omelette
+Q4551 borscht
+Q20026 spaghetti
+Q187495 baklava
+Q178143 ketchup
+Q491517 samosa
+Q181055 hot dog
+Q188788 falafel
+Q141898 Kimchi
+Q192783 doughnut = Donut, Beignet, Beigne | Doughnut, Donut
+Q130878 chewing gum
+Q131582 tiramisu
+Q234646 ramen = Ramen | Ramen
+Q20034 lasagna
+Q183440 caramel
+Q186385 caviar
+Q183095 ratatouille
+Q206918 moussaka
+Q207832 croissant
+Q241987 hummus
+Q205762 goulash
+Q191655 taco
+Q212121 paella
+Q197973 French toast
+Q13266 cookie
+Q20019 macaroni
+Q375 waffle
+Q1269 jam
+Q202677 gazpacho
+Q44541 pancake
+Q160525 pretzel
+Q203925 fish and chips
+Q208172 baguette
+Q274151 fried egg
+Q49737 cotton candy
+Q12200 crêpe
+Q212193 Nutella
+Q182339 Turkish delight
+Q208729 nougat
+Q190715 sashimi
+Q876624 carbonara
+Q272198 marshmallow = Marshmallow, Chamallow, Guimauve | Marshmallow
+Q390823 burrito
+Q420646 pho = Pho | Pho
+Q836538 tzatziki
+Q339193 dolma
+Q503129 chocolate brownie
+Q217446 lollipop
+Q648352 bibimbap
+Q34807 foie gras
+Q275508 Caesar salad
+Q20053 ravioli
+Q276276 meringue
+Q504941 panna cotta
+Q6584 mulled wine
+Q404973 Peking duck
+Q466430 nachos
+Q470519 mochi
+Q727605 churro
+Q20063 gnocchi
+Q13393 onigiri
+Q1068034 apple pie
+Q273426 éclair
+Q52406 muesli
+Q59170 strudel
+Q272502 bagel
+Q854342 panettone
+Q207220 muffin
+Q12478 macaron
+Q312839 crème brûlée
+Q846376 soufflé
+Q697800 pierogi
+Q865004 tajine
+Q607690 Tabbouleh
+Q837480 aspic
+Q849058 Beef Stroganoff
+Q917574 brioche
+Q722595 quiche
+Q604408 madeleine
+Q215707 Toblerone
+Q374381 crème caramel
+Q715525 spring roll
+Q828043 bouillabaisse
+Q1421401 pastel de nata
+Q181042 Kinder Surprise
+Q12491 mille-feuille
+Q19028 Black Forest cake
+Q245752 banana split
+Q581462 minestrone
+Q209486 Niçard salad
+Q429518 cordon bleu
+Q1152821 profiterole
+Q1419824 pavlova
+Q3039 cassoulet
+Q738 croque-monsieur
+Q890193 Yule log
+Q1147946 tarte Tatin
+Q58263 eggs Benedict
+Q10398 pot-au-feu
+Q20748 raclette
+Q852576 plum pudding
+Q1057953 ceviche
+Q176063 currywurst
+Q878189 feijoada
+Q316849 tarte flambée
+Q1190838 pain au chocolat
+Q13319 frozen yogurt
+Q527323 coq au vin
+Q211340 pita
+
+[film]
+Q174555 Madagascar
+Q44578 Titanic
+Q134773 Forrest Gump
+Q40302 The Fox and the Hound
+Q36479 The Lion King
+Q47703 The Godfather
+Q24871 Avatar
+Q134430 Snow White and the Seven Dwarfs
+Q171048 Toy Story
+Q190135 The Little Mermaid
+Q83495 The Matrix
+Q43051 Bambi
+Q483815 Shrek
+Q155653 Spirited Away
+Q246283 Frozen
+Q40895 Dumbo
+Q128518 Gladiator
+Q172241 The Shawshank Redemption
+Q104123 Pulp Fiction
+Q132689 Casablanca
+Q163872 The Dark Knight
+Q215518 Aladdin
+Q191753 Cinderella
+Q91540 Back to the Future
+Q133654 The Silence of the Lambs
+Q172284 Lady and the Tramp
+Q190050 Fight Club
+Q483941 Schindler's List
+Q162255 The Terminator
+Q179673 Beauty and the Beast
+Q167726 Jurassic Park
+Q102438 Harry Potter and the Philosopher's Stone
+Q5890 V for Vendetta
+Q13417189 Interstellar
+Q104905 WALL-E
+Q127367 The Lord of the Rings: The Fellowship of the Ring
+Q15270647 Zootopia
+Q2875 Gone with the Wind
+Q17738 Star Wars: Episode IV – A New Hope = Star Wars, La Guerre des étoiles, Un nouvel espoir | Star Wars, A New Hope
+Q25188 Inception
+Q182218 The Avengers
+Q41483 The Good, the Bad and the Ugly
+Q165512 One Hundred and One Dalmatians
+Q132863 Finding Nemo
+Q162729 Braveheart
+Q188439 Tangled
+Q46717 Pirates of the Caribbean: The Curse of the Black Pearl
+Q170035 Ratatouille
+Q215617 Sleeping Beauty
+Q103474 2001: A Space Odyssey
+Q125076 Slumdog Millionaire
+Q18647981 Moana
+Q187726 Monsters, Inc.
+Q537407 Mulan
+Q129193 Kung Fu Panda
+Q19090 Robin Hood
+Q165817 Saving Private Ryan
+Q6144664 Inside Out
+Q106316 Dead Poets Society
+Q182692 Apocalypse Now
+Q184843 Blade Runner
+Q174811 Up
+Q24815 Citizen Kane
+Q103569 Alien
+Q484442 Spider-Man
+Q181795 Star Wars: Episode V – The Empire Strikes Back
+Q192724 Iron Man
+Q213326 The Incredibles
+Q271189 Hercules
+Q943192 Fantasia
+Q61448040 Parasite
+Q131390 300
+Q105031 Home Alone
+Q182153 Cars
+Q184701 The Aristocats
+Q108839994 Oppenheimer
+Q305250 Ice Age
+Q190086 Some Like It Hot
+Q109116 The Great Dictator
+Q174284 Raiders of the Lost Ark
+Q19355 Life Is Beautiful
+Q25139 American Beauty
+Q153723 Inglourious Basterds
+Q208263 The Green Mile
+Q4941 Skyfall
+Q47221 Taxi Driver
+Q228186 Lawrence of Arabia
+Q171669 One Flew Over the Cuckoo's Nest
+Q180098 Ben-Hur
+Q46551 The Prestige
+Q484048 Amélie
+Q105598 Die Hard
+Q126796 Brave
+Q150804 The Pianist
+Q163038 Psycho
+Q208696 Tarzan
+Q23780734 Black Panther
+Q42759035 Joker
+Q102754 Dr. No
+Q208108 Catch Me If You Can
+Q218894 Pocahontas
+Q186341 The Shining
+Q186587 Troy
+Q20856802 La La Land
+Q28891 Wreck-It Ralph
+Q1392744 The Wolf of Wall Street
+Q182254 The Simpsons Movie
+Q571032 Django Unchained
+Q160071 Twilight
+Q180214 Black Swan
+Q185888 The Social Network
+Q5815826 Coco
+Q152780 Life of Pi
+Q171861 The Artist
+Q190908 Seven
+Q190956 Amadeus
+Q212965 The Hunger Games
+Q18002795 The Revenant
+Q18406872 Doctor Strange
+Q4447 Despicable Me
+Q42047 Goodfellas
+Q214801 The Truman Show
+Q484675 Léon: The Professional
+Q36092 Lilo & Stitch
+Q39571 My Neighbor Totoro
+Q47075 Scarface
+Q188652 Rocky
+Q189505 Jaws
+Q18547944 The Martian
+Q19347291 Deadpool
+Q105387 Independence Day
+Q151904 Casino Royale
+Q55436290 Barbie
+Q60834962 Dune
+Q29011 Howl's Moving Castle
+Q11621 E.T. the Extra-Terrestrial
+Q104814 Aliens
+Q132351 The Usual Suspects
+Q151599 Metropolis
+Q183063 The Sixth Sense
+Q13619743 Minions
+Q193695 The Wizard of Oz
+Q14320 The Day After Tomorrow
+Q156401 Chicken Run
+Q218235 Charlie and the Chocolate Factory
+
+[game]
+Q17452 Grand Theft Auto V
+Q83265 Grand Theft Auto: San Andreas
+Q94797 Grand Theft Auto IV
+Q94671 Grand Theft Auto: Vice City
+Q149106 Grand Theft Auto III
+Q28937399 PUBG: Battlegrounds
+Q279744 Half-Life
+Q382108 Team Fortress 2
+Q323862 The Elder Scrolls V: Skyrim
+Q163628 Counter-Strike
+Q96417649 Among Us
+Q193581 Half-Life 2
+Q27438121 Red Dead Redemption 2
+Q274897 Portal
+Q771541 Dota 2
+Q184816 The Sims
+Q3182559 Cyberpunk 2077
+Q21039924 Undertale
+Q213217 Mafia
+Q57270 BioShock
+Q4267401 The Witcher 3: Wild Hunt
+Q486351 Call of Duty: Modern Warfare 2
+Q279446 Portal 2
+Q548203 Red Dead Redemption
+Q210844 Spore
+Q211096 Call of Duty
+Q332697 Terraria
+Q275950 Resident Evil 4
+Q1175156 Max Payne
+Q379128 Plants vs. Zombies
+Q323981 Left 4 Dead
+Q60102 Fallout
+Q2632206 Euro Truck Simulator 2
+Q59154 Mafia II
+Q4052939 War Thunder
+Q23013817 Stardew Valley
+Q64826862 Elden Ring
+Q211735 Assassin's Creed II
+Q49607 The Elder Scrolls IV: Oblivion
+Q18345138 God of War
+Q30015130 Far Cry 5
+Q6052688 Assassin's Creed IV: Black Flag
+Q15992359 Far Cry 4
+Q10493813 Fallout 4
+Q61478103 Apex Legends
+Q275960 Mass Effect
+Q317620 Tomb Raider
+Q34869 Age of Empires III
+Q791454 Battlefield 3
+Q2385 Civilization V
+Q237484 Crysis
+Q718448 The Elder Scrolls III: Morrowind
+Q472909 Left 4 Dead 2
+Q18149274 Cities: Skylines
+Q21246348 Detroit: Become Human
+Q14838050 Outlast
+Q18149495 Cuphead
+Q24050047 Civilization VI
+Q98582386 Black Myth: Wukong
+Q99397854 Hogwarts Legacy
+Q18536861 Life Is Strange
+Q1166232 Dark Souls
+Q24577667 Resident Evil 7: Biohazard
+Q203310 Doom 3
+Q1339030 Limbo
+Q16190030 Geometry Dash
+Q17183996 Tom Clancy's Rainbow Six Siege
+Q24031560 Battlefield 1
+Q746228 Batman: Arkham Asylum
+Q837923 Garry's Mod
+Q901362 Mount & Blade
+Q20031743 Rocket League
+Q14565978 Papers, Please
+Q29300592 Hollow Knight
+Q64441774 Baldur's Gate 3
+Q677869 Crusader Kings II
+Q729074 Dead Space
+Q1129094 L.A. Noire
+Q939588 The Walking Dead: Season One
+Q15297043 No Man's Sky
+Q96216515 Resident Evil Village
+Q24514682 Dead by Daylight
+Q513867 Doom
+Q647855 Heavy Rain
+Q753749 Fallout: New Vegas
+Q16972008 Factorio
+Q20829312 Stellaris
+Q24666782 Death Stranding
+Q85760410 Fall Guys
+Q92464687 Assassin's Creed Valhalla
+Q30138024 Assassin's Creed Origins
+Q54617566 Assassin's Creed Odyssey
+Q59511757 Mortal Kombat 11
+Q162751 Metro 2033
+Q575505 Alan Wake
+Q107486489 FIFA 23
+Q2074746 BioShock Infinite
+Q28451532 Celeste
+Q17118361 Mortal Kombat X
+Q55449345 Star Wars Jedi: Fallen Order
+Q56884780 Minecraft Dungeons
+Q323264 Dishonored
+Q526350 Mirror's Edge
+Q54906424 Sekiro: Shadows Die Twice
+Q99397916 God of War Ragnarök
+Q1471545 Kerbal Space Program
+Q24455756 Watch Dogs 2
+Q21078985 NieR: Automata
+Q15891648 Batman: Arkham Knight
+Q59756366 Hades
+Q17378799 Tekken 7
+Q16970796 American Truck Simulator
+Q15408545 Kingdom Come: Deliverance
+Q12956031 Wolfenstein: The New Order
+Q7969348 Warframe
+Q15304961 Rust
+Q15613717 Alien: Isolation
+Q55662649 Doom Eternal
+Q126462072 Clair Obscur: Expedition 33
+Q63294487 Hollow Knight: Silksong
+Q75653574 Half-Life: Alyx
+Q1799621 Team Fortress Classic
+Q791569 Bayonetta
+Q1880781 Need for Speed: Most Wanted
+Q30238508 Metro Exodus
+Q96216443 Horizon Forbidden West

@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test'
+import { stories } from '../server/flags.ts'
 import { Library } from '../server/library.ts'
 import type { PictureQuestion } from '../shared/types.ts'
 import { join, openGame, stillPhases, whole, withServer, words } from './helpers.ts'
@@ -221,11 +222,11 @@ for (const tmdbKey of ['some-key', undefined]) {
 }
 
 const formOf = (title: string) => {
+  if (stories.some(({ fr }) => fr.text === title)) return 'story'
   if (title === 'De quel pays est ce drapeau ?') return 'name'
   if (title === 'De quel pays est ce drapeau, sans ses couleurs ?') return 'grey'
   if (/^Quel est le drapeau d.+ \?$/.test(title)) return 'pick'
-  if (/^Quel pays (a|n’a pas) .+ sur son drapeau \?$/.test(title)) return 'detail'
-  return 'story'
+  return 'detail'
 }
 blurred('[FLAG-13] every form, on small phones and a large screen', async ({ browser }) => {
   blurred.setTimeout(120_000)

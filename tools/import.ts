@@ -5,6 +5,7 @@ import { extractedOn, mergePack } from './pack.ts'
 import { downloader, type Source } from './source.ts'
 import { deezer } from './sources/deezer.ts'
 import { openQuizzDb } from './sources/openquizzdb.ts'
+import { pictures } from './sources/pictures.ts'
 import { triviaApi } from './sources/trivia-api.ts'
 import { wikidata } from './sources/wikidata.ts'
 import { wwtbm } from './sources/wwtbm.ts'
@@ -12,6 +13,7 @@ import { wwtbm } from './sources/wwtbm.ts'
 const sources: Record<string, Source> = {
   deezer,
   openquizzdb: openQuizzDb,
+  pictures,
   'trivia-api': triviaApi,
   wikidata,
   wwtbm,
