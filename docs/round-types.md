@@ -20,10 +20,15 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Small sudoku | Mini-sudoku | Mini sudoku |
 | Rising ladder | Qui veut gagner des millions ? | Who Wants to Be a Millionaire? |
 | Music blind test | Blind test | Blind test |
+| Avoid the intruder | Les 12 coups de midi | Avoid the Intruder |
+| This one, that one or both | Burger Quiz | Salt or Pepper |
+| Chain of memory | Burger de la mort | Chain of Death |
 
 | Engine | Round types | Inspiration |
 | --- | --- | --- |
-| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), One truth among inventions, This one, that one, both or neither, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
+| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), [This one, that one or both](#this-one-that-one-or-both), One truth among inventions, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
+| **Several choices** (tap all those that fit) | [Avoid the intruder](#avoid-the-intruder) | Les 12 coups de midi |
+| **Memory** (look first, answer later) | [Chain of memory](#chain-of-memory) | Burger Quiz |
 | **Typed answer** ([tolerates spelling](#typed-answers)) | Rapid fire in 60 s, Music blind test, Missing lyrics, Whose voice, What is this sound, Film line, Riddle | Les 12 coups de midi, N'oubliez pas les paroles |
 | **Progressive reveal** (the prize falls with time or hints) | Hidden picture, Zoom out, Silhouette, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
@@ -48,7 +53,7 @@ the neutral names below, and so does the app where no show fits, or none in that
 **[D]** Times and points come from the design notes, brought to a 100-point scale. **[P]** What
 the notes did not say is filled in. All of it is a starting point, to adjust after real games:
 see [Tuning](spec.md#tuning). **[D]** The number of questions can also be changed for
-one game, at setup, the *rising ladder* aside.
+one game, at setup, the *rising ladder* and the *chain of memory* aside.
 
 | Round | Questions | Limit | Points |
 | --- | --- | --- | --- |
@@ -60,14 +65,17 @@ one game, at setup, the *rising ladder* aside.
 | Small sudoku | 3 | 60 s | 100 shared between the cells to fill |
 | Rising ladder | 15 | 40 s | 50 to 2000: see [below](#rising-ladder) |
 | Music blind test | 10 | 25 s | 100 with four choices; typed: 75 for the artist, 75 for the title |
+| Avoid the intruder | 6 | 25 s | 20 for each of the 5 that fit, nothing with the intruder |
+| This one, that one or both | 8 | 8 s | 50 |
+| Chain of memory | 1 chain of 5, 6 or 7 questions | 10 s per question | 30 for each right answer at its place |
 | Hidden picture | 4 | 30 s | 100, then 70 after 10 s, 40 after 20 s, 10 after 25 s |
 | Film clips | 6 | Clip + 15 s | 100 with four choices, 150 typed |
 
 - *Speed bonus*: up to half of the points earned, in every round except four hints and hidden
-  picture, where time already lowers the points.
+  picture, where time already lowers the points, and the chain of memory, where only memory counts.
 - *Rounding*: the result of a question is rounded once, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** never in four
-  hints, estimate, timeline, sudoku and hidden picture.
+  hints, estimate, timeline, sudoku, chain of memory and hidden picture.
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
@@ -93,7 +101,7 @@ one game, at setup, the *rising ladder* aside.
 - *Small sudoku*: 4 × 4 with 10 cells to fill, 6 × 6 with 20 when hard. A wrong cell gives nothing.
   The speed bonus needs a complete grid, **[P]** all right. Each grid has a single solution. The
   blocks are 2 × 2, or 3 wide and 2 high. An unfinished grid can be sent.
-- *Music blind test*: see [below](#music-blind-test).
+- *Music blind test*, *avoid the intruder*, *this one, that one or both*, *chain of memory*: see below.
 - The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
   others. It can also [follow the players](spec.md#adaptive-difficulty) during the game.
 
@@ -212,6 +220,58 @@ decides what is asked:
 - **[P]** The same title held by several sources is one track: it is played once in a game, from a
   file rather than online, and is never offered twice among the choices, even under another of its
   names.
+
+### Avoid the intruder
+
+**[D]** A statement and six propositions: five fit it, one is the intruder. Everybody plays at once.
+
+- **[P]** Each player taps those they are sure of, then sends. A second tap takes one back. Each one that
+  fits is worth 20 points, so the five of them 100, plus the speed bonus on what is won. With the intruder
+  among them, everything of the question is lost and the usual penalty applies.
+- **[P]** At the limit, the propositions tapped are sent: only what one is sure of is tapped, and the phone
+  says so. Nothing tapped is a pass. A page reloaded before that finds them again.
+- **[P]** The six propositions are in the same shuffled order for everybody, on the main screen too. No screen
+  is told how many a player has right before the reveal, nor which one is the intruder.
+- **[P]** In a team, the usual rule: the best member, lowered by each one who tapped the intruder.
+- The intruder is of the same nature as the others: a country among countries. It must be certainly wrong.
+
+### This one, that one or both
+
+**[D]** The round announces two options, then quick questions follow: is it the first one, the second one,
+or both? Three large buttons, 50 points like *true or false*.
+
+- **[P]** Each round plays one *group* of the packs: questions that share their two options. The two
+  options are shown at the introduction of the round, on every screen, and stay on the buttons, always in the
+  same order: the first, the second, both.
+- **[P]** A group is played once in a game. It is chosen among those with enough questions for a full
+  round, else the round is shorter. In rounds of one theme, a theme is offered when it has such a group.
+- **[P]** The difficulty of the game does not choose the questions: a group is short, and mixes the easy and
+  the odd on purpose. The answers still move the adaptive level.
+- **[P]** The penalty and the speed bonus are those of *true or false*, and so is the engine: the two never
+  follow each other.
+- **[P]** In a team, the usual rule: the best member, lowered by each wrong one.
+
+### Chain of memory
+
+**[D]** The finale of memory: very easy questions in a row on the screens, and nobody can answer. Then the
+phones ask for all the answers, in the same order.
+
+- **[D]** 5, 6 or 7 questions in easy, normal or hard, 5 seconds each. **[P]** When the difficulty follows
+  the players, their level decides: 5 below the starting level of normal, 7 from that of hard.
+- **[D]** Then the answers are typed, 10 seconds each in all: 50, 60 or 70 seconds, to share as one likes.
+  **[P]** The questions are no longer shown, only their numbers. One can go back to an answer and change
+  it, or leave it empty, until everything is sent.
+- **[D]** 30 points for each right answer at its place, no penalty. **[P]** [Close](#typed-answers) counts
+  as right: memory is what is tested. No speed bonus. A right answer at another place is worth nothing.
+- **[D]** The phone shows the questions too, for who cannot see the main screen.
+- **[P]** At the limit, what is typed is sent, the answer being typed included. A page reloaded before that
+  finds it again.
+- **[P]** The round is one chain, whatever the length of the game. The difficulty of the game does not
+  choose the chain, only how much of it is asked.
+- **[P]** *Next* during the questions goes straight to the answers. A pause stops the questions, and they
+  go on from the same one.
+- **[P]** In a team, the member with the most right answers counts.
+- At the reveal, each question comes back with its answer, and how many players had it.
 
 ### Where is it?
 

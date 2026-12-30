@@ -84,6 +84,9 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `estimate` | Estimate | `answer` (number above zero), `unit`, `tolerance`, `clue` (all three optional) |
 | `order` | Timeline | `direction` (sentence, 60 characters at most; "Du plus … au plus …" or "From the … to the …" names the two ends on the screens), `items`: five `label` (40) + `value` (20), in the right order |
 | `audio` | Music blind test | `media` or `deezer`, `start` (optional), `answer`, `accept`, `artist` and `acceptArtist` (songs), `wrong` (three, optional) |
+| `list` | Avoid the intruder | `fits`: five labels (40) that fit the text; `intruder`: one (40) that does not |
+| `pair` | This one, that one or both | `options`: two labels (30), `answer`: `a`, `b` or `both`; `subtheme` is required: it names the group |
+| `chain` | Chain of memory | `steps`: seven `text` (100) + `answer` (40) + `accept` (optional), in the order asked; `text` is the title of the chain |
 | `picture` | Hidden picture | `media`, `reveal` (`tiles` or `blur`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `media`, `answer`, `accept`, `wrong` (three), `credit` |
 
@@ -99,6 +102,11 @@ All statuses are played. A question found wrong is corrected or removed from the
 - `tolerance` is the gap, in the unit, worth full points. Default: 5 % of the answer. A date needs
   its own, for example 2 (years), because 5 % of 1789 is 89 years.
 - `unit` follows the number on every screen; a year has none.
+- `fits` and `intruder` must be six different labels. The text is a statement or a category ("Pays d'Afrique").
+- Questions of `pair` with the same `theme` and the same `subtheme` make a *group*: the same `options`, in
+  the same order, at least 8 questions, 12 at most. A group is played alone in its round.
+- `steps` of a `chain` are very easy, each with a single short answer. The easy game asks the first five,
+  the normal one six. The `difficulty` is not used, nor is that of `pair`: 1 and any level will do.
 - `items` must have five different labels and values, shown at the reveal.
 
 ```json

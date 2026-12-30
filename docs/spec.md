@@ -162,7 +162,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 - **[D]** After each question, the team scores its best answer, lowered according to the
   number of wrong answers in the team. **[P]** Minus a quarter for each wrong answer, with a
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
-- **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
+- **[P]** Estimate, timeline, sudoku and chain of memory have no wrong answer: the team scores its best member's
   result as it is, even when another member scores nothing. In four hints and hidden picture, wrong answers lower the gain, without a loss.
 - **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
   question, helped by the others. The two rules above do not apply there.
@@ -272,7 +272,8 @@ real games.
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
 - **[D]** The number of questions of each kind of round is set too, **[P]** from 1 to 20, except for
-  the *rising ladder*, which has 15 by nature. By default, it is the one of the
+  the *rising ladder*, which has 15 by nature, and the *chain of memory*, always one chain; a group of
+  *this one, that one or both* has 12 at most. By default, it is the one of the
   [rules](round-types.md#numbers-for-each-round). A shortcut sets them all: short (half), normal, long
   (half as many again), rounded, 20 at most.
 - **[D]** Each element of the setup page explains what it does: see
@@ -347,7 +348,8 @@ real games.
   when no other one has it. In *choose your risk*, the difficulty then rises within what is left of the
   round.
 - **[P]** The *rising ladder*, which has its own difficulty, and the *sudoku* neither change the level
-  nor depend on it.
+  nor depend on it. *This one, that one or both* and the *chain of memory* move it, but draw their
+  questions whatever the level, which only sets the length of the chain.
 - **[P]** A question cancelled at its reveal gives its effect back. The next question, already on the
   phones, is kept; those after it are drawn again.
 - **[P]** At the reveal, the main screen says in a few words that the difficulty rises or falls, unless
@@ -497,7 +499,8 @@ where noted, by hand.
    2. *Simple teams*: the team score follows section 7, checked by unit tests.
    3. *Estimate, timeline*, **[D]** *small sudoku*: one full game with every kind of round.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
-   5. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
+   5. **[D]** *Avoid the intruder*, *this one, that one or both*, *chain of memory*: one full game with them.
+   6. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
 2. **Media rounds**, after a working V1: music blind test (done), hidden picture, **[D]** film
    clips. Their content is prepared in a separate session.

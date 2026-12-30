@@ -30,9 +30,12 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
   rule.
 - **[D]** The phone of a member of a team who has answered shows what the others have done: see
   [below](#what-the-team-has-answered).
-- **[P]** In estimate, timeline and sudoku, which have no penalty, the phone sends at the limit what
-  is on its screen: the number typed, the order if an item was moved, the cells filled. A page
+- **[P]** In estimate, timeline, sudoku and chain of memory, which have no penalty, the phone sends at the
+  limit what is on its screen: the number typed, the order if an item was moved, the cells filled, the
+  answers typed. So it does in *avoid the intruder*, where one only taps what one is sure of. A page
   reloaded before that finds them again.
+- **[D]** In the *chain of memory*, the reading phase lasts 5 seconds per question of the chain, shown one
+  after the other on the main screen and on the phones.
 
 ## 2. Setup and lobby
 
@@ -94,7 +97,9 @@ round that draws from every theme, each question shows its own, here and on the 
 - **[D]** Exception: in *choose your risk* and *music blind test*, the choices are not shown on
   the main screen before the reveal, otherwise the free answer is given away.
 - **[P]** Estimate shows the unit, and the clue if there is one; timeline the five items, in the same
-  shuffled order as the phones, between the two ends of the axis; sudoku the grid to solve.
+  shuffled order as the phones, between the two ends of the axis; sudoku the grid to solve;
+  *avoid the intruder* the six propositions; *this one, that one or both* the three possible answers; the *chain
+  of memory* its questions one by one, then only how many answers are to be typed.
 - **[D]** While a question runs, nothing on the main screen tells who answered what; **[P]** only how many
   did.
 
@@ -111,7 +116,8 @@ round that draws from every theme, each question shows its own, here and on the 
 ### What the team has answered
 
 **[D]** Once a player has answered, their phone lists their team-mates, live: waiting, passed, or the answer in
-clear, text, choice or value. For a timeline and a sudoku it only says that they have answered.
+clear, text, choice or value. For a timeline, a sudoku, an *avoid the intruder* and a *chain of memory* it only says that they
+have answered: it would be too long.
 
 - **[D]** Only to a player who has answered, **[P]** or passed: neither can answer any more. The server does not
   send it to the others, nor to another team, nor to the main screen.
@@ -127,7 +133,8 @@ clear, text, choice or value. For a timeline and a sudoku it only says that they
   grouped after normalisation, with their count.
 - **[P]** Estimate: the right value and the closest five, with their nicknames. Timeline: the right
   order with its values, and how many players placed each item. Sudoku: the solved grid and how many
-  finished it. On the phones, each player sees what was right in their own answer.
+  finished it. Avoid the intruder: the five that fit and the intruder, with how many players tapped each
+  one. Chain of memory: each question with its answer, and how many had it at its place. On the phones, each player sees what was right in their own answer.
 - **[P]** Choose your risk: the four choices with their counts, then the typed answers.
 - **[P]** Rising ladder: the four choices with their counts, and who left the ladder at this question,
   with their points. During the question, the main screen shows the ladder and how many are still
@@ -155,7 +162,7 @@ any question that counts only has its podium.
 
 **What counts.** A question cancelled, or that no phone answered at all, does not count. A passed or
 missing answer is a silence. A *sure* round is one where an answer is right or wrong: all of them but
-*estimate*, *timeline* and *sudoku*, where each answer scores a part. The shares of right answers, the
+*estimate*, *timeline*, *sudoku*, *avoid the intruder* and *chain of memory*, where each answer scores a part. The shares of right answers, the
 streaks, the hardest and the easiest question only look at the sure rounds. A close answer is right; a
 song of which only the artist or the title is right is not. The *rising ladder* is a sure round like
 the others, for its candidates, advisers and audience alike, but its times count nowhere, since one
@@ -321,12 +328,12 @@ switched on, with the values of the rules file:
   pack and the date. The flags of the older versions keep the reason that was asked then: wrong answer,
   ambiguous, badly written, too hard, other.
 - **[D]** "I was right" serves to improve the questions, not to contest a score. **[P]** The button
-  appears during the reveal, on a refused typed answer. A tap writes the question and what was typed
+  appears during the reveal, on a refused typed answer, one of those of a *chain of memory* included. A tap writes the question and what was typed
   in the review file, once per player and question; the phone says thank you, no score changes and
   the admin has nothing to do. The trace stays when the question is then skipped.
 - **[P]** There is one review file per server, which its owner gets with a command: flags, answers
-  that players thought right (candidate variants) and each question's success rate. In estimate and
-  timeline, a success is an answer worth all the points. A question skipped at the reveal does not
+  that players thought right (candidate variants) and each question's success rate. In estimate,
+  timeline, avoid the intruder and chain of memory, a success is an answer worth all the points. A question skipped at the reveal does not
   count, nor does a sudoku, which has nothing to correct; a sudoku flagged by the admin is written with its
   whole grid. The file holds no nickname. It is the
   input for correcting the packs.

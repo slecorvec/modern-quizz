@@ -23,7 +23,8 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `manual` | A person, with real devices |
 
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps) and the music blind test:
-the Live game with *music blind test*, *choose your risk*, *true or false*, *four hints*,
+the Live game with *music blind test*, *avoid the intruder*, *this one, that one or both*, *chain of
+memory*, *choose your risk*, *true or false*, *four hints*,
 *estimate*, *timeline*, *small sudoku* and *rising ladder*, simple teams, and the actions.
 
 **Out of scope:** the other media, Open mode.
@@ -38,7 +39,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
 | SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams and actions on, last round doubled, every kind of round on but the *rising ladder*. Teams, actions, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
-| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5). Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
+| SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5), *avoid the intruder* 214 s (213.5), *this one, that one or both* 175 s, *chain of memory* 96, 108 and 121 s (95.5, 108, 120.5) in easy, normal and hard. Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
 | SETUP-06 | Switch off one kind, one theme and one pack; choose settings that leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or in the themes offered | S8 | unit |
@@ -51,11 +52,11 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | SETUP-13 | Keep *sudoku* alone, and switch off every theme and every pack | The game can be created and starts; the setup says that it needs no theme | S8 | e2e |
 | SETUP-14 | Open the setup with every pack of the repository, in a window of 1600 × 760, in French and in English | The whole page is visible without scrolling, the sources included | G2 | e2e |
 | SETUP-15 | Look at where the duration and the sources are, on a computer and on a phone | The duration is on the line of the number of rounds, at the top. The attribution of each source comes after everything else, with the date on which its questions were extracted; a pack without attribution has no line there | S9, G2 | e2e |
-| SETUP-16 | Look at the setup before touching anything; add a question to *true or false*, then take two away; switch the kind off, then on; tap *short*, *long*, then *normal*; create the game with *true or false* alone at 3 questions, and start it | *One round = one theme* is off, the adaptive difficulty on. Each kind switched on has its number of questions, 10 for *true or false*, except the *rising ladder*, which has none to set. The number changes, and so does the duration; a kind switched off shows none, and finds its number again. The three shortcuts set them all: 5, 15, then 10 for *true or false*. The round has 3 questions | S8, G2 | e2e |
+| SETUP-16 | Look at the setup before touching anything; add a question to *true or false*, then take two away; switch the kind off, then on; tap *short*, *long*, then *normal*; create the game with *true or false* alone at 3 questions, and start it | *One round = one theme* is off, the adaptive difficulty on. Each kind switched on has its number of questions, 10 for *true or false*, except the *rising ladder* and the *chain of memory*, which have none to set. The number changes, and so does the duration; a kind switched off shows none, and finds its number again. The three shortcuts set them all: 5, 15, then 10 for *true or false*. The round has 3 questions | S8, G2 | e2e |
 | SETUP-17 | On the setup page, put the mouse on an option, a level of difficulty, a kind of round, a theme and a pack; reach some of them with the keyboard, then press Escape; tap one with a finger, on a phone; look at the box at the edges of a screen of 320 px | A box explains each of them, the rule for the kind, and is the description of the control for a screen reader. It goes away with the mouse, the focus or Escape. The tap switches the option at once, and no box opens. The box never leaves the screen, and the one of an element never prevents a click on the next one | G2 | e2e |
 | SETUP-18 | Ask the server for a game with 1, then 20 questions of *true or false*; with 0, 21, 1.5; with a number for the *rising ladder*; without any number | Created twice; refused four times; created | S8 | network |
 | SETUP-19 | Compute the duration of a round of *true or false* of 5 questions, then of one of *four hints* when only *true or false* has been changed | 125.5 s (23 + 5 × 20.5), then 180 s. The one of a *rising ladder* never changes | G2 | unit |
-| SETUP-20 | Compute the numbers of the three shortcuts with the default rules, then with a rules file where *true or false* has 16 questions and *four hints* 1 | Short: 4, 5, 2, 3, 2, 5 and 2 for *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *blind test* and *sudoku*. Normal: 8, 10, 4, 5, 4, 10, 3. Long: 12, 15, 6, 8, 6, 15, 5. Then 8, 16, 20 for *true or false*, and 1, 1, 2 for *four hints* | S8 | unit |
+| SETUP-20 | Compute the numbers of the three shortcuts with the default rules, then with a rules file where *true or false* has 16 questions and *four hints* 1 | Short: 4, 5, 2, 3, 2, 5, 3, 4 and 2 for *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *blind test*, *avoid the intruder*, *this one, that one or both* and *sudoku*. Normal: 8, 10, 4, 5, 4, 10, 6, 8, 3. Long: 12, 15, 6, 8, 6, 15, 9, 12, 5. None for the *chain of memory*. Then 8, 16, 20 for *true or false*, and 1, 1, 2 for *four hints* | S8 | unit |
 
 ## Lobby
 
@@ -96,7 +97,7 @@ answer × (1 − 0.25 × wrong answers), one quarter at least, rounded once.
 | TEAM-16 | Two browsers in one team answer, one right and one wrong | At the reveal, each phone shows its own answer, the points of the team, its score and its rank | G1, S7 | e2e |
 | TEAM-17 | In the lobby, the admin renames a team, then gives it a name already taken | The new name shows on the main screen and on the phones. The taken one is refused | G2, G6 | e2e |
 | TEAM-18 | In the lobby, the only member of a team leaves it, or is removed by the admin. Create another team; then a phone that still shows the old one joins it | The empty team is gone, its name can be used again, and no two teams look the same. Nothing happens for the late tap | G2 | unit |
-| TEAM-19 | In a team of four, in each kind of round but the *rising ladder*: Ana answers, Bob passes, Cleo and Dan have done nothing. Then Cleo answers; then the reveal. The same in the *rising ladder* | Cleo and Dan are sent nothing of it, nor is a lone player or the other team. Ana and Bob see each other's answer in clear, *passed*, and the two others waiting; then Cleo's. For a timeline and a sudoku, the answer is not sent, only that there is one. Nothing any more at the reveal. Never anything in the *rising ladder* | S7, G3 | unit |
+| TEAM-19 | In a team of four, in each kind of round but the *rising ladder*: Ana answers, Bob passes, Cleo and Dan have done nothing. Then Cleo answers; then the reveal. The same in the *rising ladder* | Cleo and Dan are sent nothing of it, nor is a lone player or the other team. Ana and Bob see each other's answer in clear, *passed*, and the two others waiting; then Cleo's. For a timeline, a sudoku, an *avoid the intruder* and a *chain of memory*, the answer is not sent, only that there is one. Nothing any more at the reveal. Never anything in the *rising ladder* | S7, G3 | unit |
 | TEAM-20 | Record what the server sends when Bob answers after Ana, his team-mate, while Cleo, of the same team, has not answered; another team and a lone player, who have answered, are there too | Ana is sent what Bob answered. Neither Cleo, nor the other team, nor the lone player is sent anything | S7, G3 | network |
 | TEAM-21 | In a team of three, on the phones: the first one answers, then the second one passes, then the third one answers | The phone of the first one shows its own answer and *waiting* twice, then *passed*, live. That of the third one shows nothing of the others before it has answered. The words are in the language of the phone | S7, G3 | e2e |
 | TEAM-30 | One team and two lone players, the team being first, then second, then last, at three round rankings | The last lone player chooses the theme and gets the free actions, twice; then the team does: it counts as one player | S7 | unit |
@@ -350,6 +351,58 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | MUSIC-34 | A theme with songs only known in French and others known everywhere, at levels 1 to 3, some by the same artist. Draw the choices of the same song many times in easy, normal and hard; then once that artist's other songs have been played | Easy: the songs of every other artist come. Normal: only those known in the same languages, the nearest level first. Hard: always one by the same artist and two by another one; then three artists, as in normal | R | unit |
 | MUSIC-35 | A theme with four tracks at the levels of the game and two others at another level; play until nothing is left. Then the same without the two others | Four different choices each time. The two others only come once fewer than three unplayed titles are left, before any title already played; then titles already played | R | unit |
 
+## Avoid the intruder
+
+Six propositions, five that fit and the intruder.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| LIST-01 | At the limit, with 100 points before: the five that fit; three of them; one; the intruder with the five others; the intruder alone; a pass | +100, +60, +20, -25, -25, 0. Right, partly right twice, wrong twice, none | S6, R | unit |
+| LIST-02 | At 2 s, then at 13.5 s, the five that fit; at 2 s, three of them | 150, 125, 90 | S6, R | unit |
+| LIST-03 | Play whole rounds, and look at the propositions on the phones and on the main screen | 6 questions of 25 s. The same order on all screens. The intruder is at each of the six places at one time or another. Before the reveal, nothing tells how many fit nor which one does not | G3, R | unit |
+| LIST-04 | Send a proposition twice, a place that does not exist, no proposition; the message holds seven places | Refused; the player can still answer | R | unit |
+| LIST-05 | On a phone of 320 px, tap three propositions, tap one of them again, send. A second player taps two, reloads the page and waits. A third one touches nothing | The taps are shown by more than a colour. *Send* is only possible once something is tapped. The second one finds the two taps again, and they are sent at the limit. The third one passes. Nothing overflows, and all the propositions are visible | G1, R | e2e |
+| LIST-06 | Look at the reveal | The five that fit, the intruder apart, with how many players tapped each one; on the phone, which of its taps were right | G3 | e2e |
+| LIST-07 | In a team, at the limit: three right ones and five right ones; five right ones and somebody with the intruder; two members with the intruder | 100; 75; -25, once | S7 | unit |
+| LIST-08 | Read every list of the packs of the repository | Six propositions of 40 characters at most, different whatever their case and accents; the text does not hold the intruder. At least 200 lists made from Wikidata in each language, of at least 12 templates, and 60 written in French. A full round in each difficulty, in at least five themes | S9, S13, K | unit |
+| LIST-09 | Import lists from saved answers of Wikidata | Five propositions that the source gives for the statement, and an intruder of the same nature that it does not give. An item that the source ties to the statement in any way is never its intruder. The same import gives the same lists | S9, K | unit |
+| LIST-10 | A player with four right propositions out of five in two questions, then all of them in a third one; look at the podium. Two players tap the same propositions in another order | The answers are partly right twice, then right; the share of right answers of the game does not count them. The journal gives the propositions in clear | G3, S11 | unit |
+
+## This one, that one or both
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| PAIR-01 | The right answer at 2 s, 5 s and 8 s; a wrong one, with 100 points before; a pass. The same with each of the three answers as the right one | 75, 63 (62.5), 50, -25, 0 | S6, R | unit |
+| PAIR-02 | Play a round in a game that draws from every theme, then in one of one theme | 8 questions of 8 s, all of the same group. The introduction of the round gives the two options to every screen, before any question. The three choices are in the same order at each question: the first option, the second one, both | R | unit |
+| PAIR-03 | Two rounds with two groups of 12 in the packs, then a third one; then with one group of 12 and one of 5, in a theme each, in rounds of one theme | The two groups, one each, then another kind takes the place. Then only the theme of the large group is offered; once it is played, the small group gives a round of 5 | S8, R | unit |
+| PAIR-04 | Set 12 questions, then 13 | Created; refused | S8 | network |
+| PAIR-05 | In easy, with a group whose questions are all of level 5, and everybody right at once in an adaptive game | The group is played. The level rises, and the questions of the round stay those of the group, without a repetition | S8, R | unit |
+| PAIR-06 | In a team, at the limit: right and wrong; then two wrong | 38 (37.5); -25, once | S7 | unit |
+| PAIR-07 | On a phone of 320 px and on a main screen of 1920 px, in French: the introduction, a question answered with *both*, the reveal | The two options at the introduction, on both. Three large buttons, the third one says "Les deux". The reveal shows how many chose each. Nothing overflows | G3, R | e2e |
+| PAIR-08 | Read every group of the packs of the repository | The same two options in a group, 12 different questions, at least three of each answer, and no text that names a right option when the answer is a single one. At least 25 groups in French and 8 in English | S9, S13, K | unit |
+| PAIR-09 | Check a question with one option, three options, the same option twice, another answer than `a`, `b` or `both`, without `subtheme`; a pack where two questions of a group have different options | Every one is refused, and a correct one is accepted | K | unit |
+
+## Chain of memory
+
+A chain of six questions, in normal, unless a case says otherwise.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| CHAIN-01 | The six right answers at 2 s, then at the limit; two of them swapped; four right and two empty; six wrong, with 100 points before; a pass | 180 twice: no speed bonus. 120; 120; 0, no penalty; 0 | S6, R | unit |
+| CHAIN-02 | Right answers in other cases, without accents, with an article, with one letter missing in "Danube", with an accepted variant | 30 points each | R | unit |
+| CHAIN-03 | A round in easy, normal, hard; then in an adaptive game whose level is 1.5, 2, 3, 3.5 | 5, 6, 7 questions; 25, 30, 35 s without answers, then 50, 60, 70 s to answer. Then 5, 6, 6, 7. The ranking comes after a single chain | R, S8 | unit |
+| CHAIN-04 | Send the answers during the questions; then once they are over | Refused as too early, and the player can still answer. Then taken | R, S5 | unit |
+| CHAIN-05 | Send five texts, seven texts, six empty ones, six of 80 characters | Refused three times; taken | R | unit |
+| CHAIN-06 | On a phone of 320 px, and on the main screen, follow the questions; then type the answers, go back to the second one and change it, send. A second player types two answers, reloads the page and waits for the limit | The same question on both, one after the other, without any field. Then the numbers only: no question is left on any screen. The change counts. The second player finds the two answers again, and they are sent at the limit | G1, R | e2e |
+| CHAIN-07 | Look at the reveal | On both screens, each question with its answer; on the main one, how many players had each; on the phone, what was typed and which were right | G3 | e2e |
+| CHAIN-08 | In a team, one member with three right answers and another one with five; then one with all wrong ones beside them | 150, then 150 | S7 | unit |
+| CHAIN-09 | Pause during the third question, then resume; then *Next* during the fourth one | The third question again, for the time it had left. Then the answers open at once, with all their time | G4, R | unit |
+| CHAIN-10 | Read every chain of the packs of the repository | Seven different questions, with a short answer each. No two answers of a chain are the same once typed. At least 40 chains in French and 15 in English | S9, S13, K | unit |
+| CHAIN-11 | Play it in a *short*, then in a *long* game; ask the server for two chains | One chain each time; refused | S8 | network |
+| CHAIN-12 | A refused answer at the third place, another at the fifth; tap "I was right" | The review file holds both texts with their place, once. No button when nothing was refused | G5 | unit |
+| CHAIN-13 | Look at what the phones and the main screen receive in a whole round, before the reveal, then at the journal | The questions, never an answer. The journal gives the questions, the answers expected, and those of each player in clear | S10, S11 | unit |
+| CHAIN-14 | Check a chain of six questions, of eight, one without an answer, with a question of 101 characters, with an answer of 41 | Every one is refused, and a correct one is accepted | K | unit |
+
 ## Typed answers
 
 | ID | Situation and action | Expected result | Spec | Level |
@@ -380,9 +433,9 @@ A *track* is a sound file or an excerpt of Deezer. "Four choices" is worth 100 p
 | FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s; or the admin taps *Next* before that | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
 | FLOW-13 | Look at the themes offered; then when a single one is possible, or when nobody is connected | Each one is switched on, differs from the last theme, and has enough questions for the next kind. Then the theme is settled at once, and nobody is waited for | S7 | unit |
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
-| FLOW-16 | Draw many games of 7, 9 and 14 rounds with the seven kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
+| FLOW-16 | Draw many games with every kind other than *rising ladder*: as many rounds as kinds, two more, twice as many; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk*, *true or false* and *this one, that one or both* never follow each other | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
-| FLOW-18 | One full game with the six kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
+| FLOW-18 | One full game with the nine kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 
 ## Draw of the questions
 
@@ -590,7 +643,7 @@ The [countdowns](#admin-controls) are also in ADMIN-10, 17 and 18, the silence o
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with every kind | Before the reveal, no screen is sent the value of an estimate, the values or the right order of a timeline, or the solution of a sudoku. No phone is told which choice is right (it does hold the choices of *choose your risk* and *rising ladder*, and the place or order of the right one says nothing), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
+| SEC-01 | Record every message received by a phone, and by the main screen, in a full game with every kind | Before the reveal, no screen is sent the value of an estimate, the values or the right order of a timeline, the solution of a sudoku, the intruder of a list, which of the two options is right, or an answer of a chain. No phone is told which choice is right (it does hold the choices of *choose your risk* and *rising ladder*, and the place or order of the right one says nothing), nor sent the answer to *four hints*, and the main screen gets no choice in *choose your risk*. A phone never gets the key or recovery code of another player | S10, S12, G3 | network |
 | SEC-02 | Without the key of the game, with a wrong one, with the key of another game, then from a player's connection: send each admin command | All refused, and the game does not change | S3, S10 | network |
 | SEC-03 | Read the database after a game | Nicknames, teams, answers and times; no IP address | S10 | network |
 | SEC-04 | Record the requests of the pages in a full game | All go to the game's own server | S10 | e2e |
