@@ -303,7 +303,7 @@ function pictureOf(subject: string, item: Item, about: Map<string, Photo>): Reco
 
 /** The last number of each generation. */
 const generations = [151, 251, 386, 493, 649, 721, 809, 905, 1025]
-const perGeneration = 16
+const perGeneration = 20
 /** The first half of a generation, its best known, then the others: never easier in a later one. */
 const pokemonLevels = [[1, 2], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [4, 4], [4, 5], [5, 5]]
 export function pokemonOf(items: Map<string, Item>): Both {
@@ -325,7 +325,8 @@ export function pokemonOf(items: Map<string, Item>): Both {
           id: `${number}-pokemon`,
           type: 'picture',
           theme: pokemon.theme,
-          subtheme: `${lang === 'fr' ? 'Génération' : 'Generation'} ${index + 1}`,
+          // The same in both languages: it is never shown, it names a group.
+          subtheme: `Génération ${index + 1}`,
           difficulty: pokemonLevels[index]![i < perGeneration / 2 ? 0 : 1]!,
           text: pokemon.text[lang],
           answer,

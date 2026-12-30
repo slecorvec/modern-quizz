@@ -580,10 +580,9 @@ describe('the import of the pictures', () => {
         credit: 'Léonard de Vinci, domaine public, Wikimedia Commons',
       },
     ])
-    for (const [lang, word] of [['fr', 'Génération'], ['en', 'Generation']] as const) {
-      const prefix = lang === 'fr' ? 'Fr' : 'En'
+    for (const [lang, prefix] of [['fr', 'Fr'], ['en', 'En']] as const) {
       expect(own(lang, 'pokemon').map((one) => [(one as PictureQuestion).answer, one.subtheme])).toEqual(
-        numbers.map((number, i) => [`${prefix}${number}`, `${word} ${i + 1}`]),
+        numbers.map((number, i) => [`${prefix}${number}`, `Génération ${i + 1}`]),
       )
     }
     expect(own('fr', 'pokemon')[0]).toMatchObject({ accept: ['En25'], effect: 'silhouette' })
