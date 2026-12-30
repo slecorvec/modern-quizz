@@ -8,11 +8,16 @@ import type {
 } from '../../../shared/messages.ts'
 import type { Rules } from '../../../shared/rules.ts'
 import type { Answer, Purchase, Use } from '../../../shared/types.ts'
-import { i18n, recall, remember } from './i18n.svelte.ts'
+import { i18n, recall, remember, t } from './i18n.svelte.ts'
 
+interface Name {
+  id: string
+  fr: string
+  en: string
+}
 export interface PublicInfo {
   publicUrl: string | null
-  themes: { id: string; fr: string; en: string }[]
+  themes: (Name & { subthemes?: Name[] })[]
   rules: Rules
 }
 
@@ -31,6 +36,10 @@ export async function loadInfo() {
 export const publicInfo = () => info
 export const themeName = (id: string) =>
   info?.themes.find((theme) => theme.id === id)?.[i18n.lang] ?? id
+export const subthemeName = (theme: string, sub: string) =>
+  info?.themes
+    .find(({ id }) => id === theme)
+    ?.subthemes?.find(({ id }) => id === sub)?.[i18n.lang] ?? t('rest')
 
 /** The connection of this screen to a game, readable by the components. */
 export class Session {
@@ -142,6 +151,20 @@ export class Session {
   vote(word: number, ok: boolean) {
     const question = this.player?.question?.id
     if (question !== undefined) this.client.send({ type: 'vote', question, word, ok })
+  }
+  private told: { question: number; done: number } | null = null
+  private telling: ReturnType<typeof setTimeout> | undefined
+  /** Mini-game: how far the player is, for the main screen; twice per second at most. */
+  progress(question: number, done: number) {
+    if (this.told?.question === question && this.told.done === done) return
+    const first = this.told?.question !== question
+    this.told = { question, done }
+    if (first) clearTimeout(this.telling)
+    else if (this.telling !== undefined) return
+    this.telling = setTimeout(() => {
+      this.telling = undefined
+      this.client.send({ type: 'progress', ...this.told! })
+    }, 500)
   }
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })

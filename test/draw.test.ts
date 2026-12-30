@@ -52,7 +52,7 @@ function rounds(library: Library, settings: Partial<Settings>) {
   browse(table, ({ state }) => {
     if (state.phase !== 'intro') return
     const { kind, theme, keys } = state.round!
-    list.push({ kind, theme, questions: keys.map((key) => library.get(state.settings.lang, key)!) })
+    list.push({ kind: kind as Kind, theme, questions: keys.map((key) => library.get(state.settings.lang, key)!) })
   })
   table.game.dispose()
   return list

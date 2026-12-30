@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { normalise } from '../../shared/typed.ts'
 import type { Lang } from '../../shared/types.ts'
 import { shuffled, type Download, type Draft, type Source } from '../source.ts'
+import { distance, geography, loadWorld, readPoint, type Point, type World } from './wikidata-geography.ts'
 
 /**
  * Questions written from facts. Each table is one request; the more Wikipedias talk about an item,
@@ -18,6 +19,8 @@ export interface Row {
   number?: number
   /** Rows of the same group make credible wrong choices for each other. */
   group?: string
+  /** Where it is, for a place. */
+  at?: Point
 }
 type Text = Record<Lang, string>
 type Write = Record<Lang, (...names: string[]) => string>
@@ -28,7 +31,7 @@ const bothNames = (item: string, name: string) =>
     .join('\n')
 
 interface Query {
-  /** What the item is, on `?item`; may bind `?value`, `?literal`, `?date`, `?number` and `?group`. */
+  /** What the item is, on `?item`; may bind the names that `sparql` looks for. */
   where: string
   links: number
   value?: boolean
@@ -43,6 +46,7 @@ export function sparql({ where, links, value, date }: Query): string {
     date && '(MIN(YEAR(?date)) AS ?year)',
     where.includes('?number') && '(MIN(?number) AS ?least) (MAX(?number) AS ?most)',
     where.includes('?group') && '(MIN(?group) AS ?set)',
+    where.includes('?place') && '(MIN(?place) AS ?at)',
     where.includes('?literal') && '(SAMPLE(?literal) AS ?word) (COUNT(DISTINCT ?literal) AS ?words)',
   ]
   return `SELECT ?item ?item_fr ?item_en ?links ${extra.filter(Boolean).join(' ')} WHERE {
@@ -74,6 +78,7 @@ export function readRows(json: string): Row[] {
     if (entry['year']) row.year = Number(get('year'))
     if (entry['least']) row.number = Number(get('least'))
     if (entry['set']) row.group = id(get('set'))
+    row.at = readPoint(get('at'))
     const several = Number(get('words')) > 1 || get('least') !== get('most')
     rows.set(item, rows.has(item) || several ? null : row)
   }
@@ -90,8 +95,14 @@ const difficulty = (rows: Row[], row: Row) => {
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const page = (id: string) => `https://www.wikidata.org/wiki/${id}`
 
-/** Credible wrong choices: same group, else same period, else any. */
-function neighbours(rows: Row[], row: Row): Row[] {
+/** Credible wrong choices: nearby and well known, else same group, else same period, else any. */
+function neighbours(rows: Row[], row: Row, most = 4): Row[] {
+  const { at } = row
+  if (at) {
+    const far = (other: Row) => (other.at ? distance(at, other.at) / other.links : Infinity)
+    const others = rows.filter((other) => other !== row)
+    return others.toSorted((a, b) => far(a) - far(b)).slice(0, most)
+  }
   const group = rows.filter((other) => row.group && other.group === row.group)
   if (group.length > 8) return group
   if (row.year === undefined) return rows
@@ -116,6 +127,10 @@ const base = (kind: Kind, id: string, level: number, source: string) => ({
   status: 'unverified' as const,
 })
 
+/** Much longer than every wrong choice, in a language. */
+const standsOut = (answer: Text, wrong: Text[]) =>
+  langs.some((lang) => answer[lang].length > 1.6 * Math.max(...wrong.map((name) => name[lang].length)))
+
 /** "Who made this?": the answer is the value, or the item itself when `reverse`. */
 export function choices(rows: Row[], kind: Kind & { reverse?: boolean }): Both {
   const result: Both = { fr: [], en: [] }
@@ -124,11 +139,23 @@ export function choices(rows: Row[], kind: Kind & { reverse?: boolean }): Both {
     if (!row.value) continue
     const asked = kind.reverse ? row.value.name : row.name
     const answer = kind.reverse ? row.name : row.value.name
-    const others = new Map<string, Text>()
-    for (const other of shuffled(neighbours(rows, row), row.id, ({ id }) => id)) {
-      if (other.value!.id === row.value.id) continue
-      others.set(kind.reverse ? other.id : other.value!.id, kind.reverse ? other.name : other.value!.name)
-      if (others.size === 3) break
+    const read = (from: Row[]) =>
+      new Map(
+        shuffled(from, row.id, ({ id }) => id)
+          .filter((other) => other.value && other.value.id !== row.value!.id)
+          .map((other) => (kind.reverse ? [other.id, other.name] : [other.value!.id, other.value!.name])),
+      )
+    const others = new Map([...read(neighbours(rows, row))].slice(0, 3))
+    // The longest choice is too often the right one: another that is nearly as long takes a place.
+    if (others.size === 3 && standsOut(answer, [...others.values()])) {
+      const wider = row.at ? neighbours(rows, row, 16) : rows.slice(0, Math.ceil(rows.length / 2))
+      const long = [...read(neighbours(rows, row)), ...read(wider)].find(
+        ([id, name]) => !others.has(id) && !standsOut(answer, [name]),
+      )
+      if (long) {
+        others.delete([...others.keys()].at(-1)!)
+        others.set(...long)
+      }
     }
     if (others.size < 3 || langs.some((lang) => givesAway(asked[lang], answer[lang]))) continue
     for (const lang of langs) {
@@ -312,7 +339,7 @@ const released: Write = {
 /** The request of each table. */
 const tables = {
   countries: {
-    where: `${state} ?item wdt:P36 ?value; wdt:P30 ?group`,
+    where: `${state} ?item wdt:P36 ?value; wdt:P30 ?group; wdt:P625 ?place`,
     links: 100,
     value: true,
   },
@@ -399,7 +426,17 @@ const tables = {
     links: 28,
     date: true,
   },
-  sites: { where: `?item wdt:P31 wd:Q35127 . ${dated('P571')}`, links: 60, date: true },
+  sites: {
+    where: `?item wdt:P31 wd:Q35127 . ${dated('P571')}`,
+    links: 60,
+    date: true,
+  },
+  // Novelists: there are too many writers for one request.
+  writers: born('Q6625963', 100),
+  // On film: "actor" holds Louis XIV.
+  actors: born('Q10800557', 110),
+  footballers: born('Q937857', 90),
+  rulers: born('Q116', 100),
 } satisfies Record<string, Query>
 
 export const wikidata: Source = {
@@ -410,7 +447,7 @@ export const wikidata: Source = {
     attribution: 'Questions written from the facts of Wikidata (https://www.wikidata.org), CC0.',
     version: '1',
   },
-  load: async (download) => build(await loadTables(download)),
+  load: async (download) => build(await loadTables(download), await loadWorld(download)),
 }
 
 type Tables = Record<keyof typeof tables, Row[]>
@@ -449,7 +486,28 @@ const excluded = new Set([
   ...['Q43297', 'Q287617', 'Q487988', 'Q180089', 'Q154008', 'Q189021', 'Q22868', 'Q40464'],
 ])
 
-const oldest: Text = { fr: 'Du plus ancien au plus récent', en: 'From the oldest to the newest' }
+/** Right, but out of place in the statements where they would come. */
+const misplaced = new Set([
+  // Novelists best known for something else: Carrie Fisher, Whoopi Goldberg, Jimmy Carter, Carl
+  // Sagan, Georges Clemenceau, Saddam Hussein, Leonard Cohen.
+  ...['Q108941', 'Q49001', 'Q23685', 'Q410', 'Q171730', 'Q1316', 'Q1276'],
+  // Actors: Franco, Dalí, Gorbachev, Dawkins, Mayakovsky, Kim Jong-il, Pelé, Castro, Pope Francis,
+  // Brezhnev, and three who are unknown in France.
+  ...['Q29179', 'Q5577', 'Q30487', 'Q44461', 'Q132964', 'Q10665', 'Q12897', 'Q11256', 'Q450675'],
+  ...['Q765165', 'Q6105', 'Q512', 'Q32927'],
+  // Footballers: Elie Wiesel, Sean Connery, Albert Camus, Viktor Orbán, Jason Statham, Javier Milei.
+  ...['Q18391', 'Q4573', 'Q34670', 'Q57641', 'Q169963', 'Q52395487'],
+  // Several rulers have this name: Charles I, Alexander I and II, William II, Henry IV, Victoria.
+  ...['Q81506', 'Q15193', 'Q83171', 'Q2677', 'Q936976', 'Q9439'],
+  // Languages: VisiCalc, Make, Ant, Mathematica and Maple are programs; the date of ABC is doubtful,
+  // and the name of Brainfuck is not for children.
+  ...['Q725401', 'Q300867', 'Q81294', 'Q139380', 'Q1057802', 'Q244627', 'Q385970'],
+])
+
+const oldest: Text = {
+  fr: 'Du plus ancien au plus récent',
+  en: 'From the oldest to the newest',
+}
 const episodes: Text = { fr: 'épisodes', en: 'episodes' }
 /** The two texts of a timeline of dates. */
 const ofDates = (fr: string, en: string) => ({
@@ -477,7 +535,7 @@ const mythologies: Record<string, Text> = {
  * about borders were checked by hand and stay in the pack, with no table here: Wikidata counts the
  * borders at sea too.
  */
-export function build(tables: Tables): Both {
+export function build(tables: Tables, world: World): Both {
   const { countries, films, games, books, albums, elements, events } = tables
   const { manga, heroes, scifi, rivers, languages, sites } = tables
   const gods = tables.gods.map((row) => ({
@@ -856,5 +914,73 @@ export function build(tables: Tables): Both {
       ),
     }),
   ]
-  return { fr: parts.flatMap(({ fr }) => fr), en: parts.flatMap(({ en }) => en) }
+  const fit = (rows: Row[]) => rows.filter(({ id }) => !misplaced.has(id))
+  const perBand = new Map<string, number>()
+  parts.push(
+    statements(films, {
+      name: 'directed',
+      theme: 'screen',
+      count: 40,
+      text: {
+        fr: (name, director) => `Le film « ${name} » a été réalisé par ${director}.`,
+        en: (name, director) => `The film “${name}” was directed by ${director}.`,
+      },
+      why: only(
+        (director) => `À la réalisation : ${director}.`,
+        (director) => `Director: ${director}.`,
+      ),
+    }),
+    // Three albums at most for each band, and none that bears its name.
+    statements(
+      albums.filter(({ name, value }) => {
+        const count = (perBand.get(value!.id) ?? 0) + 1
+        perBand.set(value!.id, count)
+        return count <= 3 && langs.every((lang) => !givesAway(name[lang], value!.name[lang]))
+      }),
+      {
+        name: 'singing',
+        theme: 'music',
+        count: 40,
+        text: {
+          fr: (name, artist) => `« ${name} » est un album signé ${artist}.`,
+          en: (name, artist) => `“${name}” is an album by ${artist}.`,
+        },
+        why: only(
+          (artist) => `Artiste ou groupe : ${artist}.`,
+          (artist) => `Artist or band: ${artist}.`,
+        ),
+      },
+    ),
+    orders(fit(tables.writers), { name: 'writers', theme: 'books', count: 30, text: birth }),
+    orders(fit(tables.actors), { name: 'actors', theme: 'people', count: 30, text: birth }),
+    orders(fit(tables.footballers), { name: 'footballers', theme: 'sport', count: 30, text: birth }),
+    // Older dates depend on the calendar, and are often guesses.
+    orders(
+      fit(tables.rulers).filter(({ year }) => year! > 1400),
+      { name: 'rulers', theme: 'history', count: 30, text: birth },
+    ),
+    orders(fit(languages), {
+      name: 'languages',
+      theme: 'technology',
+      count: 20,
+      text: {
+        fr: (a, b) => `Langages informatiques : ${a} est apparu avant ${b}.`,
+        en: (a, b) => `Computer languages: ${a} appeared before ${b}.`,
+      },
+    }),
+    orders(sites, {
+      name: 'sites',
+      theme: 'technology',
+      count: 20,
+      text: {
+        fr: (a, b) => `Site ou service créé en premier : ${a}, avant ${b}.`,
+        en: (a, b) => `Site or service created first: ${a}, before ${b}.`,
+      },
+    }),
+    geography(world),
+  )
+  return {
+    fr: parts.flatMap(({ fr }) => fr),
+    en: parts.flatMap(({ en }) => en),
+  }
 }

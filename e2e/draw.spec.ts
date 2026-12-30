@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test'
 import {
   join,
+  choose,
   kindNames,
   smallLibrary,
   smallThemes,
@@ -29,9 +30,7 @@ async function create(browser: Browser, rounds: number, change?: (host: Page) =>
   await host.goto('/new')
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
-  for (const name of Object.values(kindNames.fr)) {
-    await host.getByLabel(name).setChecked(name === kindNames.fr.truefalse)
-  }
+  await choose(host, 'fr', ['truefalse'])
   await change?.(host)
   await host.getByRole('button', { name: w.create }).click()
   await host.waitForURL(/\/host\/[A-Z]{4}$/)

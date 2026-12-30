@@ -164,17 +164,34 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 - **[D]** After each question, the team scores its best answer, lowered according to the
   number of wrong answers in the team. **[P]** Minus a quarter for each wrong answer, with a
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
-- **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
+- **[P]** Estimate, timeline and mini-games have no wrong answer: the team scores its best member's
   result as it is, even when another member scores nothing. **[D]** In *categories*, it scores the best
   word of its members in each category. In four hints and hidden picture, wrong answers lower the gain,
   without a loss.
-- **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
-  question, helped by the others. The two rules above do not apply there.
+- **[D]** In *true or false* and in the *rising ladder*, a team gives a single answer, by
+  [majority](#one-answer-for-the-team). The two rules above do not apply there.
 - **[D]** Once a player has answered, their phone shows what each team-mate has done, live. Before,
   it shows nothing: otherwise one would copy. Details:
   [game-flow.md](game-flow.md#what-the-team-has-answered).
 - Effect: four team-mates who tap four different choices get 25 to 38 points instead of
   100 to 150. Not answering when in doubt costs the team nothing.
+
+#### One answer for the team
+
+- **[D]** In *true or false* and in the *rising ladder*, each member votes and the majority decides.
+  *Pass* is a blank vote: it leaves the choice to the others. When votes are equal, the first one given
+  decides. Why: with the best answer, two members who tapped *true* and *false* won about 47 points at
+  every question without knowing anything.
+- **[P]** A vote is final once tapped, and the first one is told by the time counted on the phones, not by
+  the order in which they reach the server.
+- **[P]** The team has decided as soon as every connected member has voted, else at the limit. An absent
+  member who comes back in time can still vote. The vote of a member who has left the screen counts, that of
+  a member removed from the game does not.
+- **[P]** *True or false*: the points of the team are those of its answer, with the time of the first vote
+  for it: the value and the speed bonus, or the penalty once. The members who voted otherwise change
+  nothing. Only blank votes, or no vote at all: 0.
+- **[P]** What is said of a player (right answers, streak, average time) and the
+  [adaptive difficulty](#adaptive-difficulty) follow the vote of each one, not the answer of the team.
 
 ### Actions
 
@@ -247,9 +264,9 @@ real games.
 - **[D]** After each round, the last side of the whole ranking gets an advantage, a team counting as
   one player. **[P]** It chooses the next theme, among up to three that have enough questions for the
   next kind of round. Without an answer after ten seconds, the app picks the
-  theme. Before a sudoku, *categories* or a rising ladder, which have no theme, it only gets the free
-  actions below. **[P]** The same goes for a round that [draws from every
-  theme](#draw-of-the-questions), which is the default: nobody chooses a theme before it.
+  theme. Before *categories* or a rising ladder, which have no theme, it only gets the free actions below.
+  **[P]** The same goes for a round that [draws from every theme](#draw-of-the-questions), which is the
+  default: nobody chooses a theme before it.
 - **[D]** The actions of that last side are free, and it has them again at each round instead of once
   per game: each of the three once, until the next ranking. Before the first ranking, nobody is last.
   **[P]** A free action does not use up the one that the side can pay for: once *steal* has been used for
@@ -268,17 +285,20 @@ real games.
 ## 8. Content and settings
 
 - **[D]** Kinds of rounds: classic questions, music blind test, film clips with a line to
-  guess, pictures from films, series and comics to recognise, and very short mini-games
-  (for example a small sudoku in under a minute). **[D]** Since then, *categories*, a word game.
-- **[D]** Before starting, the admin switches on or off: teams, last round doubled, each
-  theme, each kind of round (video, blind test, pictures, mini-games…).
+  guess, pictures from films, series and comics to recognise. Very short
+  [mini-games](#mini-games) are scattered between them. **[D]** Since then, *categories*, a word game.
+- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, each
+  theme, each kind of round (video, blind test, pictures…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
 - **[D]** The number of questions of each kind of round is set too, **[P]** from 1 to 20, except for
   the *rising ladder*, which has 15 by nature. By default, it is the one of the
-  [rules](round-types.md#numbers-for-each-round). A shortcut sets them all: short (half), normal, long
-  (half as many again), rounded, 20 at most.
+  [rules](round-types.md#numbers-for-each-round). A shortcut sets them all: short (half), medium, long
+  (half as many again), rounded, 20 at most. **[D]** Each of the three says, before it is chosen, how
+  many questions the whole game will have with it. **[P]** The number has an "≈" when the draw of the
+  kinds, or a lack of questions, can change it.
+- **[D]** A theme can have [sub-themes](#sub-themes), each switched on or off.
 - **[D]** Each element of the setup page explains what it does: see
   [game-flow.md](game-flow.md#2-setup-and-lobby).
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5). It can then
@@ -288,25 +308,78 @@ real games.
 - **[P]** The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *sudoku* or *categories*. In rounds of one theme, the last side of the ranking
-  chooses it. The first theme is drawn, and neither a sudoku nor *categories* has one.
+  two themes, and than *categories*, which has none. In rounds of one theme, the last side of the ranking
+  chooses it. The first theme is drawn.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
   off by default. It ignores the difficulty of the game, since its own rises. It is offered only when
   there are enough questions for a whole one. As the only kind switched on, it is a game of its own.
-- **[P]** A sudoku needs no question, nor does [*categories*](round-types.md#categories), but they never
-  fill a game alone unless no other kind is switched on: when none of the others has a question left to
-  offer, the game cannot start. Without the others, they need neither a theme nor a pack.
+- **[D]** The *small sudoku* is a mini-game, not a kind of round any more. **[P]** The games and the
+  settings of the versions where it was one still load and play as before: it has no theme, it comes
+  less often than the others, and never fills a game alone unless it is the only kind switched on.
+- **[P]** [*Categories*](round-types.md#categories) needs no question either, and comes less often than
+  the others. It never fills a game alone unless no other kind is switched on: when none of the others
+  has a question left to offer, the game cannot start. Alone, it needs neither a theme nor a pack.
 - **[D]** A question already seen in an earlier game can come back: the more content, the rarer.
   **[P]** Never twice in the same game.
 - **[D]** The questions of a game are all in one language, French or English, chosen at setup.
 - **[P]** Only rounds that have content for the chosen settings are offered. A kind that has too little
   for a full round comes once, shorter; after that, a kind that still has a full round takes its place.
-- **[P]** Mini-games are generated by the app (nothing to write), identical for all players
-  of a session, and score by progress, not only when finished.
 - **[P]** A film clip is fully loaded by the main screen before its round starts. If it
   cannot be played, the question is replaced and nobody loses points. The same goes for the music of
   a blind test, loaded before its question.
+
+### Mini-games
+
+Their rules and numbers are in [round-types.md](round-types.md#mini-games).
+
+- **[D]** Mini-games are not a kind of round. A setting switches them all on or off for the whole game,
+  **[P]** on by default in the setup. They are scattered through the quiz, between two rounds or in the
+  middle of one. Each lasts less than one minute.
+- **[D]** Each type comes once per game at most, and is **never** repeated.
+- **[P]** The server draws which ones come, and where, when the game starts:
+  - at most one per round, before it or in the middle of it, in every round until no type is left;
+  - about half of them between two rounds, just after the ranking, the others inside a round, in its
+    second third;
+  - never before the first question of the game, never after the last one, and never inside a *rising
+    ladder*: only before it. A round of one question has none inside either.
+- **[P]** One that has no place left, because its round has been shortened, is not played. Neither is one
+  that the admin or a restart of the server has cancelled: it does not come back.
+- **[P]** A mini-game is an *interlude*, not a round: it is not counted among the rounds nor among the
+  questions of its round, has no theme, is never doubled, even inside the last round, and does not change
+  the adaptive level. The round that it interrupts goes on where it was.
+- **[P]** They are generated by the app: nothing to write, no knowledge and no language needed. The game is
+  the same for all the players of a session, and harder with the difficulty of the game.
+- **[P]** They score by progress, not only when finished: 100 points are shared between the items, and the
+  speed bonus needs all of them right. Nothing is ever lost. In a team, the best member counts.
+- **[P]** Actions are bought for the next question, and an interlude is one: when it comes next, they apply
+  to it, the free ones included. The phones say so before the purchase. Before a *rising ladder*, actions can
+  be bought for the interlude, and still not for the ladder.
+- **[P]** The points of an interlude are in the score at once, and in those of the round that it is in, or
+  that it comes before. The [summary](game-flow.md#summary-of-the-game) leaves its answers out of its
+  figures: they say nothing of what a player knows.
+- **[P]** No phone receives a solution before the end, but a mini-game shows what it takes to solve it, and a
+  memory game sends what must be remembered: a player who reads the messages of the page can cheat.
+  Accepted, as in [section 5](#5-fair-response-time-on-an-uneven-network). Answers are checked, and
+  points counted, by the server.
+- **[P]** No mini-game relies on colours alone: what must be told apart has a shape or a place of its own. One
+  exception, *colour or word*, whose very subject is the colour: its four colours also differ in
+  lightness, and passing costs nothing.
+
+### Sub-themes
+
+- **[D]** A theme can hold sub-themes: *Harry Potter* in *geek culture*, the generations of
+  *Pokémon*. All are on by default; the admin switches one off, or keeps only one.
+- **[P]** The list of themes declares them, with the `subtheme` texts and the Wikidata templates that
+  belong to each: see [pack-format.md](pack-format.md#themes).
+- **[P]** A sub-theme is offered when it has 20 questions or more in the language of the game, all
+  packs together. The questions of the others, and those without a sub-theme, make up *the rest*, which is
+  switched like a sub-theme. A theme with nothing to separate has none.
+- **[P]** A question whose sub-theme is off is never asked, whatever the kind of round, nor is a title of
+  the blind test offered as a wrong choice. The music of a folder has no sub-theme: it is in the rest.
+- **[P]** The theme stays the unit of the draw: with a single sub-theme on, it comes as often as another
+  one. A theme with none on is off.
+- **[P]** A game saved without this setting has every sub-theme on.
 
 ### Draw of the questions
 
@@ -350,10 +423,10 @@ real games.
   next rounds follow. In rounds of one theme, a theme without a full round that near is only offered
   when no other one has it. In *choose your risk*, the difficulty then rises within what is left of the
   round.
-- **[P]** The *rising ladder*, which has its own difficulty, the *sudoku* and *categories* neither change
-  the level nor depend on it.
+- **[P]** The *rising ladder*, which has its own difficulty, *categories* and the mini-games neither
+  change the level nor depend on it.
 - **[P]** A question cancelled at its reveal gives its effect back. The next question, already on the
-  phones, is kept; those after it are drawn again.
+  phones, is kept, unless a mini-game comes before it; those after it are drawn again.
 - **[P]** At the reveal, the main screen says in a few words that the difficulty rises or falls, unless
   no question is left. The phones say nothing.
 
@@ -467,7 +540,7 @@ The fields are described in [pack-format.md](pack-format.md).
   adds what helps to understand a network problem: connections, pages hidden or shown, phones that
   have loaded a question, phases with their end, messages refused as invalid.
 - **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
-  teams; the plan of the game; each round and its questions; each question with its choices as they are
+  teams; the plan of the game, with its mini-games; each round and its questions; each mini-game; each question with its choices as they are
   shown, its theme, its right answer and its difficulty; each change of the level of an
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
   and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
@@ -500,7 +573,8 @@ where noted, by hand.
       - Main and player screens without overflow at 320, 768 and 1920 px, in both languages.
       - By hand: one complete game with at least one iPhone and one Android phone.
    2. *Simple teams*: the team score follows section 7, checked by unit tests.
-   3. *Estimate, timeline*, **[D]** *small sudoku*, *categories*: one full game with every kind of round.
+   3. *Estimate, timeline*, **[D]** *small sudoku*, *categories*: one full game with every kind of round. Then the
+      [mini-games](#mini-games), the sudoku among them.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
    5. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
@@ -508,8 +582,7 @@ where noted, by hand.
    clips. Their content is prepared in a separate session.
 3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
-4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it), then other mini-games and round
-   types.
+4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it), then other round types.
 
 ## 13. To prepare
 
@@ -526,7 +599,7 @@ where noted, by hand.
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
-  | `wikidata` | fr, en | CC0 | 1,316 in each language: choice, true or false, estimate, timeline |
+  | `wikidata` | fr, en | CC0 | 1,856 in each language: choice, true or false, estimate, timeline |
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
   and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.
@@ -535,6 +608,13 @@ where noted, by hand.
   risk* in every difficulty. They are in French, since the puns do not translate.
 - The *rising ladder* uses the `choice` questions. In French, every level has some, 134 at level 5; in
   English, only levels 2 to 4.
+- **[D]** *Geography* has a varied *true or false*, 250 statements at least, half of them true.
+  **[P]** They are made from Wikidata, from 10 templates at least: capitals, cities, islands, areas,
+  rivers, coasts, languages, currencies. A number is only compared with another one clearly apart; a
+  value in dispute, or that has several answers at the source, gives no statement; a false one is
+  plausible, and its explanation gives the truth. Other themes have statements from Wikidata too.
+- **[P]** The wrong choices of a capital are countries nearby, and the right choice of a question made
+  from Wikidata is not recognised by its length.
 - **[D]** *Geek culture* needs more questions, in every kind of round: it comes first when questions
   are added.
 

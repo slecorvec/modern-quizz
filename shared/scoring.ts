@@ -1,3 +1,4 @@
+import { countRight } from './minigames.ts'
 import type { Rules } from './rules.ts'
 import { labelOf } from './tracks.ts'
 import type { Answer, AudioQuestion, Playable, Verdict } from './types.ts'
@@ -54,12 +55,19 @@ function part(rules: Rules, question: Playable, answer: Answer, deal?: Deal) {
     return { won: points * right.filter(Boolean).length, most: points * items.length, limit }
   }
   if (question.type === 'sudoku') {
-    const { points, limit } = rules.kinds.sudoku
-    const { givens, solution } = question
+    const { givens, solution, mini } = question
+    const { points, limit } = mini
+      ? { points: rules.minigames.points, limit: rules.minigames.limits.sudoku }
+      : rules.kinds.sudoku
     const asked = [...givens.keys()].filter((i) => givens[i] === 0)
     const cells = answer.mode === 'grid' ? answer.cells : []
     const right = asked.filter((i) => cells[i] === solution[i]).length
     return { won: (points * right) / asked.length, most: points, limit }
+  }
+  if (question.type === 'mini') {
+    const { points, limits } = rules.minigames
+    const { right, total } = countRight(question, answer.mode === 'mini' ? answer.play : [])
+    return { won: (points * right) / total, most: points, limit: limits[question.game] }
   }
   return null
 }
@@ -71,7 +79,7 @@ const songParts = (question: AudioQuestion, answer: { artist: string; title: str
 ]
 
 export function judge(rules: Rules, question: Playable, answer: Answer, deal?: Deal): Verdict {
-  if (answer.mode === 'pass') return 'none'
+  if (answer.mode === 'pass' || answer.mode === 'stop') return 'none'
   const scored = part(rules, question, answer, deal)
   if (scored) return scored.won === scored.most ? 'right' : scored.won > 0 ? 'partial' : 'wrong'
   switch (question.type) {
@@ -121,8 +129,8 @@ function exactPoints(
   if (verdict === 'none') return 0
   const scored = part(rules, question, answer, deal)
   if (scored) {
-    // Half of a sudoku filled at once is not a feat.
-    if (question.type === 'sudoku' && verdict !== 'right') return scored.won
+    // Half of a grid filled at once is not a feat.
+    if (['sudoku', 'mini'].includes(question.type) && verdict !== 'right') return scored.won
     const bonus = rules.speedBonus.share * speedFactor(rules, seconds, scored.limit)
     return scored.won * (1 + bonus)
   }
@@ -185,7 +193,7 @@ export function pointsOf(
   let best: (Judged & { points: number; at: number }) | null = null
   let loss = 0
   let wrong = 0
-  const penalised = !['estimate', 'order', 'sudoku'].includes(question.type)
+  const penalised = !['estimate', 'order', 'sudoku', 'mini'].includes(question.type)
   for (const [at, judged] of answers.entries()) {
     const { answer, verdict, seconds } = judged
     const points = exactPoints(rules, question, answer, verdict, seconds, deal)

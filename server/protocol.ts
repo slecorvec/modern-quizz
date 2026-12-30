@@ -33,7 +33,8 @@ const answer = {
       mode: word('words'),
       words: { type: 'array', items: text(longestWord), maxItems: perLetter },
     }),
-    object({ mode: word('pass') }),
+    object({ mode: word('mini'), play: digits(24, 30) }),
+    object({ mode: { enum: ['stop', 'pass'] } }),
   ],
 }
 
@@ -65,6 +66,7 @@ export const clientMessage = {
     object({ type: word('ready'), question: integer }),
     object({ type: word('answer'), question: integer, answer, seconds: { type: 'number' } }),
     object({ type: word('vote'), question: integer, word: integer, ok: { type: 'boolean' } }),
+    object({ type: word('progress'), question: integer, done: { type: 'integer', minimum: 0 } }),
     object({ type: word('theme'), theme: text(60) }),
     object({ type: word('team'), do: word('create'), name: text(64) }),
     object({ type: word('team'), do: word('join'), team: text(40) }),
@@ -103,6 +105,7 @@ export const gameSettings = object({
   kinds: list({ enum: kinds }, kinds.length, 1),
   // Sudoku and "categories" need neither; without any question for the other kinds, the engine does not start.
   themes: list(text(60), 100),
+  without: list(text(121), 500),
   packs: list(text(100), 100),
   lastDouble: { type: 'boolean' },
   teams: { type: 'boolean' },
@@ -110,8 +113,9 @@ export const gameSettings = object({
   ownMusic: { type: 'boolean' },
   mixed: { type: 'boolean' },
   adaptive: { type: 'boolean' },
+  games: { type: 'boolean' },
   questions,
-}, ['ownMusic', 'mixed', 'adaptive', 'questions'])
+}, ['without', 'ownMusic', 'mixed', 'adaptive', 'games', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

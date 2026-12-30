@@ -115,6 +115,8 @@ export const words = (...written: string[]): Choose => () => ({
   words: Array.from({ length: 5 }, (_, i) => written[i] ?? ''),
 })
 export const nothing: Choose = () => ({ mode: 'pass' })
+/** Rising ladder. */
+export const stop: Choose = () => ({ mode: 'stop' })
 
 export const give = (table: Table, i: number, pick: Choose, seconds: number) =>
   table.game.answer(table.ids[i]!, table.state.current!.id, pick(table), seconds)

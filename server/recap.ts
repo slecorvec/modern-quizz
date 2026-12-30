@@ -13,6 +13,8 @@ import type { Kind, Playable } from '../shared/types.ts'
 import type { GameState } from './game.ts'
 
 type Asked = GameState['history'][number]
+/** A question of a round: an interlude says nothing of what a player knows. */
+type Quiz = Asked & { kind: Kind }
 type Player = GameState['players'][number]
 
 /** What the main screen shows, and what each phone does. */
@@ -32,7 +34,7 @@ interface Source {
 const parts: Kind[] = ['estimate', 'timeline', 'sudoku', 'letters']
 /** One takes the time to think, or to write five words: their times are compared with no other. */
 const untimed: Kind[] = ['ladder', 'letters']
-const sure = ({ kind }: Asked) => !parts.includes(kind)
+const sure = ({ kind }: Quiz) => !parts.includes(kind)
 /** Cancelled, or without any phone: such a question leaves no trace. */
 export const counts = ({ outcomes }: Asked) => Object.keys(outcomes).length > 0
 const isRight = (verdict: string) => verdict === 'right' || verdict === 'close'
@@ -74,18 +76,20 @@ function winners<T>(list: T[], compare: (a: T, b: T) => number): T[] {
 const tenth = (seconds: number) => Math.round(seconds * 10) / 10
 const percent = (share: number) => Math.round(share * 100) / 100
 
-/** The player whose answer brought its points to a side. */
-function counted({ gains, outcomes }: Asked, side: string): string | undefined {
+/** Did the answer of this player bring its points to their side? In a vote, all those for it did. */
+function counted({ gains, outcomes }: Asked, side: string, player: string): boolean {
   const gain = gains[side]
-  if (!gain || gain.by !== undefined || gain.seconds === null) return gain?.by
+  if (gain?.by !== undefined) return [gain.by].flat().includes(player)
+  if (!gain || gain.seconds === null) return false
   // Saved before the recap: found by its time.
-  return Object.keys(outcomes).find((id) => {
+  const by = Object.keys(outcomes).find((id) => {
     const { side: own, verdict, seconds } = outcomes[id]!
     return own === side && isRight(verdict) && seconds === gain.seconds
   })
+  return by === player
 }
 
-function tally(player: Player, history: Asked[], { find }: Source): Tally {
+function tally(player: Player, history: Quiz[], { find }: Source): Tally {
   const side = player.team ?? player.id
   const kinds: Tally['kinds'] = new Map()
   const times: number[] = []
@@ -114,7 +118,7 @@ function tally(player: Player, history: Asked[], { find }: Source): Tally {
       asked: kind.asked + 1,
       won: kind.won + (right ? 1 : verdict === 'partial' ? 0.5 : 0),
     })
-    if (counted(asked, side) !== player.id) continue
+    if (!counted(asked, side, player.id)) continue
     sum.counted++
     const { points } = asked.gains[side]!
     // In a team, the points of "categories" come from several members.
@@ -149,7 +153,7 @@ function bestOf(members: Tally[]): Tally[] {
   return best.length < members.length ? best : []
 }
 
-function extremes(history: Asked[], { find }: Source): Pick<Recap, 'hardest' | 'easiest'> {
+function extremes(history: Quiz[], { find }: Source): Pick<Recap, 'hardest' | 'easiest'> {
   const known = history.filter(sure).flatMap((asked) => {
     const question = find(asked.key)
     if (!question || !('answer' in question)) return []
@@ -169,7 +173,8 @@ function extremes(history: Asked[], { find }: Source): Pick<Recap, 'hardest' | '
 }
 
 export function summarise(state: GameState, standings: Standing[], source: Source): Summary {
-  const history = state.history.filter(counts)
+  const all = state.history.filter(counts)
+  const history = all.filter((asked): asked is Quiz => asked.kind !== 'mini')
   if (history.length === 0) return { game: null, players: new Map() }
 
   const sideNamed = ({ name, team }: Standing): Named => ({ name, badge: team?.badge ?? null })
@@ -250,7 +255,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
     awards.push({ for: 'comeback', who: comeback.map(({ side }) => sideNamed(side)), from, to })
   }
 
-  const actions = history.flatMap((asked) => source.actions(asked))
+  const actions = all.flatMap((asked) => source.actions(asked))
   const [action] = actions
     .filter(({ points }) => points > 0)
     .sort((a, b) => b.points - a.points || a.paid - b.paid)

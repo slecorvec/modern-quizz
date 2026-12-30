@@ -226,9 +226,10 @@ test('[TEAM-21] the phone tells what the team-mates have answered', async ({ bro
   await expect(mates(ana)).toHaveCount(0)
 })
 
-for (const [kind, right, wrong, least, most] of [
-  ['risk', 'Danube', 'Rhin', 75, 113],
-  ['truefalse', 'Vrai', 'Faux', 38, 56],
+// In true or false, the first of two equal votes is what the team answers.
+for (const [kind, right, wrong, least, most, verdict] of [
+  ['risk', 'Danube', 'Rhin', 75, 113, 'Raté'],
+  ['truefalse', 'Vrai', 'Faux', 50, 75, 'Bonne réponse'],
 ] as const) {
   test(`[TEAM-16] one right and one wrong in a team, ${kind}`, async ({ browser }) => {
     const { host, phones } = await lobby(browser, kind, 1, ['Ana', 'Bob', 'Cleo'])
@@ -237,7 +238,7 @@ for (const [kind, right, wrong, least, most] of [
     await begin(host)
     await unlock(host, phones)
     for (const [phone, answer] of [
-      [cleo, right],
+      [cleo, kind === 'risk' ? right : wrong],
       [ana, right],
       [bob, wrong],
     ] as const) {
@@ -247,19 +248,20 @@ for (const [kind, right, wrong, least, most] of [
 
     await expect(host.locator('.solution')).toBeVisible()
     const line = host.locator('aside li').filter({ hasText: 'Les Bleus' })
-    await expect(line.locator('b').first()).toHaveText('2')
+    const rank = kind === 'risk' ? 2 : 1
+    await expect(line.locator('b').first()).toHaveText(`${rank}`)
     const score = Number(await line.locator('b').last().innerText())
     expect(score).toBeGreaterThanOrEqual(least)
     expect(score).toBeLessThanOrEqual(most)
     for (const phone of [ana, bob]) {
       await expect(phone.getByText(`+${score} pour l’équipe`)).toBeVisible()
       await expect(phone.locator('header')).toContainText(`${score} pts`)
-      await expect(phone.locator('header')).toContainText('2e')
+      await expect(phone.locator('header')).toContainText(rank === 2 ? '2e' : '1er')
     }
     await expect(ana.locator('.reveal')).toContainText('Bonne réponse')
     await expect(ana.locator('.reveal')).toContainText(right)
-    await expect(bob.locator('.reveal')).toContainText('Raté')
-    await expect(bob.locator('.reveal')).toContainText(wrong)
+    await expect(bob.locator('.reveal')).toContainText(verdict)
+    await expect(bob.locator('.reveal')).toContainText(`Ta réponse : ${wrong}`)
   })
 }
 

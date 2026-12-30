@@ -5,9 +5,11 @@ import { Game, type GameState } from '../server/game.ts'
 import { drawLetters, readLetters, shareOut, type Word } from '../server/letters.ts'
 import { readList, sameWord, WordLists, wordLists } from '../server/words.ts'
 import { categories, fitsLetter, letterWeights, misfits, type Category } from '../shared/letters.ts'
+import { miniKey } from '../shared/minigames.ts'
 import { estimateSeconds, sizesFor } from '../shared/plan.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
-import type { Kind } from '../shared/types.ts'
+import { totalOf } from '../shared/total.ts'
+import type { Kind, Lang } from '../shared/types.ts'
 import { pulseWatch } from '../web/src/lib/pulses.ts'
 import {
   ask,
@@ -128,7 +130,7 @@ describe('letters and words', () => {
       const table = lobby({ rules: long, settings: { kinds, rounds: 5 } })
       const seen: [Kind, number][] = []
       browse(table, ({ state }) => {
-        if (state.phase === 'intro') seen.push([state.round!.kind, state.round!.keys.length])
+        if (state.phase === 'intro') seen.push([state.round!.kind as Kind, state.round!.keys.length])
       })
       table.game.dispose()
       return seen
@@ -590,7 +592,7 @@ describe('in a game', () => {
     table.game.admin({ do: 'resume' })
     const seen = new Set<Kind>()
     while (phase(table) !== 'podium') {
-      seen.add(table.state.round!.kind)
+      seen.add(table.state.round!.kind as Kind)
       table.game.admin({ do: 'next' })
       pass(table, 0.25)
     }
@@ -615,6 +617,87 @@ describe('in a game', () => {
     expect(felt(false)).toEqual(['open 75', 'hurry 5'])
   })
 
+  it('[BAC-31] the number of questions of a whole game', () => {
+    const total = (rounds: number, lang: Lang, kinds: Kind[] = ['letters']) => {
+      const stock = new Map([['truefalse', new Map([['one', 10]])]] as const)
+      return totalOf(rules, { lang, kinds, rounds, mixed: true }, stock)
+    }
+    expect(total(2, 'fr')).toEqual({ count: 4, exact: true })
+    expect(total(12, 'fr')).toEqual({ count: 20, exact: false })
+    expect(total(12, 'en')).toEqual({ count: 22, exact: false })
+    expect(total(4, 'fr', ['letters', 'truefalse'])).toEqual({ count: 16, exact: false })
+  })
+
+  it('[BAC-30] a vote before, between and after mini-games', () => {
+    const begin = () => {
+      const table = played({ nicks: ['Ana', 'Bob'], settings: { rounds: 2 } })
+      table.state.interludes = [[0, 1], [1, 0]].map(([round, after], i) => {
+        const key = miniKey('sums', 'normal', i)
+        return { kind: 'mini' as const, game: 'sums' as const, keys: [key], round: round!, after: after! }
+      })
+      write(table, ['Laaaa'], ['', 'Lbbbb'])
+      expect(phase(table)).toBe('vote')
+      return table
+    }
+    const mini = ({ game }: Table) => game.hostView().interlude?.game ?? null
+    const reveals = (table: Table, ...lists: string[][]) => {
+      vote(table, 0, lists[1]!.at(-1)!, false)
+      vote(table, 1, lists[0]!.at(-1)!, true)
+      expect(phase(table)).toBe('reveal')
+      expect(states(table)).toEqual({ [lists[0]!.at(-1)!]: 'accepted', [lists[1]!.at(-1)!]: 'refused' })
+      expect([0, 1].map((i) => gain(table, i))).toEqual([20, 0])
+      expect(mini(table)).toBeNull()
+    }
+    const secondLetter = (table: Table) => {
+      force(table, 'M')
+      write(table, ['Maaaa'], ['', 'Mbbbb'])
+      expect([phase(table), mini(table), table.state.round!.index]).toEqual(['vote', null, 1])
+      reveals(table, ['Maaaa'], ['', 'Mbbbb'])
+    }
+    const skipMini = (table: Table) => {
+      expect([phase(table), mini(table)]).toEqual(['intro', 'sums'])
+      until(table, 'question')
+      expect(view(table, 0).vote).toBeNull()
+      // Nobody answers: nothing to vote on.
+      until(table, 'reveal')
+      expect(mini(table)).toBe('sums')
+      table.game.admin({ do: 'next' })
+      expect(mini(table)).toBeNull()
+    }
+
+    const table = begin()
+    reveals(table, ['Laaaa'], ['', 'Lbbbb'])
+    table.game.admin({ do: 'next' })
+    skipMini(table)
+    secondLetter(table)
+    table.game.admin({ do: 'next' })
+    expect(phase(table)).toBe('ranking')
+    table.game.admin({ do: 'next' })
+    skipMini(table)
+    expect([phase(table), table.state.roundIndex, table.state.round!.kind]).toEqual(['intro', 1, 'letters'])
+
+    const skipped = begin()
+    skipped.game.admin({ do: 'skip' })
+    expect(skipped.state.history).toEqual([])
+    skipMini(skipped)
+    secondLetter(skipped)
+
+    let restarted = begin()
+    vote(restarted, 0, 'Lbbbb', true)
+    restarted = reopen(restarted, JSON.stringify(restarted.state))
+    expect(phase(restarted)).toBe('vote')
+    restarted.game.admin({ do: 'resume' })
+    pass(restarted, 3)
+    reveals(restarted, ['Laaaa'], ['', 'Lbbbb'])
+    restarted.game.admin({ do: 'next' })
+    until(restarted, 'question')
+    expect(mini(restarted)).toBe('sums')
+    restarted = reopen(restarted, JSON.stringify(restarted.state))
+    restarted.game.admin({ do: 'resume' })
+    expect(mini(restarted)).toBeNull()
+    secondLetter(restarted)
+  })
+
   it('[BAC-28] no theme, no choice before it, and the free actions of the last side', () => {
     for (let game = 0; game < 10; game++) {
       const table = lobby({
@@ -624,7 +707,7 @@ describe('in a game', () => {
       const seen: Kind[] = []
       browse(table, ({ state, game: engine }) => {
         const host = engine.hostView()
-        if (state.phase === 'intro') seen.push(state.round!.kind)
+        if (state.phase === 'intro') seen.push(state.round!.kind as Kind)
         if (state.phase === 'intro') expect(state.round!.theme === null).toBe(state.round!.kind === 'letters')
         if (host.question?.kind === 'letters') expect(host.question.theme).toBeNull()
         if (state.phase !== 'ranking' || host.nextKind !== 'letters') return

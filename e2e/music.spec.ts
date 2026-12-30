@@ -4,7 +4,7 @@ import { dirname, join as path } from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
 import type { Kind, Question } from '../shared/types.ts'
-import { accepted, acceptance, join, kindNames, openGame, stillPhases, whole, withServer, words } from './helpers.ts'
+import { accepted, acceptance, choose, join, openGame, stillPhases, whole, withServer, words } from './helpers.ts'
 
 const w = words.fr
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -153,9 +153,7 @@ async function openOwn(browser: Browser, kinds: Kind[], without: string[]) {
   const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 720 } })
   const host = await context.newPage()
   await host.goto('/new')
-  for (const [kind, name] of Object.entries(kindNames.fr)) {
-    await host.getByLabel(name).setChecked(kinds.includes(kind as Kind))
-  }
+  await choose(host, 'fr', kinds)
   // Without the folder of the admin, nothing can be played.
   await expect(button(host, w.create)).toBeDisabled()
   await host.getByLabel('Ma musique est sur cet ordinateur').check()

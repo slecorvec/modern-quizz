@@ -1,6 +1,8 @@
+import type { MiniGame, MiniItem } from './minigames.ts'
 import type {
   Action,
   Answer,
+  Interlude,
   Kind,
   Lang,
   Lifeline,
@@ -27,8 +29,8 @@ export type Phase =
 /** A question as a screen may see it before it closes: never says which answer is right. */
 export interface QuestionView {
   id: number
-  kind: Kind
-  /** Its own when the round draws from every theme. Null for a sudoku and a rising ladder. */
+  kind: Kind | Interlude
+  /** Its own when the round draws from every theme. Null for a rising ladder and a mini-game. */
   theme: string | null
   text: string
   limit: number
@@ -48,6 +50,8 @@ export interface QuestionView {
   /** "Categories": their names, in the language of the game. */
   letter?: string
   categories?: string[]
+  /** The other mini-games: what there is to do, one item after the other. */
+  puzzle?: MiniItem[]
   /** Blind test: the artist is asked too. */
   song?: boolean
 }
@@ -71,6 +75,8 @@ export interface Solution {
   items?: { label: string; value: string }[]
   /** Sudoku. */
   grid?: number[]
+  /** The other mini-games: for each item, what was to answer. */
+  play?: number[][]
   explanation?: string
 }
 
@@ -165,10 +171,6 @@ export interface ClimbView {
   /** Points it would have after a right answer, then after a wrong one. */
   ifRight: number
   ifWrong: number
-  /** Who decides at this question; null for a player alone. */
-  candidate: string | null
-  /** This phone decides. */
-  mine: boolean
   lifelines: { do: Lifeline; used: boolean; possible: boolean }[]
   /** Whom to peek at; only for who can. */
   targets: { id: string; name: string; badge: number | null }[]
@@ -178,12 +180,12 @@ export interface ClimbView {
   room: { counts: number[]; total: number } | null
   /** A choice, a stop, silence, or not known yet. */
   peek: { name: string; saw: number | 'stops' | 'silent' | 'waiting' } | null
-  /** What the other members of the team think; null for "I don't know". */
-  advice: { nick: string; choice: number | null }[]
+  /** The 50:50 has removed what this player had voted for: they can vote again. */
+  again: boolean
 }
 
 /** What the rules shown to the players depend on. */
-export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed'>
+export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games'>
 
 /** Somebody named in the summary of the game: a player, or a side. */
 export interface Named {
@@ -249,6 +251,24 @@ export interface PlayerRecap {
   actions: ActionView[]
 }
 
+/** Something that is not a round: a mini-game, for now. */
+export interface InterludeView {
+  kind: Interlude
+  game: MiniGame
+}
+
+/** How far each side is in a mini-game, the first ones only. */
+export interface Race {
+  /** What there is to answer. */
+  total: number
+  sides: (Named & {
+    /** Answers given, right or not; once revealed, right ones only. */
+    done: number
+    /** Null until the reveal. */
+    points: number | null
+  })[]
+}
+
 export interface CommonView {
   code: string
   lang: Lang
@@ -264,7 +284,12 @@ export interface CommonView {
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
   round: { index: number; total: number; kind: Kind; theme: string | null; double: boolean } | null
+  /** Null too during an interlude. */
   progress: { index: number; total: number } | null
+  /** What is being played in the place of a question of the round. */
+  interlude: InterludeView | null
+  /** What comes before the next round, or before the next question. */
+  nextInterlude: InterludeView | null
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: Solution | null
@@ -294,7 +319,7 @@ export interface Me {
 export interface MateView {
   nick: string
   did: 'waiting' | 'passed' | 'answered'
-  /** In clear; null for an order, a grid or five words, too long to be told. */
+  /** In clear; null for an order, a grid, five words or a mini-game, too long to be told. */
   answer: Answer | null
 }
 
@@ -336,13 +361,17 @@ export interface PlayerView extends CommonView {
   me: Me
   /** False when the player arrived while the question was running. */
   playing: boolean
+  /** The player's own, whatever the team has decided. */
   answer: Answer | null
   /** Only for the member of a team who has answered: before, one would copy. */
   mates: MateView[] | null
   /** "Categories", during the vote only; without a word when this player has nothing to judge. */
   vote: VoteView | null
   result: {
+    /** Of the side, in the rounds where a team votes. */
     verdict: Verdict
+    /** What the team has answered, there; null when it has said nothing. Absent elsewhere. */
+    decided?: Answer | null
     /** What the score of the side changed by, actions included. */
     points: number
     /** The part of the gain of the side that speed brought. */
@@ -392,8 +421,11 @@ export interface HostView extends CommonView {
   doubts: DoubtView[] | null
   found: FoundView[] | null
   spread: Spread | null
+  race: Race | null
   /** The difficulty has just changed, for the questions to come. */
   shift: 'up' | 'down' | null
+  /** True or false: what each team has answered at the revealed question. */
+  decided: { name: string; badge: number; answer: boolean; right: boolean }[]
   /** Rising ladder: who left it at the revealed question. */
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Of the running question, or of the next one as soon as it is known. */
@@ -445,6 +477,8 @@ export type ClientMessage =
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
   /** "Categories": is that word valid? */
   | { type: 'vote'; question: number; word: number; ok: boolean }
+  /** Mini-game: how many answers the player has given so far. */
+  | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }

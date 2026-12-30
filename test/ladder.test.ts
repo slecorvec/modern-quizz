@@ -16,10 +16,12 @@ import {
   score,
   setScore,
   started,
+  stop,
   teamId,
   toRound,
   until,
   view,
+  type Choose,
   type Table,
 } from './engine.ts'
 import { testLibrary } from './helpers.ts'
@@ -327,7 +329,7 @@ describe('lifelines', () => {
     const stops = ladder(['Ana', 'Bob'])
     until(stops, 'question')
     peekAt(stops, 0, 1)
-    give(stops, 1, nothing, 0)
+    give(stops, 1, stop, 0)
     expect(climbOf(stops, 0).peek!.saw).toBe('stops')
 
     const silent = ladder(['Ana', 'Bob'])
@@ -493,103 +495,192 @@ describe('lifelines', () => {
 })
 
 describe('in teams', () => {
-  it('[LADDER-20] each member decides in turn', () => {
-    const table = team()
-    const turns: (string | null)[] = []
-    for (let n = 0; n < 5; n++) {
-      if (n === 4) {
-        table.away.add(1)
-        pass(table, 6)
-      }
-      until(table, 'question')
-      const names = [0, 1, 2].map((i) => climbOf(table, i).candidate)
-      expect(new Set(names).size).toBe(1)
-      expect([0, 1, 2].filter((i) => climbOf(table, i).mine)).toHaveLength(1)
-      turns.push(names[0]!)
-      expect(climbOf(table, 3)).toMatchObject({ candidate: null, mine: true })
-      const turn = ['Ana', 'Bob', 'Cleo'].indexOf(names[0]!)
-      ask(table, [turn, good, 5], [3, good, 5])
+  /** The answers of the running question, in that order. */
+  const vote = (table: Table, ...given: [player: number, pick: Choose, seconds: number][]) => {
+    for (const [i, pick, seconds] of given) {
+      at(table, seconds)
+      expect(phase(table)).toBe('question')
+      give(table, i, pick, seconds)
     }
-    expect(turns).toEqual(['Ana', 'Bob', 'Cleo', 'Ana', 'Cleo'])
-  })
+  }
+  /** A team that holds 50 points, Dan in the audience, once these votes are given. */
+  const after = (...given: [player: number, pick: Choose, seconds: number][]) => {
+    const table = team()
+    ask(table, [0, good, 1], [1, good, 1], [2, good, 1], [3, bad, 1])
+    until(table, 'question')
+    give(table, 3, nothing, 0)
+    vote(table, ...given)
+    return table
+  }
 
-  it('[LADDER-21] the advice is seen by the team, and the candidate decides', () => {
+  it('[LADDER-39] the majority decides, then the first vote given', () => {
     const table = team()
     until(table, 'question')
-    give(table, 1, bad, 0)
-    give(table, 2, nothing, 0)
-    expect(climbOf(table, 0).advice).toEqual([
-      { nick: 'Bob', choice: indexOf(table, 'Rhin') },
-      { nick: 'Cleo', choice: null },
-    ])
-    expect(climbOf(table, 3).advice).toEqual([])
-    // The main screen counts the teams that have decided, not the advice.
-    expect(table.game.hostView()).toMatchObject({ answered: 0, expected: 2 })
-    ask(table, [0, good, 5], [3, good, 6])
-    expect(climbOf(table, 0)).toMatchObject({ left: null, now: 50 })
-    expect(view(table, 1).result!.verdict).toBe('right')
-
-    // Bob decides next, and Cleo has said nothing: nobody waits for her.
-    until(table, 'question')
-    give(table, 1, good, 0)
-    give(table, 3, good, 0)
+    vote(table, [3, good, 1], [2, bad, 1], [0, good, 2])
+    expect(phase(table)).toBe('question')
+    expect(table.game.hostView()).toMatchObject({ answered: 1, expected: 2 })
+    const danube = good(table)
+    vote(table, [1, good, 3])
     expect(phase(table)).toBe('reveal')
+    expect(climbOf(table, 2)).toMatchObject({ left: null, now: 50 })
+    expect(view(table, 2).result).toMatchObject({ verdict: 'right', decided: danube })
+    expect(view(table, 3).result).toMatchObject({ verdict: 'right' })
+    expect(view(table, 3).result).not.toHaveProperty('decided')
+
+    until(table, 'question')
+    vote(table, [3, good, 1], [0, good, 2], [1, bad, 3], [2, nothing, 4])
+    expect(phase(table)).toBe('reveal')
+    expect(climbOf(table, 0)).toMatchObject({ left: null, now: 100 })
+
+    until(table, 'question')
+    vote(table, [3, good, 1], [1, bad, 2], [0, good, 3], [2, nothing, 4])
+    expect(climbOf(table, 0)).toMatchObject({ left: 'wrong', now: 0 })
   })
 
-  it('[LADDER-22] a silent candidate leaves it to the others', () => {
-    const outcome = (play: (table: Table) => void) => {
-      const table = team()
-      until(table, 'question')
-      play(table)
-      give(table, 3, good, 0)
+  it('[LADDER-40] a stop is voted for, a blank vote leaves the choice to the others', () => {
+    const left = (table: Table) => {
       until(table, 'reveal')
-      return climbOf(table, 0)
+      const { left, now } = climbOf(table, 0)
+      return [left, now, score(table, 0)]
     }
-    expect(
-      outcome((table) => {
-        give(table, 1, good, 0)
-        give(table, 2, good, 0)
-      }).left,
-    ).toBeNull()
-    expect(
-      outcome((table) => {
-        give(table, 1, good, 0)
-        at(table, 2)
-        give(table, 2, bad, 2)
-        at(table, 40.1)
-        give(table, 0, nothing, 40)
-      }).left,
-    ).toBeNull()
-    expect(
-      outcome((table) => {
-        give(table, 1, bad, 0)
-        at(table, 2)
-        give(table, 2, good, 2)
-      }).left,
-    ).toBe('wrong')
-    expect(outcome(() => {}).left).toBe('stopped')
-    expect(
-      outcome((table) => {
-        give(table, 1, four('Elbe'), 0)
-        useIt(table, 0, { do: 'fifty' })
-      }).left,
-    ).toBe('stopped')
+    expect(left(after([0, good, 1], [1, stop, 2], [2, stop, 3]))).toEqual(['stopped', 50, 50])
+    expect(left(after([0, stop, 1], [1, good, 2], [2, bad, 3]))).toEqual(['stopped', 50, 50])
+    expect(left(after([0, nothing, 1], [1, nothing, 2], [2, good, 3]))).toEqual([null, 100, 0])
+    expect(left(after([0, nothing, 1], [1, nothing, 2], [2, nothing, 3]))).toEqual(['stopped', 50, 50])
+    // What the phones send by themselves at the limit.
+    const quiet = after()
+    at(quiet, 40.1)
+    for (const i of [0, 1, 2]) give(quiet, i, nothing, 40)
+    expect(left(quiet)).toEqual(['stopped', 50, 50])
+    const off = after()
+    for (const i of [0, 1, 2]) off.away.add(i)
+    expect(left(off)).toEqual(['stopped', 50, 50])
   })
 
-  it('[LADDER-23] only the candidate stops and uses the lifelines, which are shared', () => {
+  it('[LADDER-41] the lifelines are for any member who has not voted', () => {
     const table = team()
     until(table, 'question')
+    give(table, 1, nothing, 0)
     expect(useIt(table, 1, { do: 'fifty' })).toBe('lifeline-refused')
     expect(climbOf(table, 1).lifelines.some(({ possible }) => possible)).toBe(false)
-    give(table, 1, nothing, 0)
+    expect(climbOf(table, 2).lifelines.every(({ possible }) => possible)).toBe(true)
     expect(useIt(table, 0, { do: 'fifty' })).toBeNull()
+    expect(useIt(table, 2, { do: 'fifty' })).toBeNull()
+    expect(table.state.current!.uses).toHaveLength(1)
     for (const i of [0, 1, 2]) expect(climbOf(table, i).two).toHaveLength(2)
     expect(climbOf(table, 3).two).toBeNull()
-    ask(table, [0, good, 5], [3, good, 5])
-    expect(climbOf(table, 0).left).toBeNull()
+    ask(table, [0, good, 5], [2, good, 5], [3, good, 5])
+
     until(table, 'question')
-    expect(climbOf(table, 1)).toMatchObject({ mine: true, two: null })
-    expect(climbOf(table, 1).lifelines[0]).toEqual({ do: 'fifty', used: true, possible: false })
+    expect(climbOf(table, 2).two).toBeNull()
+    expect(climbOf(table, 2).lifelines[0]).toEqual({ do: 'fifty', used: true, possible: false })
+    expect(peekAt(table, 0, 3)).toBeNull()
+    for (const i of [0, 1, 2]) {
+      expect(view(table, i).question!.limit).toBe(55)
+      expect(climbOf(table, i).peek).toEqual({ name: 'Dan', saw: 'waiting' })
+    }
+    give(table, 3, good, 0)
+    give(table, 0, nothing, 0)
+    give(table, 1, nothing, 0)
+    at(table, 50)
+    give(table, 2, good, 50)
+    until(table, 'reveal')
+    expect(climbOf(table, 0)).toMatchObject({ left: null, now: 100 })
+  })
+
+  it('[LADDER-42] a 50:50 gives back the votes for what it removes', () => {
+    const begin = () => {
+      const table = team()
+      until(table, 'question')
+      vote(table, [3, good, 1], [0, four('Elbe'), 2], [2, bad, 3])
+      expect(useIt(table, 1, { do: 'fifty' })).toBeNull()
+      expect([0, 1, 2].map((i) => climbOf(table, i).again)).toEqual([true, false, false])
+      expect([0, 2].map((i) => view(table, i).answer)).toEqual([null, bad(table)])
+      expect(climbOf(table, 0).two).toHaveLength(2)
+      vote(table, [1, good, 4])
+      expect(phase(table)).toBe('question')
+      return table
+    }
+    // Cleo and Bob are equal, and she was first: the second vote of Ana decides.
+    const again = begin()
+    vote(again, [0, good, 6])
+    expect(phase(again)).toBe('reveal')
+    expect(climbOf(again, 0).left).toBeNull()
+    expect(view(again, 0).result!.seconds).toBe(6)
+
+    const silent = begin()
+    silent.away.add(0)
+    until(silent, 'reveal')
+    expect(climbOf(silent, 1).left).toBe('wrong')
+    expect(view(silent, 0).answer).toBeNull()
+  })
+
+  it('[LADDER-43] a lifeline that gives time gives back a vote sent by the clock', () => {
+    const table = team()
+    until(table, 'question')
+    vote(table, [3, good, 1], [2, bad, 2])
+    at(table, 39.5)
+    give(table, 0, nothing, 40)
+    expect(view(table, 0).answer).toEqual({ mode: 'pass' })
+    expect(useIt(table, 1, { do: 'room' })).toBeNull()
+    expect(view(table, 0).answer).toBeNull()
+    expect(climbOf(table, 0).again).toBe(false)
+    expect(view(table, 2).answer).toEqual(bad(table))
+    vote(table, [0, good, 50], [1, good, 51])
+    expect(climbOf(table, 0)).toMatchObject({ left: null, now: 50 })
+  })
+
+  it('[LADDER-44] an absent member is not waited for, and can come back', () => {
+    const table = team()
+    until(table, 'question')
+    vote(table, [3, good, 1], [1, bad, 2])
+    table.away.add(1)
+    vote(table, [0, good, 10], [2, nothing, 11])
+    expect(phase(table)).toBe('reveal')
+    expect(climbOf(table, 0).left).toBe('wrong')
+
+    const back = team()
+    until(back, 'question')
+    back.away.add(1)
+    peekAt(back, 3, 0)
+    vote(back, [0, bad, 2], [2, good, 3])
+    expect(climbOf(back, 3).peek!.saw).toBe('waiting')
+    back.events.changed.mockClear()
+    at(back, 12)
+    expect(climbOf(back, 3).peek!.saw).toBe(indexOf(back, 'Rhin'))
+    expect(back.events.changed).toHaveBeenCalled()
+    back.away.delete(1)
+    vote(back, [1, good, 15])
+    expect(climbOf(back, 3).peek!.saw).toBe(indexOf(back, 'Danube'))
+    vote(back, [3, good, 16])
+    expect(climbOf(back, 0)).toMatchObject({ left: null, now: 50 })
+  })
+
+  it('[LADDER-44] a whole team that is absent has not decided', () => {
+    const table = team()
+    for (const i of [0, 1, 2]) table.away.add(i)
+    until(table, 'question')
+    peekAt(table, 3, 0)
+    expect(climbOf(table, 3).peek!.saw).toBe('waiting')
+    expect(table.game.hostView()).toMatchObject({ answered: 0, expected: 2 })
+    table.away.delete(1)
+    at(table, 5)
+    give(table, 1, good, 5)
+    expect(climbOf(table, 3).peek!.saw).toBe(indexOf(table, 'Danube'))
+  })
+
+  it('[LADDER-47] a team in the audience votes too', () => {
+    const table = after([0, stop, 1], [1, stop, 1], [2, stop, 1])
+    expect(climbOf(table, 0).left).toBe('stopped')
+    // Dan has fallen too: somebody must still climb.
+    table.state.round!.climbs![table.ids[3]!]!.left = null
+    until(table, 'question')
+    give(table, 0, stop, 0)
+    expect(view(table, 0).answer).toBeNull()
+    vote(table, [3, good, 1], [0, good, 1], [1, bad, 2], [2, good, 3])
+    expect(score(table, 0)).toBe(60)
+    ask(table, [3, good, 1], [0, good, 1], [1, bad, 2], [2, bad, 3])
+    expect(score(table, 0)).toBe(60)
   })
 
   it('[LADDER-24] from outside: the room counts the players, a peek only what is decided', () => {
@@ -750,12 +841,15 @@ describe('around the ladder', () => {
   it('[LADDER-28] players are removed', () => {
     const table = team()
     until(table, 'question')
-    give(table, 1, good, 0)
-    give(table, 2, good, 0)
+    give(table, 0, bad, 0)
+    at(table, 1)
+    give(table, 1, good, 1)
     table.game.admin({ do: 'remove', player: table.ids[0]! })
     table.ids[0] = table.ids[1]!
-    give(table, 3, good, 0)
-    until(table, 'reveal')
+    give(table, 3, good, 1)
+    expect(phase(table)).toBe('question')
+    give(table, 2, nothing, 1)
+    expect(phase(table)).toBe('reveal')
     expect(climbOf(table, 1)).toMatchObject({ left: null, now: 50 })
 
     const two = ladder(['Ana', 'Bob'])
@@ -769,28 +863,15 @@ describe('around the ladder', () => {
     expect(phase(two)).toBe('podium')
   })
 
-  it('[LADDER-28] the turn after the candidate is removed', () => {
-    const table = team()
-    ask(table, [0, good, 5], [3, good, 5])
-    until(table, 'question')
-    expect(climbOf(table, 0).candidate).toBe('Bob')
-    table.game.admin({ do: 'remove', player: table.ids[1]! })
-    table.ids[1] = table.ids[2]!
-    ask(table, [0, good, 5], [2, good, 5], [3, good, 5])
-    until(table, 'question')
-    expect(climbOf(table, 0).candidate).toBe('Cleo')
-  })
-
   it('[LADDER-33] a stop during the extra time is a stop', () => {
     const table = team()
-    // Four questions, so that it is Bob's turn.
-    for (const turn of [0, 1, 2, 0]) ask(table, [turn, good, 5], [3, good, 5])
+    climb(table, 4, 0, 1, 2, 3)
     until(table, 'question')
     give(table, 0, bad, 0)
-    give(table, 2, bad, 0)
     peekAt(table, 1, 3)
     at(table, 45)
-    give(table, 1, nothing, 45)
+    give(table, 1, stop, 45)
+    give(table, 2, stop, 45)
     until(table, 'reveal')
     expect(climbOf(table, 1)).toMatchObject({ left: 'stopped', now: 200 })
     expect(score(table, 1)).toBe(200)
@@ -800,11 +881,11 @@ describe('around the ladder', () => {
     peekAt(two, 0, 1)
     useIt(two, 1, { do: 'room' })
     at(two, 45)
-    give(two, 1, nothing, 45)
+    give(two, 1, stop, 45)
     expect(climbOf(two, 0).peek!.saw).toBe('stops')
   })
 
-  it('[LADDER-34] advice on its way when the candidate says nothing', () => {
+  it('[LADDER-34] a vote on its way at the limit', () => {
     const table = team()
     until(table, 'question')
     peekAt(table, 3, 0)
@@ -818,6 +899,45 @@ describe('around the ladder', () => {
     give(table, 1, good, 39.9)
     expect(phase(table)).toBe('reveal')
     expect(climbOf(table, 0)).toMatchObject({ left: null, now: 50 })
+  })
+
+  it('[LADDER-46] games saved when the members decided in turn', () => {
+    const load = (table: Table, change: (state: Table['state']) => void): Table => {
+      table.game.dispose()
+      const state = JSON.parse(JSON.stringify(table.state)) as Table['state']
+      change(state)
+      const game = new Game(state, testLibrary(), rules, table.events)
+      game.restore()
+      game.admin({ do: 'resume' })
+      return { ...table, game, state, away: new Set() }
+    }
+    const old = { candidate: 'gone', turn: 1 }
+    const table = team()
+    climb(table, 1, 0, 1, 2, 3)
+    until(table, 'question')
+    const back = load(table, ({ round, current }) => {
+      for (const climbs of [round!.climbs!, current!.before!]) {
+        for (const one of Object.values(climbs)) Object.assign(one, old)
+      }
+    })
+    ask(back, [0, good, 1], [1, bad, 2], [2, good, 3], [3, good, 3])
+    expect(climbOf(back, 1)).toMatchObject({ left: null, now: 100 })
+
+    ask(back, [0, stop, 1], [1, stop, 2], [2, stop, 3], [3, stop, 3])
+    // A stop was a pass, then, and the climbs had no votes.
+    const revealed = load(back, ({ history }) => {
+      const { finals, outcomes, gains } = history.at(-1)!
+      for (const side of Object.keys(finals!)) finals![side] = { mode: 'pass' }
+      for (const one of Object.values(outcomes)) one.answer = { mode: 'pass' }
+      for (const gain of Object.values(gains)) delete gain.by
+    })
+    expect(phase(revealed)).toBe('reveal')
+    for (const i of [0, 3]) {
+      expect(view(revealed, i).result!.verdict).toBe('none')
+      expect(climbOf(revealed, i)).toMatchObject({ left: 'stopped', leftNow: true, now: 100 })
+    }
+    until(revealed, 'podium')
+    expect(score(revealed, 0)).toBe(100)
   })
 
   it('[LADDER-35] an action bought at the last reveal, then the question is cancelled', () => {

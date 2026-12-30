@@ -15,6 +15,10 @@
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import LettersBoard from '../lib/LettersBoard.svelte'
+  import Example from '../lib/mini/Example.svelte'
+  import Item from '../lib/mini/Item.svelte'
+  import type { MiniGame } from '../../../shared/minigames.ts'
+  import Race from '../lib/mini/Race.svelte'
   import Mark from '../lib/Mark.svelte'
   import { setMood } from '../lib/mood.ts'
   import Qr from '../lib/Qr.svelte'
@@ -56,6 +60,8 @@
   )
   /** Rising ladder: beyond, only their number. */
   const mostLines = 8
+  /** Mini-games whose solutions are lines of text, not grids: there is room to write them larger. */
+  const lines: MiniGame[] = ['sequence', 'stroop', 'sums', 'rotation']
   const headcount = $derived(
     [
       view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
@@ -64,6 +70,8 @@
         : []),
     ].join(' · '),
   )
+  /** During an interlude: the texts of its game. */
+  const game = $derived(view?.interlude ? i18n.names.games[view.interlude.game] : null)
   const alone = $derived(view?.people.filter(({ team }) => !team) ?? [])
   const chooser = $derived(
     view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.name ?? '',
@@ -276,7 +284,10 @@
 {:else}
   <div class={['stage', { lobby: phase === 'lobby', over: view.recap }]}>
     <header>
-      {#if view.round && playing}
+      {#if game && playing}
+        <b>{t('miniGame')}</b>
+        <span>{game.name}</span>
+      {:else if view.round && playing}
         <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
         <span>{i18n.names.kinds[view.round.kind].name}</span>
         {const theme = $derived(view.round.theme ?? question?.theme)}
@@ -337,6 +348,12 @@
           {/if}
           {@render crowd(alone)}
         {/if}
+      {:else if view.interlude && game && phase === 'intro'}
+        <div class="big">
+          <h1 class="pop">{game.name}</h1>
+          <p>{game.rule}</p>
+          <Example game={view.interlude.game} />
+        </div>
       {:else if phase === 'intro' && view.round}
         <div class="big">
           <h1 class="pop">{i18n.names.kinds[view.round.kind].name}</h1>
@@ -345,6 +362,38 @@
         </div>
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
+      {:else if view.interlude && game && question}
+        {#if view.solution}
+          <div class="mini told">
+            <div>
+              <h1 class="question small">{game.name}</h1>
+              <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'miniSolution')}</p>
+              {#if view.solution.grid}
+                <Grid givens={question.givens!} solution={view.solution.grid} />
+              {:else if question.puzzle && view.solution.play}
+                {const rights = $derived(view.solution.play)}
+                <!-- The last sequence to repeat holds the ones before. -->
+                {const from = $derived(view.interlude.game === 'simon' ? rights.length - 1 : 0)}
+                <ul class={['answers', { lines: lines.includes(view.interlude.game) }]}>
+                  {#each question.puzzle.slice(from) as item, i (i)}
+                    <li><Item {item} given={[]} right={rights[from + i]!} /></li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
+            <div>
+              {#if view.race}<Race race={view.race} />{/if}
+              <Actions list={view.actions ?? []} most={mostLines} />
+            </div>
+          </div>
+        {:else}
+          <h1 class="question">{game.name}</h1>
+          <p>{game.rule}</p>
+          <div class="mini running">
+            <Example game={view.interlude.game} />
+            {#if view.race}<Race race={view.race} />{/if}
+          </div>
+        {/if}
       {:else if question}
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
         <h1 class={['question', { small: phase === 'reveal' || phase === 'vote' }]}>{question.text}</h1>
@@ -446,6 +495,16 @@
             <p class="soft shift">{t(view.shift === 'up' ? 'harder' : 'easier')}</p>
           {/if}
           <Actions list={view.actions ?? []} most={mostLines} />
+          {#if view.decided.length > 0}
+            <p class="soft">{t('teamsAnswered')}</p>
+            <ul class="typed teams-said">
+              {#each view.decided.slice(0, mostLines) as { name, badge, answer, right }, i (i)}
+                <li class={{ good: right }}>
+                  {right ? '✓' : '✗'} <Badge {badge} /> {name} <b>{t(answer ? 'true' : 'false')}</b>
+                </li>
+              {/each}
+            </ul>
+          {/if}
           {#if view.fallen.length > 0}
             <ul class="typed fallen">
               {#each view.fallen.slice(0, mostLines) as { name, badge, left, points }, i (i)}
@@ -494,6 +553,9 @@
         {/if}
       {:else if phase === 'ranking'}
         <div class="choice">
+          {#if view.nextInterlude}
+            <p>{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
+          {/if}
           {#if view.nextKind}
             <p class="soft">{t('nextRound')} : {i18n.names.kinds[view.nextKind].name}</p>
           {/if}
@@ -700,6 +762,37 @@
 {/if}
 
 <style>
+  .mini {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+    gap: 1em 2em;
+    align-items: start;
+    width: 100%;
+  }
+  .mini > div {
+    display: grid;
+    gap: 0.6em;
+  }
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6em 1.2em;
+  }
+  /* Five grids and the ranking, without scrolling. */
+  @media (min-width: 1100px) {
+    .told {
+      grid-template-columns: 3fr 2fr;
+    }
+    .answers {
+      font-size: 0.8em;
+    }
+    .lines {
+      font-size: 1.15em;
+    }
+    .running {
+      font-size: 1.35em;
+    }
+  }
   .folder {
     display: grid;
     gap: 0.5em;

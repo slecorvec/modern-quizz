@@ -9,6 +9,9 @@ export const makeCode = () => word(4)
 export const makeRecovery = () => word(6)
 export const makeKey = (bytes: number) => randomBytes(bytes).toString('base64url')
 
+/** What a mini-game is drawn from. */
+export const makeSeed = () => randomInt(2 ** 32)
+
 export function shuffle<T>(items: readonly T[]): T[] {
   const list = [...items]
   for (let i = list.length - 1; i > 0; i--) {

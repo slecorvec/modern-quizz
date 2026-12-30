@@ -27,6 +27,7 @@ const printed: Record<string, string[]> = {
   restarted: ['phase'],
   started: ['plan'],
   round: ['round', 'kind', 'theme'],
+  interlude: ['name', 'round', 'after'],
   question: ['question', 'difficulty'],
   reveal: ['question'],
   cancelled: ['question'],
@@ -160,6 +161,9 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
   switch (answer.mode) {
     case 'pass':
       return null
+    case 'stop':
+      // Not a text: a choice could be the same word.
+      return { stop: true }
     case 'two':
     case 'four':
       return label(answer.choice)
@@ -173,6 +177,8 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
       return answer.cells.join('')
     case 'words':
       return answer.words
+    case 'mini':
+      return answer.play
     default:
       return answer.value
   }
@@ -188,7 +194,7 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, double, deal, participants, outcomes, gains, finals, actions, words } =
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words } =
     history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
@@ -211,7 +217,7 @@ export function revealed(
         seconds: outcome?.seconds,
         // What this answer is worth alone; on a ladder, only the side has points. Words have their own.
         ...(outcome &&
-          !finals &&
+          kind !== 'ladder' &&
           !words && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
       }
     }),
@@ -221,10 +227,8 @@ export function revealed(
       return {
         id: side.id,
         name: nameOf(side.id),
-        ...(finals && {
-          decided: inClear(finals[side.id], deal),
-          ...(climb && { by: nameOf(climb.candidate), level: climb.level, left: climb.left }),
-        }),
+        ...(finals && side.id in finals && { decided: inClear(finals[side.id], deal) }),
+        ...(finals && climb && { level: climb.level, left: climb.left }),
         points,
         bonus,
         paid: paid(side.id),

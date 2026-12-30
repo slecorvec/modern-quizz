@@ -64,7 +64,7 @@ an import must leave out).
 | `id` | yes | Unique in the pack, never reused: flags refer to it |
 | `type` | yes | See below |
 | `theme` | yes | A theme identifier |
-| `subtheme` | no | Free text. Questions that share one are [spread out](spec.md#draw-of-the-questions) |
+| `subtheme` | no | Free text. Questions that share one are [spread out](spec.md#draw-of-the-questions); some are [offered at setup](#themes) |
 | `difficulty` | yes | 1 (very easy) to 5 (expert) |
 | `text` | yes | 140 characters at most |
 | `explanation` | no | Shown at the reveal, 200 characters at most |
@@ -147,3 +147,23 @@ The first themes are: general knowledge, video games, films and series, geek cul
 history, geography, science and mathematics, food, literature and comics, technology, myths and
 legends, celebrities, sport, Pokémon. They are a data file with a French and an English label; adding
 a theme needs no code.
+
+A theme can declare `subthemes`, which the setup offers from 20 questions on
+([rules](spec.md#sub-themes)):
+
+```json
+{
+  "id": "screen",
+  "fr": "Films et séries",
+  "en": "Films and series",
+  "subthemes": [
+    { "id": "star-wars", "fr": "Star Wars", "en": "Star Wars", "from": ["Star Wars", "Héros de « Star Wars »"] },
+    { "id": "directors", "fr": "Réalisateurs", "en": "Directors", "from": ["wd-director"] }
+  ]
+}
+```
+
+- `from` lists what belongs to the sub-theme: texts of `subtheme`, compared whatever their capitals,
+  accents and punctuation, or `wd-` and the name of a template of the `wikidata` pack.
+- An `id` is unique in its theme, and never `rest`. When two sub-themes name the same text, the first one
+  has it.
