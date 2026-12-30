@@ -15,7 +15,7 @@ export type Kind = (typeof kinds)[number]
 /** What the setup offers. The sudoku has become a mini-game: older games and settings still have it. */
 export const offeredKinds = kinds.filter((kind) => kind !== 'sudoku')
 /** What comes between two rounds, or between two questions of one, and is not a round. */
-export type Interlude = 'mini'
+export type Interlude = 'mini' | 'duel'
 export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
@@ -160,6 +160,8 @@ export interface Settings {
   adaptive?: boolean
   /** Mini-games between the rounds, and inside them. Absent: none, as in older games. */
   games?: boolean
+  /** The last side of a ranking can ask for a duel. Absent: no, as in older games. */
+  duels?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }

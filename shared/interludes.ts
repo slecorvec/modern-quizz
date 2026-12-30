@@ -2,9 +2,9 @@ import { miniGames, type MiniGame } from './minigames.ts'
 import type { Rules } from './rules.ts'
 import type { Interlude, Kind, Settings } from './types.ts'
 
-/** What interrupts the rounds, and where. Another kind of interlude can be added during the game. */
+/** What interrupts the rounds, and where. A duel is not planned: it is asked for during the game. */
 export interface Planned {
-  kind: Interlude
+  kind: Exclude<Interlude, 'duel'>
   game: MiniGame
   keys: string[]
   /** The round that it is in, or that it comes before, from 0. */

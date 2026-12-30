@@ -1,0 +1,795 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Game, type GameState } from '../server/game.ts'
+import { miniKey } from '../shared/minigames.ts'
+import { mergeRules } from '../shared/rules.ts'
+import { offeredKinds, type Kind, type Settings } from '../shared/types.ts'
+import {
+  ask,
+  bool,
+  everyone,
+  four,
+  gain,
+  nothing,
+  pass,
+  phase,
+  score,
+  setScore,
+  started,
+  teamId,
+  until,
+  view,
+  type Choose,
+  type Table,
+} from './engine.ts'
+import { testLibrary, withQuestions } from './helpers.ts'
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const right = four('Danube')
+const wrong = four('Rhin')
+const rules = mergeRules({ kinds: { truefalse: { questions: 2 } } })
+type Options = NonNullable<Parameters<typeof started>[0]>
+
+/** Rounds of two questions of true or false, with duels. */
+function table(options: Options = {}): Table {
+  const { settings, ...others } = options
+  const own = started({
+    nicks: ['Ana', 'Bob', 'Cleo'],
+    rules,
+    settings: { kinds: ['truefalse'], duels: true, rounds: 3, ...settings },
+    ...others,
+  })
+  // Every phone is there.
+  pass(own, 0.25)
+  return own
+}
+const next = ({ game }: Table) => game.admin({ do: 'next' })
+const host = ({ game }: Table) => game.hostView()
+const rivals = (own: Table, i: number) => view(own, i).rivals?.map(({ name }) => name) ?? null
+const sideId = (own: Table, i: number) => view(own, i).me.side
+const challenge = (own: Table, i: number, target: number) =>
+  own.game.challenge(own.ids[i]!, sideId(own, target))
+const playing = (own: Table) => own.state.interlude?.kind === 'duel'
+
+/** The ranking of the running round, with these scores: Ana is the last one by default. */
+function toRanking(own: Table, scores: number[] = [100, 200, 300]) {
+  const { roundIndex } = own.state
+  const over = () => phase(own) === 'reveal' && !playing(own) && own.game['nextRound']() !== roundIndex
+  while (!over()) next(own)
+  scores.forEach((points, i) => setScore(own, i, points))
+  pass(own, 0.25)
+  next(own)
+  expect(phase(own)).toBe('ranking')
+}
+/** The intro of a duel of Ana, the last one, against Bob. */
+function toDuel(own: Table, scores?: number[], target = 1) {
+  toRanking(own, scores)
+  expect(challenge(own, 0, target)).toBeNull()
+  next(own)
+  expect(playing(own)).toBe(true)
+  expect(phase(own)).toBe('intro')
+}
+/** The same, up to the question. */
+function toQuestion(own: Table, scores?: number[]) {
+  toDuel(own, scores)
+  until(own, 'question')
+}
+const options = (own: Table) => host(own).duel!.options
+const choose = (own: Table, i: number, theme = options(own)[0]!) =>
+  own.game.chooseDuelTheme(own.ids[i]!, theme)
+function reopen(own: Table, library = testLibrary()): Table {
+  own.game.dispose()
+  const state = JSON.parse(JSON.stringify(own.state)) as GameState
+  const game = new Game(state, library, own.game['rules'], own.events)
+  game.restore()
+  return { ...own, state, game }
+}
+const lines = (own: Table, event: string) =>
+  own.events.log.mock.calls.filter(([name]) => name === event).map(([, fields]) => fields!)
+
+// --- Who, and when -------------------------------------------------------------------------
+
+it('[DUEL-01] the last one of the ranking, against somebody ahead, once', () => {
+  const own = table()
+  ask(own)
+  ;[100, 200, 300].forEach((points, i) => setScore(own, i, points))
+  expect(everyone(own, rivals)).toEqual([null, null, null])
+  expect(challenge(own, 0, 1)).toBe('duel-refused')
+  toRanking(own)
+  const { endsAt } = own.state
+  expect(everyone(own, rivals)).toEqual([['Cleo', 'Bob'], null, null])
+  expect(host(own).duel).toBeNull()
+  expect(challenge(own, 1, 2)).toBe('duel-refused')
+  expect(challenge(own, 0, 0)).toBe('duel-refused')
+  expect(own.game.challenge(own.ids[0]!, 'nobody')).toBe('duel-refused')
+  expect(own.state.duel!.opponent).toBeNull()
+
+  expect(challenge(own, 0, 2)).toBeNull()
+  challenge(own, 0, 1)
+  for (const screen of [host(own), view(own, 0), view(own, 1), view(own, 2)]) {
+    expect(screen.duel).toMatchObject({ challenger: { name: 'Ana' }, opponent: { name: 'Cleo' } })
+  }
+  expect(rivals(own, 0)).toBeNull()
+  expect(own.state.endsAt).toBe(endsAt)
+  expect(endsAt! - Date.now()).toBeGreaterThan(14_000)
+  pass(own, 14)
+  expect(phase(own)).toBe('ranking')
+  pass(own, 1.5)
+  expect(host(own)).toMatchObject({ phase: 'intro', duel: { opponent: { name: 'Cleo' } } })
+})
+
+it('[DUEL-02] no duel', () => {
+  for (const duels of [false, undefined]) {
+    const off = table({ settings: { duels } })
+    toRanking(off)
+    expect(rivals(off, 0)).toBeNull()
+    expect(challenge(off, 0, 1)).toBe('duel-refused')
+  }
+  const alone = table({ nicks: ['Ana'] })
+  toRanking(alone, [100])
+  expect(rivals(alone, 0)).toBeNull()
+
+  const absent = table()
+  ask(absent)
+  absent.away.add(1).add(2)
+  pass(absent, 8)
+  toRanking(absent)
+  expect(rivals(absent, 0)).toBeNull()
+  expect(challenge(absent, 0, 1)).toBe('duel-refused')
+
+  // Nobody asks for one: three rounds, two rankings, then the podium.
+  const none = table()
+  let rankings = 0
+  while (phase(none) !== 'podium') {
+    expect(playing(none)).toBe(false)
+    if (phase(none) === 'ranking') rankings++
+    next(none)
+  }
+  expect(rankings).toBe(2)
+  expect(challenge(none, 0, 1)).toBe('duel-refused')
+  expect(none.state.history).toHaveLength(6)
+})
+
+it('[DUEL-03] the choice of the next theme is kept', () => {
+  for (const duelFirst of [true, false]) {
+    const own = table()
+    toRanking(own)
+    const theme = view(own, 0).themeChoice!.options[1]!
+    if (duelFirst) challenge(own, 0, 1)
+    own.game.chooseTheme(own.ids[0]!, theme)
+    if (!duelFirst) challenge(own, 0, 1)
+    pass(own, 15.5)
+    expect(playing(own)).toBe(true)
+    expect(own.state.themeChoice!.chosen).toBe(theme)
+    until(own, 'question')
+    ask(own)
+    next(own)
+    expect(host(own)).toMatchObject({ phase: 'intro', duel: null, round: { index: 1, theme } })
+  }
+})
+
+it('[DUEL-04] the opponent chooses the theme, for ten seconds', () => {
+  const left = (own: Table) => (own.state.endsAt! - Date.now()) / 1000
+  for (const [at, ends] of [[2, 8], [9, 12]] as const) {
+    const own = table()
+    toDuel(own)
+    expect(left(own)).toBeCloseTo(10)
+    expect(options(own)).toHaveLength(own.state.themeChoice ? 2 : 3)
+    expect(options(own)).not.toContain(own.state.themeChoice?.chosen)
+    expect(own.state.current).toBeNull()
+    pass(own, at)
+    const theme = options(own)[1]!
+    choose(own, 0, theme)
+    choose(own, 2, theme)
+    choose(own, 1, 'small')
+    expect(host(own).duel!.theme).toBeNull()
+    choose(own, 1, theme)
+    choose(own, 1, options(own)[0])
+    expect(host(own).duel!.theme).toBe(theme)
+    expect(left(own)).toBeCloseTo(ends - at)
+    until(own, 'question')
+    expect(host(own).question).toMatchObject({ kind: 'duel', theme, limit: 25 })
+    // Nobody had it before the theme was known.
+    expect(own.events.prepare.mock.calls.at(-1)![0]).toMatchObject({ kind: 'duel', theme })
+  }
+
+  const late = table()
+  toDuel(late)
+  pass(late, 9.5)
+  expect(host(late).duel!.theme).toBeNull()
+  pass(late, 1)
+  expect(options(late)).toContain(host(late).duel!.theme)
+  expect(phase(late)).toBe('intro')
+  pass(late, 2)
+  expect(phase(late)).toBe('intro')
+  pass(late, 1)
+  expect(phase(late)).not.toBe('intro')
+
+  const one = table({ settings: { themes: ['one'] } })
+  toDuel(one)
+  expect(host(one).duel).toMatchObject({ options: ['one'], theme: 'one' })
+  expect(left(one)).toBeCloseTo(8)
+
+  // Four themes, one of which is that of the next round.
+  const names = ['one', 'two', 'three', 'four']
+  for (let i = 0; i < 20; i++) {
+    const many = table({ library: testLibrary(12, names), settings: { themes: names } })
+    toRanking(many)
+    const chosen = many.state.themeChoice!.options[0]!
+    many.game.chooseTheme(many.ids[0]!, chosen)
+    challenge(many, 0, 1)
+    next(many)
+    expect([...options(many)].sort()).toEqual(names.filter((name) => name !== chosen).sort())
+  }
+})
+
+// --- Points --------------------------------------------------------------------------------
+
+it('[DUEL-05] the first of the two who is right wins 200 points', () => {
+  const cases: [Choose, number, Choose, number, number[]][] = [
+    [right, 3, right, 4, [200, 0]],
+    [right, 4, right, 3, [0, 200]],
+    [right, 3, right, 3, [200, 0]],
+    [wrong, 1, right, 9, [0, 200]],
+    [right, 25, wrong, 1, [200, 0]],
+    [wrong, 1, wrong, 2, [0, 0]],
+    [nothing, 1, nothing, 2, [0, 0]],
+  ]
+  for (const [mine, at, theirs, after, gains] of cases) {
+    const own = table()
+    toQuestion(own)
+    ask(own, [0, mine, at], [1, theirs, after])
+    expect([gain(own, 0), gain(own, 1)]).toEqual(gains)
+    expect([score(own, 0), score(own, 1)]).toEqual([100 + gains[0]!, 200 + gains[1]!])
+    const winner = gains[0] ? 'challenger' : gains[1] ? 'opponent' : null
+    expect(host(own).duel!.winner).toBe(winner)
+    expect(view(own, 0).result!.bonus).toBe(0)
+  }
+
+  // Bob's answer took 3 s, and arrives after the one of Ana, who took 4 s.
+  const own = table()
+  toQuestion(own)
+  const { id, openAt } = own.state.current!
+  pass(own, (openAt - Date.now()) / 1000 + 4)
+  own.game.answer(own.ids[0]!, id, right(own), 4)
+  pass(own, 1)
+  own.game.answer(own.ids[1]!, id, right(own), 3)
+  until(own, 'reveal')
+  expect([gain(own, 0), gain(own, 1)]).toEqual([0, 200])
+
+  // Neither with a score of zero.
+  const poor = table()
+  toRanking(poor, [0, 0, 300])
+  expect(challenge(poor, 1, 0)).toBeNull()
+  next(poor)
+  ask(poor, [0, wrong, 1], [1, wrong, 1])
+  expect([score(poor, 0), score(poor, 1)]).toEqual([0, 0])
+})
+
+it('[DUEL-06] the others play for normal points, without penalty', () => {
+  const nicks = ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve', 'Fay']
+  const own = table({ nicks, teams: { Reds: [4, 5] }, settings: { teams: true } })
+  const scores = [100, 700, 600, 500, 400]
+  toQuestion(own, scores)
+  ask(own, [0, wrong, 1], [1, wrong, 1], [2, right, 2], [3, right, 25], [4, right, 25], [5, wrong, 1])
+  expect(everyone(own, gain)).toEqual([0, 0, 150, 100, 75, 75])
+
+  const lost = table({ nicks, teams: { Reds: [4, 5] }, settings: { teams: true } })
+  toQuestion(lost, scores)
+  ask(lost, [2, wrong, 2], [4, wrong, 3], [5, wrong, 1])
+  expect(everyone(lost, gain)).toEqual([0, 0, 0, 0, 0, 0])
+  expect(everyone(lost, score)).toEqual([100, 700, 600, 500, 400, 400])
+})
+
+it('[DUEL-07] the whole team plays the duel', () => {
+  const nicks = ['Ana', 'Abe', 'Alf', 'Bob', 'Bea']
+  const own = table({ nicks, teams: { Reds: [0, 1, 2], Blues: [3, 4] }, settings: { teams: true } })
+  toRanking(own, [100, 100, 100, 200])
+  expect([0, 1, 2, 3, 4].map((i) => rivals(own, i))).toEqual([['Blues'], ['Blues'], ['Blues'], null, null])
+  expect(own.game.challenge(own.ids[1]!, teamId(own, 'Blues'))).toBeNull()
+  expect(own.game.challenge(own.ids[0]!, teamId(own, 'Blues'))).toBeNull()
+  expect(lines(own, 'duel')).toMatchObject([{ player: 'Abe', target: 'Blues' }])
+  next(own)
+  const [first, second] = options(own)
+  choose(own, 0, first)
+  expect(host(own).duel!.theme).toBeNull()
+  choose(own, 4, second)
+  choose(own, 3, first)
+  expect(host(own).duel!.theme).toBe(second)
+
+  until(own, 'question')
+  const { openAt } = own.state.current!
+  const at = (i: number, pick: Choose, seconds: number) => {
+    pass(own, (openAt - Date.now()) / 1000 + seconds)
+    own.game.answer(own.ids[i]!, own.state.current!.id, pick(own), seconds)
+  }
+  expect(host(own).duel!.answered).toEqual({ challenger: false, opponent: false })
+  at(0, wrong, 1)
+  at(2, right, 3)
+  expect(host(own).duel!.answered).toEqual({ challenger: false, opponent: false })
+  at(3, right, 4)
+  at(1, right, 5)
+  // Bea has not answered yet.
+  expect(host(own).duel!.answered).toEqual({ challenger: true, opponent: false })
+  expect(view(own, 0).duel!.answered).toBeUndefined()
+  at(4, nothing, 6)
+  until(own, 'reveal')
+  expect(everyone(own, gain)).toEqual([200, 200, 200, 0, 0])
+  expect(own.state.history.at(-1)!.gains[teamId(own, 'Reds')]!.seconds).toBe(3)
+})
+
+it('[DUEL-08] actions are for the question after the duel', () => {
+  for (const cancelled of [false, true]) {
+    const own = table({ settings: { actions: true } })
+    const target = sideId(own, 1)
+    ask(own)
+    setScore(own, 1, 500)
+    // In the middle of a round, no duel can come.
+    expect(view(own, 1)).toMatchObject({ duelAhead: false })
+    while (phase(own) !== 'reveal' || own.game['nextRound']() === 0) next(own)
+    ;[100, 500, 600].forEach((points, i) => setScore(own, i, points))
+    pass(own, 0.25)
+    expect(view(own, 1)).toMatchObject({ duelAhead: true })
+    const buy = (i: number, act: 'double' | 'block') => {
+      const { price, actions } = view(own, i).offer!
+      const cost = actions[act].free ? 0 : price
+      const what = act === 'double' ? { do: act, price: cost } : { do: act, target, price: cost }
+      expect(own.game.buy(own.ids[i]!, what)).toBeNull()
+    }
+    buy(1, 'double')
+    next(own)
+    expect(view(own, 0).freeAction).toBe(true)
+    challenge(own, 0, 1)
+    next(own)
+    expect(view(own, 1)).toMatchObject({ duelAhead: true, bought: { do: 'double' } })
+    until(own, 'question')
+    if (cancelled) {
+      own.game.admin({ do: 'skip' })
+      expect(view(own, 1).bought).toMatchObject({ do: 'double' })
+    } else {
+      ask(own, [0, right, 3], [1, right, 2], [2, right, 25])
+      expect(everyone(own, gain)).toEqual([0, 200, 100])
+      expect(host(own).actions).toEqual([])
+      expect(view(own, 1)).toMatchObject({ duelAhead: false, bought: { do: 'double' }, offer: null })
+      expect(view(own, 0).offer!.actions.block).toMatchObject({ free: true, why: null })
+      buy(0, 'block')
+      next(own)
+    }
+    const before = everyone(own, score)
+    ask(own, [0, bool(true), 10], [1, bool(true), 10], [2, bool(true), 10])
+    const [ana, bob, cleo] = everyone(own, gain)
+    expect(host(own).actions!.map((action) => action.do).sort()).toEqual(cancelled ? ['double'] : ['block', 'double'])
+    // The price of the second one out of three: 37.5, rounded up.
+    expect([ana, bob, cleo]).toEqual([50, cancelled ? 100 - 40 : -40, 50])
+    expect(everyone(own, score)).toEqual(before.map((points, i) => points + [ana, bob, cleo][i]!))
+  }
+})
+
+// --- Its place in the game ------------------------------------------------------------------
+
+it('[DUEL-09] before a mini-game, and before a ladder', () => {
+  const own = table()
+  own.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1, after: 0 }]
+  toRanking(own)
+  challenge(own, 0, 1)
+  const steps: string[] = []
+  while (own.state.roundIndex === 0) {
+    const { phase: now, duel, interlude, nextInterlude } = host(own)
+    if (now === 'intro') steps.push(duel ? 'duel' : interlude!.game)
+    if (now === 'reveal' && duel) expect(nextInterlude).toMatchObject({ game: 'sums' })
+    next(own)
+  }
+  expect(steps).toEqual(['duel', 'sums'])
+  expect(host(own)).toMatchObject({ phase: 'intro', interlude: null, duel: null, round: { index: 1 } })
+
+  const ladder = table()
+  ladder.state.plan[1] = 'ladder'
+  toDuel(ladder)
+  expect(host(ladder).ladder).toBeNull()
+  until(ladder, 'question')
+  ask(ladder, [0, right, 3])
+  expect(gain(ladder, 0)).toBe(200)
+  next(ladder)
+  expect(host(ladder)).toMatchObject({ phase: 'intro', round: { kind: 'ladder', index: 1 } })
+  expect(host(ladder).ladder!.climbing).toBe(3)
+  expect(ladder.state.round!.keys).toHaveLength(15)
+})
+
+it('[DUEL-10] neither doubled nor counted among the rounds and the questions', () => {
+  const own = table({ settings: { rounds: 2, lastDouble: true } })
+  ask(own, [0, bool(false), 1])
+  toDuel(own)
+  for (const screen of [host(own), view(own, 0)]) {
+    expect(screen).toMatchObject({ progress: null, interlude: null, round: { index: 0, double: false } })
+  }
+  until(own, 'question')
+  ask(own, [0, right, 3], [2, right, 25])
+  expect([gain(own, 0), gain(own, 2)]).toEqual([200, 100])
+  expect(own.state.history.at(-1)).toMatchObject({ kind: 'duel', round: 1, double: false })
+  next(own)
+  expect(host(own)).toMatchObject({ progress: { index: 0, total: 2 }, round: { index: 1, double: true } })
+  ask(own, [0, bool(true), 10])
+  expect(gain(own, 0)).toBe(100)
+  while (phase(own) !== 'podium') next(own)
+  expect(own.state.rankings!.map(({ round }) => round)).toEqual([0, 1])
+  // 100 at the ranking, then the duel and one doubled question.
+  expect(view(own, 0).recap!.rounds.map(({ points }) => points)).toEqual([100, 300])
+})
+
+it('[DUEL-11] whole games, whatever the admin does', { timeout: 60_000 }, () => {
+  const small = mergeRules({
+    kinds: Object.fromEntries(offeredKinds.filter((kind) => kind !== 'ladder').map((kind) => [kind, { questions: 3 }])),
+  })
+  const random = (n: number) => Math.floor(Math.random() * n)
+  let duels = 0
+  for (let i = 0; i < 60; i++) {
+    const difficulty = (['easy', 'normal', 'hard'] as const)[i % 3]!
+    const own = started({
+      nicks: ['Ana', 'Bob', 'Cleo'],
+      rules: small,
+      // At level 3, enough for a hard game too.
+      library: testLibrary(i % 5 === 0 ? 6 : 14),
+      settings: {
+        ...{ kinds: [...offeredKinds], rounds: 10, games: true, duels: true, actions: true, difficulty },
+        ...{ mixed: i % 2 === 0, adaptive: i % 4 < 2 },
+      },
+    })
+    for (let step = 0; step < 3000 && phase(own) !== 'podium'; step++) {
+      if (own.state.current) own.game.markTrack(own.state.current.id, true)
+      if (phase(own) === 'ranking') {
+        const last = own.ids.findIndex((id) => id === own.state.duel?.challenger)
+        const [rival] = last < 0 ? [] : (view(own, last).rivals ?? [])
+        if (rival) expect(own.game.challenge(own.ids[last]!, rival.id)).toBeNull()
+      }
+      const { duel } = own.state.interlude?.kind === 'duel' ? host(own) : { duel: null }
+      if (duel && phase(own) === 'intro' && !duel.theme && random(2)) {
+        own.game.chooseDuelTheme(duel.opponent.id, duel.options[0]!)
+      }
+      if (duel && phase(own) === 'question') {
+        duels++
+        const { key } = own.state.current!
+        const { difficulty: level } = own.game['find'](key) as { difficulty: number }
+        expect(host(own).question!.theme).toBe(duel.theme)
+        expect(own.game['levels']()).toContain(level)
+      }
+      if (phase(own) === 'question' && own.state.current!.deal?.choices.includes('Danube')) {
+        own.ids.forEach((id, n) => {
+          if (random(2)) own.game.answer(id, own.state.current!.id, n ? right(own) : wrong(own), 1)
+        })
+      }
+      own.game.admin({ do: random(10) === 0 ? 'skip' : 'next' })
+    }
+    expect(phase(own)).toBe('podium')
+    const asked = lines(own, 'question').map(({ key }) => key)
+    expect(asked.filter((key, n) => asked.indexOf(key) !== n)).toEqual([])
+  }
+  expect(duels).toBeGreaterThan(100)
+})
+
+it('[DUEL-12] never a question that the rounds to come need', () => {
+  /** That many questions with choices left at the ranking, the next round being of that kind. */
+  const left = (count: number, kind: Kind, keep = count) => {
+    let choices = 0
+    const library = withQuestions(testLibrary(12, ['one']), (all) =>
+      all.filter(({ type }) => type !== 'choice' || ++choices <= keep),
+    )
+    const own = table({ library, rules: mergeRules({ kinds: { truefalse: { questions: 2 }, ladder: { questions: 5 } } }) })
+    own.state.plan = ['truefalse', kind, 'truefalse']
+    toRanking(own)
+    return own
+  }
+  expect(rivals(left(0, 'truefalse'), 0)).toBeNull()
+  expect(rivals(left(1, 'truefalse'), 0)).toHaveLength(2)
+  expect(rivals(left(8, 'risk'), 0)).toBeNull()
+  expect(rivals(left(5, 'ladder'), 0)).toBeNull()
+  for (const [count, kind, size] of [[9, 'risk', 8], [6, 'ladder', 5]] as const) {
+    const own = left(count, kind)
+    challenge(own, 0, 1)
+    while (own.state.roundIndex === 0) next(own)
+    expect(own.state.round).toMatchObject({ kind })
+    expect(own.state.round!.keys).toHaveLength(size)
+  }
+})
+
+it('[DUEL-13] says nothing of the level of the players', () => {
+  for (const [level, wanted] of [[1, 1], [3, 3]] as const) {
+    for (const pick of [right, wrong]) {
+      const own = table({ settings: { adaptive: true } })
+      toRanking(own)
+      own.state.level = level
+      challenge(own, 0, 1)
+      next(own)
+      until(own, 'question')
+      const question = own.game['find'](own.state.current!.key)
+      expect(question).toMatchObject({ type: 'choice', difficulty: wanted })
+      ask(own, [0, pick, 1], [1, pick, 1], [2, pick, 1])
+      expect(own.state.level).toBe(level)
+      expect(host(own).shift).toBeNull()
+    }
+  }
+})
+
+// --- Edge cases -----------------------------------------------------------------------------
+
+it('[DUEL-14] a side is away', () => {
+  const own = table()
+  toRanking(own)
+  challenge(own, 0, 1)
+  own.away.add(1)
+  pass(own, 15.5)
+  expect(playing(own)).toBe(true)
+  pass(own, 10.5)
+  expect(host(own).duel!.theme).not.toBeNull()
+  ask(own, [0, right, 3], [2, nothing, 3])
+  expect(gain(own, 0)).toBe(200)
+
+  const left = table()
+  toQuestion(left)
+  left.away.add(0)
+  const { openAt } = left.state.current!
+  ask(left, [1, right, 2], [2, nothing, 2])
+  expect(gain(left, 1)).toBe(200)
+  // The absent phone is missed after 5 s, and 3 s of grace.
+  expect((Date.now() - openAt) / 1000).toBeLessThan(10)
+})
+
+it('[DUEL-15] a side is removed', () => {
+  for (const removed of [0, 1]) {
+    const gone = (own: Table) => own.game.admin({ do: 'remove', player: own.ids[removed]! })
+    const others = [0, 1, 2].filter((i) => i !== removed)
+
+    const ranked = table()
+    toRanking(ranked)
+    challenge(ranked, 0, 1)
+    gone(ranked)
+    expect(host(ranked).duel).toBeNull()
+    if (removed === 1) {
+      expect(rivals(ranked, 0)).toEqual(['Cleo'])
+      expect(challenge(ranked, 0, 2)).toBeNull()
+    }
+    next(ranked)
+    expect(playing(ranked)).toBe(removed === 1)
+
+    for (const when of ['intro', 'question', 'paused'] as const) {
+      const own = table()
+      toDuel(own)
+      if (when !== 'intro') {
+        until(own, 'question')
+        own.game.answer(own.ids[others[0]!]!, own.state.current!.id, right(own), 1)
+      }
+      if (when === 'paused') own.game.admin({ do: 'pause' })
+      pass(own, 1)
+      gone(own)
+      expect(host(own), when).toMatchObject({ phase: 'intro', duel: null, round: { index: 1 } })
+      expect(host(own).paused !== null).toBe(when === 'paused')
+      if (when === 'paused') {
+        pass(own, 20)
+        expect(phase(own)).toBe('intro')
+        own.game.admin({ do: 'resume' })
+      }
+      // Its intro lasts as long as any other.
+      expect(own.state.endsAt! - Date.now()).toBe(8000)
+      for (const i of others) expect(score(own, i)).toBe([100, 200, 300][i])
+      expect(own.state.history.some(({ duel }) => duel)).toBe(false)
+      expect(lines(own, 'duel-cancelled')).toHaveLength(1)
+    }
+
+    const told = table()
+    toQuestion(told)
+    ask(told, [0, right, 3], [1, wrong, 3], [2, right, 25])
+    gone(told)
+    expect(phase(told)).toBe('reveal')
+    expect(gain(told, 2)).toBe(100)
+    if (removed) expect(score(told, 0)).toBe(300)
+    next(told)
+    expect(host(told)).toMatchObject({ phase: 'intro', round: { index: 1 } })
+  }
+})
+
+it('[DUEL-16] cancelled, stopped, or hurried by the admin', () => {
+  for (const when of ['reading', 'question', 'reveal'] as const) {
+    const own = table()
+    toDuel(own)
+    until(own, when === 'reveal' ? 'question' : when)
+    if (when === 'reveal') {
+      ask(own, [0, right, 3], [1, right, 5], [2, right, 3])
+      expect(score(own, 0)).toBe(300)
+    }
+    own.game.admin({ do: 'skip' })
+    expect(everyone(own, score)).toEqual([100, 200, 300])
+    expect(host(own)).toMatchObject({ phase: 'intro', duel: null, round: { index: 1 } })
+    // The right time of a cancelled answer does not separate equal scores either.
+    expect(own.state.players.map(({ rightCount }) => rightCount)).toEqual([0, 0, 0])
+    while (phase(own) !== 'ranking') {
+      expect(playing(own)).toBe(false)
+      next(own)
+    }
+  }
+  const stopped = table()
+  toQuestion(stopped)
+  stopped.game.answer(stopped.ids[0]!, stopped.state.current!.id, right(stopped), 1)
+  stopped.game.admin({ do: 'stop' })
+  expect(phase(stopped)).toBe('podium')
+  expect(everyone(stopped, score)).toEqual([100, 200, 300])
+  expect(host(stopped).duel).toBeNull()
+
+  const hurried = table()
+  toDuel(hurried)
+  next(hurried)
+  expect(phase(hurried)).toBe('loading')
+  expect(options(hurried)).toContain(host(hurried).duel!.theme)
+})
+
+it('[DUEL-17] the server restarts', () => {
+  const wait = (own: Table) => {
+    expect(host(own).paused).not.toBeNull()
+    pass(own, 1)
+    own.game.admin({ do: 'resume' })
+  }
+  let before = table()
+  toRanking(before)
+  before = reopen(before)
+  wait(before)
+  expect(rivals(before, 0)).toEqual(['Cleo', 'Bob'])
+  expect(challenge(before, 0, 1)).toBeNull()
+  before = reopen(before)
+  wait(before)
+  expect(host(before).duel).toMatchObject({ opponent: { name: 'Bob' } })
+  next(before)
+  expect(playing(before)).toBe(true)
+
+  for (const when of ['choice', 'intro', 'reading', 'question', 'reveal'] as const) {
+    let own = table()
+    toRanking(own)
+    const theme = view(own, 0).themeChoice!.options[1]!
+    own.game.chooseTheme(own.ids[0]!, theme)
+    challenge(own, 0, 1)
+    next(own)
+    const offered = options(own)
+    if (when !== 'choice') choose(own, 1)
+    if (when === 'reading' || when === 'question') until(own, when)
+    if (when === 'reveal') ask(own, [0, right, 3])
+    own = reopen(own)
+    const shown = ['choice', 'intro', 'reveal'].includes(when)
+    expect(host(own).duel !== null, when).toBe(shown)
+    expect(everyone(own, score)).toEqual([when === 'reveal' ? 300 : 100, 200, 300])
+    wait(own)
+    if (when === 'choice') {
+      expect(options(own)).toEqual(offered)
+      choose(own, 1, offered[0])
+      expect(host(own).duel!.theme).toBe(offered[0])
+    }
+    if (when === 'choice' || when === 'intro') {
+      ask(own, [1, right, 3])
+      expect(gain(own, 1)).toBe(200)
+      next(own)
+    }
+    if (when === 'reveal') next(own)
+    expect(host(own), when).toMatchObject({ phase: 'intro', duel: null, round: { index: 1, theme } })
+  }
+
+  // The questions of the duel have left the packs meanwhile.
+  let empty = table()
+  toDuel(empty)
+  empty = reopen(empty, withQuestions(testLibrary(), (all) => all.filter(({ type }) => type !== 'choice')))
+  expect(host(empty)).toMatchObject({ phase: 'intro', duel: null, round: { index: 1 } })
+})
+
+it('[DUEL-18] who is last', () => {
+  const equal = table()
+  // Ana and Bob are right once each, Bob quicker.
+  ask(equal, [0, bool(true), 5], [1, bool(true), 2])
+  toRanking(equal, [100, 100, 300])
+  expect(everyone(equal, rivals)).toEqual([['Cleo', 'Bob'], null, null])
+
+  const zero = table()
+  toRanking(zero, [0, 0, 0])
+  expect(everyone(zero, rivals)).toEqual([null, null, ['Ana', 'Bob']])
+  expect(challenge(zero, 2, 0)).toBeNull()
+
+  const late = table()
+  const dan = late.game.join('Dan')
+  if (typeof dan === 'string') throw new Error(dan)
+  late.ids.push(dan.id)
+  toRanking(late, [100, 200, 300, 0])
+  expect(everyone(late, rivals)).toEqual([['Cleo', 'Bob'], null, null, null])
+
+  const absent = table({ settings: { actions: true } })
+  ask(absent)
+  absent.away.add(0)
+  pass(absent, 8)
+  toRanking(absent)
+  expect(everyone(absent, rivals)).toEqual([null, ['Cleo'], null])
+  expect(view(absent, 1).freeAction).toBe(true)
+})
+
+it('[DUEL-19] twelve opponents at most, just ahead', () => {
+  const nicks = Array.from({ length: 15 }, (_, i) => `P${i}`)
+  const own = table({ nicks })
+  ask(own)
+  own.away.add(3)
+  pass(own, 8)
+  toRanking(own, nicks.map((_, i) => 100 * (i + 1)))
+  expect(rivals(own, 0)).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 2, 1].map((i) => `P${i}`))
+  expect(challenge(own, 0, 14)).toBe('duel-refused')
+  expect(challenge(own, 0, 3)).toBe('duel-refused')
+  expect(challenge(own, 0, 13)).toBeNull()
+})
+
+it('[DUEL-21] in the summary', () => {
+  const [full, plain] = [true, false].map((duels) => {
+    const one = table({ settings: { rounds: 5, duels } })
+    const turns: [number, ...[number, Choose, number][]][] = [
+      [1, [0, right, 3], [1, right, 4], [2, wrong, 1]],
+      [2, [0, wrong, 1], [2, right, 4]],
+      [1, [0, wrong, 1], [1, wrong, 1], [2, right, 2]],
+      [1, [0, right, 1]],
+    ]
+    while (phase(one) !== 'podium') {
+      if (phase(one) === 'question' && !playing(one)) ask(one, [0, bool(false), 1], [1, bool(true), 2], [2, bool(true), 3])
+      if (phase(one) === 'ranking' && duels) {
+        const [target, ...given] = turns.shift()!
+        ;[0, 500, 900].forEach((points, i) => setScore(one, i, points))
+        expect(challenge(one, 0, target)).toBeNull()
+        next(one)
+        until(one, 'question')
+        ask(one, ...given)
+        if (turns.length === 0) {
+          one.game.admin({ do: 'skip' })
+          continue
+        }
+      }
+      next(one)
+    }
+    return one
+  }) as [Table, Table]
+  const { duels, questions, answers, share, hardest, easiest } = host(full).recap!
+  const same = host(plain).recap!
+  expect(duels).toBe(3)
+  expect(same.duels).toBe(0)
+  expect({ questions, answers, share }).toEqual({ questions: 10, answers: same.answers, share: same.share })
+  expect([hardest?.found, easiest?.found]).toEqual([same.hardest?.found, same.easiest?.found])
+  expect([0, 1, 2].map((i) => view(full, i).recap!.duels)).toEqual([
+    { won: 1, lost: 1, nobody: 1 },
+    { won: 0, lost: 1, nobody: 1 },
+    { won: 1, lost: 0, nobody: 0 },
+  ])
+  expect(view(plain, 0).recap!.duels).toBeNull()
+  for (const i of [0, 1, 2]) {
+    const { right: found, missed, silent, average, streak, rounds } = view(full, i).recap!
+    expect(view(plain, i).recap).toMatchObject({ right: found, missed, silent, average, streak })
+    expect(rounds.reduce((sum, { points }) => sum + points, 0)).toBe(score(full, i))
+  }
+})
+
+it('[DUEL-26] other values in the rules file', () => {
+  const own = table({
+    rules: mergeRules({ kinds: { truefalse: { questions: 2 } }, duel: { points: 300, choice: 5 } }),
+  })
+  toDuel(own)
+  pass(own, 4.5)
+  expect(host(own).duel!.theme).toBeNull()
+  pass(own, 1)
+  expect(host(own).duel!.theme).not.toBeNull()
+  ask(own, [0, right, 3])
+  expect(gain(own, 0)).toBe(300)
+})
+
+/** Settings of an older game: the type says that they may be absent. */
+it('[DUEL-02] a game saved before the duels', () => {
+  let own = table()
+  toRanking(own)
+  delete own.state.duel
+  delete (own.state.settings as Partial<Settings>).duels
+  own = reopen(own)
+  own.game.admin({ do: 'resume' })
+  while (phase(own) !== 'podium') {
+    expect(playing(own)).toBe(false)
+    next(own)
+  }
+})

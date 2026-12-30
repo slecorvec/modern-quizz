@@ -29,7 +29,8 @@ the neutral names below, and so does the app where no show fits, or none in that
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
 | **Letters** | Guess the word in six tries, Word games | Motus, Tout le monde a son mot à dire |
 
-The [mini-games](#mini-games) are not rounds: they come between two of them, or inside one.
+The [mini-games](#mini-games) are not rounds: they come between two of them, or inside one. Nor is the
+[duel](#duel), which comes after a ranking.
 
 ## Adaptations
 
@@ -248,6 +249,19 @@ come is in the [specification](spec.md#mini-games). **[P]** Everything below:
 - *Small sudoku*: a wrong cell gives nothing. Each grid has a single solution. The blocks are 2 × 2, or
   3 wide and 2 high. An unfinished grid can be sent.
 - In the rules file, a limit of zero leaves a mini-game out.
+
+### Duel
+
+**[D]** One question with four choices, between the last side of a ranking and one ahead. When it comes, and who
+plays, is in the [specification](spec.md#duels). **[P]** The numbers, in the rules file under `duel`:
+
+| | Value |
+| --- | --- |
+| Theme | 10 s to choose among three, then the theme stays at least 3 s on the screens |
+| Question | Limit and points of *choose your risk* |
+| First of the two who is right | 200 points, without a speed bonus |
+| The other one | 0 |
+| Any other player | 100 points when right, and up to 50 for speed; 0 when wrong |
 
 ### Where is it?
 

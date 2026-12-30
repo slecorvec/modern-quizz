@@ -28,7 +28,7 @@ export type Phase =
 export interface QuestionView {
   id: number
   kind: Kind | Interlude
-  /** Its own when the round draws from every theme. Null for a rising ladder and a mini-game. */
+  /** Its own when the round draws from every theme, and in a duel. Null for a rising ladder and a mini-game. */
   theme: string | null
   text: string
   limit: number
@@ -180,7 +180,10 @@ export interface ClimbView {
 }
 
 /** What the rules shown to the players depend on. */
-export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games'>
+export type Options = Pick<
+  Settings,
+  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels'
+>
 
 /** Somebody named in the summary of the game: a player, or a side. */
 export interface Named {
@@ -210,6 +213,7 @@ export interface Recap {
   answers: number
   /** Of right answers; null when no round tells right from wrong. */
   share: number | null
+  duels: number
   awards: Award[]
   /** The best performing member of the first teams. */
   best: { team: Named; nicks: string[]; right: number }[]
@@ -240,15 +244,31 @@ export interface PlayerRecap {
   bestKind: Kind | null
   bestQuestion: { text: string; points: number } | null
   rounds: { index: number; kind: Kind; theme: string | null; points: number }[]
+  /** Of the side; null when it has played none. `nobody`: neither was right. */
+  duels: { won: number; lost: number; nobody: number } | null
   /** Null for a player alone. */
   team: { mates: Mate[] } | null
   /** Bought or suffered by the side. */
   actions: ActionView[]
 }
 
-/** Something that is not a round: a mini-game, for now. */
+/** The last side of a ranking against one ahead, once the duel is asked for. */
+export interface DuelView {
+  challenger: SideView
+  opponent: SideView
+  /** Among which the opponent chooses; empty until the intro. */
+  options: string[]
+  /** Null until it is chosen. */
+  theme: string | null
+  /** Only at the reveal; null: neither was right. */
+  winner?: 'challenger' | 'opponent' | null
+  /** Who has answered the running question, never what: for the main screen only. */
+  answered?: { challenger: boolean; opponent: boolean }
+}
+
+/** Something that is not a round, nor a duel: a mini-game. */
 export interface InterludeView {
-  kind: Interlude
+  kind: Exclude<Interlude, 'duel'>
   game: MiniGame
 }
 
@@ -285,6 +305,10 @@ export interface CommonView {
   interlude: InterludeView | null
   /** What comes before the next round, or before the next question. */
   nextInterlude: InterludeView | null
+  /** Asked for, at the ranking, then being played in the place of a question. */
+  duel: DuelView | null
+  /** A duel comes, or may come, before the next question: actions do not apply to it. */
+  duelAhead: boolean
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: Solution | null
@@ -350,6 +374,8 @@ export interface PlayerView extends CommonView {
   bought: BoughtView | null
   /** The side has free actions left. */
   freeAction: boolean
+  /** Whom the side can challenge, now, the best one first; null when it cannot. */
+  rivals: SideView[] | null
   climb: ClimbView | null
   podium: Standing[] | null
   recap: PlayerRecap | null
@@ -406,6 +432,7 @@ export type ErrorCode =
   | 'team-full'
   | 'action-refused'
   | 'target-taken'
+  | 'duel-refused'
   | 'lifeline-refused'
   | 'removed'
 
@@ -432,6 +459,8 @@ export type ClientMessage =
   /** Mini-game: how many answers the player has given so far. */
   | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
+  | { type: 'duel'; do: 'ask'; target: string }
+  | { type: 'duel'; do: 'theme'; theme: string }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }

@@ -1195,6 +1195,78 @@ describe.concurrent('bad network', () => {
     for (const text of host.heard) expect(text).not.toMatch(/mini\/\w+\/|sudoku\//)
   }, 90_000)
 
+  it('[DUEL-22] a duel: nothing leaks, and only the main screen knows who has answered', async ({ expect }) => {
+    // The admin goes on: nothing depends on how fast the computer is.
+    const rules = mergeRules(
+      {
+        phases: { intro: 0.1, reveal: 30, ranking: 30 },
+        kinds: { truefalse: { questions: 1 }, risk: { limit: 30 } },
+        duel: { choice: 30, shown: 0.1 },
+      },
+      quick,
+    )
+    const over = { rounds: 2, kinds: ['truefalse'], duels: true } satisfies Partial<Settings>
+    const { host, phones } = await gather(['Ana', 'Bob', 'Cleo'], over, rules)
+    const [ana, bob, cleo] = phones
+    host.admin({ do: 'start' })
+    await Promise.all(phones.map((phone) => phone.opened()))
+    ana.client.answer({ mode: 'bool', value: false })
+    for (const phone of [bob, cleo]) phone.client.answer({ mode: 'bool', value: true })
+    await host.phase('reveal')
+    host.admin({ do: 'next' })
+    await until(() => !!ana.player!.rivals, 'the last one can ask for a duel')
+    const side = (phone: Screen) => phone.player!.me.side
+    bob.client.send({ type: 'duel', do: 'ask', target: side(ana) })
+    await until(() => bob.errors.length > 0, 'the refusal')
+    expect(bob.errors).toEqual(['duel-refused'])
+    ana.client.send({ type: 'duel', do: 'ask', target: side(bob) })
+    await until(() => [host, ...phones].every(({ client }) => client.view!.duel), 'the duel is everywhere')
+    host.admin({ do: 'next' })
+    await until(() => (bob.player!.duel?.options.length ?? 0) > 1, 'the themes')
+    const [first, second] = bob.player!.duel!.options
+    // The messages of a phone arrive in their order: the next one shows that these changed nothing.
+    ana.client.send({ type: 'duel', do: 'theme', theme: first! })
+    ana.client.send({ type: 'duel', do: 'ask', target: side(cleo) })
+    await until(() => ana.errors.length > 0, 'the second refusal')
+    expect(host.host!.duel).toMatchObject({ theme: null, opponent: { name: 'Bob' } })
+    bob.client.send({ type: 'duel', do: 'theme', theme: second! })
+    await until(() => host.host!.duel!.theme === second, 'the theme')
+    await Promise.all(phones.map((phone) => phone.opened()))
+    const answered = () => host.host!.duel?.answered
+    expect(answered()).toEqual({ challenger: false, opponent: false })
+    const wrong = ana.player!.question!.choices!.indexOf('Rhin')
+    ana.client.answer({ mode: 'four', choice: wrong })
+    await until(() => answered()?.challenger === true, 'the first one has answered')
+    expect(answered()).toEqual({ challenger: true, opponent: false })
+    bob.client.answer(good(bob.player!))
+    await until(() => answered()?.opponent === true, 'the second one has answered')
+    cleo.client.answer({ mode: 'pass' })
+    const done = ({ client }: Screen) => client.view!.phase === 'reveal' && client.view!.duel !== null
+    await until(() => [host, ...phones].every(done), 'the reveal is everywhere')
+    for (const { client } of [host, ...phones]) expect(client.view!.duel!.winner).toBe('opponent')
+
+    let questions = 0
+    for (const phone of phones) {
+      for (const message of phone.messages()) {
+        if (message.type === 'prepare' && message.question?.kind === 'duel') {
+          questions++
+          const { id, kind, theme, text, limit, choices, ...others } = message.question
+          expect(choices).toHaveLength(4)
+          expect(others).toEqual({})
+        }
+        if (message.type !== 'view' || message.view.phase === 'reveal' || !message.view.duel) continue
+        expect(message.view.solution).toBeNull()
+        expect(JSON.stringify(message.view.duel)).not.toMatch(/answered|winner/)
+      }
+    }
+    expect(questions).toBeGreaterThanOrEqual(3)
+    for (const message of host.messages()) {
+      if (message.type !== 'view' || message.view.phase === 'reveal' || !message.view.duel) continue
+      expect(message.view.solution).toBeNull()
+      expect(JSON.stringify(message.view)).not.toMatch(/winner|verdict/)
+    }
+  })
+
   it('[SEC-01] the place of the right answer says nothing', async ({ expect }) => {
     const rules = mergeRules({ kinds: { risk: { questions: 40 } } }, quick)
     const library = testLibrary(40)

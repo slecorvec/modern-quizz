@@ -608,6 +608,65 @@ it('[MINI-26] the mini-games', () => {
   expect(rated).not.toContain('mini/')
 })
 
+it('[DUEL-20] the duels', () => {
+  const table = written({
+    nicks: ['Ana', 'Bob', 'Cleo'],
+    settings: { kinds: ['truefalse'], rounds: 4, duels: true, questions: { truefalse: 1 } },
+  })
+  const { game, state, ids } = table
+  game.admin({ do: 'start' })
+  pass(table, 0.25)
+  /** Ana, the last one, against Bob, who chooses the theme. */
+  const duel = () => {
+    until(table, 'ranking')
+    expect(game.challenge(ids[0]!, ids[1]!)).toBeNull()
+    next(table)
+    const theme = game.hostView().duel!.options[0]!
+    game.chooseDuelTheme(ids[1]!, theme)
+    return theme
+  }
+  ask(table, [1, bool(true), 5], [2, bool(true), 1])
+  const before = state.players.map(({ score }) => score)
+  const theme = duel()
+  ask(table, [0, four('Danube'), 3], [1, four('Rhin'), 2], [2, four('Danube'), 25])
+  const { key } = state.history.at(-1)!
+  expect(state.players.map(({ score }) => score)).toEqual([before[0]! + 200, before[1], before[2]! + 100])
+  next(table)
+  ask(table, [1, bool(true), 1], [2, bool(true), 1])
+  setScore(table, 0, 0)
+  duel()
+  until(table, 'question')
+  game.admin({ do: 'skip' })
+  while (phase(table) !== 'podium') next(table)
+
+  expect(table.of('duel')).toMatchObject([
+    { player: 'Ana', target: 'Bob' },
+    { player: 'Ana', target: 'Bob' },
+  ])
+  expect(table.of('interlude')).toMatchObject([
+    { kind: 'duel', round: 2, after: 0, challenger: 'Ana', opponent: 'Bob' },
+    { kind: 'duel', round: 3, after: 0 },
+  ])
+  expect(table.of('duel-theme')[0]).toMatchObject({ player: 'Bob', theme, drawn: false, keys: [key] })
+  const reveal = table.of('reveal').find((line) => line.key === key)
+  expect(reveal.duel).toEqual({ challenger: 'Ana', opponent: 'Bob', winner: 'Ana' })
+  // What the scores changed by, side by side.
+  expect(JSON.stringify(reveal.sides)).toMatch(/"Ana".*200/)
+
+  const told = timeline(table.folder, state.code)
+  expect(told).toContain('a duel offered to Ana')
+  expect(told).toMatch(/Ana +asks for a duel against Bob/)
+  expect(told).toMatch(/DUEL Ana against Bob, before round 2, theme for Bob among \w+, \w+/)
+  expect(told).toMatch(new RegExp(`Bob +chooses the theme ${theme} for the duel, question ${key}`))
+  expect(told).toContain('duel: Ana wins')
+  expect(told.match(/DUEL /g)).toHaveLength(2)
+  expect(told).toMatch(/cancels/)
+  // The console of the server names nobody.
+  const console = JSON.stringify(printed.mock.calls)
+  expect(console).toContain('duel')
+  expect(console).not.toMatch(/Ana|Bob|Cleo/)
+})
+
 it('[LOG-03] the answers that do not count, and why', () => {
   const table = written({ nicks: ['Ana', 'Bob'] }, 'debug')
   const [ana, bob] = table.ids as [string, string]
