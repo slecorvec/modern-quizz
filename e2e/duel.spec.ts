@@ -1,8 +1,10 @@
 import { expect, type Browser, type Page } from '@playwright/test'
+import { Library } from '../server/library.ts'
 import {
   join,
   lowContrast,
   openGame,
+  realLibrary,
   smallLibrary,
   stillPhases,
   whole,
@@ -12,14 +14,24 @@ import {
 } from './helpers.ts'
 
 /** Rounds of one statement, all true, and phases that wait for the admin. */
-const test = withServer({
-  library: smallLibrary(['fr', 'en']),
-  rules: {
-    phases: stillPhases,
-    kinds: { truefalse: { questions: 1, limit: 600 }, risk: { limit: 600 } },
-    duel: { choice: 600 },
-  },
-})
+const rules = {
+  phases: stillPhases,
+  kinds: { truefalse: { questions: 1, limit: 600 }, risk: { limit: 600 } },
+  duel: { choice: 600 },
+}
+const test = withServer({ library: smallLibrary(['fr', 'en']), rules })
+
+/** The four same choices, below the longest question of the packs, in any language. */
+function longest(): Library {
+  const text = realLibrary()
+    .packs.flatMap(({ questions }) => Object.values(questions).flat())
+    .filter(({ type }) => type === 'choice')
+    .reduce((long, one) => (one.text.length > long.length ? one.text : long), '')
+  const { themes, packs } = smallLibrary()
+  const fr = packs[0]!.questions['fr']!.map((one) => (one.type === 'choice' ? { ...one, text } : one))
+  return new Library(themes, [{ ...packs[0]!, questions: { fr } }])
+}
+const long = withServer({ library: longest(), rules })
 const w = words.fr
 const small = { width: 320, height: 568 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -228,6 +240,9 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
   await next()
   await expect(ana.locator('.choice').first()).toBeEnabled()
   await expect(ana.getByText('Your team plays the duel: 200 points')).toBeVisible()
+  for (const phone of phones) {
+    await expect(phone.getByText('One answer for the team: the majority wins')).toBeVisible()
+  }
   await reachable(ana)
   await button(ana, 'Danube').click()
   // Not the whole team yet.
@@ -242,6 +257,10 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
   await expect(host.locator('.solution')).toBeVisible()
   for (const phone of [ana, abe]) await expect(status(phone, 'Your team wins the duel!')).toBeVisible()
   await expect(status(bob, `${reds} wins the duel`)).toBeVisible()
+  // One vote each: the first one decides.
+  await expect(abe.locator('.mates')).toContainText('+200')
+  await expect(abe.locator('.decided')).toContainText('The team answered : Danube')
+  await expect(abe.locator('.decided')).toContainText('Your answer : Rhin')
   // Still there, for the next question.
   await expect(own(bob).filter({ hasText: 'For the next question' })).toBeVisible()
   await expect(own(bob)).not.toContainText(none)
@@ -249,6 +268,82 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
   await whole(host, 'duel-teams-reveal-host')
   await whole(ana, 'duel-teams-reveal-phone')
   await readable(ana, bob)
+})
+
+long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ browser }) => {
+  long.setTimeout(120_000)
+  const { host, code } = await open(browser, 'fr')
+  const visitor = await browser.newPage({ locale: 'fr-FR', viewport: small })
+  await visitor.goto(`/${code}`)
+  const told = 'un duel que ton équipe joue : la majorité gagne'
+  await expect(visitor.locator('.rules')).toContainText(told)
+  await whole(visitor, 'duel-vote-rules-phone')
+  const [reds, blues] = ['Les Rouges', 'Les Bleus']
+  const phones: Page[] = []
+  for (const [nick, team, founds] of [
+    ['Ana', reds, true],
+    ['Abe', reds, false],
+    ['Alf', reds, false],
+    ['Bob', null, false],
+    ['Cleo', blues, true],
+    ['Cid', blues, false],
+  ] as const) {
+    const phone = await join(browser, 'fr', code, nick)
+    await phone.setViewportSize(small)
+    phones.push(phone)
+    if (!team) continue
+    if (founds) {
+      await phone.getByRole('textbox').fill(team)
+      await phone.getByRole('textbox').press('Enter')
+    } else await phone.getByRole('button', { name: team }).click()
+    await expect(phone.getByRole('heading', { name: team })).toBeVisible()
+  }
+  const [ana, abe, alf, bob, cleo, cid] = phones as [Page, Page, Page, Page, Page, Page]
+  const team = [ana, abe, alf]
+  const next = () => button(host, w.next).click()
+  await first(host, 'fr', phones, [bob, cleo, cid])
+  await next()
+  await button(ana, 'Lancer un duel').click()
+  await ana.getByRole('dialog').getByRole('button', { name: 'Bob' }).click()
+  await next()
+  await bob.locator('.risks button').first().click()
+  await expect(ana.locator('.risks')).toHaveCount(0)
+  await next()
+  await expect(host.locator('h1.question')).toBeVisible()
+  await next()
+
+  const once = 'Une réponse pour l’équipe : la majorité gagne, le premier vote départage.'
+  for (const phone of phones) await expect(phone.locator('.choice').first()).toBeEnabled()
+  for (const phone of team) await expect(phone.getByText(once)).toBeVisible()
+  for (const phone of [bob, cleo, cid]) await expect(phone.getByText(once)).toHaveCount(0)
+  await whole(ana, 'duel-vote-phone')
+  for (const phone of phones) {
+    await reachable(phone)
+    await phone.setViewportSize({ width: 568, height: 320 })
+    await reachable(phone)
+    await phone.setViewportSize(small)
+  }
+
+  const mate = (nick: string) => ana.locator('.fellows li', { hasText: nick })
+  await button(ana, 'Danube').click()
+  await expect(mate('Abe')).toContainText('en attente')
+  await button(abe, 'Rhin').click()
+  await expect(mate('Abe')).toContainText('Rhin')
+  await whole(ana, 'duel-votes-phone')
+  await button(alf, 'Rhin').click()
+  for (const phone of [bob, cleo, cid]) await button(phone, w.pass).click()
+
+  await expect(host.locator('.solution')).toBeVisible()
+  for (const phone of team) {
+    await expect(phone.locator('.verdict')).toContainText('Raté')
+    await expect(phone.locator('.decided')).toContainText('L’équipe a répondu : Rhin')
+  }
+  await expect(ana.locator('.decided')).toContainText('Ta réponse : Danube')
+  await expect(alf.locator('.decided')).toContainText('Ta réponse : Rhin')
+  for (const phone of [bob, cleo]) await expect(phone.locator('.decided')).toHaveCount(0)
+  for (const phone of phones) await expect(status(phone, 'Personne ne gagne le duel')).toBeVisible()
+  await whole(ana, 'duel-vote-reveal-phone')
+  await readable(ana)
 })
 
 test('[DUEL-25] the setting, and the rules that the players read', async ({ browser }) => {

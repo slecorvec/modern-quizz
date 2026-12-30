@@ -9,10 +9,11 @@
   let { options }: { options: Options } = $props()
 
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
-  const named = (kinds: Kind[]) =>
-    new Intl.ListFormat(i18n.lang).format(
-      kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
-    )
+  const named = (kinds: Kind[], ...others: string[]) =>
+    new Intl.ListFormat(i18n.lang).format([
+      ...kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
+      ...others,
+    ])
   const bonus = $derived(share(rules.speedBonus.share))
   const falling = $derived(named(['hints', 'picture']))
   const costly = $derived(named(['risk', 'truefalse', 'music', 'flags']))
@@ -25,7 +26,7 @@
   /** The ladder has none, and is alone in its game. */
   const acting = $derived(options.actions && others.length > 0)
   /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
-  const majority = $derived(named(options.kinds.filter(voted)))
+  const majority = $derived(named(options.kinds.filter(voted), ...(options.duels ? [t('ruleVoteDuel')] : [])))
   const best = $derived(!usual.every(voted))
   const lowered = $derived(named(['risk', 'music', 'flags', 'hints', 'picture']))
 </script>

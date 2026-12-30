@@ -1,5 +1,4 @@
 import type { PlayerRecap } from '../shared/messages.ts'
-import type { Verdict } from '../shared/types.ts'
 
 /** Two sides, by their identifiers. */
 export interface Duel {
@@ -27,29 +26,11 @@ export interface DuelResult extends Duel {
 /** The most sides that a phone is offered to challenge. */
 export const maxRivals = 12
 
-export interface First {
-  player: string
-  seconds: number
-}
-
-/** The first right answer of a side, by the time measured: its wrong ones cost nothing. */
-export function firstRight(
-  outcomes: Record<string, { side: string; verdict: Verdict; seconds: number }>,
-  side: string,
-): First | null {
-  let first: First | null = null
-  for (const [player, { side: own, verdict, seconds }] of Object.entries(outcomes)) {
-    if (own !== side || verdict !== 'right') continue
-    if (!first || seconds < first.seconds) first = { player, seconds }
-  }
-  return first
-}
-
-/** When equal, the one who has asked for the duel. */
-export function winnerOf({ challenger, opponent }: Duel, first: (side: string) => First | null) {
-  const [mine, theirs] = [first(challenger), first(opponent)]
-  if (mine && (!theirs || mine.seconds <= theirs.seconds)) return challenger
-  return theirs ? opponent : null
+/** `time`: that of the right answer of a side, or null. When equal, the one who has asked for the duel. */
+export function winnerOf({ challenger, opponent }: Duel, time: (side: string) => number | null) {
+  const [mine, theirs] = [time(challenger), time(opponent)]
+  if (mine !== null && (theirs === null || mine <= theirs)) return challenger
+  return theirs === null ? null : opponent
 }
 
 /** The duels of a side in the whole game. */

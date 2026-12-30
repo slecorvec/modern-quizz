@@ -773,7 +773,12 @@
     <section
       class={[
         'question',
-        { sudoku: question.givens, mini: question.puzzle, climb: view.climb && !session.answered },
+        {
+          sudoku: question.givens,
+          mini: question.puzzle,
+          climb: (view.climb || duel) && !session.answered,
+          duelling: duel,
+        },
       ]}
       aria-label={game?.name ?? question.text}
     >
@@ -788,7 +793,12 @@
       {:else if !question.givens && !question.puzzle}<h1>{question.text}</h1>{/if}
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
       {#if question.flag}<p class="flag"><Banner address={question.flag} /></p>{/if}
-      {#if duel && view.playing && !session.answered}<p class="soft">{duelStake}</p>{/if}
+      {#if duel && view.playing && !session.answered}
+        <!-- Who wins has been said before the question: a small phone has no room for it here. -->
+        <p class="soft">
+          {dueling && view.me.team ? t('duelTeamPlays', { n: rules.duel.points }) : duelStake}
+        </p>
+      {/if}
 
       {#if !view.playing}
         <p class="soft">{t('nextOne')}</p>
@@ -919,6 +929,7 @@
       {:else if taken === 'typed'}
         {@render field(worth.typed)}
       {:else}
+        {#if dueling}{@render oneAnswer()}{/if}
         <div class="choices">
           {#each question.choices! as choice, i (i)}
             {#if taken === 'four' || question.two!.includes(i)}
@@ -1501,6 +1512,12 @@
   }
   .d {
     background: var(--d);
+  }
+  /* Long, above what is played for and the choices. */
+  @media (orientation: portrait) and (max-height: 600px) {
+    .duelling > h1 {
+      font-size: 1.2rem;
+    }
   }
   .choice .share {
     margin-left: auto;

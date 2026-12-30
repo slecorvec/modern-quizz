@@ -62,6 +62,16 @@ async function start(folder: string, settings: Record<string, string> = {}) {
 }
 const temporary = () => mkdtempSync(join(tmpdir(), 'quiz-'))
 
+/**
+ * A socket stopped while it connects says so by an error, as with a player who has just been removed and
+ * whose phone tries again. A browser only logs it, but without a listener it ends the process here.
+ */
+function socketTo(url: string, headers: Record<string, string> = {}) {
+  const socket = new WebSocket(`${url.replace('http', 'ws')}/ws`, { headers })
+  socket.on('error', () => {})
+  return socket as unknown as Socket
+}
+
 describe.concurrent('server', () => {
   it('[OPS-03] starts without any setting, not with a wrong address', async ({ expect }) => {
     const { state, url } = await start(temporary())
@@ -132,7 +142,7 @@ describe.concurrent('server', () => {
     const errors: ErrorCode[] = []
     const connect = (hello: ClientMessage, onChange: (client: QuizClient) => void) => {
       const client: QuizClient = new QuizClient({
-        open: () => new WebSocket(`${url.replace('http', 'ws')}/ws`) as unknown as Socket,
+        open: () => socketTo(url),
         hello: () => hello,
         onChange: () => onChange(client),
         onError: (error) => errors.push(error),
@@ -209,10 +219,7 @@ describe.concurrent('server', () => {
     const keys = [key]
     const connect = (hello: ClientMessage) => {
       const client: QuizClient = new QuizClient({
-        open: () => {
-          const headers = { 'x-forwarded-for': '203.0.113.7' }
-          return new WebSocket(`${url.replace('http', 'ws')}/ws`, { headers }) as unknown as Socket
-        },
+        open: () => socketTo(url, { 'x-forwarded-for': '203.0.113.7' }),
         hello: () => hello,
         onChange: () => client.answer({ mode: 'bool', value: true }),
         onKey: (own) => own && keys.push(own),

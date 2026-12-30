@@ -301,8 +301,8 @@ switched on, with the values of the rules file:
   actions do not apply to it;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
-  right; in *true or false* and the *rising ladder*, one answer for the team: the majority wins, the first
-  vote decides when equal, passing leaves the choice to the others;
+  right; in *true or false*, the *rising ladder* and a duel that the team plays, one answer for the team:
+  the majority wins, the first vote decides when equal, passing leaves the choice to the others;
 - in *categories*: no speed bonus, 20 points for a word that nobody else has and 10 otherwise, the players
   judge the words that the game does not know; in teams, the best word in each category counts;
 - **[D]** the last of the ranking, team or lone player, chooses the next theme, in rounds of one theme

@@ -53,7 +53,6 @@ import {
   type Verdict,
 } from '../shared/types.ts'
 import {
-  firstRight,
   maxRivals,
   winnerOf,
   type DuelPlayed,
@@ -206,7 +205,7 @@ interface Asked {
   round?: number
   actions?: Played[]
   duel?: DuelResult
-  /** What each side decided, null for silence: on the rising ladder, and for the teams in true or false. */
+  /** What each side decided, null for silence: on the rising ladder, and for the teams that vote elsewhere. */
   finals?: Record<string, Answer | null>
   /** Rising ladder: the climbs before that question. */
   before?: Record<string, Climb>
@@ -1186,23 +1185,31 @@ export class Game {
     this.events.save()
   }
 
-  /** The first of the two wins; the others play for the points of a choice, and lose nothing. */
+  /**
+   * The first of the two wins, a team by its vote: otherwise it would only have to spread over the choices.
+   * The others play for the points of a choice, and lose nothing.
+   */
   private scoreDuel(asked: Asked, question: Playable) {
     const duel = asked.duel!
-    const first = (side: string) => firstRight(asked.outcomes, side)
-    duel.winner = winnerOf(duel, first)
+    const times = new Map<string, number>()
+    for (const side of [duel.challenger, duel.opponent]) {
+      const [first] = this.votes(side, asked.outcomes)
+      if (this.members(side).length > 0) (asked.finals ??= {})[side] = first?.answer ?? null
+      if (first && asked.outcomes[first.id]!.verdict === 'right') times.set(side, first.seconds)
+    }
+    duel.winner = winnerOf(duel, (side) => times.get(side) ?? null)
     for (const side of this.sides()) {
       if (side.id !== duel.challenger && side.id !== duel.opponent) {
         this.score(side, asked, question)
         continue
       }
-      const right = first(side.id)
+      const seconds = times.get(side.id) ?? null
       const points = side.id === duel.winner ? this.rules.duel.points : 0
       side.score += points
-      asked.gains[side.id] = { points, bonus: 0, seconds: right?.seconds ?? null, delta: points }
-      if (!right) continue
+      asked.gains[side.id] = { points, bonus: 0, seconds, delta: points }
+      if (seconds === null) continue
       side.rightCount++
-      side.rightSeconds += right.seconds
+      side.rightSeconds += seconds
     }
   }
 

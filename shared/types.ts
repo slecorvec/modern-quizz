@@ -40,7 +40,7 @@ export const questionless = (kind: Kind | Interlude) =>
 /** Kinds of rounds without a theme: nobody chooses one before them. */
 export const themeless = (kind: Kind | Interlude) =>
   questionless(kind) || kind === 'ladder' || kind === 'mini'
-/** Kinds of rounds where a team gives a single answer, by majority. */
+/** Kinds of rounds where a team gives a single answer, by majority. The two sides of a duel do too. */
 export const voted = (kind: Kind | Interlude) => kind === 'truefalse' || kind === 'ladder'
 
 export const langs = ['fr', 'en'] as const
