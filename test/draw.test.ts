@@ -103,6 +103,31 @@ describe('families', () => {
     }
   })
 
+  it('[DRAW-12] stay apart whenever an order allows it', () => {
+    const possible = (list: string[], last?: string): boolean =>
+      list.length === 0 ||
+      [...new Set(list)].some((family) => {
+        const rest = list.toSpliced(list.indexOf(family), 1)
+        return family !== last && possible(rest, family)
+      })
+    const upTo = (most: number) => 1 + Math.floor(Math.random() * most)
+    let tight = 0
+    for (let i = 0; i < 3000; i++) {
+      const pool = Array.from({ length: upTo(3) }, (_, theme) =>
+        Array.from({ length: upTo(3) }, (_, family) =>
+          many(upTo(3), `${theme}${family}`, { theme: `${theme}`, subtheme: `${family}` }),
+        ),
+      ).flat(2)
+      const asked = pool.splice(0, Math.floor(Math.random() * 2))
+      const drawn = drawFrom(pool, 1 + upTo(6), { asked }).map(familyOf)
+      const before = asked[0] && familyOf(asked[0])
+      if (!possible(drawn, before)) continue
+      tight += Number(new Set(drawn).size * 2 <= drawn.length + 1)
+      expect(follows(before ? [before, ...drawn] : drawn)).toEqual([])
+    }
+    expect(tight).toBeGreaterThan(50)
+  })
+
   it('[DRAW-03] a theme made of a single template waits for the others', () => {
     const library = libraryOf([
       ...Array.from({ length: 60 }, (_, i) =>
@@ -255,6 +280,26 @@ describe('number of questions', () => {
     }
     const climb = started({ settings: { kinds: ['ladder'], questions: { risk: 3, ladder: 3 }, rounds: 1 } })
     expect(climb.state.round!.keys).toHaveLength(15)
+  })
+
+  it.each([true, false])('[DRAW-13] a kind with little content has one short round, mixed: %s', (mixed) => {
+    const library = withQuestions(testLibrary(60), (questions) => [
+      ...questions.filter(({ type }) => type !== 'truefalse'),
+      ...many(3, 'few'),
+    ])
+    const played = (kinds: Kind[]) =>
+      rounds(library, { kinds, rounds: 6, mixed, themes: ['one', 'two', 'three'] }).map(
+        ({ kind, questions }) => ({ kind, count: questions.length }),
+      )
+    for (let i = 0; i < 20; i++) {
+      const list = played(['truefalse', 'risk'])
+      const short = list.filter(({ kind }) => kind === 'truefalse')
+      expect(short).toEqual([{ kind: 'truefalse', count: 3 }])
+      for (const { kind, count } of list) {
+        if (kind === 'risk') expect(count).toBe(rules.kinds.risk.questions)
+      }
+    }
+    expect(played(['truefalse'])).toEqual([{ kind: 'truefalse', count: 3 }])
   })
 
   it('[SETUP-19] changes the duration', () => {

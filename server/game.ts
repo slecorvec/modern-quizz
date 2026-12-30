@@ -218,8 +218,6 @@ export interface GameState {
   themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
   /** Blind test: the paths of the files that the main screen has. */
   tracks?: string[]
-  /** Blind test: how many times each label has been shown as a choice. */
-  offered?: Record<string, number>
   /** Adaptive difficulty only. */
   level?: number
   /** The ranking after each round. Absent from the games saved before the recap. */
@@ -794,10 +792,22 @@ export class Game {
     const { plan, settings } = this.state
     const planned = plan[index]
     if (!planned) return null
+    // A kind with little content has one short round; after that, a full one of another kind is better.
+    const first = !plan.slice(0, index).includes(planned)
+    if ((first || themeless(planned)) && this.stockOf(planned) > 0) return planned
     // A sudoku can always be drawn: it only fills in for the others when they are all empty.
     const others = settings.kinds.filter((kind) => kind !== planned && !themeless(kind))
     const candidates = [planned, ...others, ...settings.kinds.filter((kind) => kind === 'sudoku')]
-    return candidates.find((kind) => this.stockOf(kind) > 0) ?? null
+    return (
+      candidates.find((kind) => !themeless(kind) && this.fillsRound(kind)) ??
+      candidates.find((kind) => this.stockOf(kind) > 0) ??
+      null
+    )
+  }
+
+  private fillsRound(kind: Kind): boolean {
+    if (this.state.settings.mixed) return this.available(kind).length >= this.size(kind)
+    return [...this.rankThemes(kind).values()].some((rank) => rank < 3)
   }
 
   private beginRound() {
@@ -922,7 +932,7 @@ export class Game {
   }
 
   private otherTitles(question: AudioQuestion): string[] {
-    const { settings, used, offered = {} } = this.state
+    const { settings, used } = this.state
     const { own, all } = this.titles()
     const known = (one: AudioQuestion) => this.library.known(settings.lang, one)
     const right = this.titleOf(question)
@@ -932,7 +942,7 @@ export class Game {
       if (title === right) return []
       const label = labelOf(one)
       const rank = played.has(title) ? 2 : playable?.has(title) ? 0 : 1
-      return [{ question: one, label, rank, shown: offered[label] ?? 0, known: known(one) }]
+      return [{ question: one, label, rank, known: known(one) }]
     })
     const from = { question, known: known(question) }
     return wrongTitles(from, titles, leastTracks - 1, settings.difficulty)
@@ -1099,10 +1109,6 @@ export class Game {
     state.current!.participants = state.players.map(({ id }) => id)
     this.nextCandidates()
     state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
-    if (state.round!.kind === 'music') {
-      const offered = (state.offered ??= {})
-      for (const label of state.current!.deal!.choices) offered[label] = (offered[label] ?? 0) + 1
-    }
     this.log('question', this.questionLine())
     this.enterUntil('reading', state.current!.openAt)
     this.events.save()

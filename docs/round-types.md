@@ -188,14 +188,16 @@ decides what is asked:
 - **[D]** The choices must not be found by elimination, and mislead more when the game is harder.
   **[P]** Those taken from the other tracks follow these rules, in this order:
   1. never a title already played in this game: everybody knows that it is wrong;
-  2. in hard, one song by the same artist when there is one;
-  3. those that have been shown least as choices since the start of the game;
+  2. nothing that happened before tells the right one: a title already shown as a wrong choice can come
+     back, as a wrong one or as the right one;
+  3. in hard, two artists with two songs each when there are such songs, one of the four being the right
+     one; otherwise four different artists. An artist that would come twice alone would give the answer;
   4. in normal and hard, for a song or a work, those known in the same languages as the right one (the
      packs tell a song only known in French from one known everywhere), then those of the nearest
      level. In easy, any of them. The packs do not know the year of a song.
 
   When fewer than three are left, titles of the same theme and packs at the other levels complete them,
-  then titles already played, the least shown first.
+  then titles already played.
 - **[P]** The excerpt starts at the `start` of its question, else at the beginning of a file of one
   minute at most, else 30 seconds in.
 - **[P]** A track taken from a file name has no difficulty: it is played whatever that of the game.

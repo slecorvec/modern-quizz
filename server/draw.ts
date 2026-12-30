@@ -100,12 +100,16 @@ function arrange(drawn: Question[], before: Question | undefined, rising: boolea
     let left = group
     while (left.length > 0) {
       const last = arranged.at(-1) ?? before
+      const alike = (one: Question) =>
+        left.filter((other) => familyOf(other) === familyOf(one)).length
       // The most frequent first: what is left of it could no longer be kept apart.
       const next = [
         (one: Question) => Number(!!last && familyOf(one) === familyOf(last)),
+        // More than half of what is left: it can no longer wait.
+        (one: Question) => Number(alike(one) * 2 <= left.length),
         (one: Question) => Number(one.theme === last?.theme),
         (one: Question) => -left.filter(({ theme }) => theme === one.theme).length,
-        (one: Question) => -left.filter((other) => familyOf(other) === familyOf(one)).length,
+        (one: Question) => -alike(one),
       ].reduce(least, left)[0]!
       arranged.push(next)
       left = left.filter((question) => question !== next)
@@ -120,13 +124,14 @@ export interface Title {
   label: string
   /** 0: could still be asked in this game; 1: only at another level; 2: already played. */
   rank: 0 | 1 | 2
-  /** Times that it has been shown as a choice. */
-  shown: number
   /** The languages in which it is known, and its level; null when nothing says it. */
   known: { langs: string; difficulty: number } | null
 }
 
-/** Three wrong choices that nobody can rule out, and that mislead more in a harder game. */
+/**
+ * Three wrong choices that nobody can rule out, and that mislead more in a harder game. Nothing in the
+ * four choices tells the right one: neither what has been shown before, nor an artist that comes twice.
+ */
 export function wrongTitles(
   right: Pick<Title, 'question' | 'known'>,
   titles: Title[],
@@ -135,24 +140,36 @@ export function wrongTitles(
 ): string[] {
   let left = shuffle(titles)
   const chosen: string[] = []
-  const take = (from: Title[]) => {
-    const next = from[0]!
-    chosen.push(next.label)
-    left = left.filter((title) => title !== next)
-  }
-  const rank = ({ rank }: Title) => rank
-  const shown = ({ shown }: Title) => shown
-  const { artist } = right.question
-  if (difficulty === 'hard' && artist) {
-    const same = left.filter((title) => title.rank < 2 && title.question.artist === artist)
-    if (same.length > 0) take([rank, shown].reduce(least, same))
-  }
+  const artists = new Set([right.question.artist])
   const plausible = [
     ({ known }: Title) => Number(!!known && !!right.known && known.langs !== right.known.langs),
     ({ known }: Title) =>
       known && right.known ? Math.abs(known.difficulty - right.known.difficulty) : 0,
   ]
-  const measures = [rank, shown, ...(difficulty === 'easy' ? [] : plausible)]
-  while (chosen.length < count && left.length > 0) take(measures.reduce(least, left))
+  const measures = [
+    ({ rank }: Title) => rank,
+    // Before the artist: a title already played is ruled out by everybody.
+    ({ question: { artist } }: Title) => Number(!!artist && artists.has(artist)),
+    ...(difficulty === 'easy' ? [] : plausible),
+  ]
+  const take = (from: Title[]) => {
+    const next = measures.reduce(least, from)[0]!
+    chosen.push(next.label)
+    artists.add(next.question.artist)
+    left = left.filter((title) => title !== next)
+    return next.question.artist
+  }
+  const by = (artist?: string) =>
+    left.filter((title) => title.rank < 2 && !!artist && title.question.artist === artist)
+  const same = by(right.question.artist)
+  const pairs = left.filter(
+    ({ question: { artist } }) => artist !== right.question.artist && by(artist).length > 1,
+  )
+  // Two artists with two songs each: the voice is not enough, and neither pair stands out.
+  if (difficulty === 'hard' && count === 3 && same.length > 0 && pairs.length > 0) {
+    take(same)
+    take(by(take(pairs)))
+  }
+  while (chosen.length < count && left.length > 0) take(left)
   return chosen
 }

@@ -50,32 +50,44 @@ function play(table: Table) {
   return seen
 }
 
+const tally = <T>(list: T[]) => {
+  const counts = new Map<T, number>()
+  for (const entry of list) counts.set(entry, (counts.get(entry) ?? 0) + 1)
+  return counts
+}
+
 describe('wrong choices of the blind test', () => {
   it.each(['easy', 'normal', 'hard'] as const)('[MUSIC-33] nothing to eliminate, in %s', (difficulty) => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const settings = { ...music, difficulty, packs: ['deezer'] }
-    const stock = library.available(
-      { ...settings, lang: 'fr' } as Settings,
-      'music',
-      new Set(),
-    ).length
-    for (let i = 0; i < 15; i++) {
+    let expected = 0
+    let found = 0
+    let pairs = 0
+    for (let i = 0; i < 60; i++) {
       const played = new Set<string>()
-      const shown = new Map<string, number>()
+      const eliminated = new Set<string>()
       const questions = play(lobby({ library, settings }))
       expect(questions).toHaveLength(10)
       for (const { right, wrong } of questions) {
-        const artist = right.split(' – ')[0]!
-        for (const label of wrong) {
-          expect(played).not.toContain(label)
-          // In hard, the one by the same artist comes even when it has been seen.
-          const same = difficulty === 'hard' && label.startsWith(`${artist} – `)
-          if (!same && shown.size + played.size + 4 < stock) expect(shown.get(label) ?? 0).toBe(0)
+        const choices = [right, ...wrong]
+        for (const label of wrong) expect(played).not.toContain(label)
+        // The share of the choices already seen as wrong ones: what chance gives to the right one.
+        const again = choices.filter((label) => eliminated.has(label)).length
+        if (again > 0 && again < 4) {
+          expected += again / 4
+          if (eliminated.has(right)) found++
         }
+        const artists = tally(choices.map((label) => label.split(' – ')[0]!))
+        expect([[1, 1, 1, 1], [2, 2]]).toContainEqual([...artists.values()])
+        if (artists.size === 2) pairs++
         played.add(right)
-        for (const label of [right, ...wrong]) shown.set(label, (shown.get(label) ?? 0) + 1)
+        for (const label of wrong) eliminated.add(label)
       }
     }
+    expect(expected).toBeGreaterThan(30)
+    expect(found / expected).toBeGreaterThan(0.7)
+    expect(found / expected).toBeLessThan(1.3)
+    expect(pairs > 0).toBe(difficulty === 'hard')
   })
 
   // The right one is a0, by Alpha, at level 2 and only known in French.
@@ -86,6 +98,8 @@ describe('wrong choices of the blind test', () => {
     song('b1', 'Bravo', 2),
     song('c0', 'Charlie', 3),
     song('c1', 'Charlie', 1),
+    song('f0', 'Foxtrot', 3),
+    song('f1', 'Foxtrot', 1),
   ]
   const known = ['d0', 'd1', 'e0', 'e1'].map((id) => song(id, id < 'e' ? 'Delta' : 'Echo', 2))
   /** How often each wrong choice comes, for that song. */
@@ -115,18 +129,20 @@ describe('wrong choices of the blind test', () => {
     return counts
   }
 
-  it('[MUSIC-34] any in easy, plausible in normal, one of the same artist in hard', () => {
+  it('[MUSIC-34] any in easy, plausible in normal, two artists twice in hard', () => {
+    const others = ['b0', 'b1', 'c0', 'c1', 'f0', 'f1']
     expect(Object.keys(choices('easy')).toSorted()).toEqual(
-      ['a1', 'b0', 'b1', 'c0', 'c1', 'd0', 'd1', 'e0', 'e1'].toSorted(),
+      [...others, 'd0', 'd1', 'e0', 'e1'].toSorted(),
     )
-    const normal = choices('normal')
-    // The two of the same level, then one of those a level away.
-    expect(normal).toMatchObject({ b0: 400, b1: 400 })
-    expect(Object.keys(normal).toSorted()).toEqual(['a1', 'b0', 'b1', 'c0', 'c1'])
+    // One of the same level, then one of each artist a level away.
+    const byArtist = (counts: Record<string, number>) => {
+      expect(Object.keys(counts).toSorted()).toEqual(others)
+      const of = (id: string) => counts[`${id}0`]! + counts[`${id}1`]!
+      expect(['b', 'c', 'f'].map(of)).toEqual([400, 400, 400])
+    }
+    byArtist(choices('normal'))
     expect(choices('hard')).toEqual({ a1: 400, b0: 400, b1: 400 })
-    const without = choices('hard', ['t/a1'])
-    expect(without).toMatchObject({ b0: 400, b1: 400 })
-    expect(Object.keys(without).toSorted()).toEqual(['b0', 'b1', 'c0', 'c1'])
+    byArtist(choices('hard', ['t/a1']))
   })
 
   it('[MUSIC-35] too few left: other levels first, then what was played', () => {
