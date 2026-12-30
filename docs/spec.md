@@ -144,8 +144,9 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   playing, against the rule below.
 - **[D]** Everybody can score a little, even on an unknown theme. **[P]** How: the choice of
   risk, partial points (near estimate, partly ordered timeline, hints that lower the
-  prize, each word of *categories*; no penalty there), and themes that never come twice in a row, **[P]** unless a single one
-  is left. When rounds [draw from every theme](#draw-of-the-questions), it is within a round.
+  prize, each word of *categories*; no penalty there), and themes that never come twice in a row,
+  **[P]** unless a single one is left. When rounds [draw from every theme](#draw-of-the-questions), it
+  is within a round.
 - **[D]** The last round counts double: on or off, chosen by the admin. **[P]** On by default. Gains
   and losses are doubled, the price of actions is not. In a game of one round, nothing is doubled.
 
@@ -165,7 +166,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
 - **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
   result as it is, even when another member scores nothing. **[D]** In *categories*, it scores the best
-  word of its members in each category. In four hints and hidden picture, wrong answers lower the gain, without a loss.
+  word of its members in each category. In four hints and hidden picture, wrong answers lower the gain,
+  without a loss.
 - **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
   question, helped by the others. The two rules above do not apply there.
 - **[D]** Once a player has answered, their phone shows what each team-mate has done, live. Before,
@@ -245,9 +247,9 @@ real games.
 - **[D]** After each round, the last side of the whole ranking gets an advantage, a team counting as
   one player. **[P]** It chooses the next theme, among up to three that have enough questions for the
   next kind of round. Without an answer after ten seconds, the app picks the
-  theme. Before a sudoku, *categories* or a rising ladder, which have no theme, it only gets the free actions below.
-  **[P]** The same goes for a round that [draws from every theme](#draw-of-the-questions), which is the
-  default: nobody chooses a theme before it.
+  theme. Before a sudoku, *categories* or a rising ladder, which have no theme, it only gets the free
+  actions below. **[P]** The same goes for a round that [draws from every
+  theme](#draw-of-the-questions), which is the default: nobody chooses a theme before it.
 - **[D]** The actions of that last side are free, and it has them again at each round instead of once
   per game: each of the three once, until the next ranking. Before the first ranking, nobody is last.
   **[P]** A free action does not use up the one that the side can pay for: once *steal* has been used for
@@ -286,8 +288,8 @@ real games.
 - **[P]** The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *sudoku* or *categories*. In rounds of one theme, the last side of the ranking chooses it.
-  The first theme is drawn, and neither a sudoku nor *categories* has one.
+  two themes, and than *sudoku* or *categories*. In rounds of one theme, the last side of the ranking
+  chooses it. The first theme is drawn, and neither a sudoku nor *categories* has one.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
   off by default. It ignores the difficulty of the game, since its own rises. It is offered only when
