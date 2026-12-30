@@ -1,4 +1,4 @@
-import type { ClientMessage, ErrorCode, Options, ServerMessage, View } from './messages.ts'
+import type { ClientMessage, ErrorCode, Options, QuestionView, ServerMessage, View } from './messages.ts'
 import type { Answer } from './types.ts'
 
 /** What the browser's WebSocket offers and this file uses. */
@@ -16,6 +16,8 @@ export interface ClientOptions {
   hello: () => ClientMessage
   onChange: () => void
   onError?: (code: ErrorCode) => void
+  /** Loads what a question shows, before this screen says that it is ready for it. */
+  prepare?: (question: QuestionView) => Promise<void>
   /** The key that brings this phone back; null when it is worth nothing any more. */
   onKey?: (key: string | null) => void
 }
@@ -155,8 +157,7 @@ export class QuizClient {
       case 'pong':
         return this.measure(message.at, message.now)
       case 'prepare':
-        // Only text for now, already here: media will be loaded before saying so.
-        return this.send({ type: 'ready', question: message.question.id })
+        return void this.prepare(message.question)
       case 'welcome':
         this.online = true
         this.view = null
@@ -179,6 +180,12 @@ export class QuizClient {
     }
   }
 
+  private async prepare(question: QuestionView) {
+    // At once when it is only text.
+    if (question.flag || question.flags) await this.options.prepare?.(question)
+    this.send({ type: 'ready', question: question.id })
+  }
+
   // --- Clock -----------------------------------------------------------------------------
 
   private ping() {
@@ -195,7 +202,10 @@ export class QuizClient {
     // question, or the response time would move with it.
     if (this.open && this.samples.length > 1) return
     this.offset = this.samples.reduce((a, b) => (b.trip < a.trip ? b : a)).offset
+    const { open } = this
     this.settle()
+    // Just as the question opens: nothing else tells the screen.
+    if (this.open !== open) this.options.onChange()
   }
 
   now(): number {
@@ -217,7 +227,8 @@ export class QuizClient {
     // Tapped just as the 50:50 removed it: the server has refused it.
     const two = view?.role === 'player' ? view.climb?.two : null
     const removed = pending?.answer.mode === 'four' && two && !two.includes(pending.answer.choice)
-    if (pending && (view?.question?.id !== pending.question || this.sent() || removed)) {
+    const over = view?.phase === 'vote'
+    if (pending && (view?.question?.id !== pending.question || this.sent() || removed || over)) {
       this.pending = null
       clearInterval(this.resender)
     }

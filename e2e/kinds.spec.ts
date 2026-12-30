@@ -269,8 +269,11 @@ short('[SUDOKU-05] a grid begun, kept by a reload, and one finished', async ({ b
 
 test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
   test.setTimeout(180_000)
-  const apart = ['ladder', 'music']
-  const all = (Object.keys(kindNames.fr) as Kind[]).filter((kind) => !apart.includes(kind))
+  // The others have a case of their own.
+  const all: Kind[] = [
+    ...(['risk', 'truefalse', 'hints', 'estimate', 'timeline'] as const),
+    ...(['list', 'pair', 'chain', 'sudoku'] as const),
+  ]
   const { host, code } = await openGame(browser, 'fr', 9, ['Jouer en équipes'], all)
   const ana = await join(browser, 'fr', code, 'Ana')
   const bob = await join(browser, 'fr', code, 'Bob')

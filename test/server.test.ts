@@ -62,6 +62,16 @@ async function start(folder: string, settings: Record<string, string> = {}) {
 }
 const temporary = () => mkdtempSync(join(tmpdir(), 'quiz-'))
 
+/**
+ * A socket stopped while it connects says so by an error, as with a player who has just been removed and
+ * whose phone tries again. A browser only logs it, but without a listener it ends the process here.
+ */
+function socketTo(url: string, headers: Record<string, string> = {}) {
+  const socket = new WebSocket(`${url.replace('http', 'ws')}/ws`, { headers })
+  socket.on('error', () => {})
+  return socket as unknown as Socket
+}
+
 describe.concurrent('server', () => {
   it('[OPS-03] starts without any setting, not with a wrong address', async ({ expect }) => {
     const { state, url } = await start(temporary())
@@ -132,7 +142,7 @@ describe.concurrent('server', () => {
     const errors: ErrorCode[] = []
     const connect = (hello: ClientMessage, onChange: (client: QuizClient) => void) => {
       const client: QuizClient = new QuizClient({
-        open: () => new WebSocket(`${url.replace('http', 'ws')}/ws`) as unknown as Socket,
+        open: () => socketTo(url),
         hello: () => hello,
         onChange: () => onChange(client),
         onError: (error) => errors.push(error),
@@ -155,6 +165,50 @@ describe.concurrent('server', () => {
     expect(errors).toEqual([])
   }, 40_000)
 
+  it('[THEME-05] tells the setup which sub-themes there are, and takes those that are off', async ({ expect }) => {
+    const folder = temporary()
+    const { url } = await start(folder)
+    interface Count { lang: string; type: string; theme: string; sub?: string; group?: number; count: number }
+    const { packs } = (await (await fetch(`${url}/api/setup`)).json()) as { packs: { name: string; counts: Count[] }[] }
+    const french = packs.flatMap(({ counts }) => counts).filter(({ lang }) => lang === 'fr')
+    const subs = new Set(french.flatMap(({ theme, sub }) => (sub ? `${theme}/${sub}` : [])))
+    for (const sub of ['screen/series', 'screen/rest', 'geography/capitals']) expect(subs).toContain(sub)
+    for (const theme of new Set(french.map((count) => count.theme))) {
+      const named = french.filter((count) => count.theme === theme).map(({ sub }) => sub !== undefined)
+      expect(new Set(named).size, theme).toBe(1)
+    }
+    for (const { name, counts } of packs) {
+      const file = join(root, 'packs', name, 'questions.fr.json')
+      const list = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { questions: { tmdb?: number }[] }).questions : []
+      const told = counts.filter(({ lang }) => lang === 'fr').reduce((sum, { count }) => sum + count, 0)
+      // This server has no key of TMDB: the films do not exist.
+      expect(told, name).toBe(list.filter(({ tmdb }) => tmdb === undefined).length)
+    }
+
+    const create = (without: unknown) =>
+      fetch(`${url}/api/games`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...settings(), without }),
+      })
+    const pairs = packs.flatMap(({ counts }) => counts).filter(({ type }) => type === 'pair')
+    for (const lang of ['fr', 'en']) {
+      const own = Map.groupBy(pairs.filter((count) => count.lang === lang), ({ group }) => group)
+      expect(own.size, lang).toBeGreaterThanOrEqual(10)
+      for (const list of own.values()) expect(list.reduce((sum, { count }) => sum + count, 0)).toBe(12)
+    }
+    expect(french.filter(({ type, group }) => type !== 'pair' && group !== undefined)).toEqual([])
+
+    const without = ['screen/series', 'geography/rest']
+    expect((await create(without)).status).toBe(200)
+    expect((await create(5)).status).toBe(400)
+    expect((await create(['a'.repeat(200)])).status).toBe(400)
+    const logs = readdirSync(join(folder, 'logs')).map((name) => join(folder, 'logs', name))
+    const lines = logs.flatMap((path) => readFileSync(path, 'utf8').trim().split('\n'))
+    const created = lines.map((line) => JSON.parse(line)).filter(({ event }) => event === 'created')
+    expect(created).toMatchObject([{ settings: { without } }])
+  }, 40_000)
+
   /** A whole game of two teams behind a proxy; Bob closes his page and comes back with his recovery code. */
   async function played(settingsOfServer: Record<string, string>) {
     const folder = temporary()
@@ -173,10 +227,7 @@ describe.concurrent('server', () => {
     const keys = [key]
     const connect = (hello: ClientMessage) => {
       const client: QuizClient = new QuizClient({
-        open: () => {
-          const headers = { 'x-forwarded-for': '203.0.113.7' }
-          return new WebSocket(`${url.replace('http', 'ws')}/ws`, { headers }) as unknown as Socket
-        },
+        open: () => socketTo(url, { 'x-forwarded-for': '203.0.113.7' }),
         hello: () => hello,
         onChange: () => client.answer({ mode: 'bool', value: true }),
         onKey: (own) => own && keys.push(own),

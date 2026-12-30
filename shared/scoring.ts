@@ -1,5 +1,6 @@
 import { judgeSteps } from './chain.ts'
 import { pairAnswer } from './pair.ts'
+import { countRight } from './minigames.ts'
 import type { Rules } from './rules.ts'
 import { labelOf } from './tracks.ts'
 import type { Answer, AudioQuestion, Playable, Verdict } from './types.ts'
@@ -31,6 +32,18 @@ export function hintValue(rules: Rules, seconds: number): number {
   const { points, margin } = rules.kinds.hints
   // A new hint lowers the value a little after it appears, so typing is not caught out.
   return points[Math.max(1, hintsAt(rules, seconds - margin)) - 1]!
+}
+
+/** Value of a right answer to a hidden picture at a given time. */
+export function pictureValue(rules: Rules, seconds: number): number {
+  const { points, at } = rules.kinds.picture
+  return points[Math.max(1, at.filter((time) => time <= seconds).length) - 1]!
+}
+
+/** The rounds whose value falls with time: no speed bonus, no penalty. */
+const valueAt: Partial<Record<Playable['type'], typeof hintValue>> = {
+  hints: hintValue,
+  picture: pictureValue,
 }
 
 /** For each item, in the right order: did the player put it at its place? */
@@ -73,12 +86,19 @@ function part(rules: Rules, question: Playable, answer: Answer, deal?: Deal) {
     return { won: points * right, most: points * steps.length, limit: 0 }
   }
   if (question.type === 'sudoku') {
-    const { points, limit } = rules.kinds.sudoku
-    const { givens, solution } = question
+    const { givens, solution, mini } = question
+    const { points, limit } = mini
+      ? { points: rules.minigames.points, limit: rules.minigames.limits.sudoku }
+      : rules.kinds.sudoku
     const asked = [...givens.keys()].filter((i) => givens[i] === 0)
     const cells = answer.mode === 'grid' ? answer.cells : []
     const right = asked.filter((i) => cells[i] === solution[i]).length
     return { won: (points * right) / asked.length, most: points, limit }
+  }
+  if (question.type === 'mini') {
+    const { points, limits } = rules.minigames
+    const { right, total } = countRight(question, answer.mode === 'mini' ? answer.play : [])
+    return { won: (points * right) / total, most: points, limit: limits[question.game] }
   }
   return null
 }
@@ -91,7 +111,7 @@ const songParts = (question: AudioQuestion, answer: { artist: string; title: str
 
 /** The right answer as the screens name it, where there is a single one. */
 export function rightLabel(
-  question: Exclude<Playable, { type: 'order' | 'list' | 'chain' | 'sudoku' }>,
+  question: Exclude<Playable, { type: 'order' | 'list' | 'chain' | 'sudoku' | 'letters' | 'mini' }>,
 ): string | boolean | number {
   if (question.type === 'audio') return labelOf(question)
   return question.type === 'pair' ? pairAnswer(question) : question.answer
@@ -108,6 +128,9 @@ export function judge(rules: Rules, question: Playable, answer: Answer, deal?: D
       return answer.mode === 'four' && deal?.choices[answer.choice] === pairAnswer(question)
         ? 'right'
         : 'wrong'
+    case 'flag':
+      if (answer.mode !== 'four') return 'wrong'
+      return deal?.choices[answer.choice] === question.answer ? 'right' : 'wrong'
     case 'choice':
       if (answer.mode === 'typed') {
         return judgeTyped(
@@ -119,6 +142,7 @@ export function judge(rules: Rules, question: Playable, answer: Answer, deal?: D
       if (answer.mode !== 'two' && answer.mode !== 'four') return 'wrong'
       return deal?.choices[answer.choice] === question.answer ? 'right' : 'wrong'
     case 'hints':
+    case 'picture':
       if (answer.mode !== 'typed') return 'wrong'
       return judgeTyped(answer.text, [question.answer, ...(question.accept ?? [])])
     case 'audio': {
@@ -153,12 +177,13 @@ function exactPoints(
   const scored = part(rules, question, answer, deal)
   if (scored) {
     if (question.type === 'chain') return scored.won
-    // Half of a sudoku filled at once is not a feat.
-    if (question.type === 'sudoku' && verdict !== 'right') return scored.won
+    // Half of a grid filled at once is not a feat.
+    if (['sudoku', 'mini'].includes(question.type) && verdict !== 'right') return scored.won
     const bonus = rules.speedBonus.share * speedFactor(rules, seconds, scored.limit)
     return scored.won * (1 + bonus)
   }
-  if (verdict === 'wrong') return question.type === 'hints' ? 0 : -rules.penalty
+  const falling = valueAt[question.type]
+  if (verdict === 'wrong') return falling ? 0 : -rules.penalty
   let share = verdict === 'close' ? rules.closeShare : 1
   if (question.type === 'audio' && answer.mode === 'song') {
     // Each part is worth half.
@@ -167,7 +192,7 @@ function exactPoints(
       0,
     )
   }
-  if (question.type === 'hints') return hintValue(rules, seconds) * share
+  if (falling) return falling(rules, seconds) * share
 
   let value: number
   let limit: number
@@ -181,6 +206,9 @@ function exactPoints(
     const { points, limit: most } = rules.kinds.music
     value = answer.mode === 'four' ? points.four : points.typed
     limit = most
+  } else if (question.type === 'flag') {
+    value = rules.kinds.flags.points
+    limit = rules.kinds.flags.limit
   } else {
     const mode = answer.mode === 'two' || answer.mode === 'four' ? answer.mode : 'typed'
     value = rules.kinds.risk.points[mode]
@@ -220,7 +248,7 @@ export function pointsOf(
   let best: (Judged & { points: number; at: number }) | null = null
   let loss = 0
   let wrong = 0
-  const penalised = !['estimate', 'order', 'chain', 'sudoku'].includes(question.type)
+  const penalised = !['estimate', 'order', 'chain', 'sudoku', 'mini'].includes(question.type)
   for (const [at, judged] of answers.entries()) {
     const { answer, verdict, seconds } = judged
     const points = exactPoints(rules, question, answer, verdict, seconds, deal)
@@ -238,8 +266,8 @@ export function pointsOf(
   const { wrongCost, floor } = rules.teams
   const share = Math.max(floor, 1 - wrongCost * wrong)
   const points = Math.round(best.points * share * factor)
-  // The value of "four hints" falls with time, but it has no speed bonus.
-  const slowest = question.type === 'hints' ? best.seconds : Infinity
+  // The value of "four hints" and of a picture falls with time, but it has no speed bonus.
+  const slowest = valueAt[question.type] ? best.seconds : Infinity
   const slow = exactPoints(rules, question, best.answer, best.verdict, slowest, deal)
   return {
     points,

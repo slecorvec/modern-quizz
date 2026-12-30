@@ -2,6 +2,7 @@
   "phases": {
     "intro": 8,
     "reading": 3,
+    "vote": 20,
     "reveal": 10,
     "ranking": 15,
     "themeChoice": 10,
@@ -40,6 +41,22 @@
   },
   "teams": { "size": 5, "wrongCost": 0.25, "floor": 0.25 },
   "actions": { "price": 50, "last": 0.5, "step": 5, "stolen": 0.5 },
+  "minigames": {
+    "points": 100,
+    "limits": {
+      "sequence": 45,
+      "odd": 30,
+      "stroop": 40,
+      "sums": 45,
+      "count": 40,
+      "positions": 40,
+      "simon": 50,
+      "rotation": 45,
+      "difference": 45,
+      "sudoku": 60
+    }
+  },
+  "duel": { "points": 200, "choice": 10, "shown": 3 },
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
     "truefalse": { "questions": 10, "limit": 10, "points": 50 },
@@ -74,7 +91,20 @@
       "each": 5,
       "steps": { "easy": 5, "normal": 6, "hard": 7 }
     },
+    "picture": {
+      "questions": 4,
+      "limit": 30,
+      "points": [100, 70, 40, 10],
+      "at": [0, 10, 20, 25]
+    },
+    "flags": { "questions": 8, "limit": 15, "points": 100 },
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
+    "letters": {
+      "questions": 2,
+      "limit": 75,
+      "points": { "alone": 20, "shared": 10 },
+      "votes": 10
+    },
     "ladder": {
       "questions": 15,
       "limit": 40,

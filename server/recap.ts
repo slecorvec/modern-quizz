@@ -10,9 +10,12 @@ import type {
 } from '../shared/messages.ts'
 import { rightLabel } from '../shared/scoring.ts'
 import type { Kind, Playable } from '../shared/types.ts'
+import { duelsOf } from './duel.ts'
 import type { GameState } from './game.ts'
 
 type Asked = GameState['history'][number]
+/** A question of a round: a mini-game says nothing of what a player knows, and a duel has its own stakes. */
+type Quiz = Asked & { kind: Kind }
 type Player = GameState['players'][number]
 
 /** What the main screen shows, and what each phone does. */
@@ -29,8 +32,10 @@ interface Source {
 }
 
 /** Every answer scores a part there: nothing is simply right or wrong. */
-const parts: Kind[] = ['estimate', 'timeline', 'list', 'chain', 'sudoku']
-const sure = ({ kind }: Asked) => !parts.includes(kind)
+const parts: Kind[] = ['estimate', 'timeline', 'list', 'chain', 'sudoku', 'letters']
+/** One takes the time to think, or to write five words: their times are compared with no other. */
+const untimed: Kind[] = ['ladder', 'letters']
+const sure = ({ kind }: Quiz) => !parts.includes(kind)
 /** Cancelled, or without any phone: such a question leaves no trace. */
 export const counts = ({ outcomes }: Asked) => Object.keys(outcomes).length > 0
 const isRight = (verdict: string) => verdict === 'right' || verdict === 'close'
@@ -48,7 +53,7 @@ interface Tally {
   partial: number
   missed: number
   silent: number
-  /** Of the right answers, the rising ladder left out: how many, and their average time. */
+  /** Of the right answers, those of the untimed rounds left out: how many, and their average time. */
   timed: number
   average: number | null
   /** Sure rounds only. */
@@ -85,7 +90,7 @@ function counted({ gains, outcomes }: Asked, side: string, player: string): bool
   return by === player
 }
 
-function tally(player: Player, history: Asked[], { find }: Source): Tally {
+function tally(player: Player, history: Quiz[], { find }: Source): Tally {
   const side = player.team ?? player.id
   const kinds: Tally['kinds'] = new Map()
   const times: number[] = []
@@ -102,7 +107,7 @@ function tally(player: Player, history: Asked[], { find }: Source): Tally {
     else if (verdict === 'partial') sum.partial++
     else if (verdict === 'wrong') sum.missed++
     else sum.silent++
-    if (right && asked.kind !== 'ladder') times.push(outcome!.seconds)
+    if (right && !untimed.includes(asked.kind)) times.push(outcome!.seconds)
     if (sure(asked)) {
       if (verdict !== 'none') sum.given++
       if (right) sum.sureRight++
@@ -117,7 +122,9 @@ function tally(player: Player, history: Asked[], { find }: Source): Tally {
     if (!counted(asked, side, player.id)) continue
     sum.counted++
     const { points } = asked.gains[side]!
-    const question = asked.kind === 'ladder' ? undefined : find(asked.key)
+    // In a team, the points of "categories" come from several members.
+    const joint = asked.kind === 'ladder' || (asked.kind === 'letters' && player.team !== null)
+    const question = joint ? undefined : find(asked.key)
     if (question && points > (bestQuestion?.points ?? 0)) {
       bestQuestion = { text: textOf(question), points }
     }
@@ -147,7 +154,7 @@ function bestOf(members: Tally[]): Tally[] {
   return best.length < members.length ? best : []
 }
 
-function extremes(history: Asked[], { find }: Source): Pick<Recap, 'hardest' | 'easiest'> {
+function extremes(history: Quiz[], { find }: Source): Pick<Recap, 'hardest' | 'easiest'> {
   const known = history.filter(sure).flatMap((asked) => {
     const question = find(asked.key)
     if (!question || !('answer' in question)) return []
@@ -167,7 +174,8 @@ function extremes(history: Asked[], { find }: Source): Pick<Recap, 'hardest' | '
 }
 
 export function summarise(state: GameState, standings: Standing[], source: Source): Summary {
-  const history = state.history.filter(counts)
+  const all = state.history.filter(counts)
+  const history = all.filter((asked): asked is Quiz => asked.kind !== 'mini' && asked.kind !== 'duel')
   if (history.length === 0) return { game: null, players: new Map() }
 
   const sideNamed = ({ name, team }: Standing): Named => ({ name, badge: team?.badge ?? null })
@@ -248,11 +256,13 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
     awards.push({ for: 'comeback', who: comeback.map(({ side }) => sideNamed(side)), from, to })
   }
 
-  const actions = history.flatMap((asked) => source.actions(asked))
+  const actions = all.flatMap((asked) => source.actions(asked))
   const [action] = actions
     .filter(({ points }) => points > 0)
     .sort((a, b) => b.points - a.points || a.paid - b.paid)
   if (action) awards.push({ for: 'action', action })
+
+  const duels = all.flatMap(({ duel }) => duel ?? [])
 
   const teams = standings.flatMap((side) => {
     if (!side.team) return []
@@ -290,6 +300,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       judged.length > 0
         ? judged.filter(({ verdict }) => isRight(verdict)).length / judged.length
         : null,
+    duels: duels.length,
     awards,
     best: teams
       .slice(0, mostTeams)
@@ -322,6 +333,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       id,
       {
         rounds: roundsOf(id),
+        duels: duelsOf(duels, id),
         actions: actions.filter(({ team, target }) => team.id === id || target?.id === id),
       },
     ]),
@@ -335,7 +347,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
           ...{ right, partial, missed, silent, average, streak, bestQuestion },
           bestKind: bestKind(one),
           team: player.team ? (ofTeam.get(player.team) ?? null) : null,
-          ...(ofSide.get(player.team ?? player.id) ?? { rounds: [], actions: [] }),
+          ...(ofSide.get(player.team ?? player.id) ?? { rounds: [], duels: null, actions: [] }),
         },
       ]
     }),

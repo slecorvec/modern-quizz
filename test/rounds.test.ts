@@ -598,6 +598,34 @@ describe('chain of memory', () => {
     expect(line('answer')['answer']).toEqual(['Rhine', '', '', '', '', ''])
   })
 
+  it('[CHAIN-16] a mini-game never cuts a chain', () => {
+    let before = 0
+    for (let i = 0; i < 12; i++) {
+      const over = {
+        ...{ kinds: ['chain', 'truefalse'] as Kind[], questions: { truefalse: 4 } },
+        ...{ rounds: 10, games: true, duels: true },
+      }
+      const table = started({ settings: over })
+      const games = new Set<string>()
+      const planned = table.state.interludes!.length
+      expect(planned).toBeGreaterThan(5)
+      let last = ''
+      for (let step = 0; step < 6000 && phase(table) !== 'podium'; step++) {
+        const { interlude, round } = table.state
+        const own = !interlude && round?.kind === 'chain'
+        const now = interlude ? 'interlude' : own ? `chain ${phase(table)}` : phase(table)
+        if (interlude?.kind === 'mini') games.add(interlude.game)
+        if (last === 'interlude' && now === 'chain intro') before++
+        if (last === 'chain reading') expect(['chain reading', 'chain question']).toContain(now)
+        last = now
+        pass(table, 1)
+      }
+      expect(phase(table)).toBe('podium')
+      expect(games.size).toBe(planned)
+    }
+    expect(before).toBeGreaterThan(0)
+  })
+
   it('[CHAIN-14] the format of a chain', () => {
     const steps = links.map((answer, i) => ({ text: `Step ${i}?`, answer }))
     const good = { type: 'chain', theme: 'general', difficulty: 1, text: 'A title', steps }

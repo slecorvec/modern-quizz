@@ -1,10 +1,22 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { join, kindNames, openGame, realLibrary, smallLibrary, whole, withServer, words } from './helpers.ts'
+import { offeredKinds, questionless } from '../shared/types.ts'
+import {
+  join,
+  kindNames,
+  offeredNames,
+  openGame,
+  realLibrary,
+  sends,
+  smallLibrary,
+  whole,
+  withServer,
+  words,
+} from './helpers.ts'
 
 test.use({ locale: 'fr-FR' })
 
 const w = words.fr
-const kinds = Object.values(kindNames.fr)
+const kinds = offeredNames('fr')
 
 async function openSetup(page: Page) {
   await page.goto('/new')
@@ -59,18 +71,25 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
-  const [teams, actions, double] = [
+  const [teams, actions, games, duels, double] = [
     'Jouer en équipes',
     'Actions entre joueurs',
+    w.games,
+    w.duels,
     'Dernière manche doublée',
-  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator]
+  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator, Locator, Locator]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')
   await expect(page.getByRole('radio', { name: 'Normale' })).toBeChecked()
   await expect(teams).toBeChecked()
   await expect(actions).toBeChecked()
+  await expect(games).toBeChecked()
+  await expect(duels).toBeChecked()
   await expect(double).toBeChecked()
 
   const { themes, packs } = realLibrary()
+  const line = page.getByText(`Packs de questions : ${packs.length} sur ${packs.length}`)
+  await expect(page.getByLabel(packs[0]!.title)).toBeHidden()
+  await line.click()
   const offered = {
     'Types de manches': kinds,
     Thèmes: themes.map(({ fr }) => fr),
@@ -82,13 +101,24 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
   )
-  boxes.push(teams, actions, double)
+  boxes.push(teams, actions, games, duels, double)
+  await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
+    kinds.length,
+  )
+  await expect(page.getByLabel(kindNames.fr.sudoku)).toHaveCount(0)
+  for (const kind of offeredKinds.filter(questionless)) {
+    await expect(page.locator('label', { hasText: kindNames.fr[kind] })).toContainText('sans thème')
+  }
   for (const box of boxes) {
     const before = await box.isChecked()
     await box.setChecked(!before)
     await box.setChecked(before)
   }
 
+  await page.getByLabel(packs[0]!.title).uncheck()
+  await expect(page.locator('summary')).toHaveText(
+    `Packs de questions : ${packs.length - 1} sur ${packs.length}, sources et licences`,
+  )
   const shown = page.getByRole('group', { name: 'Packs de questions' })
   for (const { title, licence, attribution } of packs) {
     await expect(shown.locator('label', { hasText: title })).toContainText(licence)
@@ -106,6 +136,10 @@ for (const [locale, create] of [
     await page.goto('/new')
     await expect(page.getByRole('button', { name: create })).toBeInViewport({ ratio: 1 })
     await expect(page.locator('footer')).toBeInViewport({ ratio: 1 })
+    const { packs } = realLibrary()
+    const count = locale === 'fr-FR' ? `${packs.length} sur ${packs.length}` : `${packs.length} of ${packs.length}`
+    await expect(page.locator('footer summary')).toContainText(count)
+    await expect(page.locator('footer input, footer p').filter({ visible: true })).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(760)
   })
 }
@@ -114,6 +148,7 @@ const months =
   'janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ')
 test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ page }) => {
   await openSetup(page)
+  await page.locator('footer summary').click()
   const sourced = realLibrary().packs.filter(({ attribution }) => attribution)
   const footer = page.locator('footer p')
   await expect(footer).toHaveCount(sourced.length)
@@ -197,20 +232,15 @@ twoPacks('[SETUP-07] English once its only pack is switched off', async ({ page 
   await openSetup(page)
   await page.getByRole('radio', { name: 'Anglais' }).check()
   await expect(page.getByRole('button', { name: w.create })).toBeEnabled()
+  await page.locator('footer summary').click()
   await page.getByLabel('Pack en').uncheck()
   await refused(page)
 })
 
-test('[SETUP-13] sudoku alone, without a theme or a pack', async ({ page, browser }) => {
+test('[SETUP-13] sudoku alone, from an older setup page', async ({ page, browser }) => {
   await openSetup(page)
   const { sudoku } = kindNames.fr
-  for (const kind of kinds) if (kind !== sudoku) await page.getByLabel(kind).uncheck()
-  await expect(page.locator('label', { hasText: sudoku })).toContainText('sans thème')
-  await page.getByRole('button', { name: 'Aucun', exact: true }).click()
-  const packs = page.getByRole('group', { name: 'Packs' }).getByRole('checkbox')
-  await expect(packs).not.toHaveCount(0)
-  for (const pack of await packs.all()) await pack.uncheck()
-  await expect(page.getByText(/Environ \d+ min/)).toBeVisible()
+  await sends(page, ({ games: _, ...older }) => ({ ...older, kinds: ['sudoku'], themes: [], packs: [] }))
   await page.getByRole('button', { name: w.create }).click()
   await page.waitForURL(/\/host\/[A-Z]{4}$/)
   await join(browser, 'fr', page.url().slice(-4), 'Ana')
@@ -222,6 +252,7 @@ const usual = withServer({})
 usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) => {
   await openSetup(page)
   for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await page.getByLabel(kind).uncheck()
+  await page.getByLabel(w.games).uncheck()
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
   expect(Math.abs((await minutes()) - 30)).toBeLessThanOrEqual(1)
@@ -257,8 +288,8 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
   await page.getByLabel(truefalse).check()
   await expect(count(truefalse)).toHaveText('9')
 
-  for (const [name, wanted] of [['Court', '5'], ['Long', '15'], ['Normal', '10']] as const) {
-    const button = page.getByRole('button', { name, exact: true })
+  for (const [name, wanted] of [['Court', '5'], ['Long', '15'], ['Moyen', '10']] as const) {
+    const button = page.getByRole('button', { name: new RegExp(`^${name} `) })
     await expect(button).toHaveAttribute('aria-pressed', 'false')
     await button.click()
     await expect(button).toHaveAttribute('aria-pressed', 'true')
@@ -277,6 +308,7 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
 test('[SETUP-17] each element explains itself', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 760 })
   await openSetup(page)
+  await page.locator('footer summary').click()
   const tip = page.getByRole('tooltip')
   await expect(tip).toHaveCount(0)
   const group = (name: string) => page.getByRole('group', { name })
@@ -296,7 +328,7 @@ test('[SETUP-17] each element explains itself', async ({ page }) => {
   }
   // Every control of the page is explained.
   const silent = await page
-    .locator('section')
+    .locator('section, footer')
     .locator('input, button')
     .evaluateAll((all) => all.filter((one) => !one.closest('[data-tip]')).length)
   expect(silent).toBe(0)
@@ -321,9 +353,12 @@ test('[SETUP-17] each element explains itself', async ({ page }) => {
 })
 
 test('[SETUP-17] a box never leaves a small screen, and a finger opens none', async ({ browser }) => {
+  // One box after the other, each with its delay.
+  test.setTimeout(180_000)
   const small = { width: 320, height: 568 }
   const page = await browser.newPage({ locale: 'fr-FR', viewport: small })
   await openSetup(page)
+  await page.locator('footer summary').click()
   for (const label of await page.locator('[data-tip]').all()) {
     await label.hover()
     const tip = page.getByRole('tooltip')

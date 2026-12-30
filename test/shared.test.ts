@@ -413,6 +413,8 @@ describe('plan', () => {
       estimateSeconds(rules, ['chain'], { difficulty }),
     )
     expect(chain).toEqual([95.5, 108, 120.5])
+    expect(estimateSeconds(rules, ['picture'])).toBe(165)
+    expect(estimateSeconds(rules, ['flags'])).toBe(217)
     const half = ['risk', 'hints', 'risk', 'truefalse'] as const
     expect(estimateSeconds(rules, [...half, ...half])).toBe(1924)
   })

@@ -64,7 +64,7 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
         // Groups of twelve.
         {
           ...base,
-          key: `t/${theme}-p${i}`,
+          key: `t/${theme}-g${i}`,
           type: 'pair',
           subtheme: `group ${Math.floor(i / 12)}`,
           options: [`Salt ${theme}`, `Pepper ${Math.floor(i / 12)}`],
@@ -79,6 +79,15 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
             answer,
             ...(n === 0 && { accept: ['Duna'] }),
           })),
+        },
+        {
+          ...base,
+          key: `t/${theme}-p${i}`,
+          type: 'picture',
+          answer: 'Tour Eiffel',
+          accept: ['Eiffel'],
+          url: `https://upload.wikimedia.org/${theme}/${i}.jpg`,
+          credit: 'Ada, CC BY 4.0',
         },
       )
     }

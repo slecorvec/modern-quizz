@@ -1,0 +1,754 @@
+accordéon
+accordéon à boutons
+accordéon à touches de piano
+accordéon diatonique
+Adufe
+aérophone
+agogô
+AirPods
+AirPods Max
+AirPods Pro
+Ajaeng
+Akai MPC
+alarme de défense civile
+Alboka
+alghoza
+alto
+anagyre
+angklung
+appareil phonatoire
+archet
+archiluth
+arc musical
+arghoul
+Arpeggione
+Atabaque
+aulos
+autoharpe
+Baglama
+baguette de tambour
+bajo sexto
+balaban
+balafon
+balalaïka
+Bandola
+bandonéon
+bandoura
+bandurria
+banhu
+banjo
+bansurî
+barbat
+barbitos
+barre de son
+baryton
+baryton à cordes
+baryton-basse
+basse
+basse électrique
+basse fretless
+basson
+Bâton de pluie
+batterie
+batterie électronique
+bawu
+bayan
+Bazooka
+beatboxing
+bedug
+Begena
+bendir
+berimbau
+Bianzhong
+biniou
+biniou kozh
+biwa
+bloc chinois
+bodhrán
+bois
+boîte à musique
+boîte à rythmes
+bol chantant
+bombarde
+Bombo
+bongo
+bonshō
+Boomer
+bordée
+bourdonnement
+bouzouki
+Buccin
+bugle
+Bulbul tarang
+Byzaanchy
+cabasa
+caisse claire
+cajón
+calliope
+carillon
+carillon à vent
+carillon tubulaire
+carnyx
+casque audio
+castagnettes
+cavaquinho
+Caxirola
+Caxixi
+célesta
+cellule magnétique
+cencerro
+çeng
+cervelas
+chalemie
+chalumeau
+Chapeau chinois
+Chapman Stick
+charango
+charleston
+chekeré
+Chenda
+chimes
+chimta
+chœur
+Chonguri
+chophar
+cimbasso
+Circuit bending
+cistre
+cithare
+citole
+clairon
+clarinette
+clarinette alto
+clarinette basse
+clarinette de basset
+clavecin
+claves
+clavicorde
+clavicythérium
+clavier
+clavier d'orgue
+clavier électronique
+clavinet
+claviorganum
+cliquettes
+cloche
+cloche d'église
+cloche de navire
+clochette
+cobza
+concertina
+Conga
+congas
+conque
+continuum
+contralto
+contrebasse
+contrebasson
+contreténor
+contrôleur MIDI
+cor
+cor anglais
+corde
+cor de basset
+cor de chasse
+cor des Alpes
+cor d'harmonie
+cordophone
+cor naturel
+corne
+corne de brume
+cornemuse
+cornet
+cornet à bouquin
+cornet à pistons
+cornu
+cor postal
+coup de feu
+coup de semonce
+crécelle
+cricket
+crotales
+crotalum
+crwth
+Cuatro
+Cuica
+Cuillers
+cuivre
+cümbüş
+cymbale
+Cymbale crash
+cymbale ride
+cymbalum
+daf
+Damaru
+dàn môi
+danso
+darbouka
+Davul
+daxophone
+derbouka
+Dholak
+diapason
+diddley bow
+didgeridoo
+didjeridoo
+disque d'Euler
+dizi
+djembé
+Dobro
+Dohol
+dombra
+domra
+Dōtaku
+dotâr
+dotara
+douçaine
+doyre
+Dranyen
+duduk
+dulcimer
+dulcimer des Appalaches
+dulcimer martelé
+dulzaina
+Dungchen
+échantillonneur
+écouteurs Apple
+ektara
+électrophone
+EMS VCS3
+éoliphone
+épinette
+erhu
+Escopetarra
+esraj
+euphonium
+Fairlight CMI
+famille du violon
+Fender Cyclone
+Fender Duo-Sonic
+Fender Jag-Stang
+Fender Jazz Bass
+Fender Jazzmaster
+Fender Mustang
+Fender Mustang Bass
+Fender Precision Bass
+Fender Starcaster
+Fender Stratocaster
+Fender Swinger
+Fender Telecaster
+fiddle
+Fidget spinner
+fifre
+flageolet
+flexatone
+flûte
+flûte à bec
+flûte à coulisse
+flûte basse
+flûte de Pan
+flûte en sol
+flûte nasale
+flûte traversière
+flûte traversière moderne
+fouet
+Fujara
+fūrin
+Fuzz
+gadoulka
+gaïta
+galoubet
+gambang
+Gangsa
+gaohu
+garmon
+gayageum
+geomungo
+géophone
+ghantā
+ghatam
+ghaychak
+Ghidjak
+ghunghuru
+Gibson EB-3
+Gibson ES-335
+Gibson Explorer
+Gibson Firebird
+Gibson Flying V
+Gibson Les Paul
+Gibson Moderne
+Gibson SG
+Gibson Thunderbird
+glockenspiel
+gong
+gottan
+Gousli
+gramophone
+great Highland bagpipe
+grelot
+grosse caisse
+guan
+gudok
+guimbarde
+guiro
+guitare
+guitare à 12 cordes
+guitare acoustique
+guitare à double manche
+guitare à sept cordes
+guitare baroque
+guitare baryton
+guitare basse
+guitare basse acoustique
+guitare classique
+guitare électrique
+guitare électro-acoustique
+guitare fingerstyle
+guitare flamenca
+guitare folk
+Guitare-harpe
+guitare jazz
+guitare portugaise
+guitare russe à sept cordes
+Guitare semi-acoustique
+guitarrón
+guiterne
+guqin
+gusle
+guzheng
+Haegeum
+hang
+harmonica
+harmonica de verre
+harmonium
+harpe
+harpe celtique
+harpe éolienne
+harpe laser
+harpe paraguayenne
+Harpes d'Ur
+Harpe triple
+hautbois
+hautbois d'amour
+hautbois de chasse
+haute-contre
+haut-parleur
+haut-parleur à conducteur mobile
+haut-parleur à pavillon
+haut-parleur électrostatique
+Heckelphone
+hélicon
+heurtoir
+Hichiriki
+hochet
+hulusi
+Humbucker
+Huqin
+hydrophone
+hypermédia
+idiophone
+Igil
+imzad
+In-ear monitors
+instrument à clavier
+instrument à cordes
+instrument à cordes frottées
+instrument à cordes pincées
+instrument à résonateur
+instrument à vent
+instrument de musique de Chine
+instrument de musique électronique
+instrument de musique mécanique
+instrument de musique traditionnel
+instrument de percussion
+instruments de Stradivarius
+instrument transpositeur
+Ionophone
+IPod Hi-Fi
+Irish flute
+jaleïka
+Jal tarang
+jambé
+janggu
+jouhikko
+Kabosy
+kacapi
+kakaki
+Kamânche
+kangling
+Kanjira
+kanklės
+kannel
+kantele
+Kartal
+kaval
+kazoo
+kemençe
+kendang
+keytar
+Khên
+khol
+Kinnor
+kobyz
+Kobza
+kokles
+Kokyū
+komuz
+Konghou
+kora
+Korg M1
+Korg MS-20
+koto
+krar
+lamellophone
+langeleik
+langue sifflée
+lap steel guitar
+laryngophone
+laúd
+Launeddas
+lijerica
+Linn LM-1
+lira da braccio
+lithophone
+lituus
+Liuqin
+lur
+luth
+Luth-clavecin
+Lyra
+lyra byzantine
+lyre
+mandola
+mandoline
+mandoloncelle
+mandore
+maraca
+maracas
+marimba
+masenqo
+Mbira
+Médium
+mégaphone
+mellophone
+mellotron
+mélodica
+membranophone
+métallophone
+mezzo-soprano
+Micro-HF
+microphone
+microphone à charbon
+microphone à électret
+microphone à ruban
+microphone électrostatique
+mini-guitare
+Minimoog
+Mizhâvu
+mokugyo
+moniteur de studio
+monocorde
+Moodswinger
+Moog
+Morin khuur
+Mridang
+multimédia
+musette
+musette de cour
+Nagara
+Nâgasvaram
+ney
+n'goni
+nyckelharpa
+ocarina
+octobasse
+olifant
+Omnichord
+ondes Martenot
+ophicléide
+Orchestrion
+orgue
+orgue à chats
+orgue de Barbarie
+orgue de théâtre
+orgue électronique
+orgue Hammond
+orgue hydraulique
+Orgue marin
+orgue portatif
+Otamatone
+oud
+P-90
+pakhavaj
+Pandeiro
+Pandoura
+Panduri
+PC speaker
+pédale d'effet
+pédalier
+pedal steel guitar
+percussions
+petite clarinette
+phonographe
+phorminx
+piano
+piano à queue
+Piano carré
+piano droit
+Piano électrique
+Piano électrique Wurlitzer
+Piano électronique
+piano-forte
+piano jouet
+piano mécanique
+piano numérique
+piano-pédalier
+piano préparé
+piccolo
+pipa
+pipeau
+piri
+pitch shift
+Pixel Buds
+planche à laver
+platine tourne-disques
+Pochette
+Polyphon
+pommer
+positif
+processeur d'effet
+psalmodicon
+psaltérion
+Pungi
+pyrophone
+Qanbüs
+qanûn
+qifteli
+qraqeb
+Quena
+quray
+rabâb
+Ravanhatta
+rebana
+rebec
+Reco-reco
+régale
+Rhodes
+rhombe
+Riqq
+Roland D-50
+Roland TB-303
+Roland TR-808
+Roland TR-909
+roof knocking
+rototom
+ruan
+rubab
+Sabar
+Säckpipa
+sacqueboute
+sagattes
+Salpinx
+salut au canon
+sanshin
+santour
+Sanxian
+sarangi
+sarod
+saron
+Sarrussophone
+saung
+saxhorn
+saxhorn alto
+saxophone alto
+saxophone baryton
+saxophone basse
+saxophone piccolo
+saxophone|saxo
+saxophone sopranino
+saxophone soprano
+saxophone ténor
+saz
+scie musicale
+se
+Seljefløyte
+Sept trompettes
+séquenceur musical
+Serinette
+serpent
+setâr
+Sevivon
+shaker
+shakuhachi
+shamisen
+Shankh
+shehnai
+sheng
+shevi
+Shishi-odoshi
+shō
+Shure SM58
+sifflement
+sifflet
+Sifflet à chien
+sifflet de manœuvre
+sifflet sans-gêne
+Siku
+simandre
+simsimiyya
+Single coil
+sirène
+sistre
+sitar
+siyotanka
+sonnaille
+sonnette
+sopraniste
+soprano
+soprano colorature
+soprano dramatique
+soprano lyrique
+sorud
+soubassophone
+Soubrette
+Sprechgesang
+station audio-numérique
+steel drum
+steel guitar
+steel tongue drum
+Stylophone
+Subwoofer
+Suikinkutsu
+Suka
+Suling
+suona
+Super Strat
+surbahar
+surdo
+Svirel
+Swarmandal
+sweeping
+Synclavier
+synthétiseur analogique
+synthétiseur logiciel
+synthétiseur modulaire
+synthétiseur|synthé
+syrinx
+système d'alarme
+tabla
+table de mixage
+Taegum
+taiko
+Talharpa
+Talkbox
+Tama
+tambour
+tambour à fente
+tambour batá
+tambour de Dong Son
+tambourin
+tambour sami
+Tambours de bronze
+tambour sur cadre
+tambur
+tambura
+tamburica
+tam-tam
+târ
+Tarka
+tárogató
+telharmonium
+ténor
+tenor drum
+tenorhorn
+teponaztli
+thavil
+théorbe
+thérémine
+timbal
+timbale
+timbales
+Timple
+tintinnabule
+tintinnabulum
+tin whistle
+tom
+tom basse
+tonkori
+toton
+toupie
+toupie tippe-top
+tournebout
+tracker
+trautonium
+Trembita
+tres
+triangle
+trikiti
+trombone
+trompe
+trompette
+trompette basse
+trompette de poche
+trompette marine
+trompette naturelle
+trompette piccolo
+Trompo
+tsuur
+Tsuzumi
+tuba
+tuba romaine
+Tuba wagnérien
+tubax
+tulum
+tweeter
+txalaparta
+tympanum
+Udu
+uilleann pipes
+ukulélé
+Valiha
+verrillon
+vibraphone
+Vibraslap
+vichitra vînâ
+vièle
+vielle
+vielle à roue
+vihuela
+vînâ
+viola da braccio
+viola organista
+viola pomposa
+viole
+viole d'amour
+viole de gambe
+violon
+Violon à pavillon
+violon baroque
+violoncelle
+violone
+violon électrique
+Violon Hardanger
+virginal
+Vocaloid
+vocodeur
+voix
+vuvuzela
+Warr Guitar
+waterphone
+Wii Speak
+Wood-block
+Xaphoon
+Xiao
+xun
+xylophone
+Yamaha CS-80
+Yamaha DX7
+yangqin
+Yatga
+Yueqin
+zarb
+zurna
+đàn bầu
+Đàn tranh

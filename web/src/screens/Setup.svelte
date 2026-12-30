@@ -15,15 +15,19 @@
     kinds,
     langs,
     mostOf,
-    themeless,
+    offeredKinds,
+    questionless,
     typeOf,
     type Difficulty,
     type Kind,
     type Lang,
     type Settings,
   } from '../../../shared/types.ts'
+  import { rest, subKey } from '../../../shared/subthemes.ts'
+  import { groupKey, totalOf } from '../../../shared/total.ts'
   import { folderThemes } from '../../../shared/tracks.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Subthemes from '../lib/Subthemes.svelte'
   import Tips from '../lib/Tips.svelte'
   import { adminKey, day, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, themeName } from '../lib/session.svelte.ts'
@@ -36,7 +40,17 @@
       licence: string
       attribution?: string
       extracted?: string
-      counts: { lang: string; type: string; theme: string; difficulty: number; count: number }[]
+      counts: {
+        lang: string
+        type: string
+        theme: string
+        /** Absent from a theme that has nothing to separate. */
+        sub?: string
+        difficulty: number
+        /** Of *this one, that one or both* only. */
+        group?: number
+        count: number
+      }[]
     }[]
   }
 
@@ -49,8 +63,9 @@
     difficulty: 'normal',
     rounds: 8,
     // The rising ladder is long: it is for the admin to add it.
-    kinds: kinds.filter((kind) => kind !== 'ladder'),
+    kinds: offeredKinds.filter((kind) => kind !== 'ladder'),
     themes: [],
+    without: [],
     packs: [],
     lastDouble: true,
     teams: true,
@@ -58,6 +73,8 @@
     ownMusic: false,
     mixed: true,
     adaptive: true,
+    games: true,
+    duels: true,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -99,6 +116,42 @@
   const isLength = (length: (typeof lengths)[number]) =>
     Object.entries(sizesFor(rules, length)).every(([kind, count]) => size(kind as Kind) === count)
 
+  /** The sub-themes of each theme in the language of the questions, whatever the packs switched on. */
+  const subthemes = $derived.by(() => {
+    const found = new Set<string>()
+    for (const { lang, theme, sub } of setup?.packs.flatMap((pack) => pack.counts) ?? []) {
+      if (lang === settings.lang && sub) found.add(subKey(theme, sub))
+    }
+    return new Map(
+      (publicInfo()?.themes ?? []).map(({ id, subthemes = [] }) => [
+        id,
+        [...subthemes.map((sub) => sub.id), rest].filter((sub) => found.has(subKey(id, sub))),
+      ]),
+    )
+  })
+  const subsOf = (theme: string) => subthemes.get(theme) ?? []
+  const isOff = (theme: string, sub?: string) =>
+    sub !== undefined && !!settings.without?.includes(subKey(theme, sub))
+  const subsOn = (theme: string) =>
+    settings.themes.includes(theme) ? subsOf(theme).filter((sub) => !isOff(theme, sub)) : []
+  const isPartial = (theme: string) =>
+    settings.themes.includes(theme) && subsOf(theme).some((sub) => isOff(theme, sub))
+  /** The theme whose sub-themes are shown. */
+  let unfolded = $state<string | null>(null)
+
+  function setTheme(theme: string, on: boolean, off: string[] = []) {
+    const others = settings.themes.filter((id) => id !== theme)
+    settings.themes = on ? [...others, theme] : others
+    settings.without = [
+      ...(settings.without ?? []).filter((key) => !subsOf(theme).some((sub) => key === subKey(theme, sub))),
+      ...off.map((sub) => subKey(theme, sub)),
+    ]
+  }
+  function toggleSub(theme: string, sub: string) {
+    const on = toggle(subsOn(theme), sub)
+    setTheme(theme, on.length > 0, on.length > 0 ? subsOf(theme).filter((id) => !on.includes(id)) : [])
+  }
+
   /** Questions available for each kind and theme, with the current settings. */
   const stock = $derived.by(() => {
     const levels = levelsOf(rules, settings)
@@ -106,7 +159,8 @@
     for (const kind of kinds) byKind.set(kind, new Map())
     for (const pack of setup?.packs ?? []) {
       if (!settings.packs.includes(pack.name)) continue
-      for (const { lang, type, theme, difficulty, count } of pack.counts) {
+      for (const { lang, type, theme, sub, difficulty, count } of pack.counts) {
+        if (isOff(theme, sub)) continue
         const kind = kinds.find((k) => typeOf[k] === type)!
         const near = difficulty === 0 || everyLevel(kind) || levels.includes(difficulty)
         if (lang !== settings.lang || !near) continue
@@ -115,6 +169,20 @@
       }
     }
     return byKind
+  })
+  /** The same for each sub-theme, all kinds together, those that are off included. */
+  const inSubs = $derived.by(() => {
+    const levels = levelsOf(rules, settings)
+    const counts = new Map<string, number>()
+    for (const pack of setup?.packs ?? []) {
+      if (!settings.packs.includes(pack.name)) continue
+      for (const { lang, theme, sub, difficulty, count } of pack.counts) {
+        if (!sub || lang !== settings.lang) continue
+        if (difficulty > 0 && !levels.includes(difficulty)) continue
+        counts.set(subKey(theme, sub), (counts.get(subKey(theme, sub)) ?? 0) + count)
+      }
+    }
+    return counts
   })
   const allThemes = $derived(publicInfo()?.themes ?? [])
   const inTheme = (theme: string) =>
@@ -131,25 +199,69 @@
     return [t('tipPack', { n }), from].filter(Boolean).join(' ')
   }
   /** The rising ladder takes its questions at every level, and only comes when it is whole. */
-  const ladder = $derived.by(() => {
-    let sum = 0
+  const forLadder = $derived.by(() => {
+    const themes = new Map<string, number>()
     for (const pack of setup?.packs ?? []) {
       if (!settings.packs.includes(pack.name)) continue
-      for (const { lang, type, theme, count } of pack.counts) {
+      for (const { lang, type, theme, sub, count } of pack.counts) {
         if (lang !== settings.lang || type !== typeOf.ladder) continue
-        if (settings.themes.includes(theme)) sum += count
+        if (settings.themes.includes(theme) && !isOff(theme, sub)) {
+          themes.set(theme, (themes.get(theme) ?? 0) + count)
+        }
       }
     }
-    return sum >= (publicInfo()?.rules.kinds.ladder.questions ?? 0) ? 1 : 0
+    return themes
   })
-  /** A sudoku is drawn by the server: it needs neither a question nor a theme. */
+  /** This one, that one or both: a round plays a single group. */
+  const forPair = $derived.by(() => {
+    const groups = new Map<string, number>()
+    for (const pack of setup?.packs ?? []) {
+      if (!settings.packs.includes(pack.name)) continue
+      for (const { lang, theme, sub, group, count } of pack.counts) {
+        if (group === undefined || lang !== settings.lang || isOff(theme, sub)) continue
+        if (!settings.themes.includes(theme)) continue
+        const key = groupKey(theme, group)
+        groups.set(key, (groups.get(key) ?? 0) + count)
+      }
+    }
+    return groups
+  })
+  const ladder = $derived(
+    [...forLadder.values()].reduce((sum, count) => sum + count, 0) >= rules.kinds.ladder.questions
+      ? 1
+      : 0,
+  )
+  /** The flags are drawn by the server: they need neither a question nor a theme. */
   const themesOf = (kind: Kind) => {
     const known = settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
-    if (kind === 'sudoku') return 1
+    if (questionless(kind)) return 1
     if (kind === 'ladder') return ladder
     // What is in the folder is only known once it is chosen, on the main screen.
     if (kind !== 'music' || !settings.ownMusic) return known
-    return Math.max(known, settings.themes.some((theme) => folderThemes.includes(theme)) ? 1 : 0)
+    return Math.max(known, settings.themes.some((theme) => folderThemes.includes(theme) && !isOff(theme, rest)) ? 1 : 0)
+  }
+  /** What a game asks in all, with each of the three shortcuts. */
+  const totals = $derived.by(() => {
+    const playable = new Map(
+      kinds.map((kind) => {
+        const themes = kind === 'ladder' ? forLadder : stock.get(kind)!
+        return [kind, new Map([...themes].filter(([theme]) => settings.themes.includes(theme)))]
+      }),
+    )
+    playable.set('pair', forPair)
+    // Nobody knows yet what the folder of the admin holds: enough, until it is chosen.
+    if (settings.ownMusic && themesOf('music') > 0) playable.set('music', new Map([['', Infinity]]))
+    return new Map(
+      lengths.map((length) => {
+        const questions = sizesFor(rules, length)
+        return [length, totalOf(rules, { ...settings, questions }, playable)]
+      }),
+    )
+  })
+  const totalText = (length: (typeof lengths)[number]) => {
+    const { count, exact } = totals.get(length)!
+    if (count === 0) return ''
+    return t(count === 1 ? 'oneQuestion' : 'questionsCount', { n: exact ? count : `≈ ${count}` })
   }
   const minutes = $derived.by(() => {
     if (!publicInfo()) return 0
@@ -194,9 +306,9 @@
 
   {#if setup}
     <section class="card stack">
-      <h2>{t('newGame')}</h2>
       <div class="columns">
         <div class="stack">
+          <h2>{t('newGame')}</h2>
           <div class="line" data-tip={t('tipRounds')}>
             <label for="rounds">{t('rounds')}</label>
             <span class="stepper">
@@ -218,7 +330,12 @@
               <legend>{t('questionLang')}</legend>
               {#each languages as lang (lang)}
                 <label class="chip" data-tip={t('tipLang')}>
-                  <input type="radio" value={lang} bind:group={settings.lang} />
+                  <input
+                    type="radio"
+                    value={lang}
+                    bind:group={settings.lang}
+                    onchange={() => (settings.without = [])}
+                  />
                   {i18n.names.langs[lang]}
                 </label>
               {/each}
@@ -261,6 +378,14 @@
               <input type="checkbox" bind:checked={settings.actions} />
               {t('withActions')}
             </label>
+            <label class="chip" data-tip={t('tipGames')}>
+              <input type="checkbox" bind:checked={settings.games} />
+              {t('withGames')}
+            </label>
+            <label class="chip" data-tip={t('tipDuels')}>
+              <input type="checkbox" bind:checked={settings.duels} />
+              {t('withDuels')}
+            </label>
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}
@@ -283,11 +408,13 @@
                   aria-pressed={isLength(length)}
                   data-tip={t('tipLength')}
                   onclick={() => (settings.questions = sizesFor(rules, length))}
-                  >{t(`length_${length}`)}</button
+                  ><span
+                    >{t(`length_${length}`)} <small class="number">{totalText(length)}</small></span
+                  ></button
                 >
               {/each}
             </legend>
-            {#each kinds as kind (kind)}
+            {#each offeredKinds as kind (kind)}
               {const count = $derived(themesOf(kind))}
               {const on = $derived(settings.kinds.includes(kind))}
               <div class={['chip', 'kind', { empty: count === 0 }]}>
@@ -299,7 +426,8 @@
                   />
                   <span id="kind-{kind}">{i18n.names.kinds[kind].name}</span>
                   <small>
-                    {#if themeless(kind) && count > 0}{t(kind === 'ladder' ? 'onceOnly' : 'noTheme')}
+                    {#if questionless(kind)}{t('noTheme')}
+                    {:else if kind === 'ladder' && count > 0}{t('onceOnly')}
                     {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
                   </small>
                 </label>
@@ -330,60 +458,96 @@
               <button
                 class="quiet"
                 data-tip={t('tipAll')}
-                onclick={() => (settings.themes = allThemes.map(({ id }) => id))}>{t('all')}</button
+                onclick={() => {
+                  settings.themes = allThemes.map(({ id }) => id)
+                  settings.without = []
+                }}>{t('all')}</button
               >
               <button
                 class="quiet"
                 data-tip={t('tipNone')}
-                onclick={() => (settings.themes = [])}>{t('noneOf')}</button
+                onclick={() => {
+                  settings.themes = []
+                  settings.without = []
+                }}>{t('noneOf')}</button
               >
             </legend>
             {#each allThemes as { id } (id)}
-              <label class={['chip', { empty: inTheme(id) === 0 }]} data-tip={aboutTheme(id)}>
-                <input
-                  type="checkbox"
-                  checked={settings.themes.includes(id)}
-                  onchange={() => (settings.themes = toggle(settings.themes, id))}
-                />
-                {themeName(id)} <small class="number">{inTheme(id)}</small>
-              </label>
-            {/each}
-          </fieldset>
-
-          <fieldset>
-            <legend>{t('packs')}</legend>
-            {#each setup.packs as pack (pack.name)}
-              <label class="chip" data-tip={aboutPack(pack)}>
-                <input
-                  type="checkbox"
-                  checked={settings.packs.includes(pack.name)}
-                  onchange={() => (settings.packs = toggle(settings.packs, pack.name))}
-                />
-                {pack.title} <small>{pack.licence}</small>
-              </label>
+              {const partial = $derived(isPartial(id))}
+              {const all = $derived(settings.themes.includes(id) && !partial)}
+              <div
+                class={[
+                  'chip',
+                  'theme',
+                  { empty: inTheme(id) === 0, partial, unfolded: unfolded === id },
+                ]}
+              >
+                <label data-tip={aboutTheme(id)}>
+                  <input
+                    type="checkbox"
+                    checked={all}
+                    indeterminate={partial}
+                    onchange={() => setTheme(id, !all)}
+                  />
+                  <span id="theme-{id}">{themeName(id)}</span>
+                  <small class="number">{inTheme(id)}</small>
+                </label>
+                {#if subsOf(id).length > 0}
+                  <Subthemes
+                    theme={id}
+                    subs={subsOf(id)}
+                    on={subsOn(id)}
+                    counts={inSubs}
+                    open={unfolded === id}
+                    ontoggle={(sub) => toggleSub(id, sub)}
+                    onunfold={() => (unfolded = unfolded === id ? null : id)}
+                  />
+                {/if}
+              </div>
             {/each}
           </fieldset>
         </div>
-        <div class="line end">
-          {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}
-          {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-          <button
-            class="main"
-            data-tip={t('tipCreate')}
-            disabled={busy || minutes === 0}
-            onclick={create}
-          >
-            {t('create')}
-          </button>
+        <div class="stack bottom">
+          <div class="line end">
+            {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}
+            {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+            <button
+              class="main"
+              data-tip={t('tipCreate')}
+              disabled={busy || minutes === 0}
+              onclick={create}
+            >
+              {t('create')}
+            </button>
+          </div>
         </div>
       </div>
     </section>
     <footer class="soft">
-      {#each setup.packs as { name, attribution, extracted } (name)}
-        {#if attribution}
-          <p>{attribution}{#if extracted}{' '}{t('extracted', { date: day(extracted) })}{/if}</p>
-        {/if}
-      {/each}
+      <details>
+        <summary>{t('packsLine', { n: settings.packs.length, total: setup.packs.length })}</summary>
+        <fieldset aria-label={t('packs')}>
+          {#each setup.packs as pack (pack.name)}
+            <label class="chip" data-tip={aboutPack(pack)}>
+              <input
+                type="checkbox"
+                checked={settings.packs.includes(pack.name)}
+                onchange={() => (settings.packs = toggle(settings.packs, pack.name))}
+              />
+              {pack.title} <small>{pack.licence}</small>
+            </label>
+          {/each}
+        </fieldset>
+        {#each setup.packs as { name, attribution, extracted } (name)}
+          {#if attribution}
+            <p>{attribution}{#if extracted}{' '}{t('extracted', { date: day(extracted) })}{/if}</p>
+          {/if}
+        {/each}
+      </details>
+      <!-- Word for word what TMDB asks for. -->
+      {#if publicInfo()?.posters}
+        <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      {/if}
     </footer>
   {:else}
     <p class="soft">{problem || t('connecting')}</p>
@@ -445,17 +609,26 @@
     cursor: pointer;
     justify-self: start;
   }
-  .chip:has(:checked) {
+  .chip:has(:checked),
+  .chip.partial {
     border-color: var(--lamp);
     background: color-mix(in srgb, var(--lamp) 18%, transparent);
   }
-  .kind {
+  .theme {
+    flex-wrap: nowrap;
+  }
+  .kind,
+  .unfolded {
     flex-wrap: wrap;
+  }
+  .kind,
+  .theme {
     row-gap: 0;
     padding-block: 0;
     cursor: auto;
   }
-  .kind label {
+  .kind label,
+  .theme label {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -472,6 +645,15 @@
   .kind output {
     min-width: 2ch;
     font-size: 1.1rem;
+  }
+  .unfolded {
+    flex-basis: 100%;
+    border-radius: 1.5rem;
+  }
+  legend button small {
+    /* Not underlined with the name. */
+    display: inline-block;
+    margin-left: 0.15rem;
   }
   legend [aria-pressed='true'] {
     color: var(--ink);
@@ -526,6 +708,19 @@
     /* A long address must not widen the page. */
     overflow-wrap: anywhere;
   }
+  summary {
+    width: fit-content;
+    padding-block: 0.75rem;
+    font-size: 1rem;
+    font-weight: 750;
+    cursor: pointer;
+  }
+  /* As large as the other choices. */
+  footer fieldset {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    color: var(--ink);
+  }
   .columns {
     display: grid;
     gap: var(--gap);
@@ -536,39 +731,41 @@
   /* The whole setup without scrolling, on a laptop. */
   @media (min-width: 1100px) {
     main {
-      padding-bottom: 0.4rem;
-    }
-    legend {
-      margin-bottom: 0.25rem;
+      padding-bottom: 0.5rem;
     }
     .columns {
-      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 2.5fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
       column-gap: 2.5rem;
     }
-    .content {
-      grid-area: 1 / 2 / -1;
+    .bottom {
+      grid-column: 1 / -1;
     }
-    .end {
-      align-self: end;
-    }
+    /* One source after the other, and not one per line. */
     footer {
-      gap: 0.1rem;
+      display: block;
+    }
+    footer p {
+      display: inline;
+      margin-right: 0.75em;
     }
     /* A mouse needs less room than a finger. */
     @media (pointer: fine) {
-      fieldset,
+      .chip {
+        min-height: 34px;
+        padding-inline: 0.7rem;
+      }
+      .content fieldset,
+      footer fieldset,
       .options {
         gap: 0.4rem;
       }
-      .chip {
-        min-height: 34px;
-        padding: 0.1rem 0.6rem;
-      }
-      .content {
-        gap: 0.7rem;
-      }
-      .kind {
+      .kind,
+      .theme {
         padding-block: 0;
+      }
+      .kind label,
+      .theme label {
+        min-height: 30px;
       }
       .kind .stepper {
         margin-right: -0.5rem;
@@ -578,7 +775,13 @@
         min-height: 30px;
       }
       legend button {
-        min-height: 32px;
+        min-height: 26px;
+      }
+      .columns > .stack {
+        gap: 0.75rem;
+      }
+      .line .stepper button {
+        min-height: 40px;
       }
     }
   }

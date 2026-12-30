@@ -27,6 +27,7 @@ const printed: Record<string, string[]> = {
   restarted: ['phase'],
   started: ['plan'],
   round: ['round', 'kind', 'theme'],
+  interlude: ['name', 'round', 'after'],
   question: ['question', 'difficulty'],
   reveal: ['question'],
   cancelled: ['question'],
@@ -178,6 +179,10 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
       return answer.texts
     case 'grid':
       return answer.cells.join('')
+    case 'words':
+      return answer.words
+    case 'mini':
+      return answer.play
     default:
       return answer.value
   }
@@ -193,7 +198,8 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions } = history.at(-1)!
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words, duel } =
+    history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
   const nameOf = (one: string | null) => playerOf(one)?.nick ?? teamOf(one)?.name ?? null
@@ -213,9 +219,12 @@ export function revealed(
         answer: inClear(outcome?.answer, deal),
         verdict: outcome?.verdict ?? 'none',
         seconds: outcome?.seconds,
-        // What this answer is worth alone; on a ladder, only the side has points.
+        // What this answer is worth alone; on a ladder and in a duel, only the side has points. Words have
+        // their own.
         ...(outcome &&
-          kind !== 'ladder' && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
+          kind !== 'ladder' &&
+          kind !== 'duel' &&
+          !words && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
       }
     }),
     sides: [...teams, ...players.filter(({ team }) => !team)].map((side) => {
@@ -233,6 +242,13 @@ export function revealed(
         change: delta + moved(side.id) - paid(side.id),
         score: side.score,
       }
+    }),
+    ...(duel && {
+      duel: {
+        challenger: nameOf(duel.challenger),
+        opponent: nameOf(duel.opponent),
+        winner: nameOf(duel.winner),
+      },
     }),
     actions: actions?.map((action) => ({
       ...action,

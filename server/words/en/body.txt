@@ -1,0 +1,226 @@
+abdomen
+Achilles tendon
+Adam's apple
+adrenal gland
+ankle
+antenna
+antlers
+anus
+aorta
+appendix
+arm
+armpit
+artery
+back
+backbone
+beard
+belly
+belly button
+biceps
+bladder
+blood
+blood vessel
+body
+bone
+bottom
+bowel
+brain
+breast
+bronchus
+bum
+buttock
+calf
+capillary
+cartilage
+central nervous system
+cerebellum
+cerebrum
+cervix
+cheek
+cheekbone
+chest
+chin
+clavicle
+clitoris
+coccyx
+collarbone
+colon
+cornea
+cranium
+deltoid
+dermis
+diaphragm
+diencephalon
+digit
+duodenum
+ear
+eardrum
+earlobe
+elbow
+epidermis
+eye
+eyeball
+eyebrow
+eyelash
+eyelid
+face
+fallopian tube
+femur
+fibula
+finger
+fingernail
+fist
+foot|feet
+forearm
+forehead
+funny bone
+gall bladder
+gastrointestinal tract
+genitals
+gill
+gland
+groin
+gullet
+gum
+gut
+hair
+hamstring
+hand
+head
+heart
+heel
+hip
+humerus
+hypothalamus
+ileum
+incisor
+index finger
+inner ear
+insect wing
+instep
+intestine
+iris
+ischium
+jaw
+jawbone
+jejunum
+joint
+jugular
+kidney
+knee
+kneecap
+knuckle
+labia majora
+large intestine
+larynx
+leg
+ligament
+limb
+lip
+little finger
+liver
+lung
+lymph node
+mandible
+marrow
+medulla oblongata
+mesencephalon
+mesentery
+molar
+moustache|mustache
+mouth
+muscle
+nail
+nape
+navel
+neck
+nerve
+neuron
+nipple
+nose
+nostril
+oesophagus|esophagus
+optic nerve
+oral cavity
+organ
+ovary
+palate
+palm
+pancreas
+patella
+pelvis
+penis
+pharynx
+pinky
+placenta
+pons
+pore
+proboscis
+prostate
+pupil
+quadriceps
+radius
+rectum
+retina
+rhizoid
+rib
+ribcage
+ring finger
+root
+scalp
+scapula
+scrotum
+shin
+shoulder
+shoulder blade
+sinus
+skeleton
+skin
+skull
+small intestine
+sole
+spinal cord
+spine
+spleen
+sternum
+stomach
+swim bladder
+temple
+tendon
+tentacle
+testicle
+thigh
+throat
+thumb
+thyroid
+thyroid gland
+tibia
+toe
+toenail
+tongue
+tonsil
+tooth|teeth
+torso
+trachea
+triceps
+trunk
+tummy
+tympanum
+ulna
+umbilicus
+ureter
+urethra
+urinary bladder
+uterus
+uvula
+vagina
+vas deferens
+vein
+ventricle
+vertebra
+vocal cords
+vulva
+waist
+windpipe
+womb
+wrist

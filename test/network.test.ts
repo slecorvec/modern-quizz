@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer as createHttpServer } from 'node:http'
 import { connect, createServer, type AddressInfo, type Socket as Connection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,6 +12,7 @@ import { createApp, type App } from '../server/app.ts'
 import type { Config } from '../server/config.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
+import { Posters } from '../server/tmdb.ts'
 import { QuizClient, type Socket } from '../shared/client.ts'
 import type {
   AdminAction,
@@ -20,11 +22,13 @@ import type {
   QuestionView,
   ServerMessage,
 } from '../shared/messages.ts'
+import { miniGames, slotsOf } from '../shared/minigames.ts'
 import { sizesFor } from '../shared/plan.ts'
 import { defaultRules, mergeRules, type Rules } from '../shared/rules.ts'
 import { solve } from '../shared/sudoku.ts'
-import { kinds as everyKind, type Answer, type Settings } from '../shared/types.ts'
+import { kinds, type Answer, type Settings } from '../shared/types.ts'
 import { links, settings, testLibrary } from './helpers.ts'
+import { rightAnswers } from './solvers.ts'
 
 /** Real server, real sockets, real time, with short phases and a simulated network. */
 
@@ -106,8 +110,11 @@ async function until(test: () => boolean, what: string, ms = 15_000) {
   }
 }
 
+/** Without the flags: nothing that a phone receives says which answer is right (FLAG-06, FLAG-07). */
+const everyKind = kinds.filter((kind) => kind !== 'flags')
+
 const quick = mergeRules({
-  phases: { intro: 0.3, reading: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
+  phases: { intro: 0.3, reading: 1, vote: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
   network: { readyWait: 2 },
   kinds: {
     risk: { questions: 2, limit: 4 },
@@ -119,7 +126,10 @@ const quick = mergeRules({
     list: { questions: 1, limit: 4 },
     pair: { questions: 1, limit: 4 },
     chain: { limit: 1, each: 0.2 },
+    picture: { questions: 1, limit: 4 },
+    flags: { questions: 1, limit: 4 },
     sudoku: { questions: 1, limit: 4 },
+    letters: { questions: 1, limit: 4 },
     ladder: { questions: 3, limit: 4, extra: 3 },
   },
 })
@@ -128,11 +138,13 @@ const temporary = () => mkdtempSync(join(tmpdir(), 'quiz-'))
 
 interface Setup {
   proxies?: number
+  tmdb?: { key: string; service: string }
+  logLevel?: Config['logLevel']
   library?: ReturnType<typeof testLibrary>
 }
 
 async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup: Setup = {}) {
-  const { proxies = 1, library = testLibrary() } = setup
+  const { proxies = 1, library = testLibrary(), tmdb, logLevel = 'off' } = setup
   const config: Config = {
     publicUrl: null,
     port,
@@ -143,8 +155,9 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup
     webFolder: join(folder, 'none'),
     rules,
     keepDays: 30,
-    logLevel: 'off',
+    logLevel,
     proxies,
+    ...(tmdb && { tmdbKey: tmdb.key, tmdbService: tmdb.service }),
   }
   const app = await createApp(config, library, new Store(join(folder, 'quiz.sqlite')))
   await app.http.listen({ port, host: '127.0.0.1' })
@@ -266,10 +279,12 @@ class Screen {
   }
 }
 
-const good = (view: PlayerView): Answer => {
+const good = (view: PlayerView, play?: (view: PlayerView) => number[]): Answer => {
   const { question } = view
+  if (question?.puzzle && play) return { mode: 'mini', play: play(view) }
   if (question?.kind === 'truefalse') return { mode: 'bool', value: true }
   if (question?.kind === 'hints') return { mode: 'typed', text: 'napoleon' }
+  if (question?.kind === 'picture') return { mode: 'typed', text: 'eiffel' }
   if (question?.kind === 'estimate') return { mode: 'number', value: 200 }
   if (question?.items) {
     // In alphabetical order.
@@ -287,6 +302,8 @@ const good = (view: PlayerView): Answer => {
     return { mode: 'four', choice: Number(/\d+/.exec(question.text)![0]) % 3 }
   }
   if (question?.givens) return { mode: 'grid', cells: solve(question.givens)[0]! }
+  // The same words for everybody, that no list knows.
+  if (question?.letter) return { mode: 'words', words: Array(5).fill(`${question.letter}ooooo`) }
   // The text of the question says which song it is.
   if (question?.kind === 'music') {
     const [theme, n] = question.text.replace('?', '').split(' ')
@@ -1042,7 +1059,7 @@ describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
   }) => {
-    const over = { rounds: everyKind.length, kinds: [...everyKind] } satisfies Partial<Settings>
+    const over = { rounds: everyKind.length, kinds: everyKind } satisfies Partial<Settings>
     const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
@@ -1057,10 +1074,11 @@ describe.concurrent('bad network', () => {
         return screen
       }),
     )
-    // The main screen says that it has the music.
+    // The main screen says that it has the music and the pictures.
     host.onChange = () => {
-      const { track, phase } = host.host!
-      if (track && phase === 'loading') host.client.send({ type: 'track', question: track.id, ok: true })
+      const { track, picture, phase } = host.host!
+      const waited = track ?? picture
+      if (waited && phase === 'loading') host.client.send({ type: 'track', question: waited.id, ok: true })
     }
     host.admin({ do: 'start' })
     await host.phase('podium', 60_000)
@@ -1085,21 +1103,21 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(15)
+      expect(acknowledged.size).toBe(17)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
       else expect(score).toBeGreaterThan(350)
     }
     const { stats } = review(folder)
-    // Without the sudoku.
-    expect(stats).toHaveLength(14)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 14)
+    // Without the sudoku nor the letters.
+    expect(stats).toHaveLength(15)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 15)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
-    known.push('unit', 'clue', 'items', 'direction', 'givens', 'song', 'steps', 'each')
+    known.push('unit', 'clue', 'items', 'direction', 'givens', 'letter', 'categories', 'song', 'steps', 'each')
     const harmless = (question: QuestionView | null) => {
       for (const key of Object.keys(question ?? {})) expect(known).toContain(key)
       if (question?.items) expect(question.items).not.toEqual(question.items.toSorted())
@@ -1117,7 +1135,7 @@ describe.concurrent('bad network', () => {
         expect(view.solution, `message ${i}`).toBeNull()
         expect((view as PlayerView).result).toBeNull()
       }
-      expect(text).not.toMatch(/Duna"|Napoléon|"Why"|explanation|accept|wrong|kilos|solution":\{/)
+      expect(text).not.toMatch(/Duna"|Napoléon|Eiffel|wikimedia|CC BY|"Why"|explanation|accept|wrong|kilos|solution":\{/)
       expect(text).not.toMatch(/tolerance|sudoku\//)
       // The intruder of a list, an answer of a chain: but for what this phone has typed itself.
       const { answer: _, ...others } = message.type === 'view' ? (message.view as PlayerView) : {}
@@ -1140,7 +1158,7 @@ describe.concurrent('bad network', () => {
       }
       // Everybody sees the four choices of the ladder.
       const shown = view.question?.kind === 'ladder' ? text.replace(/"choices":\[.*?\]/, '') : text
-      expect(shown).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|"Why"|kilos|sudoku\//)
+      expect(shown).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|Eiffel|CC BY|"Why"|kilos|sudoku\//)
     }
     expect(risky).toBeGreaterThan(0)
 
@@ -1152,6 +1170,154 @@ describe.concurrent('bad network', () => {
       expect(others.filter((secret) => all.includes(secret))).toEqual([])
     }
   }, 90_000)
+
+  it('[MINI-18] mini-games: nothing leaks, and only the main screen follows them', async ({ expect }) => {
+    const rules = mergeRules(
+      {
+        phases: { intro: 0.1, reading: 0.3, reveal: 0.3, ranking: 0.1 },
+        kinds: { truefalse: { questions: 2, limit: 10 } },
+        minigames: { limits: Object.fromEntries(miniGames.map((game) => [game, 20])) },
+      },
+      quick,
+    )
+    const over = { rounds: 10, kinds: ['truefalse'], games: true, teams: true } satisfies Partial<Settings>
+    const { host, phones } = await gather(['Ana', 'Abe', 'Bob'], over, rules)
+    const [ana, abe, bob] = phones
+    await team('Reds', ana, abe)
+    const play = (view: PlayerView): number[] => view.question!.puzzle!.flatMap(rightAnswers)
+    for (const phone of phones) {
+      phone.autoplay(
+        (view) => (view.interlude ? null : good(view)),
+        () => 0,
+      )
+    }
+    host.admin({ do: 'start' })
+    const seen: string[] = []
+    const done = (name: string) => host.host!.race?.sides.find((side) => side.name === name)?.done
+    while (seen.length < miniGames.length) {
+      await until(
+        () => host.host!.phase === 'question' && !!host.host!.interlude && !seen.includes(host.host!.interlude.game),
+        `mini-game ${seen.length + 1}`,
+      )
+      const { game } = host.host!.interlude!
+      seen.push(game)
+      await Promise.all(phones.map((phone) => phone.opened()))
+      const { id, puzzle, givens } = ana.player!.question!
+      const total = givens
+        ? givens.filter((n) => n === 0).length
+        : puzzle!.reduce((sum, item) => sum + slotsOf(item), 0)
+      expect(host.host!.race!.total).toBe(total)
+      const say = (phone: Screen, count: number) =>
+        phone.client.send({ type: 'progress', question: id, done: count })
+      say(ana, 1)
+      await until(() => done('Reds') === 1, `${game}: one answer`)
+      say(abe, 2)
+      await until(() => done('Reds') === 2, `${game}: the most advanced speaks`)
+      say(bob, 1000)
+      await until(() => done('Bob') === total, `${game}: never more than there are`)
+      for (const { points } of host.host!.race!.sides) expect(points).toBeNull()
+      ana.client.answer(good(ana.player!, play))
+      abe.client.answer({ mode: 'pass' })
+      bob.client.answer({ mode: 'pass' })
+      await until(() => host.host!.phase === 'reveal', `${game}: reveal`)
+      const { race, solution } = host.host!
+      expect(race!.sides.map(({ name, done }) => [name, done])).toEqual([
+        ['Reds', total],
+        ['Bob', 0],
+      ])
+      expect(race!.sides[0]!.points).toBeGreaterThanOrEqual(100)
+      expect(solution!.play ?? solution!.grid).toBeTruthy()
+    }
+    expect(seen.sort()).toEqual([...miniGames].sort())
+
+    let shown = 0
+    for (const text of phones.flatMap(({ heard }) => heard)) {
+      expect(text).not.toMatch(/mini\/|sudoku\/|seed|"race"/)
+      const message = JSON.parse(text) as ServerMessage
+      const question = message.type === 'prepare' ? message.question : null
+      if (question?.puzzle) {
+        shown++
+        const known = ['id', 'kind', 'theme', 'text', 'limit', 'puzzle']
+        for (const key of Object.keys(question)) expect(known).toContain(key)
+        expect(JSON.stringify(question)).not.toMatch(/"right"|"play"|answer|solution/)
+      }
+      if (message.type === 'view' && message.view.phase !== 'reveal') expect(message.view.solution).toBeNull()
+    }
+    expect(shown).toBeGreaterThanOrEqual(27)
+    for (const text of host.heard) expect(text).not.toMatch(/mini\/\w+\/|sudoku\//)
+  }, 90_000)
+
+  it('[DUEL-22] a duel: nothing leaks, and only the main screen knows who has answered', async ({ expect }) => {
+    // The admin goes on: nothing depends on how fast the computer is.
+    const rules = mergeRules(
+      {
+        phases: { intro: 0.1, reveal: 30, ranking: 30 },
+        kinds: { truefalse: { questions: 1 }, risk: { limit: 30 } },
+        duel: { choice: 30, shown: 0.1 },
+      },
+      quick,
+    )
+    const over = { rounds: 2, kinds: ['truefalse'], duels: true } satisfies Partial<Settings>
+    const { host, phones } = await gather(['Ana', 'Bob', 'Cleo'], over, rules)
+    const [ana, bob, cleo] = phones
+    host.admin({ do: 'start' })
+    await Promise.all(phones.map((phone) => phone.opened()))
+    ana.client.answer({ mode: 'bool', value: false })
+    for (const phone of [bob, cleo]) phone.client.answer({ mode: 'bool', value: true })
+    await host.phase('reveal')
+    host.admin({ do: 'next' })
+    await until(() => !!ana.player!.rivals, 'the last one can ask for a duel')
+    const side = (phone: Screen) => phone.player!.me.side
+    bob.client.send({ type: 'duel', do: 'ask', target: side(ana) })
+    await until(() => bob.errors.length > 0, 'the refusal')
+    expect(bob.errors).toEqual(['duel-refused'])
+    ana.client.send({ type: 'duel', do: 'ask', target: side(bob) })
+    await until(() => [host, ...phones].every(({ client }) => client.view!.duel), 'the duel is everywhere')
+    host.admin({ do: 'next' })
+    await until(() => (bob.player!.duel?.options.length ?? 0) > 1, 'the themes')
+    const [first, second] = bob.player!.duel!.options
+    // The messages of a phone arrive in their order: the next one shows that these changed nothing.
+    ana.client.send({ type: 'duel', do: 'theme', theme: first! })
+    ana.client.send({ type: 'duel', do: 'ask', target: side(cleo) })
+    await until(() => ana.errors.length > 0, 'the second refusal')
+    expect(host.host!.duel).toMatchObject({ theme: null, opponent: { name: 'Bob' } })
+    bob.client.send({ type: 'duel', do: 'theme', theme: second! })
+    await until(() => host.host!.duel!.theme === second, 'the theme')
+    await Promise.all(phones.map((phone) => phone.opened()))
+    const answered = () => host.host!.duel?.answered
+    expect(answered()).toEqual({ challenger: false, opponent: false })
+    const wrong = ana.player!.question!.choices!.indexOf('Rhin')
+    ana.client.answer({ mode: 'four', choice: wrong })
+    await until(() => answered()?.challenger === true, 'the first one has answered')
+    expect(answered()).toEqual({ challenger: true, opponent: false })
+    bob.client.answer(good(bob.player!))
+    await until(() => answered()?.opponent === true, 'the second one has answered')
+    cleo.client.answer({ mode: 'pass' })
+    const done = ({ client }: Screen) => client.view!.phase === 'reveal' && client.view!.duel !== null
+    await until(() => [host, ...phones].every(done), 'the reveal is everywhere')
+    for (const { client } of [host, ...phones]) expect(client.view!.duel!.winner).toBe('opponent')
+
+    let questions = 0
+    for (const phone of phones) {
+      for (const message of phone.messages()) {
+        if (message.type === 'prepare' && message.question?.kind === 'duel') {
+          questions++
+          const { id, kind, theme, text, limit, choices, ...others } = message.question
+          expect(choices).toHaveLength(4)
+          expect(others).toEqual({})
+        }
+        if (message.type !== 'view' || message.view.phase === 'reveal' || !message.view.duel) continue
+        expect(message.view.solution).toBeNull()
+        expect(JSON.stringify(message.view.duel)).not.toMatch(/answered|winner/)
+      }
+    }
+    expect(questions).toBeGreaterThanOrEqual(3)
+    for (const message of host.messages()) {
+      if (message.type !== 'view' || message.view.phase === 'reveal' || !message.view.duel) continue
+      expect(message.view.solution).toBeNull()
+      expect(JSON.stringify(message.view)).not.toMatch(/winner|verdict/)
+    }
+  })
 
   it('[SEC-01] the place of the right answer says nothing', async ({ expect }) => {
     const rules = mergeRules({ kinds: { risk: { questions: 40 } } }, quick)
@@ -1177,6 +1343,61 @@ describe.concurrent('bad network', () => {
     expect(places(all.map(({ choices }) => choices.indexOf('Danube')))).toEqual([0, 1, 2, 3])
     const inTwo = all.map(({ choices, two }) => two.indexOf(choices.indexOf('Danube')))
     expect(places(inTwo)).toEqual([0, 1])
+  })
+
+  it('[BAC-17] nobody is told whose words these are, nor which ones are known', async ({ expect }) => {
+    const over = { kinds: ['letters'] } satisfies Partial<Settings>
+    const rules = mergeRules({ phases: { vote: 10 }, kinds: { letters: { questions: 1 } } }, quick)
+    const { host, phones } = await gather(['Ana', 'Bob', 'Cleo'], over, rules)
+    // For each phone, words that nobody else writes.
+    const list = (view: PlayerView, i: number) =>
+      Array.from({ length: 5 }, (_, n) => `${view.question!.letter}oo${'xyz'[i]!.repeat(3)}${'abcde'[n]!.repeat(3)}`)
+    const written = phones.map(() => [] as string[])
+    phones.forEach((phone, i) => {
+      phone.autoplay((view) => {
+        written[i] = list(view, i)
+        return { mode: 'words', words: written[i]! }
+      }, () => 50 * i)
+    })
+    host.admin({ do: 'start' })
+    await host.phase('vote')
+    for (const [i, phone] of phones.entries()) {
+      await phone.phase('vote')
+      const { vote, question, answer } = phone.player!
+      expect(vote!.own.toSorted()).toEqual(written[i]!.toSorted())
+      expect(answer).toEqual({ mode: 'words', words: written[i] })
+      // Two voters, fifteen words, ten each.
+      expect(vote!.words).toHaveLength(10)
+      expect(vote!.words.map(({ text }) => text).toSorted()).toEqual(
+        written.filter((_, other) => other !== i).flat().toSorted(),
+      )
+      for (const word of vote!.words) {
+        expect(Object.keys(word).toSorted()).toEqual(['category', 'id', 'said', 'text'])
+        phone.client.send({ type: 'vote', question: question!.id, word: word.id, ok: i > 0 })
+      }
+    }
+    await host.phase('reveal')
+    // Ana finds nothing valid, but the other voter does: a tie.
+    expect(host.host!.found!.flatMap(({ refused }) => refused)).toEqual([])
+    await host.phase('podium')
+    for (const [i, screen] of [...phones, host].entries()) {
+      for (const message of screen.messages()) {
+        if (message.type !== 'view' || message.view.phase === 'reveal') continue
+        const { view } = message
+        if (view.phase !== 'vote') {
+          const others = written.filter((_, other) => other !== i).flat()
+          for (const word of others) expect(JSON.stringify(view)).not.toContain(word)
+          continue
+        }
+        const { question, ...rest } = view
+        const told = view.role === 'host' ? view.doubts : view.vote
+        for (const nick of ['Ana', 'Bob', 'Cleo']) expect(JSON.stringify(told)).not.toContain(nick)
+        expect(JSON.stringify(rest)).not.toMatch(/"(?:by|state|known|doubtful|ballots)"/)
+        expect(Object.keys(question!).toSorted()).toEqual(
+          ['categories', 'id', 'kind', 'letter', 'limit', 'text', 'theme'],
+        )
+      }
+    }
   })
 
   it('[NET-02] an answer on its way when the admin pauses is kept', async ({ expect }) => {
@@ -1634,6 +1855,149 @@ describe.concurrent('access', () => {
     host.client.send({ type: 'track', question: id, ok: true })
     await host.phase('reading')
     for (const text of phones[0].heard) expect(text).not.toMatch(/"track"|\.mp3/)
+  })
+
+  /** A pack `p` with pictures only, from a folder of its own. */
+  const picturePack = (sources: object[], posters = false) => {
+    const packs = temporary()
+    writeFileSync(join(packs, 'themes.json'), '[{"id":"screen","fr":"S","en":"S"}]')
+    mkdirSync(join(packs, 'p', 'media'), { recursive: true })
+    writeFileSync(join(packs, 'p', 'pack.json'), '{"title":"P","author":"A","licence":"0BSD"}')
+    writeFileSync(join(packs, 'p', 'media', 'panda.png'), 'a panda')
+    const questions = sources.map((source, i) => ({
+      ...{ id: `q${i}`, type: 'picture', theme: 'screen', difficulty: 2, text: 'What?' },
+      ...{ answer: `Answer ${i}`, status: 'checked' },
+      ...source,
+    }))
+    writeFileSync(join(packs, 'p', 'questions.fr.json'), JSON.stringify({ questions }))
+    const { library, problems } = loadLibrary([packs], undefined, posters)
+    if (problems.length > 0) throw new Error(problems.join())
+    const over = { kinds: ['picture'], themes: ['screen'], packs: ['p'] } satisfies Partial<Settings>
+    return { library, over }
+  }
+  /** What the server answers about the picture of a question. */
+  const pictureOf = async (app: App, code: string, question: number | string, key?: string) => {
+    const headers = key ? { 'x-quiz-key': key } : {}
+    const url = `/api/games/${code}/picture/${question}`
+    const { statusCode, body, headers: about } = await app.http.inject({ url, headers })
+    return { statusCode, body, type: about['content-type'] }
+  }
+
+  it('[PICT-09] the poster of a film', async ({ expect }) => {
+    const tmdbKey = 'k3y-of-the-host'
+    const asked: string[] = []
+    // Film 603 has a poster; the others show each way of not having one.
+    const tmdb = createHttpServer((request, reply) => {
+      const { pathname, searchParams } = new URL(request.url!, 'http://tmdb')
+      const film = pathname.split('/').at(-1)!
+      asked.push(`${film} ${searchParams.get('language')} ${searchParams.get('api_key')}`)
+      if (film === '604') return void reply.writeHead(401).end('{}')
+      if (film === '605') return void request.socket.destroy()
+      const path = film === '606' ? '//example.org/a.jpg' : '/poster.jpg'
+      reply.end(JSON.stringify({ poster_path: path }))
+    })
+    await new Promise<void>((resolve) => tmdb.listen(0, '127.0.0.1', resolve))
+    cleanups.push(() => tmdb.close())
+    const service = `http://127.0.0.1:${(tmdb.address() as AddressInfo).port}`
+    const printed: string[] = []
+    const spies = (['log', 'warn', 'error'] as const).map((name) =>
+      vi.spyOn(console, name).mockImplementation((...parts) => void printed.push(parts.join(' '))),
+    )
+    cleanups.push(() => spies.forEach((spy) => spy.mockRestore()))
+
+    const { library, over } = picturePack(Array(4).fill({ tmdb: 603 }), true)
+    const setup = { library, tmdb: { key: tmdbKey, service }, logLevel: 'debug' as const }
+    const { app, code, key, host, phones, folder } = await gather(['Ana'], over, quick, setup)
+    host.admin({ do: 'start' })
+    await until(() => host.host!.picture !== null, 'the picture is known')
+    const { id, url } = host.host!.picture!
+    expect(url).toBeNull()
+    const poster = { url: 'https://image.tmdb.org/t/p/w780/poster.jpg' }
+    for (let i = 0; i < 2; i++) {
+      const reply = await pictureOf(app, code, id, key)
+      expect(reply.statusCode).toBe(200)
+      expect(JSON.parse(reply.body)).toEqual(poster)
+    }
+    expect(asked).toEqual([`603 fr ${tmdbKey}`])
+    for (const admin of ['wrong', phones[0].key!, undefined]) {
+      expect((await pictureOf(app, code, id, admin)).statusCode).toBe(403)
+    }
+    for (const other of [id + 1, id - 1, 'x']) {
+      expect((await pictureOf(app, code, other, key)).statusCode).toBe(404)
+    }
+    for (const text of phones[0].heard) expect(text).not.toMatch(/tmdb|poster/)
+
+    const posters = new Posters(tmdbKey, service)
+    for (const film of [604, 605, 606]) expect(await posters.get(film, 'fr')).toBeNull()
+    const lines = readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'latin1'))
+    const told = [...lines, ...printed, ...host.heard, ...phones[0].heard].join()
+    expect(told).toContain('question')
+    expect(told).not.toContain(tmdbKey)
+  })
+
+  it('[PICT-10] the file of a pack, and what the pages may load', async ({ expect }) => {
+    const { library, over } = picturePack(Array(4).fill({ file: 'panda.png', credit: 'Ada, CC0' }))
+    const { app, code, key, host, phones } = await gather(['Ana'], over, quick, { library })
+    host.admin({ do: 'start' })
+    await until(() => host.host!.picture !== null, 'the picture is known')
+    const { id, url } = host.host!.picture!
+    expect(url).toBeNull()
+    expect(await pictureOf(app, code, id, key)).toEqual({ statusCode: 200, type: 'image/png', body: 'a panda' })
+    for (const admin of ['wrong', phones[0].key!, undefined]) {
+      expect((await pictureOf(app, code, id, admin)).statusCode).toBe(403)
+    }
+    expect((await pictureOf(app, code, id + 1, key)).statusCode).toBe(404)
+
+    const images = async (from: App) => {
+      const { headers } = await from.http.inject('/')
+      return /img-src ([^;]*);/.exec(String(headers['content-security-policy']))![1]!.trim().split(' ')
+    }
+    const usual = ["'self'", 'data:', 'blob:', 'https://upload.wikimedia.org']
+    usual.push('https://raw.githubusercontent.com', 'https://shared.akamai.steamstatic.com')
+    expect(await images(app)).toEqual(usual)
+    const withKey = await serve(quick, undefined, undefined, { tmdb: { key: 'k', service: 'http://127.0.0.1:1' } })
+    expect(await images(withKey.app)).toEqual([...usual, 'https://image.tmdb.org'])
+  })
+
+  it('[FLAG-07] the drawings of the running question only', async ({ expect }) => {
+    const rules = mergeRules({ kinds: { flags: { questions: 20 } } }, quick)
+    const { app, code, host, phones } = await gather(['Ana'], { kinds: ['flags'] }, rules)
+    const [ana] = phones
+    const load = async (url: string) => {
+      const { statusCode, body, headers } = await app.http.inject(url)
+      return { statusCode, body, type: headers['content-type'] }
+    }
+    const path = (question: number, place: string, game = code) => `/api/games/${game}/flag/${question}/${place}`
+    let [grey, pick] = [0, 0]
+    host.admin({ do: 'start' })
+    for (let n = 0; n < 20 && (!grey || !pick); n++) {
+      await ana.opened()
+      const { id, flag, flags = [] } = ana.player!.question!
+      for (const url of [...(flag ? [flag] : []), ...flags]) {
+        const { statusCode, body, type } = await load(url)
+        expect([statusCode, type]).toEqual([200, 'image/svg+xml'])
+        expect(body).toMatch(/^<svg /)
+        expect(body).not.toMatch(/<title|<desc|flag:/)
+      }
+      for (const place of ['4', 'x', 'colours', '%2e%2e']) expect((await load(path(id, place))).statusCode).toBe(404)
+      expect((await load(path(id + 2, flag ? 'shown' : '0'))).statusCode).toBe(404)
+      expect((await load(path(id, flag ? 'shown' : '0', 'ZZZZ'))).statusCode).toBe(404)
+      if (!flags.length) expect((await load(path(id, '0'))).statusCode).toBe(404)
+      const before = flag && (await load(flag)).body
+      if (flags.length) pick++
+      ana.client.answer({ mode: 'four', choice: 0 })
+      await until(() => ana.player!.phase === 'reveal', 'reveal')
+      if (before?.includes('grayscale')) {
+        grey++
+        const colours = await load(path(id, 'colours'))
+        expect(colours.statusCode).toBe(200)
+        expect(colours.body).not.toContain('grayscale')
+      }
+      await until(() => ana.player!.phase !== 'reveal', 'the next question')
+    }
+    expect([grey, pick].every(Boolean)).toBe(true)
   })
 
   it('[SEC-14] the music files are limited by address', async ({ expect }) => {

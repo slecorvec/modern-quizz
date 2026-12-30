@@ -392,7 +392,7 @@ describe('rounds', () => {
     const list: { kind: Kind; theme: string | null; keys: string[] }[] = []
     browse(table, ({ state }) => {
       const { kind, theme } = state.round!
-      if (state.phase === 'intro') list.push({ kind, theme, keys: [] })
+      if (state.phase === 'intro') list.push({ kind: kind as Kind, theme, keys: [] })
       if (state.phase === 'reveal') list.at(-1)!.keys.push(state.history.at(-1)!.key)
     })
     table.game.dispose()
@@ -459,7 +459,7 @@ describe('rounds', () => {
       const played: Kind[] = []
       const announced: Kind[] = []
       browse(table, ({ state, game }) => {
-        if (state.phase === 'intro') played.push(state.round!.kind)
+        if (state.phase === 'intro') played.push(state.round!.kind as Kind)
         if (state.phase === 'ranking') announced.push(game.hostView().nextKind!)
       })
       const { plan, history } = table.state

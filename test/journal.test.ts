@@ -5,12 +5,22 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../server/app.ts'
 import { readConfig } from '../server/config.ts'
+import { readFlag } from '../server/flags.ts'
 import { Game, type GameState } from '../server/game.ts'
 import { Journal, journalsIn, type Line, type LogLevel } from '../server/journal.ts'
 import { Store } from '../server/store.ts'
+import { miniKey, readMini } from '../shared/minigames.ts'
 import { defaultRules, mergeRules } from '../shared/rules.ts'
 import { pointsOf } from '../shared/scoring.ts'
-import { actions, typeOf, type Answer, type Kind, type Playable, type Verdict } from '../shared/types.ts'
+import {
+  actions,
+  questionless,
+  typeOf,
+  type Answer,
+  type Kind,
+  type Playable,
+  type Verdict,
+} from '../shared/types.ts'
 import {
   ask,
   bool,
@@ -32,6 +42,7 @@ import {
   teamId,
   two,
   typed,
+  words,
   until,
   type Choose,
   type Table,
@@ -145,6 +156,19 @@ const samples: Record<Exclude<Kind, 'ladder'>, (table: Table) => [Choose, unknow
     [chain('Rhine', '', 'Seven', '', '', 'Dog'), ['Rhine', '', 'Seven', '', '', 'Dog']],
     [nothing, null],
   ],
+  picture: () => [
+    [typed('Tour Eiffel'), 'Tour Eiffel'],
+    [typed('Big Ben'), 'Big Ben'],
+    [nothing, null],
+  ],
+  flags: ({ state }) => {
+    const { answer, wrong } = readFlag(state.current!.key, 'fr')!
+    return [
+      [four(answer), answer],
+      [four(wrong[0]!), wrong[0]],
+      [nothing, null],
+    ]
+  },
   sudoku: (table) => {
     const half = cells((value, i) => (i % 2 ? value : 0))
     const grid = (choose: Choose) => (choose(table) as { cells: number[] }).cells.join('')
@@ -154,6 +178,11 @@ const samples: Record<Exclude<Kind, 'ladder'>, (table: Table) => [Choose, unknow
       [nothing, null],
     ]
   },
+  letters: () => [
+    [words('Aa', 'Bb'), ['Aa', 'Bb', '', '', '']],
+    [words('', '', 'Cc'), ['', '', 'Cc', '', '']],
+    [nothing, null],
+  ],
 }
 
 describe('a game read from its journal', () => {
@@ -178,6 +207,8 @@ describe('a game read from its journal', () => {
         return { mode, texts: answer }
       case 'grid':
         return { mode, cells: [...answer].map(Number) }
+      case 'words':
+        return { mode, words: answer }
       default:
         return { mode: 'pass' }
     }
@@ -223,7 +254,10 @@ describe('a game read from its journal', () => {
         for (const given of answers[line.question] ?? []) {
           const { verdict } = line.players.find(({ id }: Any) => id === given.id) as { verdict: Verdict }
           const judged = { answer: answerOf(given, asked), verdict, seconds: given.seconds }
-          const { points } = pointsOf(defaultRules, questionOf(asked), [judged], factor, deal)
+          const own = (line.words ?? []).filter(({ by }: Any) => by.includes(given.player))
+          const { points } = asked.letter
+            ? { points: own.reduce((sum: number, word: Any) => sum + word.points, 0) }
+            : pointsOf(defaultRules, questionOf(asked), [judged], factor, deal)
           const before = scores[given.id]!
           scores[given.id] = Math.max(0, before + points)
           gained[given.id] = scores[given.id]! - before
@@ -274,7 +308,7 @@ describe('a game read from its journal', () => {
     for (const line of table.of('question')) {
       const { text, difficulty, right: solution, kind } = line
       expect(solution).toEqual(expect.any(Object))
-      if (kind === 'sudoku') continue
+      if (questionless(kind as Kind)) continue
       expect(text).toMatch(/^(one|two|three) \d+\?$/)
       expect(difficulty).toBeGreaterThan(0)
     }
@@ -598,6 +632,132 @@ it('[VOTE-09] the votes of a team and what it answers', () => {
   expect(climbed).toMatch(/Ana \(Reds\) +wants to stop, in 1 s/)
 })
 
+it('[MINI-26] the mini-games', () => {
+  const table = written({
+    nicks: ['Ana'],
+    settings: { kinds: ['truefalse'], rounds: 2, games: true, questions: { truefalse: 3 } },
+  })
+  table.game.admin({ do: 'start' })
+  const planned = table.state.interludes!
+  expect(planned.map(({ round, after }) => [round, after === 0])).toEqual([[0, false], [1, true]])
+  expect(table.of('started')[0].games).toEqual(
+    planned.map(({ game, round, after }) => ({ game, round: round + 1, after })),
+  )
+  const drawn: Record<string, unknown>[] = []
+  // Those drawn may be the sudoku, which has its own answers.
+  table.state.interludes = planned.map((one, i) => {
+    const game = (['odd', 'sums'] as const)[i]!
+    return { ...one, game, keys: [miniKey(game, 'normal', i)] }
+  })
+  while (phase(table) !== 'podium') {
+    if (table.game.hostView().interlude && phase(table) === 'question') {
+      const { key } = table.state.current!
+      const play = readMini(key)!.right.flat()
+      ask(table, [0, () => ({ mode: 'mini', play }), 1])
+      table.game.flag(table.ids[0]!, 'wrong')
+      drawn.push({ key, play })
+    }
+    next(table)
+  }
+  expect(drawn).toHaveLength(2)
+  expect(table.of('interlude')).toMatchObject([
+    { kind: 'mini', name: 'odd', round: 1, keys: [drawn[0]!['key']] },
+    { kind: 'mini', name: 'sums', round: 2, after: 0, keys: [drawn[1]!['key']] },
+  ])
+  const told = timeline(table.folder, table.state.code)
+  expect(told).toMatch(/mini-games: \w+ in round 1, after question \d, \w+ before round 2/)
+  expect(told).toMatch(/MINI-GAME odd, in round 1, after question \d/)
+  expect(told).toContain('MINI-GAME sums, before round 2')
+  for (const { play } of drawn) expect(told).toContain(`right: ${(play as number[]).join(', ')}`)
+  // In the review file: the key, which draws it again, and no success rate.
+  const flagged = table.events.flagged.mock.calls.map((call) => JSON.stringify(call)).join()
+  for (const { key } of drawn) expect(flagged).toContain(key as string)
+  const rated = JSON.stringify(table.events.asked.mock.calls)
+  expect(rated).toContain('t/')
+  expect(rated).not.toContain('mini/')
+})
+
+it('[DUEL-20] the duels', () => {
+  const table = written({
+    nicks: ['Ana', 'Bob', 'Cleo'],
+    settings: { kinds: ['truefalse'], rounds: 4, duels: true, questions: { truefalse: 1 } },
+  })
+  const { game, state, ids } = table
+  game.admin({ do: 'start' })
+  pass(table, 0.25)
+  /** Ana, the last one, against Bob, who chooses the theme. */
+  const duel = () => {
+    until(table, 'ranking')
+    expect(game.challenge(ids[0]!, ids[1]!)).toBeNull()
+    next(table)
+    const theme = game.hostView().duel!.options[0]!
+    game.chooseDuelTheme(ids[1]!, theme)
+    return theme
+  }
+  ask(table, [1, bool(true), 5], [2, bool(true), 1])
+  const before = state.players.map(({ score }) => score)
+  const theme = duel()
+  ask(table, [0, four('Danube'), 3], [1, four('Rhin'), 2], [2, four('Danube'), 25])
+  const { key } = state.history.at(-1)!
+  expect(state.players.map(({ score }) => score)).toEqual([before[0]! + 200, before[1], before[2]! + 100])
+  next(table)
+  ask(table, [1, bool(true), 1], [2, bool(true), 1])
+  setScore(table, 0, 0)
+  duel()
+  until(table, 'question')
+  game.admin({ do: 'skip' })
+  while (phase(table) !== 'podium') next(table)
+
+  expect(table.of('duel')).toMatchObject([
+    { player: 'Ana', target: 'Bob' },
+    { player: 'Ana', target: 'Bob' },
+  ])
+  expect(table.of('interlude')).toMatchObject([
+    { kind: 'duel', round: 2, after: 0, challenger: 'Ana', opponent: 'Bob' },
+    { kind: 'duel', round: 3, after: 0 },
+  ])
+  expect(table.of('duel-theme')[0]).toMatchObject({ player: 'Bob', theme, drawn: false, keys: [key] })
+  const reveal = table.of('reveal').find((line) => line.key === key)
+  expect(reveal.duel).toEqual({ challenger: 'Ana', opponent: 'Bob', winner: 'Ana' })
+  // What the scores changed by, side by side.
+  expect(JSON.stringify(reveal.sides)).toMatch(/"Ana".*200/)
+
+  const told = timeline(table.folder, state.code)
+  expect(told).toContain('a duel offered to Ana')
+  expect(told).toMatch(/Ana +asks for a duel against Bob/)
+  expect(told).toMatch(/DUEL Ana against Bob, before round 2, theme for Bob among \w+, \w+/)
+  expect(told).toMatch(new RegExp(`Bob +chooses the theme ${theme} for the duel, question ${key}`))
+  expect(told).toContain('duel: Ana wins')
+  expect(told.match(/DUEL /g)).toHaveLength(2)
+  expect(told).toMatch(/cancels/)
+
+  // A team that votes, against a lone player: its answer is told next to the votes.
+  const reds = written({
+    nicks: ['Ana', 'Abe', 'Alf', 'Bob'],
+    teams: { Reds: [0, 1, 2] },
+    settings: { kinds: ['truefalse'], rounds: 2, duels: true, teams: true, questions: { truefalse: 1 } },
+  })
+  reds.game.admin({ do: 'start' })
+  pass(reds, 0.25)
+  ask(reds, [3, bool(true), 1])
+  until(reds, 'ranking')
+  expect(reds.game.challenge(reds.ids[0]!, reds.ids[3]!)).toBeNull()
+  next(reds)
+  ask(reds, [0, four('Danube'), 1], [1, four('Rhin'), 2], [2, four('Rhin'), 3], [3, four('Danube'), 9])
+  const last = reds.of('reveal').at(-1)
+  expect(last.duel).toEqual({ challenger: 'Reds', opponent: 'Bob', winner: 'Bob' })
+  expect(last.sides.map((side: Any) => [side.name, side.decided, side.points])).toEqual([
+    ['Reds', 'Rhin', 0],
+    ['Bob', undefined, 200],
+  ])
+  expect(timeline(reds.folder, reds.state.code)).toMatch(/Reds: .*answer "Rhin"/)
+
+  // The console of the server names nobody.
+  const console = JSON.stringify(printed.mock.calls)
+  expect(console).toContain('duel')
+  expect(console).not.toMatch(/Ana|Bob|Cleo/)
+})
+
 it('[LOG-03] the answers that do not count, and why', () => {
   const table = written({ nicks: ['Ana', 'Bob'] }, 'debug')
   const [ana, bob] = table.ids as [string, string]
@@ -633,6 +793,69 @@ it('[LOG-03] the answers that do not count, and why', () => {
   expect(levels.map(([, fields, level]) => [fields!['reason'], level])).toEqual(
     reasons.map(([, , reason]) => [reason, reason === 'repeated' ? 'debug' : 'info']),
   )
+})
+
+it('[BAC-24] the words, the votes and what became of them', () => {
+  const table = written({
+    nicks: ['Ana', 'Bob', 'Cleo'],
+    settings: { kinds: ['letters'], rounds: 1, lastDouble: false },
+  })
+  table.game.admin({ do: 'start' })
+  const key = 'letters/L/animal,city,firstname,object,food'
+  table.state.round!.keys[0] = key
+  table.state.current!.key = key
+  until(table, 'question')
+  const id = table.state.current!.id
+  const give = (i: number, ...list: string[]) => table.game.answer(table.ids[i]!, id, words(...list)(table), 1)
+  give(0, 'Lion', 'Lbbbb', 'Marie')
+  give(1, 'lions', '', 'Lcccc')
+  give(2, '', '', '', 'Lampe')
+  expect(phase(table)).toBe('vote')
+  const at = (text: string) => table.state.current!.vote!.words.findIndex((word) => word.text === text)
+  table.game.vote(table.ids[2]!, id, at('Lbbbb'), false)
+  table.game.vote(table.ids[2]!, id, at('Lcccc'), true)
+  table.game.vote(table.ids[0]!, id, at('Lcccc'), true)
+  table.game.vote(table.ids[1]!, id, at('Lbbbb'), true)
+  expect(phase(table)).toBe('reveal')
+
+  expect(table.of('question')[0]).toMatchObject({
+    ...{ key, letter: 'L', categories: ['Animal', 'Ville', 'Prénom', 'Objet', 'Nourriture'] },
+  })
+  expect(table.of('answer')[0]).toMatchObject({ player: 'Ana', answer: ['Lion', 'Lbbbb', 'Marie', '', ''] })
+  const [open] = table.of('vote')
+  expect(open.words.toSorted((a: Any, b: Any) => (a.text < b.text ? -1 : 1))).toEqual([
+    { category: 'city', text: 'Lbbbb', by: ['Ana'], state: 'doubtful' },
+    { category: 'firstname', text: 'Lcccc', by: ['Bob'], state: 'doubtful' },
+  ])
+  const voters = Object.fromEntries(open.voters.map(({ player, words }: Any) => [player, words]))
+  expect(voters).toEqual({ Ana: ['Lcccc'], Bob: ['Lbbbb'], Cleo: ['Lbbbb', 'Lcccc'] })
+  expect(table.of('voted').map(({ player, word, ok }) => [player, word, ok])).toEqual([
+    ['Cleo', 'Lbbbb', false],
+    ['Cleo', 'Lcccc', true],
+    ['Ana', 'Lcccc', true],
+    ['Bob', 'Lbbbb', true],
+  ])
+  const [reveal] = table.of('reveal')
+  const became = Object.fromEntries(
+    reveal.words.map(({ text, by, state, points }: Any) => [text, [by, state, points]]),
+  )
+  expect(became).toEqual({
+    Lion: [['Ana', 'Bob'], 'known', 10],
+    Lbbbb: [['Ana'], 'accepted', 20],
+    Marie: [['Ana'], 'misfit', 0],
+    Lcccc: [['Bob'], 'accepted', 20],
+    Lampe: [['Cleo'], 'known', 20],
+  })
+  const shown = timeline(table.folder, 'ABCD')
+  for (const line of [
+    'letter: "L"',
+    'opens the vote of question 1',
+    'city: "Lbbbb", by Ana',
+    'Cleo judges "Lbbbb", "Lcccc"',
+    'finds "Lbbbb" not valid',
+    'firstname: "Marie", by Ana, misfit, 0 points',
+    'firstname: "Lcccc", by Bob, accepted, 20 points',
+  ]) expect(shown).toContain(line)
 })
 
 it('[LOG-06] what players type can neither forge a line nor act on the terminal', () => {

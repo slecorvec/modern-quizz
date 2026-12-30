@@ -1,9 +1,11 @@
+import type { Planned } from '../shared/interludes.ts'
 import type {
   ActionView,
   AdminAction,
   BoughtView,
   ClimbView,
   CommonView,
+  DuelView,
   ErrorCode,
   FlagReason,
   HostView,
@@ -12,8 +14,10 @@ import type {
   Offer,
   Options,
   Phase,
+  PictureView,
   PlayerView,
   QuestionView,
+  Race,
   SideView,
   Solution,
   Spread,
@@ -23,6 +27,8 @@ import type {
 } from '../shared/messages.ts'
 import { chainLength, chainTimes, judgeSteps, refusedSteps } from '../shared/chain.ts'
 import { pairChoices } from '../shared/pair.ts'
+import { categoryNames, perLetter } from '../shared/letters.ts'
+import { playFits, readMini } from '../shared/minigames.ts'
 import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, rightLabel, type Deal, type SideResult } from '../shared/scoring.ts'
@@ -31,6 +37,7 @@ import { labelOf, readTrack, trackQuestion } from '../shared/tracks.ts'
 import { normalise } from '../shared/typed.ts'
 import {
   everyLevel,
+  questionless,
   lifelines,
   themeless,
   voted,
@@ -38,7 +45,10 @@ import {
   type Answer,
   type AudioQuestion,
   type ChoiceQuestion,
+  type FlagQuestion,
+  type Interlude,
   type Kind,
+  type LettersQuestion,
   type Playable,
   type Purchase,
   type Question,
@@ -46,8 +56,24 @@ import {
   type Use,
   type Verdict,
 } from '../shared/types.ts'
+import {
+  maxRivals,
+  winnerOf,
+  type DuelPlayed,
+  type DuelResult,
+} from './duel.ts'
 import { drawFrom, gapTo, templateOf, wrongTitles, type Title } from './draw.ts'
 import { drawGroup, groupOf, largestGroups } from './groups.ts'
+import { drawFlags, isStory, readFlag } from './flags.ts'
+import {
+  drawInterludes,
+  givenIn,
+  interludeView,
+  isGame,
+  lengthOf,
+  raceOf,
+  rightIn,
+} from './interlude.ts'
 import { inClear, ranking, revealed, type Fields, type Log } from './journal.ts'
 import {
   drawLadder,
@@ -58,12 +84,29 @@ import {
   type Climb,
   type Used,
 } from './ladder.ts'
+import {
+  doubtViews,
+  drawLetters,
+  foundViews,
+  gather,
+  lettersLeft,
+  ownWords,
+  readLetters,
+  settle,
+  shareOut,
+  sideWins,
+  verdictOf,
+  worth,
+  type Vote,
+  type Word,
+} from './letters.ts'
 import { firstLevel, nextLevel } from './level.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 import { counts, summarise, type Summary } from './recap.ts'
 import { freeAt, offerOf, paidBefore, priceAt, readFree } from './rights.ts'
 import { decide } from './votes.ts'
+import { wordLists, type WordLists } from './words.ts'
 
 export const maxPlayers = 300
 /** The most sides that a phone is offered to peek at or to attack, and the most actions it is told of. */
@@ -71,7 +114,9 @@ const maxTargets = 30
 
 /** Blind test: what a theme must have to offer four choices. */
 const leastTracks = 4
-/** Blind test: the round ends after that many excerpts in a row that cannot be played. */
+/** The rounds whose questions wait for the main screen: it must have their excerpt or their picture. */
+const waits = (kind: Kind | Interlude | undefined) => kind === 'music' || kind === 'picture'
+/** The round ends after that many excerpts or pictures in a row that it cannot have. */
 const maxFailures = 3
 
 /** What is ranked: a team, or a player who plays alone. */
@@ -147,7 +192,7 @@ interface Asked {
   /** Absent from the games saved before the journal. */
   id?: number
   key: string
-  kind: Kind
+  kind: Kind | Interlude
   double: boolean
   deal: Deal | null
   outcomes: Record<string, Outcome>
@@ -158,26 +203,36 @@ interface Asked {
   flagged: boolean
   /** The number of each flag in the review file, by player; the admin's is `admin`. */
   flags?: Record<string, number>
-  /** Both absent from the games saved before the actions. */
+  /**
+   * Both absent from the games saved before the actions. An interlude before a round is counted in that
+   * round.
+   */
   round?: number
   actions?: Played[]
+  duel?: DuelResult
   /** What each side decided, null for silence: on the rising ladder, and for the teams where they vote. */
   finals?: Record<string, Answer | null>
   /** Rising ladder: the climbs before that question. */
   before?: Record<string, Climb>
   /** Adaptive difficulty: what it changed the level by. */
   shift?: number
+  /** "Categories": what became of each word. */
+  words?: Word[]
 }
 
 interface Round {
-  kind: Kind
-  /** Null for a sudoku and a rising ladder, and when the round draws from every theme. */
+  /** During an interlude, the round of the game is put aside: see `Running`. */
+  kind: Kind | Interlude
+  /** Null for the kinds without a theme, and when the round draws from every theme. */
   theme: string | null
   keys: string[]
   index: number
   /** Rising ladder: by side. Whoever arrived since has none, and is in the audience. */
   climbs?: Record<string, Climb>
 }
+
+/** An interlude being played, which has taken the place of a round. */
+type Running = (Planned | DuelPlayed) & { aside: Round }
 
 interface Current {
   id: number
@@ -189,6 +244,8 @@ interface Current {
   /** Rising ladder: the lifelines of this question, and the climbs before it. */
   uses?: Used[]
   before?: Record<string, Climb>
+  /** "Categories": once the answers are closed. */
+  vote?: Vote
 }
 
 interface Ranking {
@@ -208,13 +265,18 @@ export interface GameState {
   settings: Settings
   phase: Phase
   endsAt: number | null
-  /** `music`: until the main screen can play the next excerpt. */
+  /** `music`: until the main screen has the next excerpt, or the next picture. */
   paused: { at: number; resumeAt: number | null; auto: boolean; music?: true } | null
   players: Player[]
   teams: Team[]
   plan: Kind[]
   roundIndex: number
   round: Round | null
+  /** To come, drawn at the start; then the one being played. Absent without mini-games. */
+  interludes?: Planned[]
+  interlude?: Running | null
+  /** At a ranking, who can ask for a duel; then against whom. Null or absent: nobody can. */
+  duel?: { challenger: string; opponent: string | null } | null
   /** The one that must not come twice in a row, a sudoku in between or not. */
   lastTheme: string | null
   current: Current | null
@@ -260,7 +322,16 @@ interface Presence {
   hiddenSince: number
 }
 
-const running: Phase[] = ['intro', 'loading', 'reading', 'question', 'holding', 'reveal', 'ranking']
+const running: Phase[] = [
+  'intro',
+  'loading',
+  'reading',
+  'question',
+  'holding',
+  'vote',
+  'reveal',
+  'ranking',
+]
 const asking: Phase[] = ['loading', 'reading', 'question', 'holding']
 
 /**
@@ -272,12 +343,15 @@ export class Game {
   private readonly library: Library
   private readonly rules: Rules
   private readonly events: GameEvents
+  private readonly lists: WordLists
   private readonly presence = new Map<string, Presence>()
   private readonly ready = new Map<string, number>()
+  /** Mini-game: how many answers each player has given, for the main screen only. */
+  private readonly progress = new Map<string, number>()
   private lastHere = ''
   /** The players that the journal says are here. */
   private readonly noted = new Set<string>()
-  /** Blind test: the last question whose excerpt the main screen has, or cannot play. */
+  /** The last question whose excerpt or picture the main screen has, or cannot have. */
   private track: { id: number; ok: boolean } | null = null
   private failures = 0
   private loadingSince = 0
@@ -294,8 +368,15 @@ export class Game {
   private timer: NodeJS.Timeout | undefined
   private readonly heartbeat: NodeJS.Timeout
 
-  constructor(state: GameState, library: Library, rules: Rules, events: GameEvents) {
+  constructor(
+    state: GameState,
+    library: Library,
+    rules: Rules,
+    events: GameEvents,
+    lists = wordLists,
+  ) {
     this.state = state
+    this.lists = lists
     this.library = library
     this.rules = rules
     this.events = events
@@ -364,7 +445,7 @@ export class Game {
     }
   }
 
-  /** After a restart: the interrupted question is cancelled and the game waits, paused. */
+  /** After a restart: the interrupted question is cancelled, a vote begins again; the game waits, paused. */
   restore() {
     const { state } = this
     if (!running.includes(state.phase)) return
@@ -372,22 +453,41 @@ export class Game {
     this.log('restarted', { phase: state.phase, cancelled: interrupted })
     state.paused = null
     if (asking.includes(state.phase)) {
-      this.giveBack()
+      // Those bought before a duel are for the question after it.
+      if (!this.duelPlayed()) this.giveBack()
       this.redo(state.current?.before)
     }
     if (this.forgetMissing() || asking.includes(state.phase)) this.nextQuestion()
     else if (state.phase === 'ranking') this.enterRanking()
-    else this.enter(state.phase, this.rules.phases[state.phase as 'intro' | 'reveal'])
+    else if (this.choosing()) this.enter('intro', this.rules.duel.choice)
+    else {
+      if (state.current?.vote) state.current.vote.said = {}
+      this.enter(state.phase, this.rules.phases[state.phase as 'intro' | 'vote' | 'reveal'])
+    }
     this.pause()
   }
 
   /** The packs may have changed since. Says whether what was on screen does not exist any more. */
   private forgetMissing(): boolean {
     const { state } = this
-    const { round } = state
+    const { round, interlude } = state
     if (!round) return false
     const exists = (key: string | undefined) =>
       key !== undefined && this.find(key) !== undefined
+    if (interlude) {
+      const { aside } = interlude
+      aside.keys = aside.keys.filter((key, i) => i <= aside.index || exists(key))
+      const chosen = state.themeChoice?.chosen
+      const kind = this.kindOfRound(state.roundIndex + 1)
+      if (chosen && kind && !this.rankThemes(kind).has(chosen)) state.themeChoice = null
+    }
+    const undecided = this.choosing()
+    if (undecided) {
+      const left = this.duelThemes()
+      undecided.options = undecided.options.filter((theme) => left.includes(theme))
+      // Without any question, its only round is over.
+      return undecided.options.length === 0
+    }
     const done = state.phase === 'intro' ? 0 : round.index + 1
     round.keys = round.keys.filter((key, i) => i < done || exists(key))
     if (state.current && !exists(state.current.key)) {
@@ -579,7 +679,7 @@ export class Game {
   private advance() {
     switch (this.state.phase) {
       case 'intro':
-        return this.enterLoading()
+        return this.choosing() ? this.settleDuelTheme() : this.enterLoading()
       case 'loading':
         return this.waitForTrack() || this.enterReading()
       case 'reading':
@@ -587,6 +687,8 @@ export class Game {
       case 'question':
         return this.extend() || this.closeQuestion()
       case 'holding':
+        return this.close()
+      case 'vote':
         return this.reveal()
       case 'reveal':
         return this.nextQuestion()
@@ -619,7 +721,7 @@ export class Game {
       this.lastHere = here
       this.notePresence(now)
       // A side decides without its absent members, and may be looked at.
-      if (this.observed()) this.events.changed()
+      if (this.observed() || (state.phase === 'ranking' && state.duel)) this.events.changed()
       else this.events.progressed([])
     }
     this.checkProgress()
@@ -640,7 +742,9 @@ export class Game {
       if (silent.some((id) => this.here(id))) return
       this.closeQuestion()
     } else if (state.phase === 'holding' && this.silent().length === 0) {
-      this.reveal()
+      this.close()
+    } else if (state.phase === 'vote') {
+      if (!this.jury().some(({ id, done }) => !done && this.here(id))) this.reveal()
     }
   }
 
@@ -658,9 +762,11 @@ export class Game {
     if (this.waitsForFolder()) return
     state.plan = this.plan()
     if (state.plan.length === 0) return
+    state.interludes = drawInterludes(this.rules, state.settings, state.plan)
+    const games = state.interludes.map(({ game, round, after }) => ({ game, round: round + 1, after }))
     this.freezeTeams()
     const sides = this.standings().map(({ id, name, team }) => ({ id, name, members: team?.members }))
-    this.log('started', { plan: state.plan, sides })
+    this.log('started', { plan: state.plan, games, sides })
     this.beginRound()
   }
 
@@ -738,9 +844,8 @@ export class Game {
     // A group of which a part has been played does not come back.
     if (kind === 'pair') return this.unused(questions)
     if (kind !== 'music') return questions
-    const own = [...this.ownTracks.values()].filter(
-      ({ key, theme }) => settings.themes.includes(theme) && !used.has(key),
-    )
+    const wanted = this.library.wanted(settings)
+    const own = [...this.ownTracks.values()].filter((one) => wanted(one) && !used.has(one.key))
     // One track per title, from a file rather than online.
     const online = (question: AudioQuestion) => Number(question.deezer !== undefined)
     const all = [...own, ...(questions as AudioQuestion[])].sort((a, b) => online(a) - online(b))
@@ -782,9 +887,11 @@ export class Game {
   }
 
   private readTitles(levels: readonly number[]): Titles {
-    const known = this.library.available(this.state.settings, 'music', new Set(), levels)
+    const { settings } = this.state
+    const known = this.library.available(settings, 'music', new Set(), levels)
+    const own = [...this.ownTracks.values()].filter(this.library.wanted(settings))
     const themes: Titles = new Map()
-    for (const question of [...known, ...this.ownTracks.values()] as AudioQuestion[]) {
+    for (const question of [...known, ...own] as AudioQuestion[]) {
       const titles = themes.get(question.theme) ?? new Map<string, AudioQuestion>()
       themes.set(question.theme, titles)
       const title = this.titleOf(question)
@@ -793,15 +900,17 @@ export class Game {
     return themes
   }
 
-  /** What the plan of the game weighs: a sudoku needs no question, a ladder a whole set of them. */
+  /** What the plan of the game weighs: some need no question, a ladder a whole set of them. */
   private stockOf(kind: Kind): number {
-    if (kind === 'sudoku') return 1
+    const { settings, used } = this.state
+    if (kind === 'letters') return lettersLeft(settings.lang, used).length > 0 ? 1 : 0
+    if (questionless(kind)) return 1
     if (kind === 'ladder') {
       return this.available(kind).length >= this.rules.kinds.ladder.questions ? 1 : 0
     }
     const ranks = [...this.rankThemes(kind).values()]
     // A round that draws from every theme takes what each one has.
-    const full = this.state.settings.mixed ? 0 : ranks.filter((rank) => rank < 3).length
+    const full = settings.mixed ? 0 : ranks.filter((rank) => rank < 3).length
     return full || ranks.length
   }
 
@@ -813,9 +922,9 @@ export class Game {
     // A kind with little content has one short round; after that, a full one of another kind is better.
     const first = !plan.slice(0, index).includes(planned)
     if ((first || themeless(planned)) && this.stockOf(planned) > 0) return planned
-    // A sudoku can always be drawn: it only fills in for the others when they are all empty.
+    // Those that need no question only fill in for the others when they are all empty.
     const others = settings.kinds.filter((kind) => kind !== planned && !themeless(kind))
-    const candidates = [planned, ...others, ...settings.kinds.filter((kind) => kind === 'sudoku')]
+    const candidates = [planned, ...others, ...settings.kinds.filter(questionless)]
     return (
       candidates.find((kind) => !themeless(kind) && this.fillsRound(kind)) ??
       candidates.find((kind) => this.stockOf(kind) > 0) ??
@@ -836,6 +945,9 @@ export class Game {
     if (state.themeChoice && !state.themeChoice.chosen) this.settleTheme()
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
+    if (this.beginDuel()) return
+    const interlude = this.interludeAt(state.roundIndex + 1)
+    if (interlude) return this.beginInterlude(interlude)
     const theme = this.withoutTheme(kind)
       ? null
       : (state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.lastTheme))[0]!)
@@ -844,7 +956,11 @@ export class Game {
         ? this.drawSteps()
         : kind === 'sudoku'
           ? this.drawGrids()
-          : this.drawQuestions(kind, theme, this.size(kind))
+          : kind === 'flags'
+            ? this.drawFlags(this.size(kind))
+            : kind === 'letters'
+              ? drawLetters(state.settings.lang, this.size(kind), state.used, this.lists)
+              : this.drawQuestions(kind, theme, this.size(kind))
     state.roundIndex++
     state.themeChoice = null
     state.lastTheme = theme ?? state.lastTheme
@@ -853,11 +969,313 @@ export class Game {
       this.giveBack()
       state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
     }
+    for (const planned of state.interludes ?? []) {
+      // The round can be shorter than planned: there must still be a question after the interlude.
+      if (planned.round === state.roundIndex) planned.after = Math.min(planned.after, keys.length - 1)
+    }
     this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), keys })
     this.deal()
     this.enter('intro', rules.phases.intro)
     this.events.prepare(this.questionView()!)
   }
+
+  // --- Interludes ------------------------------------------------------------------------
+
+  /** The round of the game, put aside during an interlude. */
+  private mainRound(): Round | null {
+    return this.state.interlude?.aside ?? this.state.round
+  }
+
+  /** What waits before a round, or inside it once that many of its questions are played. */
+  private interludeAt(round: number, played = 0): Planned | undefined {
+    return this.state.interludes?.find(
+      (planned) =>
+        planned.round === round && (played ? planned.after > 0 && planned.after <= played : !planned.after),
+    )
+  }
+
+  /** What comes before the next question of the game, or before the next round. */
+  private nextInterlude(): Planned | null {
+    const { state } = this
+    if (state.interlude && this.goesOn()) return null
+    const round = this.mainRound()
+    if (!round) return null
+    const next = state.roundIndex + 1
+    if (this.goesOn(round)) {
+      return (!round.climbs && this.interludeAt(state.roundIndex, round.index + 1)) || null
+    }
+    return (this.kindOfRound(next) && this.interludeAt(next)) || null
+  }
+
+  /** It takes the place of the round, which is put aside: whatever it is, it is played as one. */
+  private beginInterlude(planned: Planned) {
+    const { state, rules } = this
+    // Whatever happens next, it does not come back.
+    state.interludes = state.interludes!.filter((other) => other !== planned)
+    state.interlude = { ...planned, aside: state.round! }
+    state.round = { kind: planned.kind, theme: null, keys: planned.keys, index: 0 }
+    const { kind, game, round, after, keys } = planned
+    this.log('interlude', { kind, name: game, round: round + 1, after, keys })
+    this.deal()
+    this.enter('intro', rules.phases.intro)
+    this.events.prepare(this.questionView()!)
+    this.events.save()
+  }
+
+  /** The game goes on where it was. */
+  private endInterlude() {
+    const { after } = this.resumeRound()!
+    if (after === 0) this.beginRound()
+    else this.nextQuestion()
+  }
+
+  private resumeRound(): Running | null {
+    const { state } = this
+    const { interlude = null } = state
+    if (interlude) state.round = interlude.aside
+    state.interlude = null
+    return interlude
+  }
+
+  /** Something concerns the round of the game, while an interlude may be running. */
+  private inMainRound(action: () => void) {
+    const { state } = this
+    const { round } = state
+    state.round = this.mainRound()
+    action()
+    state.round = round
+  }
+
+  /** Said by a phone, for the main screen: never counted in the score. */
+  markProgress(id: string, question: number, done: number) {
+    const { current, phase, interlude } = this.state
+    if (!interlude || current?.id !== question || !['question', 'holding'].includes(phase)) return
+    const played = this.question()
+    if (!isGame(played) || !current.participants.includes(id)) return
+    this.progress.set(id, Math.min(done, lengthOf(played)))
+    this.events.progressed([])
+  }
+
+  /** The most advanced member speaks for a team; at the reveal, the one whose answer counted. */
+  private raceView(): Race | null {
+    const { state } = this
+    const { interlude, phase, current } = state
+    if (!interlude) return null
+    const last = phase === 'reveal' ? state.history.at(-1)! : null
+    if (!last && !['question', 'holding'].includes(phase)) return null
+    const question = last ? this.find(last.key)! : this.question()
+    if (!isGame(question)) return null
+    const doneBy = (id: string) => {
+      const answer = last ? last.outcomes[id]?.answer : current!.answers[id]?.answer
+      if (last) return answer ? rightIn(question, answer) : 0
+      return answer ? givenIn(question, answer) : (this.progress.get(id) ?? 0)
+    }
+    const participants = last?.participants ?? current!.participants
+    const sides = this.ranked().flatMap(({ id }) => {
+      const members = (this.teamView(id) ? this.members(id).map((one) => one.id) : [id]).filter((one) =>
+        participants.includes(one),
+      )
+      if (members.length === 0) return []
+      const { name, badge } = this.sideView(id)!
+      const points = last ? (last.gains[id]?.points ?? 0) : null
+      return [{ name, badge, done: Math.max(...members.map(doneBy)), points }]
+    })
+    return raceOf(question, sides)
+  }
+
+  // --- Duels -----------------------------------------------------------------------------
+
+  private duelPlayed(): (DuelPlayed & { aside: Round }) | null {
+    const { interlude } = this.state
+    return interlude?.kind === 'duel' ? interlude : null
+  }
+
+  /** The duel whose theme is not known yet. */
+  private choosing() {
+    const duel = this.duelPlayed()
+    return duel?.theme === null ? duel : null
+  }
+
+  /** The themes of the questions with choices that are left, near the level if possible. */
+  private duelThemes(): string[] {
+    const { level } = this.state
+    const left = this.available('risk')
+    const near = left.filter((one) => level === undefined || gapTo(level, one) <= this.rules.adaptive.reach)
+    return [...new Set((near.length > 0 ? near : left).map(({ theme }) => theme))]
+  }
+
+  /** Is there a question that the rounds to come can do without? */
+  private canDuel(): boolean {
+    const { settings, plan, roundIndex } = this.state
+    if (!settings.duels) return false
+    const next = this.kindOfRound(roundIndex + 1)
+    const needed = next === 'risk' ? this.size('risk') : 0
+    if (!next || this.available('risk').length <= needed) return false
+    const steps = this.rules.kinds.ladder.questions
+    const climbs = plan.slice(roundIndex + 1).includes('ladder')
+    // Without a whole ladder there is none to come.
+    const enough = this.available('ladder').length
+    return !climbs || enough !== steps
+  }
+
+  /** Whom the last side can challenge: the best one first. */
+  private rivals(): SideView[] {
+    const { phase, duel } = this.state
+    if (phase !== 'ranking' || !duel || duel.opponent) return []
+    const ranked = this.ranked()
+    const at = ranked.findIndex(({ id }) => id === duel.challenger)
+    const ahead = ranked.slice(0, Math.max(0, at)).filter((side) => this.sideHere(side))
+    return ahead.slice(-maxRivals).map(({ id }) => this.sideView(id)!)
+  }
+
+  /** Null for a side that cannot ask for a duel. */
+  private rivalsOf({ id }: Side): SideView[] | null {
+    const rivals = this.state.duel?.challenger === id ? this.rivals() : []
+    return rivals.length > 0 ? rivals : null
+  }
+
+  /** The last side of the ranking asks for a duel. */
+  challenge(id: string, target: string): ErrorCode | null {
+    const { state } = this
+    const { duel, phase } = state
+    const player = this.byId(id)
+    if (phase !== 'ranking' || !duel || !player) return 'duel-refused'
+    if (duel.challenger !== this.sideOf(player).id) return 'duel-refused'
+    if (duel.opponent) {
+      // A team-mate was quicker: the phone shows it.
+      this.log('refused', { ...this.who(id), asked: { duel: target }, error: 'already-asked' })
+      return null
+    }
+    if (!this.rivals().some((rival) => rival.id === target)) return 'duel-refused'
+    duel.opponent = target
+    this.log('duel', { ...this.who(id), target: this.nameOf(target) })
+    this.events.save()
+    this.events.changed()
+    return null
+  }
+
+  /** Right after the ranking where it was asked for, before a mini-game and the round. */
+  private beginDuel(): boolean {
+    const { state, rules } = this
+    const { challenger, opponent } = state.duel ?? {}
+    // Whatever happens next, it does not come back.
+    state.duel = null
+    if (!challenger || !opponent) return false
+    const chosen = state.themeChoice?.chosen
+    const themes = this.duelThemes()
+    const others = themes.filter((theme) => theme !== chosen)
+    const options = shuffle(others.length > 0 ? others : themes).slice(0, 3)
+    if (options.length === 0) return false
+    const round = state.roundIndex + 1
+    const duel: DuelPlayed = { kind: 'duel', challenger, opponent, options, theme: null, round, after: 0 }
+    state.interlude = { ...duel, aside: state.round! }
+    state.round = { kind: 'duel', theme: null, keys: [], index: 0 }
+    state.current = null
+    this.log('interlude', {
+      ...{ kind: 'duel', name: 'duel', round: round + 1, after: 0, options },
+      ...{ challenger: this.nameOf(challenger), opponent: this.nameOf(opponent) },
+    })
+    this.enter('intro', rules.duel.choice)
+    if (options.length === 1) this.settleDuelTheme()
+    this.events.save()
+    return true
+  }
+
+  chooseDuelTheme(id: string, theme: string) {
+    const duel = this.choosing()
+    const player = this.byId(id)
+    if (!duel || !player || this.state.phase !== 'intro' || this.state.paused) return
+    if (duel.opponent !== this.sideOf(player).id || !duel.options.includes(theme)) return
+    this.settleDuelTheme(theme, id)
+  }
+
+  /** The question is drawn, and sent during what is left of the intro. */
+  private settleDuelTheme(theme = shuffle(this.choosing()!.options)[0]!, by: string | null = null) {
+    const { state, rules } = this
+    this.choosing()!.theme = theme
+    const round = state.round!
+    round.theme = theme
+    round.keys = this.drawQuestions('risk', theme, 1)
+    this.log('duel-theme', { ...this.who(by), theme, drawn: by === null, keys: round.keys })
+    this.deal()
+    const began = state.endsAt! - rules.duel.choice * 1000
+    const least = Date.now() + rules.duel.shown * 1000
+    this.enterUntil('intro', Math.max(began + rules.phases.intro * 1000, least))
+    this.events.prepare(this.questionView()!)
+    this.events.save()
+  }
+
+  /**
+   * The first of the two wins, a team by its vote: otherwise it would only have to spread over the choices.
+   * The others play for the points of a choice, and lose nothing.
+   */
+  private scoreDuel(asked: Asked, question: Playable) {
+    const duel = asked.duel!
+    const times = new Map<string, number>()
+    for (const side of [duel.challenger, duel.opponent]) {
+      const [first] = this.votes(side, asked.outcomes)
+      if (this.members(side).length > 0) (asked.finals ??= {})[side] = first?.answer ?? null
+      if (first && asked.outcomes[first.id]!.verdict === 'right') times.set(side, first.seconds)
+    }
+    duel.winner = winnerOf(duel, (side) => times.get(side) ?? null)
+    for (const side of this.sides()) {
+      if (side.id !== duel.challenger && side.id !== duel.opponent) {
+        this.score(side, asked, question)
+        continue
+      }
+      const seconds = times.get(side.id) ?? null
+      const points = side.id === duel.winner ? this.rules.duel.points : 0
+      side.score += points
+      asked.gains[side.id] = { points, bonus: 0, seconds, delta: points }
+      if (seconds === null) continue
+      side.rightCount++
+      side.rightSeconds += seconds
+    }
+  }
+
+  /** After a lone player, or the last member of a team, has been removed. */
+  private forgetDuel() {
+    const { state } = this
+    const gone = (id: string) => !this.sides().some((side) => side.id === id)
+    if (state.duel && gone(state.duel.challenger)) state.duel = null
+    if (state.duel?.opponent && gone(state.duel.opponent)) state.duel.opponent = null
+    const played = this.duelPlayed()
+    if (!played || state.phase === 'reveal') return
+    if (!gone(played.challenger) && !gone(played.opponent)) return
+    this.log('duel-cancelled', { reason: 'a side has been removed' })
+    const { paused } = state
+    this.unpause()
+    this.endInterlude()
+    if (paused && !paused.resumeAt) this.pause(paused.auto)
+  }
+
+  /** The duel asked for at the ranking, or being played. */
+  private duelView(): DuelView | null {
+    const { state } = this
+    const played = this.duelPlayed()
+    const challenger = this.sideView((played ?? state.duel)?.challenger ?? null)
+    const opponent = this.sideView((played ?? state.duel)?.opponent ?? null)
+    // Removed since.
+    if (!challenger || !opponent) return null
+    const view: DuelView = { challenger, opponent, options: played?.options ?? [], theme: played?.theme ?? null }
+    if (state.phase === 'reveal') {
+      const winner = state.history.at(-1)!.duel?.winner
+      view.winner = !winner ? null : winner === challenger.id ? 'challenger' : 'opponent'
+    }
+    return view
+  }
+
+  /** Actions are for the question after it: said as long as a duel can still come first. */
+  private duelAhead(): boolean {
+    const { state } = this
+    if (this.duelPlayed()) return state.phase !== 'reveal'
+    if (state.phase === 'ranking') return !!state.duel
+    // A mini-game before a round comes after the ranking.
+    if (state.phase !== 'reveal' || state.interlude?.after === 0 || this.sides().length < 2) return false
+    return this.nextRound() === state.roundIndex + 1 && this.canDuel()
+  }
+
+  // --- Draw ------------------------------------------------------------------------------
 
   /** Nobody chooses a theme before such a round. */
   private withoutTheme(kind: Kind) {
@@ -904,12 +1322,35 @@ export class Game {
     )
   }
 
+  private drawFlags(count: number, asked: string[] = []): string[] {
+    const { settings, level = null, used } = this.state
+    const { difficulty } = settings
+    const { reach } = this.rules.adaptive
+    return drawFlags({ count, levels: this.levels(), level, reach, difficulty, asked, used })
+  }
+
   private find(key: string): Playable | undefined {
     const sudoku = readSudoku(key)
-    if (sudoku) return { type: 'sudoku', key, text: 'Sudoku', ...sudoku }
+    const { lang, kinds } = this.state.settings
+    if (sudoku) {
+      // Where it is a kind of round, it is not a mini-game.
+      const mini = !kinds.includes('sudoku') && { mini: true as const }
+      return { type: 'sudoku', key, text: 'Sudoku', ...mini, ...sudoku }
+    }
+    const letters = readLetters(key)
+    if (letters) {
+      const text = lang === 'fr' ? 'La lettre' : 'The letter'
+      return { type: 'letters', key, text: `${text} ${letters.letter}`, ...letters }
+    }
+    const puzzle = readMini(key)
+    if (puzzle) {
+      return { type: 'mini', key, text: lang === 'fr' ? 'Mini-jeu' : 'Mini-game', ...puzzle }
+    }
+    const flag = readFlag(key, lang)
+    if (flag) return flag
     const own = this.ownTracks.get(key)
     if (own) return own
-    return this.library.get(this.state.settings.lang, key)
+    return this.library.get(lang, key)
   }
 
   private question(): Playable {
@@ -918,7 +1359,10 @@ export class Game {
 
   private limit(deal = this.state.current?.deal) {
     if (deal?.count) return chainTimes(this.rules, deal.count).limit
-    return this.rules.kinds[this.state.round!.kind].limit
+    const { round, interlude } = this.state
+    const { kinds, minigames } = this.rules
+    if (interlude?.kind === 'mini') return minigames.limits[interlude.game]
+    return kinds[round!.kind === 'duel' ? 'risk' : (round!.kind as Kind)].limit
   }
 
   /** Seconds before the answers open: a chain of memory shows its questions. */
@@ -951,6 +1395,8 @@ export class Game {
     } else if (question.type === 'chain') {
       const { difficulty } = state.settings
       deal = { choices: [], two: [], count: chainLength(this.rules, difficulty, state.level) }
+    } else if (question.type === 'flag') {
+      deal = { choices: shuffle([question.answer, ...question.wrong]), two: [] }
     }
     state.used.push(key)
     state.current = {
@@ -1031,9 +1477,14 @@ export class Game {
   }
 
   private needsTrack(): boolean {
-    const { round, current } = this.state
-    if (round?.kind !== 'music' || !current) return false
+    const { current } = this.state
+    if (!waits(this.dealtRound()?.kind) || !current) return false
     return !(this.track?.id === current.id && this.track.ok)
+  }
+
+  /** The round of the question already dealt: at its reveal, an interlude has the one after it. */
+  private dealtRound(): Round | null {
+    return this.state.phase === 'reveal' ? this.mainRound() : this.state.round
   }
 
   /** The phones have had their time; the main screen has a little more, then the game pauses. */
@@ -1052,8 +1503,9 @@ export class Game {
   /** Said by the main screen: a failure as early as the reveal before, a success once it matters. */
   markTrack(id: number, ok: boolean) {
     const { state } = this
-    if (state.round?.kind !== 'music' || state.current?.id !== id) return
-    this.log('excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
+    const kind = this.dealtRound()?.kind
+    if (!waits(kind) || state.current?.id !== id) return
+    this.log(kind === 'music' ? 'excerpt' : 'picture', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
       // Reloaded in the middle of the question: nobody hears it any more.
       if (!ok && !state.paused) this.pauseForMusic()
@@ -1072,7 +1524,7 @@ export class Game {
   }
 
   private pauseForMusic() {
-    this.log('no-excerpt', { question: this.state.current?.id })
+    this.log(this.state.round?.kind === 'picture' ? 'no-picture' : 'no-excerpt', { question: this.state.current?.id })
     this.pause(true)
     this.state.paused!.music = true
   }
@@ -1082,15 +1534,15 @@ export class Game {
     this.track = null
   }
 
-  /** Nobody has heard it: another one, of the same theme if there is one, takes its place. */
+  /** Nobody has heard or seen it: another one, of the same theme if there is one, takes its place. */
   private replaceTrack(failed = true) {
     const { state } = this
     const round = state.round!
     if (failed) this.failures++
     const drawn = this.titlesOf(round.keys)
     const theme = this.themeOf(this.find(round.keys[round.index]!))
-    const others = this.available('music').filter(
-      (one) => !drawn.has(this.titleOf(one as AudioQuestion)),
+    const others = this.available(round.kind as Kind).filter(
+      (one) => !round.keys.includes(one.key) && !(one.type === 'audio' && drawn.has(this.titleOf(one))),
     )
     const same = others.filter((one) => one.theme === theme)
     const pool = same.length > 0 || round.theme !== null ? same : others
@@ -1114,13 +1566,55 @@ export class Game {
 
   /** Where the main screen finds the excerpt of the running question, or of the next one. */
   private trackView(): TrackView | null {
-    const { round, current, phase } = this.state
-    if (round?.kind !== 'music' || !current || !running.includes(phase)) return null
+    const { current, phase } = this.state
+    if (this.dealtRound()?.kind !== 'music' || !current || !running.includes(phase)) return null
     const { deezer, local, start = null } = this.question() as AudioQuestion
     const { id } = current
     if (deezer !== undefined) return { id, from: 'deezer', ref: String(deezer), start }
     if (local !== undefined) return { id, from: 'local', ref: local, start }
     return { id, from: 'server', ref: null, start }
+  }
+
+  /** Likewise for a picture; `revealed`: that of the question on the screen. */
+  private pictureView(revealed = false): PictureView | null {
+    const { current, phase, history } = this.state
+    if (!running.includes(phase)) return null
+    const from = revealed ? (phase === 'reveal' ? history.at(-1) : null) : current
+    const question = from && this.find(from.key)
+    if (question?.type !== 'picture') return null
+    return { id: from!.id!, url: question.url ?? null, effect: question.effect ?? 'blur' }
+  }
+
+  /** The key of a question of this game, the running one or an older one. */
+  private keyOf(id: number): string | undefined {
+    const { current, history } = this.state
+    return current?.id === id ? current.key : history.findLast((asked) => asked.id === id)?.key
+  }
+
+  /** What the server must give of a picture: a file, or a film whose poster it asks for. */
+  pictureSource(id: number): { file: string | null; tmdb?: number; lang: string } | null {
+    const { lang } = this.state.settings
+    const key = this.keyOf(id)
+    const question = key && this.find(key)
+    if (!question || question.type !== 'picture') return null
+    const { tmdb } = question
+    return { file: this.library.file(lang, question.key), lang, ...(tmdb !== undefined && { tmdb }) }
+  }
+
+  /** Whose flag a screen asks for: it only knows the number of the question and the place. */
+  flagAt(id: number, place: string): { code: string; grey: boolean } | null {
+    const { current, history } = this.state
+    const running = current?.id === id
+    const asked = running ? current : history.findLast((one) => one.id === id)
+    const question = asked && this.find(asked.key)
+    if (question?.type !== 'flag') return null
+    const { shown, grey = false, flags, pick } = question
+    if (place === 'shown') return shown ? { code: shown, grey } : null
+    if (place === 'colours') return shown && !running ? { code: shown, grey: false } : null
+    // Next to its name, a flag would answer the question.
+    if (running && !pick) return null
+    const code = /^[0-3]$/.test(place) ? flags?.[asked!.deal!.choices[Number(place)]!] : undefined
+    return code ? { code, grey: false } : null
   }
 
   /** The file of the running question, when it is on the server. */
@@ -1131,7 +1625,7 @@ export class Game {
 
   private enterLoading() {
     this.loadingSince = Date.now()
-    if (this.state.round!.kind === 'music') {
+    if (waits(this.state.round!.kind)) {
       const { current } = this.state
       if (this.track?.id === current!.id && !this.track.ok) return this.replaceTrack()
     }
@@ -1142,6 +1636,7 @@ export class Game {
   private enterReading() {
     const { state } = this
     this.failures = 0
+    this.progress.clear()
     state.current!.participants = state.players.map(({ id }) => id)
     this.prepareClimbs()
     state.current!.openAt = Date.now() + this.reading() * 1000
@@ -1155,6 +1650,10 @@ export class Game {
     const question = this.question()
     const difficulty = 'difficulty' in question ? question.difficulty : undefined
     const shown = { ...this.questionView(), id: undefined }
+    if (question.type === 'flag') {
+      // The names, rather than the addresses that the screens get.
+      Object.assign(shown, { choices: this.state.current!.deal!.choices, flags: undefined })
+    }
     return { question: id, key, ...shown, difficulty, right: this.solution(question), players: participants.length }
   }
 
@@ -1186,6 +1685,7 @@ export class Game {
     if (!current.participants.includes(id) || current.answers[id]) {
       return refuse(current.openAt ? 'not-playing' : 'early')
     }
+    if (state.phase === 'vote') return refuse('late')
     const now = state.paused ? (state.paused.resumeAt ?? state.paused.at) : Date.now()
     const elapsed = (now - current.openAt) / 1000
     // The phone's clock can run a little ahead of the server's.
@@ -1220,6 +1720,7 @@ export class Game {
       if (answer.mode !== 'four' || deal!.choices[answer.choice] === undefined) return false
       return this.choicesOf(side)?.includes(answer.choice) ?? true
     }
+    if (this.duelPlayed() && !['pass', 'four'].includes(answer.mode)) return false
     switch (answer.mode) {
       case 'pass':
         return true
@@ -1234,7 +1735,8 @@ export class Game {
       case 'typed':
         if (!answer.text.trim()) return false
         if (question.type === 'audio') return !question.artist
-        return question.type === 'hints' || (question.type === 'choice' && question.typed !== false)
+        if (question.type === 'hints' || question.type === 'picture') return true
+        return question.type === 'choice' && question.typed !== false
       case 'song':
         return (
           question.type === 'audio' &&
@@ -1272,17 +1774,133 @@ export class Game {
           cells.some((n, i) => n > 0 && !givens[i])
         )
       }
+      case 'words':
+        return (
+          question.type === 'letters' &&
+          answer.words.length === perLetter &&
+          answer.words.some((word) => normalise(word))
+        )
+      case 'mini':
+        return question.type === 'mini' && answer.play.length > 0 && playFits(question.items, answer.play)
     }
   }
 
   private closeQuestion() {
     // Phones report at the limit even without an answer: this wait only covers the late ones.
-    if (this.silent().length === 0) return this.reveal()
+    if (this.silent().length === 0) return this.close()
     // Nor is it worth waiting for a phone that left before this question.
     const from = this.state.current!.openAt - this.reading() * 1000
     const reachable = this.silent().some((id) => (this.presence.get(id)?.lastSeen ?? 0) >= from)
-    if (!reachable) return this.reveal()
+    if (!reachable) return this.close()
     this.enter('holding', this.rules.network.grace)
+  }
+
+  /** The answers are in: the reveal, or first the vote on the words that no list knows. */
+  private close() {
+    if (!this.openVote()) this.reveal()
+  }
+
+  // --- Categories ----------------------------------------------------------------------------
+
+  private readonly sideId = (id: string) => this.sideOf(this.byId(id)!).id
+  private readonly exists = (id: string) => this.byId(id) !== undefined
+
+  /** Says whether there is something to vote on, and somebody to do it. */
+  private openVote(): boolean {
+    const { state, rules } = this
+    const current = state.current!
+    const question = this.question()
+    if (question.type !== 'letters') return false
+    const answers = Object.fromEntries(
+      Object.entries(current.answers).filter(([id]) => this.exists(id)),
+    )
+    const words = gather(question, answers, state.settings.lang, this.lists)
+    const here = state.players.map(({ id }) => id).filter((id) => this.here(id))
+    const ballots = shareOut(words, here, this.sideId, rules.kinds.letters.votes)
+    current.vote = { words, ballots, said: {} }
+    if (Object.keys(ballots).length === 0) return false
+    this.log('vote', {
+      question: current.id,
+      words: words
+        .filter((word) => word.state === 'doubtful')
+        .map((word) => this.wordLine(question, word)),
+      voters: Object.entries(ballots).map(([id, ballot]) => ({
+        ...this.who(id),
+        words: ballot.map((at) => words[at]!.text),
+      })),
+    })
+    this.enter('vote', rules.phases.vote)
+    this.events.save()
+    return true
+  }
+
+  /** For the journal. */
+  private wordLine({ categories }: LettersQuestion, word: Word): Fields {
+    const by = word.by.flatMap((id) => this.byId(id)?.nick ?? [])
+    return { category: categories[word.category], text: word.text, by, state: word.state }
+  }
+
+  vote(id: string, questionId: number, word: number, ok: boolean) {
+    const { phase, paused, current } = this.state
+    const vote = current?.vote
+    if (phase !== 'vote' || paused || current?.id !== questionId || !this.exists(id)) return
+    if (!vote?.ballots[id]?.includes(word)) return
+    vote.said[id] = { ...vote.said[id], [word]: ok }
+    this.log('voted', { ...this.who(id), question: questionId, word: vote.words[word]!.text, ok })
+    this.events.progressed([id])
+    this.checkProgress()
+  }
+
+  private jury(): { id: string; done: boolean }[] {
+    const { ballots = {}, said = {} } = this.state.current?.vote ?? {}
+    return Object.keys(ballots).flatMap((id) =>
+      this.exists(id) ? [{ id, done: this.ballot(id).every((at) => at in (said[id] ?? {})) }] : [],
+    )
+  }
+
+  /** The words that a player has to judge, without those of the players removed since. */
+  private ballot(id: string): number[] {
+    const { words, ballots } = this.state.current!.vote!
+    return (ballots[id] ?? []).filter((at) => this.stands(words[at]!))
+  }
+
+  private readonly stands = (word: Word) => word.by.some(this.exists)
+
+  /** Nothing during a pause: nobody uses it to think. */
+  private voteView(id: string): PlayerView['vote'] {
+    const { phase, paused, current, settings } = this.state
+    if (phase !== 'vote' || paused) return null
+    const { words, said } = current!.vote!
+    const question = this.question() as LettersQuestion
+    return {
+      words: this.ballot(id).map((at) => {
+        const { category, text } = words[at]!
+        const label = categoryNames[settings.lang][question.categories[category]!]
+        return { id: at, category: label, text, said: said[id]?.[at] ?? null }
+      }),
+      own: words
+        .filter((word) => word.state === 'doubtful' && word.by.includes(id))
+        .sort((a, b) => a.category - b.category)
+        .map(({ text }) => text),
+    }
+  }
+
+  /** By the sides of that moment: a player may have been removed since. */
+  private pointsOfWord({ double, outcomes }: Asked) {
+    const sideOf = (id: string) => outcomes[id]?.side ?? id
+    return (word: Word) => worth(this.rules, word, sideOf) * (double ? 2 : 1)
+  }
+
+  /** The best word of the side in each category. Nothing to gain by being quick, nor to lose. */
+  private scoreWords(side: Side, asked: Asked) {
+    const team = this.members(side.id).map(({ id }) => id)
+    const members = (team.length > 0 ? team : [side.id]).filter((id) => asked.outcomes[id])
+    if (members.length === 0) return
+    const won = sideWins(this.rules, asked.words!, members, this.sideId)
+    const points = won.points * (asked.double ? 2 : 1)
+    side.score += points
+    asked.gains[side.id] = { points, bonus: 0, seconds: null, delta: points }
+    if (won.by !== null) asked.gains[side.id]!.by = won.by
   }
 
   private reveal() {
@@ -1290,12 +1908,16 @@ export class Game {
     const { current, round } = state
     const question = this.question()
     const double = this.isDouble()
+    const duel = this.duelPlayed()
     const outcomes: Record<string, Outcome> = {}
     const gains: Record<string, Gain> = {}
+    const words = current!.vote && settle(current!.vote, this.exists)
     for (const [id, given] of Object.entries(current!.answers)) {
       const player = this.byId(id)
       if (!player) continue
-      const verdict = judge(rules, question, given.answer, current!.deal ?? undefined)
+      const verdict = words
+        ? verdictOf(words, id, given.answer)
+        : judge(rules, question, given.answer, current!.deal ?? undefined)
       outcomes[id] = { ...given, verdict, side: this.sideOf(player).id }
     }
     const asked: Asked = {
@@ -1308,43 +1930,59 @@ export class Game {
       gains,
       participants: current!.participants,
       flagged: false,
-      round: state.roundIndex,
-      actions: state.bought.map((action) => ({ ...action, paid: 0, points: 0 })),
+      round: state.interlude?.after === 0 ? state.interlude.round : state.roundIndex,
+      // They are for the question after a duel.
+      actions: duel ? [] : state.bought.map((action) => ({ ...action, paid: 0, points: 0 })),
+      ...(duel && { duel: { challenger: duel.challenger, opponent: duel.opponent, winner: null } }),
+      ...(words && { words }),
     }
-    state.bought = []
+    if (!duel) state.bought = []
     state.history.push(asked)
     this.pay(asked)
     if (round!.climbs) this.climb(asked, question as ChoiceQuestion)
+    else if (words) for (const side of this.sides()) this.scoreWords(side, asked)
+    else if (duel) this.scoreDuel(asked, question)
     else for (const side of this.sides()) this.score(side, asked, question)
     this.play(asked)
     const paid = (side: string) => this.stake(side, asked)
-    this.log('reveal', revealed(rules, state, question, { paid, moved: (side) => this.moved(side, asked) }))
+    const lines = words?.map((word) => ({
+      ...this.wordLine(question as LettersQuestion, word),
+      points: this.pointsOfWord(asked)(word),
+    }))
+    this.log('reveal', {
+      ...revealed(rules, state, question, { paid, moved: (side) => this.moved(side, asked) }),
+      ...(lines && { words: lines }),
+    })
     const answered = Object.values(outcomes)
     this.count(current!.key, answered)
     state.current = null
     this.adapt(asked)
 
-    if (this.goesOn()) {
-      round!.index++
-      this.deal()
-      this.events.prepare(this.questionView()!)
-      round!.index--
+    const main = this.mainRound()!
+    // The intro of an interlude leaves the time to send it.
+    if (this.goesOn(main) && !this.nextInterlude()) {
+      this.inMainRound(() => {
+        main.index++
+        this.deal()
+        this.events.prepare(this.questionView()!)
+        main.index--
+      })
     }
     this.enter('reveal', rules.phases.reveal)
     this.events.save()
   }
 
   /** Is there another question in this round? A ladder that nobody climbs any more is over. */
-  private goesOn(): boolean {
-    const { keys, index, climbs } = this.state.round!
-    return index + 1 < keys.length && (!climbs || this.climbing() > 0)
+  private goesOn({ keys, index, climbs } = this.state.round!): boolean {
+    return index + 1 < keys.length && (!climbs || this.climbing(climbs) > 0)
   }
 
   /** Adaptive difficulty: the level follows the answers, and the questions to come follow it. */
   private adapt(asked: Asked) {
     const { state } = this
     const { level } = state
-    if (level === undefined || themeless(asked.kind)) return
+    if (level === undefined || asked.duel) return
+    if (themeless(asked.kind) && asked.kind !== 'flags') return
     const silent = asked.participants.filter(
       (id) => !asked.outcomes[id] && this.byId(id) && this.here(id),
     )
@@ -1369,7 +2007,11 @@ export class Game {
     // The questions of a group are played whatever the level.
     if (count <= 0 || everyLevel(round.kind)) return
     const asked = round.keys.slice(0, from)
-    round.keys = [...asked, ...this.drawQuestions(round.kind, round.theme, count, asked)]
+    const others =
+      round.kind === 'flags'
+        ? this.drawFlags(count, asked)
+        : this.drawQuestions(round.kind as Kind, round.theme, count, asked)
+    round.keys = [...asked, ...others]
   }
 
   /** Gives a side what its answers are worth. */
@@ -1382,13 +2024,15 @@ export class Game {
     if (given.length === 0) return
     // The first vote for what the team has decided stands for all of them.
     if (votes) given = given.filter(([id]) => id === votes[0]?.id)
-    const { points, bonus, seconds, counted } = pointsOf(
+    const { points: worth, bonus, seconds, counted } = pointsOf(
       this.rules,
       question,
       given.map(([, outcome]) => outcome),
       asked.double ? 2 : 1,
       asked.deal ?? undefined,
     )
+    // Nobody loses anything in a duel.
+    const points = asked.duel ? Math.max(0, worth) : worth
     const before = side.score
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, bonus, seconds, delta: side.score - before }
@@ -1400,11 +2044,12 @@ export class Game {
   }
 
   /**
-   * The success rate of a question, in the review file. A sudoku has nothing to correct, nor has a file
-   * of the admin.
+   * The success rate of a question, in the review file. What the server draws has nothing to correct,
+   * nor has a file of the admin.
    */
   private count(key: string, outcomes: Outcome[], times: 1 | -1 = 1) {
-    if (readSudoku(key) || this.ownTracks.has(key)) return
+    if (readSudoku(key) || readLetters(key) || readMini(key) || this.ownTracks.has(key)) return
+    if (this.find(key)?.type === 'flag' && !isStory(key)) return
     const right = outcomes.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
     this.events.asked(key, times * outcomes.length, times * right.length)
   }
@@ -1421,14 +2066,16 @@ export class Game {
   }
 
   private isDouble() {
-    const { settings, roundIndex, plan } = this.state
-    return settings.lastDouble && plan.length > 1 && roundIndex === plan.length - 1
+    const { settings, roundIndex, plan, interlude } = this.state
+    return !interlude && settings.lastDouble && plan.length > 1 && roundIndex === plan.length - 1
   }
 
   private nextQuestion() {
     const { state } = this
     const round = state.round!
-    if (!this.goesOn()) return this.enterRanking()
+    if (!this.goesOn()) return state.interlude ? this.endInterlude() : this.enterRanking()
+    const interlude = this.nextInterlude()
+    if (interlude) return this.beginInterlude(interlude)
     round.index++
     // The next question is usually dealt during the reveal; not after a skip.
     if (state.current?.key !== round.keys[round.index]) {
@@ -1467,6 +2114,8 @@ export class Game {
       // Nothing could be bought during a ladder: the actions given before it are not lost.
       const kept = (side: Side) => (state.round?.kind === 'ladder' ? readFree(side.free) : [])
       for (const side of ranked) side.free = freeAt(side === last, kept(side))
+      // So is the duel, asked for or not.
+      state.duel = last && this.canDuel() ? { challenger: last.id, opponent: null } : null
     }
     this.log('ranking', {
       ranking: ranking(this.standings()),
@@ -1474,6 +2123,7 @@ export class Game {
       options,
       chooser: this.nameOf(state.themeChoice?.chooser ?? null),
       ...(this.withActions() && last && { free: this.nameOf(last.id) }),
+      ...(state.duel && { duel: this.nameOf(state.duel.challenger) }),
     })
     this.enter('ranking', rules.phases.ranking)
     this.events.save()
@@ -1497,10 +2147,12 @@ export class Game {
   }
 
   private finish() {
+    this.resumeRound()
     this.settleClimbs()
     this.state.bought = []
     this.state.current = null
     this.state.themeChoice = null
+    this.state.duel = null
     this.log('podium', { ranking: ranking(this.standings()) })
     this.noteRanking()
     this.enter('podium', null)
@@ -1519,7 +2171,7 @@ export class Game {
     // A round stopped before its first reveal is not one.
     const played = state.history.some((asked) => asked.round === index && counts(asked))
     if (last && (last.round === index || !played)) last.scores = scores
-    else if (played) rankings.push({ round: index, kind: round.kind, theme: round.theme, scores })
+    else if (played) rankings.push({ round: index, kind: round.kind as Kind, theme: round.theme, scores })
   }
 
   /** Null until the game is over. */
@@ -1558,8 +2210,9 @@ export class Game {
           this.replaceTrack(false)
           return null
         }
+        if (this.choosing()) this.settleDuelTheme()
         if (state.phase === 'reading') state.current!.openAt = Date.now()
-        if (state.phase === 'question') this.reveal()
+        if (state.phase === 'question') this.close()
         else this.advance()
         return null
       case 'skip':
@@ -1614,6 +2267,7 @@ export class Game {
         this.presence.delete(action.player)
         this.dropEmptyTeams()
         this.forgetActions()
+        this.forgetDuel()
         this.checkProgress()
         break
     }
@@ -1646,7 +2300,7 @@ export class Game {
       state.paused = null
       return this.enterLoading()
     }
-    const countdown = state.phase === 'reading' || state.phase === 'question'
+    const countdown = ['reading', 'question', 'vote'].includes(state.phase)
     const resumeAt = now + (countdown ? rules.phases.resume * 1000 : 0)
     this.shift(resumeAt - state.paused.at)
     state.paused.resumeAt = resumeAt
@@ -1672,10 +2326,10 @@ export class Game {
 
   private skip() {
     const { state } = this
-    if (asking.includes(state.phase)) {
+    if (asking.includes(state.phase) || state.phase === 'vote') {
       this.log('cancelled', { question: state.current!.id, key: state.current!.key })
       this.unpause()
-      this.giveBack()
+      if (!this.duelPlayed()) this.giveBack()
       this.redo(state.current?.before)
       this.nextQuestion()
     } else if (state.phase === 'reveal') {
@@ -1690,8 +2344,8 @@ export class Game {
         const level = state.level!
         state.level = level - last.shift
         delete last.shift
-        // The phones already have the next question.
-        this.redraw(state.round!.index + 2)
+        // The phones already have the next question, unless an interlude comes before it.
+        this.redraw(state.round!.index + (state.current ? 2 : 1))
         this.logLevel(level)
       }
       if (state.round!.climbs) this.giveBack()
@@ -1719,7 +2373,7 @@ export class Game {
   /** The round of the next question, if there is one. */
   private nextRound(): number | null {
     const { roundIndex } = this.state
-    if (this.goesOn()) return roundIndex
+    if (this.goesOn(this.mainRound()!)) return roundIndex
     return this.kindOfRound(roundIndex + 1) ? roundIndex + 1 : null
   }
 
@@ -1730,9 +2384,9 @@ export class Game {
     if (state.phase !== 'reveal' || !this.withActions()) return offers
     const next = this.nextRound()
     if (next === null) return offers
-    const kind = next === state.roundIndex ? state.round!.kind : this.kindOfRound(next)
-    // The ladder has its lifelines instead.
-    if (kind === 'ladder') return offers
+    const kind = next === state.roundIndex ? this.mainRound()!.kind : this.kindOfRound(next)
+    // The ladder has its lifelines instead. They apply to an interlude, when it comes first.
+    if (kind === 'ladder' && !this.nextInterlude()) return offers
     const paid = paidBefore(state.history)
     const sides = this.ranked()
     const views = sides.map(({ id }) => this.sideView(id)!)
@@ -1873,8 +2527,7 @@ export class Game {
 
   // --- Rising ladder -----------------------------------------------------------------------
 
-  private climbing(): number {
-    const { climbs } = this.state.round!
+  private climbing(climbs = this.state.round!.climbs): number {
     return this.sides().filter(({ id }) => climbs?.[id]?.left === null).length
   }
 
@@ -1960,7 +2613,7 @@ export class Game {
         const answer = current.answers[mate]?.answer
         if (!answer) return { nick, did: 'waiting', answer: null }
         if (answer.mode === 'pass') return { nick, did: 'passed', answer: null }
-        const long = ['order', 'picks', 'chain', 'grid'].includes(answer.mode)
+        const long = ['order', 'picks', 'chain', 'grid', 'words', 'mini'].includes(answer.mode)
         return { nick, did: 'answered', answer: long ? null : answer }
       })
   }
@@ -2308,11 +2961,28 @@ export class Game {
       text: question.text,
       limit: this.limit(),
       ...(question.type === 'choice' &&
-        // On the ladder, the two choices of the 50:50 are only for who uses it.
-        (kind === 'ladder'
+        // On the ladder, the two choices of the 50:50 are only for who uses it. A duel has none.
+        (kind === 'ladder' || kind === 'duel'
           ? { choices: deal!.choices }
           : { ...deal!, typed: question.typed !== false })),
       ...this.shown(question, deal),
+      ...(question.type === 'flag' && this.flagView(question, state.current.id, deal!, false)),
+    }
+  }
+
+  /** Before the reveal, a flag is only a place in a question: a phone must not read its country. */
+  private flagView(
+    { shown, pick, flags }: FlagQuestion,
+    id: number,
+    { choices }: Deal,
+    revealed: boolean,
+  ): Partial<QuestionView> {
+    const address = (place: string | number) => `/api/games/${this.state.code}/flag/${id}/${place}`
+    return {
+      choices: pick && !revealed ? ['A', 'B', 'C', 'D'] : choices,
+      ...(pick && { pick }),
+      ...(shown && { flag: address(revealed ? 'colours' : 'shown') }),
+      ...(flags && (pick || revealed) && { flags: choices.map((_, i) => address(i)) }),
     }
   }
 
@@ -2337,6 +3007,12 @@ export class Game {
           steps: question.steps.slice(0, deal!.count).map(({ text }) => text),
           each: this.rules.kinds.chain.each,
         }
+      case 'letters': {
+        const names = categoryNames[this.state.settings.lang]
+        return { letter: question.letter, categories: question.categories.map((one) => names[one]) }
+      }
+      case 'mini':
+        return { puzzle: question.items }
       case 'audio':
         return { choices: deal!.choices, song: !!question.artist }
       default:
@@ -2351,29 +3027,37 @@ export class Game {
         ? { items: question.items }
         : question.type === 'sudoku'
           ? { grid: question.solution }
-          : question.type === 'list'
-            ? { intruder: question.intruder }
-            : question.type === 'chain'
-              ? {
-                  steps: question.steps
-                    .slice(0, deal?.count)
-                    .map(({ text, answer }) => ({ text, answer })),
-                }
-              : { answer: rightLabel(question) }
-    return { ...right, ...(explanation && { explanation }) }
+          : question.type === 'letters'
+            ? {}
+            : question.type === 'mini'
+              ? { play: question.right }
+              : question.type === 'list'
+                ? { intruder: question.intruder }
+                : question.type === 'chain'
+                  ? {
+                      steps: question.steps
+                        .slice(0, deal?.count)
+                        .map(({ text, answer }) => ({ text, answer })),
+                    }
+                  : { answer: rightLabel(question) }
+    const credit = question.type === 'picture' && question.credit
+    return { ...right, ...(explanation && { explanation }), ...(credit && { credit }) }
   }
 
   options(): Options {
     const { settings, plan } = this.state
-    const { kinds, teams, actions, lastDouble, rounds, mixed = false } = settings
+    const { kinds, teams, actions, lastDouble, rounds, mixed = false, games = false, duels = false } = settings
     // The plan is made at the start; nothing is doubled in a game of one round.
-    return { kinds, teams, actions, lastDouble: lastDouble && (plan.length || rounds) > 1, mixed }
+    // Nor is there a ranking before another round.
+    const several = (plan.length || rounds) > 1
+    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several }
   }
 
   private common(): CommonView {
     const { state } = this
-    const { round } = state
-    const shown = ['reading', 'question', 'holding'].includes(state.phase)
+    const round = this.mainRound()
+    const open = ['reading', 'question', 'holding'].includes(state.phase)
+    const shown = open || state.phase === 'vote'
     const revealed = state.phase === 'reveal' ? state.history.at(-1)! : null
     let question = shown ? this.questionView() : null
     let solution: CommonView['solution'] = null
@@ -2387,16 +3071,20 @@ export class Game {
         limit: this.limit(revealed.deal),
         ...(source.type === 'choice' && { choices: revealed.deal!.choices }),
         ...this.shown(source, revealed.deal),
+        ...(source.type === 'flag' && this.flagView(source, revealed.id!, revealed.deal!, true)),
       }
       solution = this.solution(source, revealed.deal)
     }
+    // A duel comes before a mini-game: the actions already bought are for that one.
+    const before =
+      ['reveal', 'ranking'].includes(state.phase) || (state.phase === 'intro' && !!this.duelPlayed())
     return {
       code: state.code,
       lang: state.settings.lang,
       options: this.options(),
       phase: state.phase,
       endsAt: state.endsAt,
-      openAt: shown ? state.current!.openAt : null,
+      openAt: open ? state.current!.openAt : null,
       paused: state.paused && {
         resumeAt: state.paused.resumeAt,
         auto: state.paused.auto,
@@ -2407,18 +3095,22 @@ export class Game {
       round: round && {
         index: state.roundIndex,
         total: state.plan.length,
-        kind: round.kind,
+        kind: round.kind as Kind,
         theme: round.theme,
         double: this.isDouble(),
         ...(round.kind === 'pair' && { options: this.optionsOf(round.keys[round.index]!) }),
       },
-      progress: !round?.keys.length ? null : { index: round.index, total: round.keys.length },
+      interlude: state.interlude?.kind === 'mini' ? interludeView(state.interlude) : null,
+      nextInterlude: before ? interludeView(this.nextInterlude()) : null,
+      duel: this.duelView(),
+      duelAhead: this.duelAhead(),
+      progress: state.interlude || !round?.keys.length ? null : { index: round.index, total: round.keys.length },
       question,
       solution,
       actions: revealed && this.actionViews(revealed),
       ladder: this.ladderView(),
       nextKind: state.phase === 'ranking' ? this.kindOfRound(state.roundIndex + 1) : null,
-      themeChoice: state.themeChoice,
+      themeChoice: state.phase === 'ranking' ? state.themeChoice : null,
     }
   }
 
@@ -2472,6 +3164,7 @@ export class Game {
       playing: participants.includes(id),
       answer: outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
       mates: this.matesView(player),
+      vote: this.voteView(id),
       result: last && {
         verdict,
         ...(player.team && decided !== undefined && { decided }),
@@ -2492,9 +3185,14 @@ export class Game {
               }))
           : [],
         claim: claimed ? 'sent' : this.claimable(id) ? 'possible' : null,
+        words:
+          last.words && outcome
+            ? ownWords(last.words, id, outcome.answer, this.pointsOfWord(last))
+            : null,
       },
       offer: offers.get(side.id) ?? null,
       bought: this.boughtView(side.id),
+      rivals: this.rivalsOf(side),
       freeAction: this.withActions() && readFree(side.free).length > 0 && !this.endsOnLadder(),
       climb,
       podium: over ? standings.slice(0, 3) : null,
@@ -2516,6 +3214,7 @@ export class Game {
     const present = current?.participants.filter((id) => this.byId(id)) ?? []
     let answered = present.filter((id) => current!.answers[id]).length
     let expected = present.length
+    const { duel } = common
     if (common.ladder && question && state.phase !== 'reveal') {
       const sides = new Set(present.map((id) => this.sideOf(this.byId(id)!).id))
       expected = sides.size
@@ -2526,6 +3225,12 @@ export class Game {
         question = { ...question, limit }
       }
     }
+    if (state.phase === 'vote') {
+      const voters = this.jury()
+      expected = voters.length
+      answered = voters.filter(({ done }) => done).length
+    }
+    const labels = question?.categories ?? []
     return {
       ...common,
       question,
@@ -2540,11 +3245,33 @@ export class Game {
       })),
       answered,
       expected,
+      doubts:
+        state.phase === 'vote' && !state.paused
+          ? doubtViews(labels, current!.vote!.words.filter(this.stands))
+          : null,
+      found:
+        state.phase === 'reveal' && last!.words
+          ? foundViews(labels, last!.words, this.pointsOfWord(last!), (id) => this.byId(id)?.nick)
+          : null,
+      ...(duel &&
+        question &&
+        state.phase !== 'reveal' && {
+          duel: {
+            ...duel,
+            answered: {
+              challenger: this.hasDecided(duel.challenger.id),
+              opponent: this.hasDecided(duel.opponent.id),
+            },
+          },
+        }),
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
+      race: this.raceView(),
       shift: state.phase === 'reveal' ? this.shiftOf(last!) : null,
       decided: state.phase === 'reveal' ? this.decided(last!) : [],
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
       track: this.trackView(),
+      picture: this.pictureView(),
+      revealed: this.pictureView(true),
       startable: state.phase !== 'lobby' || this.canStart(),
       flag: last
         ? {
@@ -2591,7 +3318,12 @@ export class Game {
         count: count((a) => a.mode === 'picks' && a.picks.includes(i)),
         right: label !== question.intruder,
       }))
-    } else if (question.type === 'choice' || question.type === 'audio' || question.type === 'pair') {
+    } else if (
+      question.type === 'choice' ||
+      question.type === 'audio' ||
+      question.type === 'pair' ||
+      question.type === 'flag'
+    ) {
       const answer = rightLabel(question)
       choices = asked.deal!.choices.map((label, i) => ({
         label,

@@ -1,0 +1,203 @@
+alice blue
+amaranth
+amber
+amethyst
+apricot
+aqua
+aquamarine
+ash grey
+auburn
+avocado
+azure
+baby blue
+beige
+black
+Bleu de France
+blonde
+blood red
+blue
+blue-green
+bordeaux
+bottle green
+brick red
+British racing green
+bronze
+brown
+burgundy
+burnt orange
+burnt sienna
+cadmium pigments
+camel
+canary yellow
+caramel
+cardinal
+carmine
+cerise
+cerulean
+champagne
+charcoal
+cherry
+chestnut
+chocolate
+claret
+cobalt
+cobalt blue
+coffee
+copper
+coral
+cornflower blue
+cosmic latte
+cream
+crimson
+cyan
+dark blue
+dark green
+dark red
+denim
+dove grey
+ebony
+ecru
+eggplant
+eggshell
+Egyptian blue
+Eigengrau
+electric blue
+emerald
+Falu red
+fawn
+feldgrau
+flame
+flamingo pink
+flesh
+forest green
+fuchsia
+gamboge
+garnet
+ginger
+glaucousness
+gold
+golden
+green
+grey|gray
+gunmetal
+hazel
+heather
+henna
+honey
+hot pink
+hunter green
+ice blue
+Indian red
+Indian Yellow
+indigo
+International Klein Blue
+iris
+isabelline
+ivory
+jade
+jasmine
+jet
+jet black
+khaki
+lavender
+lemon
+light blue
+light green
+lilac
+lime
+lime green
+linen
+liver
+magenta
+mahogany
+maize
+maroon
+mauve
+Maya blue
+midnight blue
+mint
+mint green
+monochrome
+moss green
+mulberry
+mustard
+Naples yellow
+navy|navy blue
+neon green
+neon pink
+Nile green
+nude
+ochre
+off-white
+olive
+olive green
+orange
+orchid
+oxblood
+pale blue
+pastel pink
+peach
+pearl
+periwinkle
+Persian blue
+pine green
+pink
+pistachio
+platinum
+plum
+puce
+purple
+racing green
+raspberry
+red
+roan
+rose
+royal blue
+ruby
+russet
+rust
+saffron
+sage
+salmon
+sand
+sapphire
+scarlet
+school bus yellow
+sea green
+sepia
+sienna
+silver
+sinopia
+sky blue
+slate
+slate gray
+spring green
+steel blue
+strawberry blonde
+tan
+tangerine
+taupe
+tawny
+teal
+terracotta
+Tiffany Blue
+tomato
+topaz
+turquoise
+ultramarine
+ultraviolet
+umber
+vanilla
+Venetian red
+verdigris
+vermilion
+violet
+viridian
+walnut
+watermelon
+wheat
+white
+wine
+wisteria
+yellow
+YInMn Blue

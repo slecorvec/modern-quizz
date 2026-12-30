@@ -11,7 +11,11 @@ try {
   console.error(`Configuration: ${(error as Error).message}`)
   process.exit(1)
 }
-const { library, problems } = loadLibrary(config.packFolders, config.musicFolder)
+const { library, problems } = loadLibrary(
+  config.packFolders,
+  config.musicFolder,
+  !!config.tmdbKey,
+)
 for (const problem of problems) console.warn(`Packs: ${problem}`)
 const count = library.packs.reduce(
   (sum, { questions }) => sum + Object.values(questions).reduce((n, list) => n + list.length, 0),

@@ -9,25 +9,29 @@
   let { options }: { options: Options } = $props()
 
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
-  const named = (kinds: Kind[]) =>
-    new Intl.ListFormat(i18n.lang).format(
-      kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
-    )
+  const named = (kinds: Kind[], ...others: string[]) =>
+    new Intl.ListFormat(i18n.lang).format([
+      ...kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
+      ...others,
+    ])
   const bonus = $derived(share(rules.speedBonus.share))
-  const falling = $derived(named(['hints']))
+  const falling = $derived(named(['hints', 'picture']))
   const memory = $derived(named(['chain']))
-  const costly = $derived(named(['risk', 'truefalse', 'music', 'list', 'pair']))
+  const costly = $derived(named(['risk', 'truefalse', 'music', 'list', 'pair', 'flags']))
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
+  const letters = $derived(named(['letters']))
+  /** Those where the best answer of a team is the one of a member. */
+  const usual = $derived(others.filter((kind) => kind !== 'letters'))
   /** Where answering fast brings more. */
-  const quick = $derived(others.some((kind) => kind !== 'hints' && kind !== 'chain'))
+  const quick = $derived(usual.some((kind) => !['hints', 'picture', 'chain'].includes(kind)))
   /** The ladder has none, and is alone in its game. */
   const acting = $derived(options.actions && others.length > 0)
   /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
-  const majority = $derived(named(options.kinds.filter(voted)))
-  const best = $derived(!options.kinds.every(voted))
-  const lowered = $derived(named(['risk', 'music', 'list', 'hints']))
+  const majority = $derived(named(options.kinds.filter(voted), ...(options.duels ? [t('ruleVoteDuel')] : [])))
+  const best = $derived(!usual.every(voted))
+  const lowered = $derived(named(['risk', 'music', 'list', 'flags', 'hints', 'picture']))
 </script>
 
 <div class="rules">
@@ -48,7 +52,17 @@
         {t('rulePenaltyMore', { kinds: costly })}
       </li>
     {/if}
+    {#if letters}
+      <li>
+        <b>{t('ruleLetters', { kind: letters })}</b>
+        {t('ruleLettersMore', rules.kinds.letters.points)}
+      </li>
+    {/if}
     {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderMore')}</li>{/if}
+    {#if options.games}<li><b>{t('ruleGames')}</b> {t('ruleGamesMore')}</li>{/if}
+    {#if options.duels}
+      <li><b>{t('ruleDuel')}</b> {t('ruleDuelMore', { n: rules.duel.points })}</li>
+    {/if}
     {#if options.lastDouble}<li><b>{t('ruleDouble')}</b> {t('ruleDoubleMore')}</li>{/if}
     {#if options.mixed}
       {#if acting}<li><b>{t('ruleLast')}</b> {t('ruleLastGift')}</li>{/if}
@@ -67,6 +81,7 @@
           {#if named(['risk', 'music', 'list'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
+      {#if letters}<li><b>{t('ruleLetters', { kind: letters })}</b> {t('ruleLettersTeam')}</li>{/if}
       {#if majority}<li><b>{t('ruleVote')}</b> {t('ruleVoteMore', { kinds: majority })}</li>{/if}
     </ul>
   {/if}
@@ -80,6 +95,7 @@
     </ul>
     <p><b>{t('ruleActionsOnce')}</b> {t('ruleActionsFree')}</p>
     <p>{t('ruleStake')}</p>
+    {#if options.duels}<p>{t('ruleDuelActions')}</p>{/if}
     {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
   {/if}
 </div>

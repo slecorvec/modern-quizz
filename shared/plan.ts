@@ -1,4 +1,5 @@
 import { chainLength, chainTimes } from './chain.ts'
+import { countPlaces, gamesFor } from './interludes.ts'
 import type { Rules } from './rules.ts'
 import {
   difficulties,
@@ -6,6 +7,7 @@ import {
   fixedSize,
   kinds,
   mostOf,
+  questionless,
   type Kind,
   type Settings,
 } from './types.ts'
@@ -55,7 +57,7 @@ export function planKinds(
 /**
  * Order of the kinds of rounds. A kind never comes twice in a row unless it is alone. Each kind
  * comes once if there are enough rounds; then those that cover many themes come more often.
- * Sudoku, which needs no question, does not make up for a game without any: no plan then.
+ * Those that need no question do not make up for a game without any: no plan then.
  */
 function planOthers(
   rounds: number,
@@ -67,7 +69,7 @@ function planOthers(
     .map((entry) => ({ ...entry, used: 0, draw: random() }))
     .sort((a, b) => a.draw - b.draw)
   const plan: Kind[] = []
-  const asks = ({ kind }: { kind: Kind }) => kind !== 'sudoku'
+  const asks = ({ kind }: { kind: Kind }) => !questionless(kind)
   if (available.some(asks) && !pool.some(asks)) return plan
   while (plan.length < rounds && pool.length > 0) {
     const last = plan.at(-1)
@@ -100,16 +102,24 @@ function planOthers(
 export function estimateSeconds(
   rules: Rules,
   plan: Kind[],
-  settings: Pick<Settings, 'questions'> & Partial<Pick<Settings, 'difficulty'>> = {},
+  settings: Pick<Settings, 'questions' | 'games'> &
+    Partial<Pick<Settings, 'kinds' | 'difficulty'>> = {},
 ): number {
-  const { intro, reveal, ranking } = rules.phases
+  const { intro, vote, reveal, ranking } = rules.phases
   const { difficulty = 'normal' } = settings
+  const games = gamesFor(rules, { kinds: plan, ...settings })
+  const places = plan.map((kind) => ({ kind, size: sizeOf(rules, settings, kind) }))
+  // Which ones come is only drawn at the start.
+  const usual = games.reduce((sum, game) => sum + rules.minigames.limits[game], 0) / games.length
+  const once = intro + rules.phases.reading + rules.earlyEndShare * usual + reveal
+  const minis = games.length > 0 ? countPlaces(places, games.length) * once : 0
   return plan.reduce((total, kind) => {
     const { reading, limit } =
       kind === 'chain'
         ? chainTimes(rules, chainLength(rules, difficulty))
         : { reading: rules.phases.reading, limit: rules.kinds[kind].limit }
     const questions = sizeOf(rules, settings, kind)
-    return total + intro + ranking + questions * (reading + rules.earlyEndShare * limit + reveal)
-  }, 0)
+    const open = rules.earlyEndShare * (limit + (kind === 'letters' ? vote : 0))
+    return total + intro + ranking + questions * (reading + open + reveal)
+  }, minis)
 }

@@ -66,6 +66,7 @@ before the reveal, and the main screen never shows the choices of *choose your r
 | `npm start` | server, on port 8080 |
 | `npm run journal` | lists the games of the data folder; `-- CODE` prints the timeline of one |
 | `npm run music` | cuts excerpts for the blind test (`docs/music.md`); needs ffmpeg |
+| `npm run words` | builds the word lists of *categories* again from Wikidata (`docs/round-types.md`) |
 | `npm run import` | adds the new questions of the sources to the packs (`docs/pack-format.md`) |
 
 ## Tests
