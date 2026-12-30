@@ -290,8 +290,11 @@ real games.
   screen estimates the duration of the game.
 - **[D]** The number of questions of each kind of round is set too, **[P]** from 1 to 20, except for
   the *rising ladder*, which has 15 by nature. By default, it is the one of the
-  [rules](round-types.md#numbers-for-each-round). A shortcut sets them all: short (half), normal, long
-  (half as many again), rounded, 20 at most.
+  [rules](round-types.md#numbers-for-each-round). A shortcut sets them all: short (half), medium, long
+  (half as many again), rounded, 20 at most. **[D]** Each of the three says, before it is chosen, how
+  many questions the whole game will have with it. **[P]** The number has an "≈" when the draw of the
+  kinds, or a lack of questions, can change it.
+- **[D]** A theme can have [sub-themes](#sub-themes), each switched on or off.
 - **[D]** Each element of the setup page explains what it does: see
   [game-flow.md](game-flow.md#2-setup-and-lobby).
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5). It can then
@@ -342,9 +345,8 @@ Their rules and numbers are in [round-types.md](round-types.md#mini-games).
 - **[P]** They score by progress, not only when finished: 100 points are shared between the items, and the
   speed bonus needs all of them right. Nothing is ever lost. In a team, the best member counts.
 - **[P]** Actions are bought for the next question, and an interlude is one: when it comes next, they apply
-  to it, the free action included. The phones say so before the purchase. The repetition, which makes them
-  dearer, counts it in the round that it is in, or that it comes before. Before a *rising ladder*,
-  actions can be bought for the interlude, and still not for the ladder.
+  to it, the free ones included. The phones say so before the purchase. Before a *rising ladder*, actions can
+  be bought for the interlude, and still not for the ladder.
 - **[P]** The points of an interlude are in the score at once, and in those of the round that it is in, or
   that it comes before. The [summary](game-flow.md#summary-of-the-game) leaves its answers out of its
   figures: they say nothing of what a player knows.
@@ -355,6 +357,21 @@ Their rules and numbers are in [round-types.md](round-types.md#mini-games).
 - **[P]** No mini-game relies on colours alone: what must be told apart has a shape or a place of its own. One
   exception, *colour or word*, whose very subject is the colour: its four colours also differ in
   lightness, and passing costs nothing.
+
+### Sub-themes
+
+- **[D]** A theme can hold sub-themes: *Harry Potter* in *geek culture*, the generations of
+  *Pokémon*. All are on by default; the admin switches one off, or keeps only one.
+- **[P]** The list of themes declares them, with the `subtheme` texts and the Wikidata templates that
+  belong to each: see [pack-format.md](pack-format.md#themes).
+- **[P]** A sub-theme is offered when it has 20 questions or more in the language of the game, all
+  packs together. The questions of the others, and those without a sub-theme, make up *the rest*, which is
+  switched like a sub-theme. A theme with nothing to separate has none.
+- **[P]** A question whose sub-theme is off is never asked, whatever the kind of round, nor is a title of
+  the blind test offered as a wrong choice. The music of a folder has no sub-theme: it is in the rest.
+- **[P]** The theme stays the unit of the draw: with a single sub-theme on, it comes as often as another
+  one. A theme with none on is off.
+- **[P]** A game saved without this setting has every sub-theme on.
 
 ### Draw of the questions
 
@@ -573,7 +590,7 @@ where noted, by hand.
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
-  | `wikidata` | fr, en | CC0 | 1,316 in each language: choice, true or false, estimate, timeline |
+  | `wikidata` | fr, en | CC0 | 1,856 in each language: choice, true or false, estimate, timeline |
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
   and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.
@@ -582,6 +599,13 @@ where noted, by hand.
   risk* in every difficulty. They are in French, since the puns do not translate.
 - The *rising ladder* uses the `choice` questions. In French, every level has some, 134 at level 5; in
   English, only levels 2 to 4.
+- **[D]** *Geography* has a varied *true or false*, 250 statements at least, half of them true.
+  **[P]** They are made from Wikidata, from 10 templates at least: capitals, cities, islands, areas,
+  rivers, coasts, languages, currencies. A number is only compared with another one clearly apart; a
+  value in dispute, or that has several answers at the source, gives no statement; a false one is
+  plausible, and its explanation gives the truth. Other themes have statements from Wikidata too.
+- **[P]** The wrong choices of a capital are countries nearby, and the right choice of a question made
+  from Wikidata is not recognised by its length.
 - **[D]** *Geek culture* needs more questions, in every kind of round: it comes first when questions
   are added.
 

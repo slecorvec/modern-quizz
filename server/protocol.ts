@@ -99,6 +99,7 @@ export const gameSettings = object({
   kinds: list({ enum: kinds }, kinds.length, 1),
   // Sudoku needs neither; without any question for the other kinds, the engine does not start.
   themes: list(text(60), 100),
+  without: list(text(121), 500),
   packs: list(text(100), 100),
   lastDouble: { type: 'boolean' },
   teams: { type: 'boolean' },
@@ -108,7 +109,7 @@ export const gameSettings = object({
   adaptive: { type: 'boolean' },
   games: { type: 'boolean' },
   questions,
-}, ['ownMusic', 'mixed', 'adaptive', 'games', 'questions'])
+}, ['without', 'ownMusic', 'mixed', 'adaptive', 'games', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

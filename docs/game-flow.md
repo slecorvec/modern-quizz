@@ -69,8 +69,14 @@ between two questions of a round. **[P]**
   questions end early. Eight rounds take about half an hour. The number of questions is the one set for
   each kind. Each mini-game adds intro + reading + 75 % of the average of their limits + reveal.
 - **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
-  take one away and one to add one; three buttons set them all: *short*, *normal*, *long*.
-- **[D]** Each option, level of difficulty, kind of round, theme and pack of the setup explains what it
+  take one away and one to add one; three buttons set them all: *short*, *medium*, *long*. Each of
+  the three shows the number of questions of the whole game with it, for the current settings.
+- **[D]** A theme that has [sub-themes](spec.md#sub-themes) unfolds, with a button in its chip, to
+  show them. **[P]** The button says how many are on when some are off. A theme that is on in part is neither ticked nor
+  unticked: a tap puts all of it on, another one all off. Ticking a sub-theme of a theme that is off
+  turns on that one alone; unticking the last one turns the theme off. Changing the language of the
+  questions puts every sub-theme back on, since each language has its own.
+- **[D]** Each option, level of difficulty, kind of round, theme, sub-theme and pack of the setup explains what it
   does, in a small box, when the mouse stays on it or the keyboard reaches it; a kind of round gives
   its rule. **[P]** Escape closes the box. It takes no click, and a finger never opens it: it must not
   get in the way of a tap.

@@ -269,8 +269,8 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
   await page.getByLabel(truefalse).check()
   await expect(count(truefalse)).toHaveText('9')
 
-  for (const [name, wanted] of [['Court', '5'], ['Long', '15'], ['Normal', '10']] as const) {
-    const button = page.getByRole('button', { name, exact: true })
+  for (const [name, wanted] of [['Court', '5'], ['Long', '15'], ['Moyen', '10']] as const) {
+    const button = page.getByRole('button', { name: new RegExp(`^${name} `) })
     await expect(button).toHaveAttribute('aria-pressed', 'false')
     await button.click()
     await expect(button).toHaveAttribute('aria-pressed', 'true')
@@ -333,6 +333,8 @@ test('[SETUP-17] each element explains itself', async ({ page }) => {
 })
 
 test('[SETUP-17] a box never leaves a small screen, and a finger opens none', async ({ browser }) => {
+  // One box after the other, each with its delay.
+  test.setTimeout(180_000)
   const small = { width: 320, height: 568 }
   const page = await browser.newPage({ locale: 'fr-FR', viewport: small })
   await openSetup(page)

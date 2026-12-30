@@ -762,9 +762,8 @@ export class Game {
     const used = this.used()
     const questions = this.library.available(settings, kind, used, this.levels())
     if (kind !== 'music') return questions
-    const own = [...this.ownTracks.values()].filter(
-      ({ key, theme }) => settings.themes.includes(theme) && !used.has(key),
-    )
+    const wanted = this.library.wanted(settings)
+    const own = [...this.ownTracks.values()].filter((one) => wanted(one) && !used.has(one.key))
     // One track per title, from a file rather than online.
     const online = (question: AudioQuestion) => Number(question.deezer !== undefined)
     const all = [...own, ...(questions as AudioQuestion[])].sort((a, b) => online(a) - online(b))
@@ -801,9 +800,11 @@ export class Game {
   }
 
   private readTitles(levels: readonly number[]): Titles {
-    const known = this.library.available(this.state.settings, 'music', new Set(), levels)
+    const { settings } = this.state
+    const known = this.library.available(settings, 'music', new Set(), levels)
+    const own = [...this.ownTracks.values()].filter(this.library.wanted(settings))
     const themes: Titles = new Map()
-    for (const question of [...known, ...this.ownTracks.values()] as AudioQuestion[]) {
+    for (const question of [...known, ...own] as AudioQuestion[]) {
       const titles = themes.get(question.theme) ?? new Map<string, AudioQuestion>()
       themes.set(question.theme, titles)
       const title = this.titleOf(question)
