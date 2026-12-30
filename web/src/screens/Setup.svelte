@@ -10,6 +10,7 @@
   import { defaultRules } from '../../../shared/rules.ts'
   import {
     difficulties,
+    endless,
     kinds,
     langs,
     mostQuestions,
@@ -139,10 +140,10 @@
     }
     return sum >= (publicInfo()?.rules.kinds.ladder.questions ?? 0) ? 1 : 0
   })
-  /** A sudoku is drawn by the server: it needs neither a question nor a theme. */
+  /** A sudoku and the flags are drawn by the server: they need neither a question nor a theme. */
   const themesOf = (kind: Kind) => {
     const known = settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
-    if (kind === 'sudoku') return 1
+    if (endless(kind)) return 1
     if (kind === 'ladder') return ladder
     // What is in the folder is only known once it is chosen, on the main screen.
     if (kind !== 'music' || !settings.ownMusic) return known
@@ -381,6 +382,10 @@
           <p>{attribution}{#if extracted}{' '}{t('extracted', { date: day(extracted) })}{/if}</p>
         {/if}
       {/each}
+      <!-- Word for word what TMDB asks for. -->
+      {#if publicInfo()?.posters}
+        <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      {/if}
     </footer>
   {:else}
     <p class="soft">{problem || t('connecting')}</p>
