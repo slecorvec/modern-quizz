@@ -474,6 +474,25 @@ it('[STAR-13] in the journal, and in the summary', () => {
   expect(timeline(never).told).toContain('STAR found by nobody: Marie Curie')
 })
 
+it.each([0, 1])('[STAR-13] found after a round where nothing counted: %i', (skipped) => {
+  const own = table({ settings: { rounds: 3 } })
+  const right = bool(true)
+  for (let round = 0; round < 3; round++) {
+    if (round === skipped) {
+      until(own, 'question')
+      own.game.admin({ do: 'skip' })
+      until(own, 'ranking')
+      expect(own.state.roundIndex).toBe(round)
+      propose(own, 0, 'Marie Curie')
+    } else ask(own, [0, right, 2])
+  }
+  until(own, 'podium')
+  const { rounds, star } = view(own, 0).recap!
+  expect(star!.points).toBeGreaterThan(0)
+  expect(rounds.map(({ points }) => points)).toEqual([75, 75])
+  expect(score(own, 0)).toBe(150 + star!.points)
+})
+
 it('[STAR-14] the numbers of the rules file', () => {
   const kinds = { truefalse: { questions: 1 } }
   const star = { tiles: 6, columns: 3, share: 0.5, points: 10, time: 0, rounds: 4 }

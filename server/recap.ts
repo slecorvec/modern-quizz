@@ -197,6 +197,8 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
     rankings.map(({ scores }) => scores.find((entry) => entry.id === id)?.score ?? null)
 
   const found = state.star?.found
+  // A round that did not count has no ranking of its own: its star is in the one before, or else the first.
+  const foundIn = found && Math.max(0, rankings.findLastIndex(({ round }) => round <= found.round))
   const star = state.star && source.find(state.star.key)
   const starOf = (id: string): Pick<PlayerRecap, 'star'> =>
     star?.type === 'picture'
@@ -213,7 +215,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       const pot = all.some((asked) => asked.round === index && asked.pot !== undefined)
       const boosted = !!token && !token.back
       // Apart: it is not won by the questions of the round.
-      const star = found?.round === index && found.sides.includes(id) ? found.points : 0
+      const star = i === foundIn && found!.sides.includes(id) ? found!.points : 0
       return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0) - star, ...(boosted && { token: true as const }), ...(pot && { pot: true as const }) }]
     })
   }
