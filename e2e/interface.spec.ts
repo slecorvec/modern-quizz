@@ -540,10 +540,13 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await button(host, 'Lancer la partie').click()
   await expect(ana.getByText('Manche 1/2')).toBeVisible()
   await expect(look(ana)).toBeVisible()
+  // The main screen can be told a moment after the phone.
+  await expect.poll(() => seen(host, ana)).toHaveLength(2)
   const between = await seen(host, ana)
   await next(host)
   await expect(button(ana, 'Passer')).toBeEnabled()
   await expect(look(ana)).toHaveCount(0)
+  await expect.poll(() => seen(host, ana)).toHaveLength(2)
   const question = await seen(host, ana)
   expect(new Set([...site, ...between, ...question]).size).toBe(6)
 
