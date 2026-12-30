@@ -2,17 +2,25 @@ import { readFileSync } from 'node:fs'
 import { compile } from 'svelte/compiler'
 import { render } from 'svelte/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MateView } from '../shared/messages.ts'
+import type { Kind } from '../shared/types.ts'
 import {
   ask,
+  bool,
   everyone,
   four,
   gain,
+  give,
+  guess,
+  inOrder,
   lobby,
   members,
   nothing,
   pass,
   score,
   setScore,
+  solved,
+  song,
   started,
   teamId,
   toRound,
@@ -20,7 +28,9 @@ import {
   typed,
   until,
   view,
+  type Choose,
 } from './engine.ts'
+import { testLibrary } from './helpers.ts'
 
 const letters = (count: number) => [...'ABCDEFGHIJKLMNOP'].slice(0, count)
 const range = (count: number, from = 0) => Array.from({ length: count }, (_, i) => from + i)
@@ -247,6 +257,80 @@ describe('the share of a team', () => {
   })
 })
 
+describe('who is last', () => {
+  const settings = { rounds: 5, actions: true }
+  /** Always several themes to choose from. */
+  const library = testLibrary(60)
+  /** What the ranking says to each phone. */
+  const helped = (table: ReturnType<typeof started>) => {
+    const { chooser, chosen } = table.state.themeChoice!
+    return everyone(table, (t, i) => {
+      const { me, freeAction } = view(t, i)
+      return [chosen === null && me.side === chooser, freeAction]
+    })
+  }
+  const toRanking = (table: ReturnType<typeof started>, ...scores: number[]) => {
+    table.game.admin({ do: 'next' })
+    until(table, 'intro')
+    scores.forEach((points, i) => setScore(table, i, points))
+    until(table, 'ranking')
+  }
+  const [no, yes] = [[false, false], [true, true]]
+  /** Alone in the game: one chooses, but there is nobody to act against. */
+  const chooses = [true, false]
+
+  it('[TEAM-30] a team counts as one player', () => {
+    const table = started({ nicks: ['A', 'B', 'Lou', 'Max'], teams: { Reds: [0, 1] }, settings, library })
+    const ranking = (...scores: number[]) => {
+      scores.forEach((points, i) => setScore(table, i, points))
+      until(table, 'ranking')
+    }
+    ranking(300, 300, 200, 100)
+    expect(helped(table)).toEqual([no, no, no, yes])
+    until(table, 'intro')
+    ranking(200, 200, 100, 300)
+    expect(helped(table)).toEqual([no, no, yes, no])
+    until(table, 'intro')
+    ranking(100, 100, 200, 300)
+    expect(helped(table)).toEqual([yes, yes, no, no])
+  })
+
+  it('[TEAM-31] the first of the ranking is never the last', () => {
+    const table = started({ nicks: ['A', 'B', 'Lou', 'Max'], teams: { Reds: [0, 1] }, settings, library })
+    ;[100, 100, 200, 300].forEach((points, i) => setScore(table, i, points))
+    until(table, 'ranking')
+    expect(helped(table)).toEqual([yes, yes, no, no])
+    // The team is now the first one, and the only one there.
+    table.away.add(2).add(3)
+    toRanking(table, 400, 400, 200, 300)
+    expect(helped(table)).toEqual([no, no, no, no])
+    expect(table.state.themeChoice!.chooser).toBeNull()
+    expect(table.state.themeChoice!.options).toContain(table.state.themeChoice!.chosen)
+    // Somebody arrived since, behind it.
+    const late = table.game.join('Late') as { id: string }
+    table.ids.push(late.id)
+    toRanking(table)
+    expect(helped(table)).toEqual([no, no, no, no, no])
+    // The second of the ranking is there alone.
+    table.away.delete(3)
+    table.away.add(0).add(1)
+    toRanking(table)
+    expect(helped(table)).toEqual([no, no, no, yes, no])
+  })
+
+  it('[TEAM-31] alone in the game, one chooses without being the last', () => {
+    const player = started({ nicks: ['Ana'], settings })
+    until(player, 'ranking')
+    expect(helped(player)).toEqual([chooses])
+    // Nobody gave it a free action that somebody arriving later would reveal.
+    player.game.join('Late')
+    expect(helped(player)).toEqual([chooses])
+    const reds = team(2, settings)
+    until(reds, 'ranking')
+    expect(helped(reds)).toEqual([chooses, chooses])
+  })
+})
+
 /** The real component, compiled for the server: what tells a team is only known there. */
 async function component(path: string) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -257,3 +341,64 @@ async function component(path: string) {
   const module = `data:text/javascript,${encodeURIComponent(code)}`
   return (await import(/* @vite-ignore */ module)).default
 }
+
+describe('what the team has answered', () => {
+  const picks: Record<Kind, [Choose, Choose]> = {
+    risk: [four('Rhin'), typed('Volga')],
+    truefalse: [bool(true), bool(false)],
+    hints: [typed('César'), typed('Napoléon')],
+    estimate: [guess(12), guess(200)],
+    timeline: [inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder('Elk', 'Ant', 'Cat', 'Dog', 'Bee')],
+    sudoku: [solved, solved],
+    // The choices of a blind test are drawn.
+    music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
+    ladder: [four('Rhin'), four('Danube')],
+  }
+  it.each(Object.keys(picks) as Kind[])('[TEAM-19] in a round of %s', (kind) => {
+    const table = started({
+      nicks: ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve', 'Fay', 'Gus'],
+      teams: { Reds: [0, 1, 2, 3], Blues: [4, 5] },
+      settings: { kinds: [kind] },
+    })
+    until(table, 'question')
+    const [first, second] = picks[kind]
+    const mates = () => everyone(table, (t, i) => view(t, i).mates)
+    const none = [null, null, null, null, null, null, null]
+    expect(mates()).toEqual(none)
+
+    give(table, 0, first, 1)
+    give(table, 1, nothing, 1)
+    if (kind === 'ladder') {
+      expect(Object.keys(table.state.current!.answers)).toHaveLength(2)
+      return expect(mates()).toEqual(none)
+    }
+    give(table, 4, second, 1)
+    give(table, 6, second, 1)
+    const told = (pick: Choose): MateView['answer'] =>
+      kind === 'timeline' || kind === 'sudoku' ? null : pick(table)
+    const ana = { nick: 'Ana', did: 'answered', answer: told(first) }
+    const bob = { nick: 'Bob', did: 'passed', answer: null }
+    const waiting = (nick: string) => ({ nick, did: 'waiting', answer: null })
+    expect(mates()).toEqual([
+      [bob, waiting('Cleo'), waiting('Dan')],
+      [ana, waiting('Cleo'), waiting('Dan')],
+      null,
+      null,
+      [waiting('Fay')],
+      null,
+      null,
+    ])
+
+    give(table, 2, second, 1)
+    const cleo = { nick: 'Cleo', did: 'answered', answer: told(second) }
+    expect(mates().slice(0, 4)).toEqual([
+      [bob, cleo, waiting('Dan')],
+      [ana, cleo, waiting('Dan')],
+      [ana, bob, waiting('Dan')],
+      null,
+    ])
+    table.game.admin({ do: 'next' })
+    until(table, 'reveal')
+    expect(mates()).toEqual(none)
+  })
+})

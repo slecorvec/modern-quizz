@@ -260,7 +260,7 @@ describe('number of questions', () => {
   it('[SETUP-19] changes the duration', () => {
     const settings = { questions: { truefalse: 5 } }
     expect(estimateSeconds(rules, ['truefalse'], settings)).toBe(125.5)
-    expect(estimateSeconds(rules, ['hints'], settings)).toBe(195)
+    expect(estimateSeconds(rules, ['hints'], settings)).toBe(180)
     const ladder = estimateSeconds(rules, ['ladder'], { questions: { ladder: 3 } })
     expect(ladder).toBe(estimateSeconds(rules, ['ladder']))
   })

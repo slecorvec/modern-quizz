@@ -201,7 +201,7 @@ test.describe(() => {
     await expect(button(ana, 'Passer')).toBeEnabled()
   })
 
-  test('[CLAIM-01] the previous question is flagged, with a reason', async ({ browser, folder }) => {
+  test('[CLAIM-01] the previous question is flagged, in one tap', async ({ browser, folder }) => {
     const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
     const ana = await join(browser, 'fr', code, 'Ana')
     await start(host)
@@ -219,32 +219,18 @@ test.describe(() => {
     const flag = host.getByRole('button', { name: 'Signaler la question précédente' })
     await expect(flag).toHaveAccessibleName(new RegExp(RegExp.escape(second.text)))
     await flag.click()
-    const reasons = host.locator('.reasons button')
-    await button(host, 'EN').click()
-    await expect(reasons).toHaveText([
-      'Wrong answer',
-      'Ambiguous',
-      'Badly written',
-      'Too hard',
-      'Other',
-    ])
-    await button(host, 'FR').click()
-    await expect(reasons).toHaveText([
-      'Réponse fausse',
-      'Ambiguë',
-      'Mal écrite',
-      'Trop difficile',
-      'Autre',
-    ])
-    await button(host, 'Ambiguë').click()
-    await expect(flag).toContainText('Signalée')
-    await expect(button(host, 'Ambiguë')).toBeHidden()
+    await expect(flag).toHaveText(/^\s*✓ Signalée\s*$/)
+    const buttons = await host.getByRole('button').count()
+    await flag.click()
+    await expect(flag).toHaveText(/^\s*✓ Signalée\s*$/)
+    await expect(host.getByRole('button')).toHaveCount(buttons)
+    await expect(host.getByText(/Pourquoi|Ambiguë/)).toHaveCount(0)
 
     await expect(asked(host)).toHaveText(third.text)
     await tap(ana, true, third)
     await expect(revealed(host)).toBeVisible()
     const { flags } = JSON.parse(review(folder))
-    expect(flags).toMatchObject([{ question: second.key, reason: 'ambiguous' }])
+    expect(flags).toMatchObject([{ question: second.key, reason: null }])
     expect(flags).toHaveLength(1)
   })
 })
@@ -391,11 +377,19 @@ test.describe(() => {
     const sounds = (await heard(host)).filter(({ shown }) => !(parseInt(shown) > 8))
     const shown = sounds.map(({ shown }) => shown)
     const seconds = ['8 s', '7 s', '6 s', '5 s', '4 s', '3 s', '2 s', '1 s']
-    expect([...new Set(shown)]).toEqual([...seconds, 'reveal', 'podium'])
-    const { timbre } = sounds.findLast(({ shown }) => shown === '1 s')!
-    const pitches = sounds.filter((s) => s.timbre === timbre).map(({ pitch }) => pitch)
+    // "Time's up" rings at 0, or while the last answers are awaited, when no time is shown.
+    const end = (text: string) => text === '0 s' || text === 'other'
+    expect(sounds.filter(({ shown }) => end(shown)).map(({ timbre }) => timbre)).toContain('triangle')
+    expect([...new Set(shown)].filter((text) => !end(text))).toEqual([...seconds, 'reveal', 'podium'])
+    // The tune of the opening is over after one second.
+    const clock = sounds.filter(({ shown, timbre }) => timbre === 'triangle' && parseInt(shown) < 8)
+    const pitches = clock.filter(({ shown }) => !end(shown)).map(({ pitch }) => pitch)
     expect(pitches.length).toBeGreaterThan(9)
-    expect(pitches).toEqual([...new Set(pitches)].sort((a, b) => a - b))
+    for (const first of [0, 1]) {
+      // Tick, then tock.
+      const own = pitches.filter((_, i) => i % 2 === first)
+      expect(own).toEqual([...new Set(own)].sort((a, b) => a - b))
+    }
     expect(await heard(muted)).toEqual([])
     expect(await heard(ana)).toEqual([])
   })
@@ -415,14 +409,14 @@ test('[ADMIN-18] a countdown for the question, another one between two', async (
   }
   await button(host, 'Lancer la partie').click()
   await expect(host.getByText('Manche 1/2')).toBeVisible()
-  const [between, ...others] = await timbre()
-  expect([between, others]).toEqual([expect.any(String), []])
+  const between = await timbre()
+  expect(between).toHaveLength(1)
   await button(host, 'Suivant').click()
   await expect(asked(host)).toBeVisible()
   await expect(host.getByRole('timer')).toBeVisible()
   const question = await timbre()
-  expect(question).toHaveLength(1)
-  expect(question).not.toEqual([between])
+  expect(question.length).toBeGreaterThan(0)
+  expect(question).not.toContain(between[0])
 
   const silent = async () => {
     await button(host, 'Pause').click()
@@ -434,7 +428,7 @@ test('[ADMIN-18] a countdown for the question, another one between two', async (
   await silent()
   await button(host, 'Suivant').click()
   await expect(revealed(host)).toBeVisible()
-  expect(await timbre()).toEqual([between])
+  expect(await timbre()).toEqual(between)
   await silent()
   for (let n = 2; n <= 8; n++) {
     await button(host, 'Suivant').click()
@@ -445,7 +439,60 @@ test('[ADMIN-18] a countdown for the question, another one between two', async (
   }
   await button(host, 'Suivant').click()
   await expect(host.getByText('Prochaine manche')).toBeVisible()
-  expect(await timbre()).toEqual([between])
+  expect(await timbre()).toEqual(between)
+})
+
+test.describe(() => {
+  test.use({ kinds: { truefalse: { questions: 3, limit: 5 } } })
+  test('[SOUND-04] the jingles of the opening, of the end and of the intermission', async ({ browser }) => {
+    const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
+    const ana = await join(browser, 'fr', code, 'Ana')
+    await host.evaluate(listen)
+    /** Which tunes have started: by their first note, that no countdown plays. */
+    const first = { 523: 'phones', 392: 'end', 784: 'intermission' } as const
+    const tunes = async () => {
+      const found: string[] = []
+      for (const { timbre, pitch } of await heard(host)) {
+        const name = first[Math.round(pitch) as keyof typeof first]
+        const wave = name === 'intermission' ? 'custom' : 'triangle'
+        // The jingle of the opening plays its first note twice.
+        if (name && timbre === wave && found.at(-1) !== name) found.push(name)
+      }
+      return found
+    }
+    const opens = async (question: number) => {
+      await expect(host.getByText(`Question ${question}/3`)).toBeVisible()
+      await expect(button(ana, 'Passer')).toBeEnabled()
+      await host.waitForTimeout(300)
+    }
+    await button(host, 'Lancer la partie').click()
+    await expect(host.getByText('Manche')).toBeVisible()
+    await tunes()
+    await button(host, 'Suivant').click()
+    await opens(1)
+    expect(await tunes()).toEqual(['phones'])
+    await expect(revealed(host)).toBeVisible({ timeout: 10_000 })
+    expect(await tunes()).toEqual(['end', 'intermission'])
+
+    await button(host, 'Suivant').click()
+    await opens(2)
+    await button(ana, 'Passer').click()
+    await expect(revealed(host)).toBeVisible()
+    expect(await tunes()).toEqual(['phones', 'intermission'])
+
+    await button(host, 'Suivant').click()
+    await opens(3)
+    await button(host, 'Pause').click()
+    await expect(paused(host)).toBeVisible()
+    expect(await tunes()).toEqual(['phones'])
+    await button(host, 'Reprendre').click()
+    await expect(button(ana, 'Passer')).toBeEnabled({ timeout: 10_000 })
+    await host.waitForTimeout(300)
+    expect(await tunes()).toEqual(['phones'])
+    await button(ana, 'Passer').click()
+    await expect(revealed(host)).toBeVisible()
+    expect(await tunes()).toEqual(['intermission'])
+  })
 })
 
 test('[ADMIN-19] a browser that plays nothing before a click', async ({
@@ -625,17 +672,13 @@ test('[CLAIM-15] each player flags the question on their phone', async ({ browse
   await expect(host.getByRole('button', { name: /^Signaler/ })).toHaveText(/^\s*⚑ Signaler\s*$/)
 
   await expect(flag(ana)).toHaveText(/^\s*⚑ Signaler\s*$/)
+  const buttons = await ana.getByRole('button').count()
   await flag(ana).click()
-  await expect(flag(ana)).toHaveText(/Signalée/)
-  await expect(ana.locator('.reasons button')).toHaveText([
-    'Réponse fausse',
-    'Ambiguë',
-    'Mal écrite',
-    'Trop difficile',
-    'Autre',
-  ])
-  await button(ana, 'Mal écrite').click()
-  await expect(ana.locator('.reasons')).toHaveCount(0)
+  await expect(flag(ana)).toHaveText(/^\s*✓ Signalée\s*$/)
+  await flag(ana).click()
+  await expect(flag(ana)).toHaveText(/^\s*✓ Signalée\s*$/)
+  await expect(ana.getByRole('button')).toHaveCount(buttons)
+  await expect(ana.getByText(/Pourquoi|Ambiguë/)).toHaveCount(0)
   await flag(bob).click()
   await expect(flag(bob)).toHaveText(/Signalée/)
 
@@ -647,9 +690,10 @@ test('[CLAIM-15] each player flags the question on their phone', async ({ browse
 
   const file = review(folder)
   expect(JSON.parse(file).flags).toMatchObject([
-    { question: key, reason: 'wording' },
+    { question: key, reason: null },
     { question: key, reason: null },
   ])
+  expect(JSON.parse(file).flags).toHaveLength(2)
   expect(file).not.toMatch(/Zorglub|Quetzalcoatl/i)
 })
 
@@ -665,7 +709,6 @@ test.describe(() => {
     await type(ana, String(first.answer))
     await type(bob, 'xyzzy')
     await host.getByRole('button', { name: 'Signaler la question précédente' }).click()
-    await button(host, 'Mal écrite').click()
     await button(host, 'Suivant').click()
     await expect(host.getByText('Question 2/3')).toBeVisible()
     const second = await current(host)
@@ -686,7 +729,7 @@ test.describe(() => {
     const { flags, claims, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
     expect(first.key).toMatch(/^(general-knowledge|openquizzdb|video-games|wikidata)\/./)
-    expect(flags).toEqual([{ question: first.key, reason: 'wording', ...dated }])
+    expect(flags).toEqual([{ question: first.key, reason: null, ...dated }])
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())
     expect(claims).toEqual([{ question: second.key, text: 'plugh', ...dated }])

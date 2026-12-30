@@ -18,13 +18,15 @@ export function speedFactor(rules: Rules, seconds: number, limit: number): numbe
   return (limit - seconds) / (limit - fullSeconds)
 }
 
+/** How many of the hints are on the screens at a given time. */
+export const hintsAt = (rules: Rules, seconds: number): number =>
+  rules.kinds.hints.at.filter((at) => at <= seconds).length
+
 /** Value of a right answer to "four hints" at a given time. */
 export function hintValue(rules: Rules, seconds: number): number {
-  const { limit, points, margin } = rules.kinds.hints
-  const step = limit / points.length
+  const { points, margin } = rules.kinds.hints
   // A new hint lowers the value a little after it appears, so typing is not caught out.
-  const index = Math.floor(Math.max(0, seconds - margin) / step)
-  return points[Math.min(index, points.length - 1)]!
+  return points[Math.max(1, hintsAt(rules, seconds - margin)) - 1]!
 }
 
 /** For each item, in the right order: did the player put it at its place? */
@@ -164,6 +166,8 @@ export interface SideResult {
   bonus: number
   /** Time of the right answer that counted: it separates equal scores. Null for a part. */
   seconds: number | null
+  /** Position of the answer that counted; null when none scored. */
+  counted: number | null
 }
 
 /**
@@ -178,11 +182,11 @@ export function pointsOf(
   factor = 1,
   deal?: Deal,
 ): SideResult {
-  let best: (Judged & { points: number }) | null = null
+  let best: (Judged & { points: number; at: number }) | null = null
   let loss = 0
   let wrong = 0
   const penalised = !['estimate', 'order', 'sudoku'].includes(question.type)
-  for (const judged of answers) {
+  for (const [at, judged] of answers.entries()) {
     const { answer, verdict, seconds } = judged
     const points = exactPoints(rules, question, answer, verdict, seconds, deal)
     if (verdict === 'wrong') {
@@ -192,10 +196,10 @@ export function pointsOf(
       verdict !== 'none' &&
       (!best || points > best.points || (points === best.points && seconds < best.seconds))
     ) {
-      best = { ...judged, points }
+      best = { ...judged, points, at }
     }
   }
-  if (!best) return { points: loss * factor, bonus: 0, seconds: null }
+  if (!best) return { points: loss * factor, bonus: 0, seconds: null, counted: null }
   const { wrongCost, floor } = rules.teams
   const share = Math.max(floor, 1 - wrongCost * wrong)
   const points = Math.round(best.points * share * factor)
@@ -206,5 +210,6 @@ export function pointsOf(
     points,
     bonus: points - Math.round(slow * share * factor),
     seconds: best.verdict === 'partial' ? null : best.seconds,
+    counted: best.at,
   }
 }

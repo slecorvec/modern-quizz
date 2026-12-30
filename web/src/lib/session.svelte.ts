@@ -2,7 +2,6 @@ import { QuizClient, type Socket } from '../../../shared/client.ts'
 import type {
   AdminAction,
   ErrorCode,
-  FlagReason,
   HostView,
   Options,
   PlayerView,
@@ -154,8 +153,8 @@ export class Session {
   claim() {
     this.client.send({ type: 'claim' })
   }
-  flag(reason?: FlagReason) {
-    this.client.send({ type: 'flag', ...(reason && { reason }) })
+  flag() {
+    this.client.send({ type: 'flag' })
   }
   /** Blind test: whether this screen can play the excerpt of a question. */
   track(question: number, ok: boolean) {

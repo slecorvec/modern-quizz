@@ -1,15 +1,17 @@
 <script lang="ts">
+  import Axis from './Axis.svelte'
   import { t } from './i18n.svelte.ts'
 
   /** Items to put in order: drag a line, or tap it, then tap its new place. */
   interface Props {
     items: string[]
+    direction: string
     /** Positions in `items`, in the player's order. */
     order: number[]
     disabled: boolean
     onmove: (order: number[]) => void
   }
-  let { items, order, disabled, onmove }: Props = $props()
+  let { items, direction, order, disabled, onmove }: Props = $props()
 
   let list = $state<HTMLElement>()
   /** The item tapped, waiting for its new place. */
@@ -56,29 +58,31 @@
 </script>
 
 <p class="soft help">{t('howToOrder')}</p>
-<ol
-  class="order"
-  bind:this={list}
-  onpointerdown={down}
-  onpointermove={drag}
-  onpointerup={up}
-  onpointercancel={up}
->
-  {#each order as item, place (item)}
-    <li data-place={place}>
-      <button
-        class={{ dragged: dragged === item }}
-        aria-pressed={picked === item}
-        {disabled}
-        onclick={() => tap(item, place)}
-      >
-        <b class="number">{place + 1}</b>
-        <span>{items[item]}</span>
-        <i aria-hidden="true">⠿</i>
-      </button>
-    </li>
-  {/each}
-</ol>
+<Axis {direction} folds>
+  <ol
+    class="order"
+    bind:this={list}
+    onpointerdown={down}
+    onpointermove={drag}
+    onpointerup={up}
+    onpointercancel={up}
+  >
+    {#each order as item, place (item)}
+      <li data-place={place}>
+        <button
+          class={{ dragged: dragged === item }}
+          aria-pressed={picked === item}
+          {disabled}
+          onclick={() => tap(item, place)}
+        >
+          <b class="number">{place + 1}</b>
+          <span>{items[item]}</span>
+          <i aria-hidden="true">⠿</i>
+        </button>
+      </li>
+    {/each}
+  </ol>
+</Axis>
 
 <style>
   .help {
@@ -88,7 +92,6 @@
   .order {
     display: grid;
     gap: 0.4rem;
-    margin-top: auto;
     /* The finger moves the lines, not the page. */
     touch-action: none;
     user-select: none;
@@ -129,6 +132,11 @@
   }
   .dragged {
     cursor: grabbing;
+  }
+  @media (orientation: portrait) and (max-height: 600px) {
+    .order {
+      gap: 0.25rem;
+    }
   }
   @media (orientation: landscape) and (max-height: 500px) {
     .help {

@@ -8,11 +8,13 @@ import type {
   FlagReason,
   HostView,
   LadderView,
+  MateView,
   Offer,
   Options,
   Phase,
   PlayerView,
   QuestionView,
+  SideView,
   Solution,
   Spread,
   Standing,
@@ -41,6 +43,7 @@ import {
   type Verdict,
 } from '../shared/types.ts'
 import { drawFrom, gapTo, templateOf, wrongTitles, type Title } from './draw.ts'
+import { inClear, ranking, revealed, type Fields, type Log } from './journal.ts'
 import {
   drawLadder,
   held,
@@ -54,9 +57,10 @@ import {
 import { firstLevel, nextLevel } from './level.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
+import { counts, summarise, type Summary } from './recap.ts'
 
 export const maxPlayers = 300
-/** Rising ladder: the most sides that a phone is offered to peek at. */
+/** The most sides that a phone is offered to peek at or to attack, and the most actions it is told of. */
 const maxTargets = 30
 
 /** Blind test: what a theme must have to offer four choices. */
@@ -71,6 +75,8 @@ interface Side {
   /** Total time and number of right answers: the average separates equal scores. */
   rightSeconds: number
   rightCount: number
+  /** Its next action costs nothing. */
+  free?: boolean
 }
 
 interface Player extends Side {
@@ -86,12 +92,11 @@ interface Player extends Side {
 interface Team extends Side {
   name: string
   badge: number
-  /** Its next action costs nothing. */
-  free?: boolean
 }
 
 /** An action, for the question to come. */
 interface Bought {
+  /** Who acts, a lone player too: the name dates from when only teams could, and is in the saved games. */
   team: string
   do: Action
   target: string | null
@@ -122,12 +127,16 @@ interface Outcome extends Given {
   side: string
 }
 
-interface Gain extends SideResult {
+interface Gain extends Omit<SideResult, 'counted'> {
   /** What the score really changed by: it never goes below zero. */
   delta: number
+  /** The player whose answer counted. Absent when none did, and from the games saved before the recap. */
+  by?: string
 }
 
 interface Asked {
+  /** Absent from the games saved before the journal. */
+  id?: number
   key: string
   kind: Kind
   double: boolean
@@ -172,6 +181,14 @@ interface Current {
   before?: Record<string, Climb>
 }
 
+interface Ranking {
+  round: number
+  kind: Kind
+  theme: string | null
+  /** In the order of the ranking. */
+  scores: { id: string; score: number }[]
+}
+
 /** Everything that survives a restart: plain JSON. */
 export interface GameState {
   code: string
@@ -205,13 +222,17 @@ export interface GameState {
   offered?: Record<string, number>
   /** Adaptive difficulty only. */
   level?: number
+  /** The ranking after each round. Absent from the games saved before the recap. */
+  rankings?: Ranking[]
 }
 
 export interface GameEvents {
   /** Something visible changed: send the views again. */
   changed(): void
-  /** Only the number of answers changed: the main screen alone needs it. */
-  progressed(): void
+  /** An answer came: only the main screen, which counts them, and these players need it. */
+  progressed(players: string[]): void
+  /** Only these players see a change. */
+  told(players: string[]): void
   /** The next question can be loaded in advance. */
   prepare(question: QuestionView): void
   save(): void
@@ -219,6 +240,8 @@ export interface GameEvents {
   flagged(key: string, reason?: FlagReason, row?: number): number
   claimed(key: string, text: string): void
   asked(key: string, played: number, right: number): void
+  /** For the journal of the game. */
+  log: Log
 }
 
 type Titles = Map<string, Map<string, AudioQuestion>>
@@ -244,6 +267,8 @@ export class Game {
   private readonly presence = new Map<string, Presence>()
   private readonly ready = new Map<string, number>()
   private lastHere = ''
+  /** The players that the journal says are here. */
+  private readonly noted = new Set<string>()
   /** Blind test: the last question whose excerpt the main screen has, or cannot play. */
   private track: { id: number; ok: boolean } | null = null
   private failures = 0
@@ -256,6 +281,8 @@ export class Game {
   /** Null until it is asked for. */
   private startable: boolean | null = null
   private emptySince: number | null = null
+  /** Computed once the game is over, for all its views. */
+  private summary: Summary | null = null
   private timer: NodeJS.Timeout | undefined
   private readonly heartbeat: NodeJS.Timeout
 
@@ -305,10 +332,35 @@ export class Game {
     clearInterval(this.heartbeat)
   }
 
+  log(...line: Parameters<Log>) {
+    this.events.log(...line)
+  }
+
+  /** A player, with their team, for the journal. */
+  who(id: string | null): Fields {
+    const player = this.byId(id ?? '')
+    return player ? { id, player: player.nick, team: this.teamView(player.team)?.name } : {}
+  }
+
+  private nameOf(id: string | null): string | null {
+    return this.teamView(id)?.name ?? this.byId(id ?? '')?.nick ?? null
+  }
+
+  private notePresence(now: number) {
+    for (const { id } of this.state.players) {
+      const here = this.here(id, now)
+      if (here === this.noted.has(id)) continue
+      this.noted[here ? 'add' : 'delete'](id)
+      this.log(here ? 'back' : 'left', this.who(id))
+    }
+  }
+
   /** After a restart: the interrupted question is cancelled and the game waits, paused. */
   restore() {
     const { state } = this
     if (!running.includes(state.phase)) return
+    const interrupted = asking.includes(state.phase) ? state.current?.id : undefined
+    this.log('restarted', { phase: state.phase, cancelled: interrupted })
     state.paused = null
     if (asking.includes(state.phase)) {
       this.giveBack()
@@ -360,6 +412,8 @@ export class Game {
     }
     state.players.push(player)
     this.seen(player.id)
+    this.noted.add(player.id)
+    this.log('joined', { ...this.who(player.id), late: player.late })
     this.events.save()
     this.events.changed()
     return { key: player.key, id: player.id }
@@ -405,6 +459,7 @@ export class Game {
     while (state.teams.some((team) => team.badge === badge)) badge++
     const team = { id: makeKey(6), name, badge, score: 0, rightSeconds: 0, rightCount: 0 }
     state.teams.push(team)
+    this.log('team', { ...this.who(id), created: name, teamId: team.id })
     return this.moveTo(id, team.id)
   }
 
@@ -419,6 +474,7 @@ export class Game {
       if (this.members(team).length >= this.rules.teams.size) return 'team-full'
     }
     player.team = team
+    this.log('moved', { ...this.who(id), team: this.nameOf(team) })
     this.dropEmptyTeams()
     this.events.save()
     this.events.changed()
@@ -488,6 +544,7 @@ export class Game {
   private enterUntil(phase: Phase, endsAt: number | null) {
     this.state.phase = phase
     this.state.endsAt = endsAt
+    this.log('phase', { phase, endsAt: endsAt && new Date(endsAt).toISOString() }, 'debug')
     this.arm()
     this.events.changed()
   }
@@ -551,7 +608,8 @@ export class Game {
     const here = state.players.map(({ id }) => (this.here(id, now) ? 1 : 0)).join('')
     if (here !== this.lastHere) {
       this.lastHere = here
-      this.events.progressed()
+      this.notePresence(now)
+      this.events.progressed([])
     }
     this.checkProgress()
   }
@@ -597,6 +655,8 @@ export class Game {
     state.plan = this.plan()
     if (state.plan.length === 0) return
     this.freezeTeams()
+    const sides = this.standings().map(({ id, name, team }) => ({ id, name, members: team?.members }))
+    this.log('started', { plan: state.plan, sides })
     this.beginRound()
   }
 
@@ -761,6 +821,7 @@ export class Game {
     if (kind === 'ladder') {
       state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
     }
+    this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), keys })
     this.deal()
     this.enter('intro', rules.phases.intro)
     this.events.prepare(this.questionView()!)
@@ -886,6 +947,7 @@ export class Game {
     this.readTracks()
     const themes: Record<string, number> = {}
     for (const { theme } of this.ownTracks.values()) themes[theme] = (themes[theme] ?? 0) + 1
+    this.log('tracks', { themes, ignored: paths.length - state.tracks.length })
     this.events.save()
     this.events.changed()
     return { themes, ignored: paths.length - state.tracks.length }
@@ -944,6 +1006,7 @@ export class Game {
   markTrack(id: number, ok: boolean) {
     const { state } = this
     if (state.round?.kind !== 'music' || state.current?.id !== id) return
+    this.log('excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
       // Reloaded in the middle of the question: nobody hears it any more.
       if (!ok && !state.paused) this.pauseForMusic()
@@ -962,6 +1025,7 @@ export class Game {
   }
 
   private pauseForMusic() {
+    this.log('no-excerpt', { question: this.state.current?.id })
     this.pause(true)
     this.state.paused!.music = true
   }
@@ -986,6 +1050,7 @@ export class Game {
     const { level = null } = state
     const { reach } = this.rules.adaptive
     const [other] = this.failures < maxFailures ? drawFrom(pool, 1, { level, reach }) : []
+    this.log('replaced', { question: state.current!.id, key: state.current!.key, by: other?.key ?? null })
     if (other) round.keys[round.index] = other.key
     else if (this.failures < maxFailures) round.keys.splice(round.index, 1)
     else round.keys.length = round.index
@@ -1037,31 +1102,66 @@ export class Game {
       const offered = (state.offered ??= {})
       for (const label of state.current!.deal!.choices) offered[label] = (offered[label] ?? 0) + 1
     }
+    this.log('question', this.questionLine())
     this.enterUntil('reading', state.current!.openAt)
     this.events.save()
+  }
+
+  private questionLine(): Fields {
+    const { id, key, participants } = this.state.current!
+    const question = this.question()
+    const difficulty = 'difficulty' in question ? question.difficulty : undefined
+    const shown = { ...this.questionView(), id: undefined }
+    return { question: id, key, ...shown, difficulty, right: this.solution(question), players: participants.length }
+  }
+
+  /** Writes why an answer does not count. Phones repeat theirs until they know that it has arrived. */
+  private turnDown(id: string, question: number, answer: Answer, claimed: number, reason: string) {
+    const { current, history } = this.state
+    const now = current?.id === question ? current : null
+    const past = now ? undefined : history.findLast((asked) => asked.id === question)
+    const repeated = id in (now?.answers ?? past?.outcomes ?? {})
+    this.log(
+      'not-counted',
+      {
+        ...this.who(id),
+        question,
+        answer: inClear(answer, (now ?? past)?.deal),
+        claimed,
+        reason: repeated ? 'repeated' : reason,
+      },
+      repeated || answer.mode === 'pass' ? 'debug' : 'info',
+    )
+    return true
   }
 
   answer(id: string, questionId: number, answer: Answer, claimed: number): boolean {
     const { state, rules } = this
     const { current } = state
-    if (!current || current.id !== questionId) return true
-    if (!current.participants.includes(id) || current.answers[id]) return true
+    const refuse = (reason: string) => this.turnDown(id, questionId, answer, claimed, reason)
+    if (!current || current.id !== questionId) return refuse('late')
+    if (!current.participants.includes(id) || current.answers[id]) {
+      return refuse(current.openAt ? 'not-playing' : 'early')
+    }
     const now = state.paused ? (state.paused.resumeAt ?? state.paused.at) : Date.now()
     const elapsed = (now - current.openAt) / 1000
     // The phone's clock can run a little ahead of the server's.
     if (state.phase === 'reading' ? elapsed < -1 : !['question', 'holding'].includes(state.phase)) {
+      refuse('early')
       return false
     }
     const seconds = Math.max(0, Math.min(Math.max(claimed, elapsed - rules.network.grace), elapsed))
     const limit = this.limitOf(id)
-    if (claimed < 0 || seconds > limit) return true
-    if (!this.fits(id, answer)) return true
+    if (claimed < 0 || seconds > limit) return refuse(claimed < 0 ? 'early' : 'late')
+    if (!this.fits(id, answer)) return refuse('not-offered')
     // The phone gave up before it knew that a lifeline had given it more time.
-    if (answer.mode === 'pass' && claimed === this.limit() && limit > claimed) return true
+    if (answer.mode === 'pass' && claimed === this.limit() && limit > claimed) return refuse('more-time')
     const silent = answer.mode === 'pass' && claimed >= limit
     current.answers[id] = { answer, seconds, ...(silent && { silent }) }
+    const said = { mode: answer.mode, answer: inClear(answer, current.deal), claimed, seconds, silent }
+    this.log('answer', { ...this.who(id), question: questionId, ...said })
     if (this.watched(id)) this.events.changed()
-    else this.events.progressed()
+    else this.events.progressed(this.informed(id))
     this.checkProgress()
     return true
   }
@@ -1139,6 +1239,7 @@ export class Game {
       outcomes[id] = { ...given, verdict, side: this.sideOf(player).id }
     }
     const asked: Asked = {
+      id: current!.id,
       key: current!.key,
       kind: round!.kind,
       double,
@@ -1156,6 +1257,8 @@ export class Game {
     if (round!.climbs) this.climb(asked, question as ChoiceQuestion)
     else for (const side of this.sides()) this.score(side, asked, question)
     this.play(asked)
+    const paid = (side: string) => this.stake(side, asked)
+    this.log('reveal', revealed(rules, state, question, { paid, moved: (side) => this.moved(side, asked) }))
     const answered = Object.values(outcomes)
     this.count(current!.key, answered)
     state.current = null
@@ -1189,7 +1292,14 @@ export class Game {
     const { difficulty } = state.settings
     state.level = nextLevel(this.rules, difficulty, level, this.limit(), outcomes, silent.length)
     asked.shift = state.level - level
-    if (asked.shift) this.redraw(state.round!.index + 1)
+    if (!asked.shift) return
+    this.redraw(state.round!.index + 1)
+    this.logLevel(level)
+  }
+
+  private logLevel(from: number) {
+    const { level, round } = this.state
+    this.log('level', { from, to: level, keys: round!.keys })
   }
 
   /** The questions of the round from that one on, which nobody has seen. */
@@ -1203,18 +1313,19 @@ export class Game {
 
   /** Gives a side what its answers are worth. */
   private score(side: Side, asked: Asked, question: Playable) {
-    const answers = Object.values(asked.outcomes).filter((outcome) => outcome.side === side.id)
-    if (answers.length === 0) return
-    const { points, bonus, seconds } = pointsOf(
+    const given = Object.entries(asked.outcomes).filter(([, outcome]) => outcome.side === side.id)
+    if (given.length === 0) return
+    const { points, bonus, seconds, counted } = pointsOf(
       this.rules,
       question,
-      answers,
+      given.map(([, outcome]) => outcome),
       asked.double ? 2 : 1,
       asked.deal ?? undefined,
     )
     const before = side.score
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, bonus, seconds, delta: side.score - before }
+    if (counted !== null) asked.gains[side.id]!.by = given[counted]![0]
     if (seconds !== null) {
       side.rightCount++
       side.rightSeconds += seconds
@@ -1266,28 +1377,37 @@ export class Game {
     state.current = null
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
+    this.noteRanking()
     const options =
       this.withoutTheme(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
-    const present = this.ranked().filter(
-      (side) => !this.byId(side.id)?.late && this.sideHere(side),
-    )
-    // The last team, even when somebody who plays alone is behind it.
-    const last = present.filter(({ id }) => !this.byId(id)).at(-1) ?? present.at(-1)
+    const ranked = this.ranked()
+    const present = ranked.filter((side) => !this.byId(side.id)?.late && this.sideHere(side))
+    // A team counts as one player, and the first is never the last.
+    const last = present.at(-1) === ranked[0] ? undefined : present.at(-1)
+    // Alone in the game, one chooses all the same.
+    const chooser = ranked.length === 1 ? present[0] : last
     state.themeChoice =
       options.length === 0
         ? null
         : {
-            chooser: options.length > 1 ? (last?.id ?? null) : null,
+            chooser: options.length > 1 ? (chooser?.id ?? null) : null,
             options,
-            chosen: options.length > 1 && last ? null : options[0]!,
+            chosen: options.length > 1 && chooser ? null : options[0]!,
             endsAt: Date.now() + rules.phases.themeChoice * 1000,
           }
     // Nobody is there just after a restart: the free action already given is kept.
-    if (last) {
+    if (present.length > 0) {
       // Nothing could be bought during a ladder: the action given before it is not lost.
-      const unused = (team: Team) => state.round?.kind === 'ladder' && !!team.free
-      for (const team of state.teams) team.free = team.id === last.id || unused(team)
+      const unused = (side: Side) => state.round?.kind === 'ladder' && !!side.free
+      for (const side of ranked) side.free = side === last || unused(side)
     }
+    this.log('ranking', {
+      ranking: ranking(this.standings()),
+      next: kind,
+      options,
+      chooser: this.nameOf(state.themeChoice?.chooser ?? null),
+      ...(this.withActions() && last && { free: this.nameOf(last.id) }),
+    })
     this.enter('ranking', rules.phases.ranking)
     this.events.save()
   }
@@ -1298,12 +1418,14 @@ export class Game {
     if (!choice || choice.chosen || !player || !choice.options.includes(theme)) return
     if (choice.chooser !== this.sideOf(player).id) return
     choice.chosen = theme
+    this.log('theme', { ...this.who(id), theme })
     this.events.changed()
   }
 
   private settleTheme() {
     const choice = this.state.themeChoice!
     choice.chosen = shuffle(choice.options)[0]!
+    this.log('theme', { theme: choice.chosen, drawn: true })
     this.events.changed()
   }
 
@@ -1312,14 +1434,43 @@ export class Game {
     this.state.bought = []
     this.state.current = null
     this.state.themeChoice = null
+    this.log('podium', { ranking: ranking(this.standings()) })
+    this.noteRanking()
     this.enter('podium', null)
     this.events.save()
+  }
+
+  /** The scores after a round, or after what has changed them since. */
+  private noteRanking() {
+    const { state } = this
+    const { round, roundIndex: index } = state
+    this.summary = null
+    if (!round) return
+    const rankings = (state.rankings ??= [])
+    const scores = this.ranked().map(({ id, score }) => ({ id, score }))
+    const last = rankings.at(-1)
+    // A round stopped before its first reveal is not one.
+    const played = state.history.some((asked) => asked.round === index && counts(asked))
+    if (last && (last.round === index || !played)) last.scores = scores
+    else if (played) rankings.push({ round: index, kind: round.kind, theme: round.theme, scores })
+  }
+
+  /** Null until the game is over. */
+  private recap(standings: Standing[]): Summary | null {
+    const { state } = this
+    if (state.phase !== 'podium' && state.phase !== 'closed') return null
+    return (this.summary ??= summarise(state, standings, {
+      find: (key) => this.find(key),
+      actions: (asked) => this.actionViews(asked),
+    }))
   }
 
   // --- Admin -----------------------------------------------------------------------------
 
   admin(action: AdminAction): ErrorCode | null {
     const { state } = this
+    const on = 'id' in action ? action.id : 'player' in action ? action.player : null
+    this.log('command', { ...action, on: this.nameOf(on) })
     switch (action.do) {
       case 'start':
         this.start()
@@ -1353,6 +1504,7 @@ export class Game {
         return null
       case 'close':
         state.phase = 'closed'
+        this.log('closed')
         clearTimeout(this.timer)
         this.events.save()
         this.events.changed()
@@ -1367,6 +1519,7 @@ export class Game {
       case 'adjust': {
         const side = this.sides().find(({ id }) => id === action.id)
         if (side) side.score = Math.max(0, side.score + Math.round(action.by))
+        if (side) this.log('adjusted', { id: side.id, name: this.nameOf(side.id), score: side.score })
         break
       }
       case 'rename': {
@@ -1391,10 +1544,11 @@ export class Game {
         state.claims = state.claims.filter(({ player }) => player !== action.player)
         this.presence.delete(action.player)
         this.dropEmptyTeams()
-        this.forgetTeams()
+        this.forgetActions()
         this.checkProgress()
         break
     }
+    if (state.phase === 'podium') this.noteRanking()
     this.events.save()
     this.events.changed()
     return null
@@ -1408,6 +1562,7 @@ export class Game {
       this.shift(state.paused.at - state.paused.resumeAt)
     } else if (state.paused) return
     state.paused = { at: state.paused?.at ?? Date.now(), resumeAt: null, auto }
+    this.log('paused', { auto })
     this.arm()
     this.events.save()
     this.events.changed()
@@ -1416,6 +1571,7 @@ export class Game {
   private resume() {
     const { state, rules } = this
     if (!state.paused || state.paused.resumeAt) return
+    this.log('resumed')
     const now = Date.now()
     if (state.phase === 'loading') {
       state.paused = null
@@ -1448,6 +1604,7 @@ export class Game {
   private skip() {
     const { state } = this
     if (asking.includes(state.phase)) {
+      this.log('cancelled', { question: state.current!.id, key: state.current!.key })
       this.unpause()
       this.giveBack()
       this.redo(state.current?.before)
@@ -1461,13 +1618,17 @@ export class Game {
       this.count(last.key, Object.values(last.outcomes), -1)
       last.outcomes = {}
       if (last.shift) {
-        state.level! -= last.shift
+        const level = state.level!
+        state.level = level - last.shift
         delete last.shift
         // The phones already have the next question.
         this.redraw(state.round!.index + 2)
+        this.logLevel(level)
       }
       if (state.round!.climbs) this.giveBack()
       this.redo(last.before)
+      const after = ranking(this.standings())
+      this.log('cancelled', { question: last.id, key: last.key, ranking: after })
       this.nextQuestion()
       this.events.save()
     }
@@ -1476,8 +1637,7 @@ export class Game {
   // --- Actions ---------------------------------------------------------------------------
 
   private withActions() {
-    const { settings, teams } = this.state
-    return settings.actions && teams.length > 1
+    return this.state.settings.actions && this.sides().length > 1
   }
 
   /** The round of the next question, if there is one. */
@@ -1487,7 +1647,7 @@ export class Game {
     return this.kindOfRound(roundIndex + 1) ? roundIndex + 1 : null
   }
 
-  /** What each team can buy, now. */
+  /** What each side can buy, now. */
   private offers(): Map<string, Offer> {
     const { state, rules } = this
     const offers = new Map<string, Offer>()
@@ -1500,20 +1660,21 @@ export class Game {
     const paid = state.history
       .filter(({ round }) => round === next)
       .flatMap(({ actions = [] }) => actions.filter(({ free }) => !free))
-    const teams = this.ranked().filter((side) => state.teams.includes(side as Team)) as Team[]
+    const sides = this.ranked()
+    const views = sides.map(({ id }) => this.sideView(id)!)
     const { price: full, last, growth, step } = rules.actions
-    teams.forEach((team, i) => {
-      if (state.bought.some((action) => action.team === team.id)) return
-      const rank = 1 - ((1 - last) * i) / (teams.length - 1)
-      const uses = paid.filter((action) => action.team === team.id).length
+    sides.forEach((side, i) => {
+      if (state.bought.some((action) => action.team === side.id)) return
+      const rank = 1 - ((1 - last) * i) / (sides.length - 1)
+      const uses = paid.filter((action) => action.team === side.id).length
       // Without the noise of the divisions, which would add a step.
       const exact = Number(((full * rank * (1 + growth * uses)) / step).toFixed(6))
-      const price = team.free ? 0 : Math.ceil(exact) * step
-      offers.set(team.id, {
+      const price = side.free ? 0 : Math.ceil(exact) * step
+      offers.set(side.id, {
         price,
-        free: team.free ?? false,
-        possible: price <= team.score,
-        targets: teams.slice(0, i).map(({ id }) => this.teamView(id)!),
+        free: side.free ?? false,
+        possible: price <= side.score,
+        targets: views.slice(Math.max(0, i - maxTargets), i),
       })
     })
     return offers
@@ -1522,12 +1683,14 @@ export class Game {
   buy(id: string, purchase: Purchase): ErrorCode | null {
     const { state } = this
     const player = this.byId(id)
-    const team = state.teams.find((entry) => entry.id === player?.team)
+    if (!player) return 'action-refused'
+    const side = this.sideOf(player)
     // A team-mate was quicker: the phone shows it.
-    if (state.phase === 'reveal' && state.bought.some((action) => action.team === team?.id)) {
+    if (state.phase === 'reveal' && state.bought.some((action) => action.team === side.id)) {
+      this.log('refused', { ...this.who(id), asked: purchase, error: 'already-bought' })
       return null
     }
-    const offer = team && this.offers().get(team.id)
+    const offer = this.offers().get(side.id)
     if (!offer?.possible || offer.price > purchase.price) return 'action-refused'
     const target = purchase.do === 'double' ? null : purchase.target
     if (target !== null) {
@@ -1535,10 +1698,11 @@ export class Game {
       if (state.bought.some((action) => action.target === target)) return 'target-taken'
     }
     const { price, free } = offer
-    state.bought.push({ team: team!.id, do: purchase.do, target, price, free, by: id, nick: player!.nick })
-    team!.free = false
+    state.bought.push({ team: side.id, do: purchase.do, target, price, free, by: id, nick: player.nick })
+    this.log('action', { ...this.who(id), do: purchase.do, target: this.nameOf(target), price, free })
+    side.free = false
     this.events.save()
-    this.events.changed()
+    this.events.told(player.team ? this.members(player.team).map((mate) => mate.id) : [id])
     return null
   }
 
@@ -1546,28 +1710,29 @@ export class Game {
   private giveBack(lost: Bought[] = this.state.bought) {
     const { state } = this
     for (const { team, free } of lost) {
-      const side = state.teams.find(({ id }) => id === team)
+      const side = this.sides().find(({ id }) => id === team)
       if (side && free) side.free = true
     }
     state.bought = state.bought.filter((action) => !lost.includes(action))
   }
 
-  /** After the last member of a team has been removed. */
-  private forgetTeams() {
-    const exists = (team: string | null) =>
-      team === null || this.state.teams.some(({ id }) => id === team)
+  /** After a lone player, or the last member of a team, has been removed. */
+  private forgetActions() {
+    const sides = this.sides()
+    const exists = (side: string | null) => side === null || sides.some(({ id }) => id === side)
     this.giveBack(this.state.bought.filter(({ team, target }) => !exists(team) || !exists(target)))
   }
 
   private pay(asked: Asked) {
+    const sides = this.sides()
     for (const action of asked.actions!) {
-      const team = this.state.teams.find(({ id }) => id === action.team)!
-      action.paid = Math.min(team.score, action.price)
-      team.score -= action.paid
+      const side = sides.find(({ id }) => id === action.team)!
+      action.paid = Math.min(side.score, action.price)
+      side.score -= action.paid
     }
   }
 
-  /** Computed on each team's own gain: the order in which they were bought does not matter. */
+  /** Computed on each side's own gain: the order in which they were bought does not matter. */
   private play(asked: Asked) {
     const own = (id: string) => Math.max(0, asked.gains[id]?.points ?? 0)
     const doubled = (id: string) => asked.actions!.some((a) => a.do === 'double' && a.team === id)
@@ -1580,7 +1745,7 @@ export class Game {
         else if (own(team) > 0) action.points = Math.round(gain * this.rules.actions.stolen)
       }
     }
-    for (const team of this.state.teams) team.score += this.moved(team.id, asked)
+    for (const side of this.sides()) side.score += this.moved(side.id, asked)
   }
 
   /** What the actions changed in the score of a side, its stake left out. */
@@ -1612,8 +1777,8 @@ export class Game {
 
   /** The question is cancelled after its reveal. The own gains are taken back next. */
   private takeBack(asked: Asked) {
-    for (const team of this.state.teams) {
-      team.score += this.stake(team.id, asked) - this.moved(team.id, asked)
+    for (const side of this.sides()) {
+      side.score += this.stake(side.id, asked) - this.moved(side.id, asked)
     }
     const actions = asked.actions ?? []
     asked.actions = []
@@ -1622,20 +1787,20 @@ export class Game {
 
   private actionViews({ actions = [] }: Asked): ActionView[] {
     return actions.flatMap(({ do: kind, team, target, free, paid, points }) => {
-      const by = this.teamView(team)
-      const against = this.teamView(target)
-      // A team removed since has no name any more.
+      const by = this.sideView(team)
+      const against = this.sideView(target)
+      // A side removed since has no name any more.
       if (!by || (target !== null && !against)) return []
       return [{ do: kind, team: by, target: against, free, paid, points }]
     })
   }
 
-  private boughtView(team: string | null): BoughtView | null {
-    const action = this.state.bought.find((entry) => entry.team === team)
+  private boughtView(side: string): BoughtView | null {
+    const action = this.state.bought.find((entry) => entry.team === side)
     if (!action) return null
     const { do: kind, target, price, free, by, nick } = action
     const name = this.byId(by)?.nick ?? nick
-    return { do: kind, target: this.teamView(target), price, free, by: name }
+    return { do: kind, target: this.sideView(target), price, free, by: name }
   }
 
   // --- Rising ladder -----------------------------------------------------------------------
@@ -1720,6 +1885,31 @@ export class Game {
     return !!this.byId(id)!.team || current!.uses!.some((use) => use.do !== 'fifty')
   }
 
+  /** Who sees the answer of this player: the members of the team who have already answered. */
+  private informed(id: string): string[] {
+    const { team } = this.byId(id)!
+    if (!team) return []
+    const { answers } = this.state.current!
+    return this.members(team).flatMap((mate) => (mate.id !== id && answers[mate.id] ? [mate.id] : []))
+  }
+
+  /** Null for whoever has not answered: the server never tells them, so that nobody copies. */
+  private matesView({ id, team }: Player): MateView[] | null {
+    const { phase, current, round } = this.state
+    if (!team || !current || !asking.includes(phase) || round!.climbs || !current.answers[id]) {
+      return null
+    }
+    return this.members(team)
+      .filter((mate) => mate.id !== id)
+      .map(({ id: mate, nick }) => {
+        const answer = current.answers[mate]?.answer
+        if (!answer) return { nick, did: 'waiting', answer: null }
+        if (answer.mode === 'pass') return { nick, did: 'passed', answer: null }
+        const long = answer.mode === 'order' || answer.mode === 'grid'
+        return { nick, did: 'answered', answer: long ? null : answer }
+      })
+  }
+
   useLifeline(id: string, questionId: number, use: Use): ErrorCode | null {
     const { state } = this
     const { current, round, phase } = state
@@ -1741,6 +1931,8 @@ export class Game {
     current.uses!.push(
       use.do === 'peek' ? { side, do: use.do, target: use.target } : { side, do: use.do },
     )
+    const target = use.do === 'peek' ? this.nameOf(use.target) : undefined
+    this.log('lifeline', { ...this.who(id), question: questionId, do: use.do, target })
     this.events.save()
     this.events.changed()
     return null
@@ -1790,6 +1982,8 @@ export class Game {
       }
       side.score += points
       asked.gains[side.id] = { points, bonus: 0, seconds: null, delta: points }
+      const decided = asked.outcomes[this.candidateOf(side.id) ?? '']
+      if (right && decided && !decided.silent) asked.gains[side.id]!.by = this.candidateOf(side.id)!
     }
   }
 
@@ -1802,6 +1996,8 @@ export class Game {
       if (!climb || climb.left) continue
       climb.left = 'stopped'
       side.score += this.kept(climb)
+      const name = this.nameOf(side.id)
+      this.log('kept', { id: side.id, name, points: this.kept(climb), score: side.score })
     }
   }
 
@@ -1939,6 +2135,7 @@ export class Game {
   private note(asked: Asked, by: string, reason?: FlagReason) {
     const flags = (asked.flags ??= {})
     if (by in flags && !reason) return
+    this.log('flagged', { ...this.who(by), admin: by === 'admin', key: asked.key, reason })
     flags[by] = this.events.flagged(asked.key, reason, flags[by])
   }
 
@@ -1952,6 +2149,7 @@ export class Game {
     const text = said(answer)
     if (text === null) return
     state.claims.push({ player: id, asked })
+    this.log('claimed', { ...this.who(id), key, text })
     this.events.claimed(key, text)
     this.events.save()
     this.events.changed()
@@ -1986,6 +2184,14 @@ export class Game {
     if (!team) return null
     const members = this.members(team.id).map(({ nick }) => nick)
     return { id: team.id, name: team.name, badge: team.badge, members }
+  }
+
+  /** Null for a side that does not exist any more. */
+  private sideView(id: string | null): SideView | null {
+    const team = this.teamView(id)
+    if (team) return team
+    const player = this.state.players.find((entry) => entry.id === id)
+    return player ? { id: player.id, name: player.nick, badge: null, members: [] } : null
   }
 
   private standings(): Standing[] {
@@ -2135,9 +2341,12 @@ export class Game {
     if (last?.finals) {
       verdict = final ? judge(this.rules, this.find(last.key)!, final, last.deal!) : 'none'
     }
+    const concerned = ({ team, target }: ActionView) => [team.id, target?.id].includes(side.id)
+    const many = (common.actions?.length ?? 0) > maxTargets
     return {
       ...common,
       question,
+      actions: many ? common.actions!.filter(concerned) : common.actions,
       teams: state.phase === 'lobby' ? common.teams : null,
       role: 'player',
       me: {
@@ -2151,6 +2360,7 @@ export class Game {
       },
       playing: participants.includes(id),
       answer: final ?? outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
+      mates: this.matesView(player),
       result: last && {
         verdict,
         points:
@@ -2169,11 +2379,11 @@ export class Game {
         claim: claimed ? 'sent' : this.claimable(id) ? 'possible' : null,
       },
       offer: offers.get(side.id) ?? null,
-      bought: this.boughtView(player.team),
-      freeAction:
-        this.withActions() && state.teams.some(({ id, free }) => id === player.team && !!free),
+      bought: this.boughtView(side.id),
+      freeAction: this.withActions() && !!side.free,
       climb,
       podium: over ? standings.slice(0, 3) : null,
+      recap: this.recap(standings)?.players.get(id) ?? null,
     }
   }
 
@@ -2226,6 +2436,7 @@ export class Game {
             done: last.flagged,
           }
         : null,
+      recap: this.recap(standings)?.game ?? null,
     }
   }
 
@@ -2310,6 +2521,7 @@ export class Game {
   }
 
   markReady(id: string, question: number) {
+    this.log('ready', { ...this.who(id), question }, 'debug')
     this.ready.set(id, question)
     this.checkProgress()
   }

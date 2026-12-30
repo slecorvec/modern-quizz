@@ -12,6 +12,7 @@ import type { ClientMessage, ErrorCode, ServerMessage } from '../shared/messages
 import type { Settings } from '../shared/types.ts'
 import type { Config } from './config.ts'
 import { Game } from './game.ts'
+import { Journal } from './journal.ts'
 import type { Library } from './library.ts'
 import { clientMessage, gameSettings, trackNames } from './protocol.ts'
 import { makeCode } from './random.ts'
@@ -98,6 +99,7 @@ export async function createApp(config: Config, library: Library, store: Store):
   const connected = new Set<Client>()
   /** The address that created each game, in memory only. */
   const creators = new Map<string, string>()
+  const journal = new Journal(config.dataFolder, config.logLevel)
 
   // --- Games -----------------------------------------------------------------------------
 
@@ -108,20 +110,23 @@ export async function createApp(config: Config, library: Library, store: Store):
   }
 
   /** Several changes in the same instant are sent once. */
-  const pending = new Map<string, 'all' | 'hosts'>()
-  const publish = (code: string, to: 'all' | 'hosts') => {
-    if (!pending.has(code)) queueMicrotask(() => flush(code))
-    if (to === 'all' || !pending.has(code)) pending.set(code, to)
+  const pending = new Map<string, 'all' | Set<string>>()
+  /** `to`: everybody, or the main screens and these players only. */
+  const publish = (code: string, to: 'all' | string[]) => {
+    const known = pending.get(code)
+    if (!known) queueMicrotask(() => flush(code))
+    if (to === 'all' || known === 'all') pending.set(code, 'all')
+    else pending.set(code, new Set([...(known ?? []), ...to]))
   }
   const flush = (code: string) => {
-    const to = pending.get(code)
+    const to = pending.get(code)!
     pending.delete(code)
     const game = games.get(code)
     if (!game) return
     const views = game.views()
     for (const client of clients.get(code) ?? []) {
       if (client.host) send(client, { type: 'view', view: views.host() })
-      else if (client.player && to === 'all') {
+      else if (client.player && (to === 'all' || to.has(client.player))) {
         const view = views.player(client.player)
         if (view) send(client, { type: 'view', view })
         else {
@@ -142,7 +147,14 @@ export async function createApp(config: Config, library: Library, store: Store):
     const { code } = state
     const game = new Game(state, library, config.rules, {
       changed: () => publish(code, 'all'),
-      progressed: () => publish(code, 'hosts'),
+      progressed: (players) => publish(code, players),
+      told: (players) => {
+        const views = game.views()
+        for (const client of clients.get(code) ?? []) {
+          const view = client.player && players.includes(client.player) && views.player(client.player)
+          if (view) send(client, { type: 'view', view })
+        }
+      },
       prepare: (question) => {
         for (const client of clients.get(code) ?? []) {
           if (client.player) send(client, { type: 'prepare', question })
@@ -152,6 +164,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       flagged: (key, reason, row) => store.flag(key, reason, row),
       claimed: (key, text) => store.claim(key, text),
       asked: (key, answered, right) => store.asked(key, answered, right),
+      log: journal.open(state),
     })
     games.set(code, game)
     return game
@@ -177,6 +190,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       left.find(({ players }) => players.length === 0) ??
       left.find(({ createdAt }) => createdAt < Date.now() - day)
     if (!replaced) return false
+    games.get(replaced.code)!.log('deleted')
     forget(replaced.code)
     store.delete(replaced.code)
     return true
@@ -191,8 +205,10 @@ export async function createApp(config: Config, library: Library, store: Store):
   }
 
   store.purge(config.keepDays)
+  journal.purge(config.keepDays)
   const purge = setInterval(() => {
     store.purge(config.keepDays)
+    journal.purge(config.keepDays)
     for (const code of games.keys()) if (!store.has(code)) forget(code)
   }, day)
   purge.unref()
@@ -277,7 +293,10 @@ export async function createApp(config: Config, library: Library, store: Store):
     created.set(address, [...times, Date.now()])
     let code = makeCode()
     while (games.has(code) || store.has(code)) code = makeCode()
-    const { state } = open(Game.create(code, settings))
+    journal.purge(config.keepDays)
+    const game = open(Game.create(code, settings))
+    game.log('created', { settings })
+    const { state } = game
     store.save(state)
     creators.set(code, address)
     return { code, key: state.adminKey }
@@ -387,9 +406,14 @@ export async function createApp(config: Config, library: Library, store: Store):
       try {
         message = JSON.parse(String(data))
       } catch {
+        client.game?.log('invalid', client.game.who(client.player), 'debug')
         return socket.close(1003)
       }
-      if (!validMessage(message)) return socket.close(1003)
+      if (!validMessage(message)) {
+        // Neither its text nor its type: it could hold a key.
+        client.game?.log('invalid', client.game.who(client.player), 'debug')
+        return socket.close(1003)
+      }
       receive(client, message)
     })
   }
@@ -398,6 +422,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     if (!client.game) return
     clients.get(client.game.state.code)?.delete(client)
     const { game, player } = client
+    game.log('disconnected', { host: client.host, ...game.who(player) }, 'debug')
     if (!player) return
     const others = pagesOf(game, player)
     if (others.length === 0) game.gone(player)
@@ -409,8 +434,17 @@ export async function createApp(config: Config, library: Library, store: Store):
 
   const fail = (client: Client, code: ErrorCode) => send(client, { type: 'error', code })
 
+  type Request = Extract<ClientMessage, { type: 'join' | 'team' | 'action' | 'lifeline' | 'admin' }>
+  /** None of these messages holds a key. */
+  const refuse = (client: Client, asked: Request, error: ErrorCode) => {
+    const game = client.game!
+    game.log('refused', { host: client.host, ...game.who(client.player), asked, error })
+    fail(client, error)
+  }
+
   /** Codes and keys cannot be guessed one after the other on a connection. */
   const missed = (client: Client, code: ErrorCode) => {
+    client.game?.log('refused', { error: code })
     fail(client, code)
     if (++client.misses >= 10) client.socket.close(1008)
   }
@@ -418,12 +452,13 @@ export async function createApp(config: Config, library: Library, store: Store):
   const enter = (client: Client, player: string) => {
     const game = client.game!
     client.player = player
+    game.log('connected', game.who(player), 'debug')
     game.seen(player, true)
     const view = game.views().player(player)
     if (view) send(client, { type: 'view', view })
     const next = game.questionView()
     if (next) send(client, { type: 'prepare', question: next })
-    publish(game.state.code, 'hosts')
+    publish(game.state.code, [])
   }
 
   const receive = (client: Client, message: ClientMessage) => {
@@ -444,6 +479,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       clients.get(code)!.add(client)
       if (message.role === 'host') {
         client.host = true
+        game.log('connected', { host: true }, 'debug')
         game.forgetTrack()
         return send(client, { type: 'view', view: game.views().host() })
       }
@@ -463,7 +499,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     if (message.type === 'admin') {
       if (!client.host) return
       const problem = game.admin(message.action)
-      if (problem) fail(client, problem)
+      if (problem) refuse(client, message, problem)
       return
     }
     if (message.type === 'track') {
@@ -473,7 +509,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     if (message.type === 'join') {
       if (player || client.host) return
       const joined = game.join(message.nick)
-      if (typeof joined === 'string') return fail(client, joined)
+      if (typeof joined === 'string') return refuse(client, message, joined)
       send(client, { type: 'joined', key: joined.key })
       return enter(client, joined.id)
     }
@@ -482,12 +518,14 @@ export async function createApp(config: Config, library: Library, store: Store):
       const found = game.byRecovery(message.recovery)
       if (!found) return missed(client, 'bad-recovery')
       send(client, { type: 'joined', key: found.key })
+      game.log('recovered', game.who(found.id))
       return enter(client, found.id)
     }
     if (!player) return
     switch (message.type) {
       case 'visible':
         client.visible = message.visible
+        game.log('visible', { ...game.who(player), visible: message.visible }, 'debug')
         return game.seen(player, pagesOf(game, player).some(({ visible }) => visible))
       case 'ready':
         return game.markReady(player, message.question)
@@ -498,7 +536,7 @@ export async function createApp(config: Config, library: Library, store: Store):
           message.do === 'create'
             ? game.createTeam(player, message.name)
             : game.moveTo(player, message.do === 'join' ? message.team : null)
-        if (problem) fail(client, problem)
+        if (problem) refuse(client, message, problem)
         return
       }
       case 'claim':
@@ -507,12 +545,12 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.flag(player, message.reason)
       case 'action': {
         const problem = game.buy(player, message)
-        if (problem) fail(client, problem)
+        if (problem) refuse(client, message, problem)
         return
       }
       case 'lifeline': {
         const problem = game.useLifeline(player, message.question, message)
-        if (problem) fail(client, problem)
+        if (problem) refuse(client, message, problem)
         return
       }
       case 'answer': {

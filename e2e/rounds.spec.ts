@@ -153,7 +153,7 @@ test('[TF-01] a statement, two answers, one tap', async ({ browser }) => {
   }
 })
 
-test('[HINT-01] a new hint every ten seconds', async ({ browser }) => {
+test('[HINT-01] a new hint at 6, 14 and 22 seconds', async ({ browser }) => {
   const { host, phones } = await lobby(browser, 'hints', 1, ['Ana'])
   const screens = [host, phones[0]!]
   const hints = ['le plus dur', 'encore dur', 'plus facile', 'évident']
@@ -171,7 +171,7 @@ test('[HINT-01] a new hint every ten seconds', async ({ browser }) => {
     expect(seen.map((times) => times.length)).toEqual([4, 4])
   }).toPass({ intervals: [200], timeout: 40_000 })
   for (const times of seen) {
-    for (const [i, time] of times.entries()) expect(Math.abs(time - i * 10)).toBeLessThan(1)
+    for (const [i, time] of times.entries()) expect(Math.abs(time - [0, 6, 14, 22][i]!)).toBeLessThan(1)
   }
   for (const screen of screens) expect(await shows(screen, hints)).toEqual(hints)
 })
@@ -195,6 +195,35 @@ test('[SCREEN-02] one player out of three has answered', async ({ browser }) => 
   await expect(host.getByText('1/3')).toBeVisible()
   before[0] = before[0]!.replace('0/3', '1/3')
   expect(await Promise.all(others.map(content))).toEqual(before)
+})
+
+test('[TEAM-21] the phone tells what the team-mates have answered', async ({ browser }) => {
+  const { host, phones } = await lobby(browser, 'risk', 1, ['Ana', 'Bob', 'Cleo'])
+  const [ana, bob, cleo] = phones as [Page, Page, Page]
+  await team(ana, bob)
+  await cleo.getByRole('button', { name: 'Rejoindre Les Bleus' }).click()
+  await begin(host)
+  await unlock(host, phones)
+  const mates = (phone: Page) => phone.locator('.fellows li')
+  await ana.getByRole('button', { name: 'Réponse libre' }).click()
+  await ana.getByRole('textbox').fill('Volga')
+  await ana.getByRole('textbox').press('Enter')
+  await expect(ana.getByText('Ta réponse : Volga')).toBeVisible()
+  await expect(mates(ana)).toHaveText([/^Bob\s+en attente…$/, /^Cleo\s+en attente…$/])
+  await button(bob, w.pass).click()
+  await expect(mates(ana)).toHaveText([/^Bob\s+passe$/, /^Cleo\s+en attente…$/])
+  await expect(mates(bob)).toHaveText([/^Ana\s+Volga$/, /^Cleo\s+en attente…$/])
+  await expect(mates(cleo)).toHaveCount(0)
+  expect(await shows(cleo, ['Volga', 'Ana', 'Bob'])).toEqual([])
+  expect(await shows(host, ['Volga'])).toEqual([])
+  await bob.evaluate(() => localStorage.setItem('quiz.lang', 'en'))
+  await bob.reload()
+  await expect(mates(bob)).toHaveText([/^Ana\s+Volga$/, /^Cleo\s+waiting…$/])
+  await cleo.getByRole('button', { name: '4 choix' }).click()
+  await button(cleo, 'Rhin').click()
+  // Everybody has answered: the reveal comes at once.
+  await expect(cleo.locator('.reveal')).toBeVisible()
+  await expect(mates(ana)).toHaveCount(0)
 })
 
 for (const [kind, right, wrong, least, most] of [
@@ -289,6 +318,15 @@ test('[FLOW-11] a member of the last team chooses the next theme', async ({ brow
   await team(ana, bob)
   await wonBy(host, cleo, [ana, bob])
   await chooseTheme(host, 'Les Bleus', [ana, bob], [cleo])
+})
+
+test('[TEAM-32] alone in the game, one chooses without being the last', async ({ browser }) => {
+  const { host, phones } = await lobby(browser, 'risk', 2, ['Ana'])
+  const [ana] = phones as [Page]
+  await wonBy(host, ana, [])
+  await expect(ana.getByRole('heading', { name: 'Choisis le prochain thème' })).toBeVisible()
+  await expect(ana.getByText(/dernier/)).toHaveCount(0)
+  await chooseTheme(host, 'Ana', [ana], [])
 })
 
 test('[FLOW-14] a late arrival plays from the next question', async ({ browser }) => {

@@ -48,7 +48,7 @@ Fastify and `ws`, SQLite through `node:sqlite` (no native module), Svelte 5 and 
 - `shared/`: rules (`rules.json`), scoring, typed answers, protocol, and `client.ts`, the network
   client used by both the web app and the simulated players of the tests.
 - `server/`: `game.ts` is the engine (one state object, saved whole as JSON at each change),
-  `app.ts` the HTTP and WebSocket side, `store.ts` the database.
+  `app.ts` the HTTP and WebSocket side, `store.ts` the database, `journal.ts` the log of each game.
 - `web/`: the screens. Every text is in `web/src/lib/i18n.svelte.ts`, in French and English.
 - `packs/`: the questions and their JSON Schemas, one licence per pack. `tools/`: the import of
   questions, one module per source, and the preparation of music. `docs/install.md`: how it is
@@ -64,6 +64,7 @@ before the reveal, and the main screen never shows the choices of *choose your r
 | `npm run build` | web app, needed before the next two |
 | `npm run test:e2e` | Chromium: full games, every admin button, screens at 320, 768 and 1920 px |
 | `npm start` | server, on port 8080 |
+| `npm run journal` | lists the games of the data folder; `-- CODE` prints the timeline of one |
 | `npm run music` | cuts excerpts for the blind test (`docs/music.md`); needs ffmpeg |
 | `npm run import` | adds the new questions of the sources to the packs (`docs/pack-format.md`) |
 

@@ -77,6 +77,9 @@ export interface TeamView {
   members: string[]
 }
 
+/** Who acts or is attacked: a team, or a lone player, who has neither a badge nor members. */
+export type SideView = Omit<TeamView, 'badge'> & { badge: number | null }
+
 /** A line of the ranking: a team, or a player who plays alone. */
 export interface Standing {
   id: string
@@ -98,8 +101,9 @@ export interface ThemeChoice {
 /** An action once its question is revealed. */
 export interface ActionView {
   do: Action
-  team: TeamView
-  target: TeamView | null
+  /** Who has bought it, a lone player too. */
+  team: SideView
+  target: SideView | null
   free: boolean
   /** Less than the price when the score has been corrected since. */
   paid: number
@@ -107,19 +111,19 @@ export interface ActionView {
   points: number
 }
 
-/** What a team can buy for the next question. */
+/** What a side can buy for the next question. */
 export interface Offer {
   price: number
   free: boolean
-  /** False when the team cannot pay. */
+  /** False when the side cannot pay. */
   possible: boolean
-  /** The teams ahead, the best one first. */
-  targets: TeamView[]
+  /** The sides just ahead, the best one first. */
+  targets: SideView[]
 }
 
 export interface BoughtView {
   do: Action
-  target: TeamView | null
+  target: SideView | null
   price: number
   free: boolean
   /** Nickname of the buyer. */
@@ -173,6 +177,70 @@ export interface ClimbView {
 /** What the rules shown to the players depend on. */
 export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed'>
 
+/** Somebody named in the summary of the game: a player, or a side. */
+export interface Named {
+  name: string
+  /** Of their team, or of the side itself. */
+  badge: number | null
+}
+
+export type Award =
+  | { for: 'fastest'; who: Named[]; seconds: number }
+  | { for: 'accurate'; who: Named[]; share: number; answers: number }
+  | { for: 'streak'; who: Named[]; count: number }
+  | { for: 'comeback'; who: Named[]; from: number; to: number }
+  | { for: 'action'; action: ActionView }
+
+/** The hardest or the easiest question: how many found it, out of the phones that were there. */
+export interface Remarkable {
+  text: string
+  answer: string | boolean
+  found: number
+  asked: number
+}
+
+/** The summary of the game, on the main screen. */
+export interface Recap {
+  questions: number
+  answers: number
+  /** Of right answers; null when no round tells right from wrong. */
+  share: number | null
+  awards: Award[]
+  /** The best performing member of the first teams. */
+  best: { team: Named; nicks: string[]; right: number }[]
+  hardest: Remarkable | null
+  easiest: Remarkable | null
+  /** The scores of the first sides after each round; `rounds` starts at 0, before the first one. */
+  curve: { rounds: number[]; lines: (Named & { id: string; scores: (number | null)[] })[] } | null
+}
+
+export interface Mate {
+  nick: string
+  right: number
+  average: number | null
+  /** How many times their answer was the one that counted for the team. */
+  counted: number
+  best: boolean
+}
+
+/** The summary of the game, on a phone: what concerns its player and its side. */
+export interface PlayerRecap {
+  right: number
+  partial: number
+  missed: number
+  silent: number
+  /** Time of the right answers, in seconds. */
+  average: number | null
+  streak: number
+  bestKind: Kind | null
+  bestQuestion: { text: string; points: number } | null
+  rounds: { index: number; kind: Kind; theme: string | null; points: number }[]
+  /** Null for a player alone. */
+  team: { mates: Mate[] } | null
+  /** Bought or suffered by the side. */
+  actions: ActionView[]
+}
+
 export interface CommonView {
   code: string
   lang: Lang
@@ -192,7 +260,10 @@ export interface CommonView {
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: Solution | null
-  /** Set only at the reveal: nobody is told of an action before. */
+  /**
+   * Set only at the reveal: nobody is told of an action before. When there are many, a phone only gets
+   * those that concern it.
+   */
   actions: ActionView[] | null
   ladder: LadderView | null
   nextKind: Kind | null
@@ -211,12 +282,22 @@ export interface Me {
   recovery: string
 }
 
+/** What a team-mate has done with the running question. */
+export interface MateView {
+  nick: string
+  did: 'waiting' | 'passed' | 'answered'
+  /** In clear; null for an order or a grid, too long to be told. */
+  answer: Answer | null
+}
+
 export interface PlayerView extends CommonView {
   role: 'player'
   me: Me
   /** False when the player arrived while the question was running. */
   playing: boolean
   answer: Answer | null
+  /** Only for the member of a team who has answered: before, one would copy. */
+  mates: MateView[] | null
   result: {
     verdict: Verdict
     /** What the score of the side changed by, actions included. */
@@ -233,12 +314,13 @@ export interface PlayerView extends CommonView {
     mates: { nick: string; verdict: Verdict }[]
   } | null
   offer: Offer | null
-  /** The action of the team for the question to come: its own phones only. */
+  /** The action of the side for the question to come: its own phones only. */
   bought: BoughtView | null
-  /** The next action of the team costs nothing. */
+  /** The next action of the side costs nothing. */
   freeAction: boolean
   climb: ClimbView | null
   podium: Standing[] | null
+  recap: PlayerRecap | null
 }
 
 export interface Spread {
@@ -271,6 +353,7 @@ export interface HostView extends CommonView {
   startable: boolean
   /** Text of the question that "Flag previous" targets, and whether it is done. */
   flag: { text: string; done: boolean } | null
+  recap: Recap | null
 }
 
 export type View = PlayerView | HostView

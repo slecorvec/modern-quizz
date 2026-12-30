@@ -19,6 +19,8 @@
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
   const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
+  /** The ladder has none, and is alone in its game. */
+  const acting = $derived(options.actions && others.length > 0)
   const lowered = $derived(named(['risk', 'truefalse', 'music', 'hints']))
 </script>
 
@@ -41,6 +43,11 @@
     {/if}
     {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderMore')}</li>{/if}
     {#if options.lastDouble}<li><b>{t('ruleDouble')}</b> {t('ruleDoubleMore')}</li>{/if}
+    {#if options.mixed}
+      {#if acting}<li><b>{t('ruleLast')}</b> {t('ruleLastGift')}</li>{/if}
+    {:else if options.teams || acting}
+      <li><b>{t('ruleLast')}</b> {t(acting ? 'ruleLastFree' : 'ruleLastTheme')}</li>
+    {/if}
   </ul>
   {#if options.teams}
     <h3>{t('ruleTeams')}</h3>
@@ -54,23 +61,18 @@
         </li>
       {/if}
       {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderTeam')}</li>{/if}
-      {#if !options.mixed}
-        <li><b>{t('ruleLast')}</b> {t(options.actions ? 'ruleLastFree' : 'ruleLastTheme')}</li>
-      {:else if options.actions}
-        <li><b>{t('ruleLast')}</b> {t('ruleLastGift')}</li>
-      {/if}
     </ul>
-    {#if options.actions}
-      <h3>{t('ruleActions')}</h3>
-      <p>{t('ruleActionsWhen')}</p>
-      <ul>
-        <li><b>{t('double_')}</b> : {t('doubleHelp')}</li>
-        <li><b>{t('steal')}</b> : {t('stealHelp', { n: share(rules.actions.stolen) })}</li>
-        <li><b>{t('block')}</b> : {t('blockHelp')}</li>
-      </ul>
-      <p>{t('ruleStake')}</p>
-      {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
-    {/if}
+  {/if}
+  {#if acting}
+    <h3>{t('actionsTitle')}</h3>
+    <p>{t('ruleActionsWhen')} {#if options.teams}{t('ruleActionsTeam')}{/if}</p>
+    <ul>
+      <li><b>{t('double_')}</b> : {t('doubleHelp')}</li>
+      <li><b>{t('steal')}</b> : {t('stealHelp', { n: share(rules.actions.stolen) })}</li>
+      <li><b>{t('block')}</b> : {t('blockHelp')}</li>
+    </ul>
+    <p>{t('ruleStake')}</p>
+    {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
   {/if}
 </div>
 

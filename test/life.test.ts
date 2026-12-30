@@ -35,6 +35,7 @@ async function serve(prepare: (store: Store) => void = () => {}, folder = tempor
     webFolder: join(folder, 'web'),
     rules: mergeRules({}),
     keepDays: 30,
+    logLevel: 'off' as const,
     proxies: 1,
   }
   const app = await createApp(config, testLibrary(), store)
