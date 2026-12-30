@@ -13,6 +13,8 @@ import type { Kind, Playable } from '../shared/types.ts'
 import type { GameState } from './game.ts'
 
 type Asked = GameState['history'][number]
+/** A question of a round: an interlude says nothing of what a player knows. */
+type Quiz = Asked & { kind: Kind }
 type Player = GameState['players'][number]
 
 /** What the main screen shows, and what each phone does. */
@@ -30,7 +32,7 @@ interface Source {
 
 /** Every answer scores a part there: nothing is simply right or wrong. */
 const parts: Kind[] = ['estimate', 'timeline', 'sudoku']
-const sure = ({ kind }: Asked) => !parts.includes(kind)
+const sure = ({ kind }: Quiz) => !parts.includes(kind)
 /** Cancelled, or without any phone: such a question leaves no trace. */
 export const counts = ({ outcomes }: Asked) => Object.keys(outcomes).length > 0
 const isRight = (verdict: string) => verdict === 'right' || verdict === 'close'
@@ -85,7 +87,7 @@ function counted({ gains, outcomes }: Asked, side: string, player: string): bool
   return by === player
 }
 
-function tally(player: Player, history: Asked[], { find }: Source): Tally {
+function tally(player: Player, history: Quiz[], { find }: Source): Tally {
   const side = player.team ?? player.id
   const kinds: Tally['kinds'] = new Map()
   const times: number[] = []
@@ -147,7 +149,7 @@ function bestOf(members: Tally[]): Tally[] {
   return best.length < members.length ? best : []
 }
 
-function extremes(history: Asked[], { find }: Source): Pick<Recap, 'hardest' | 'easiest'> {
+function extremes(history: Quiz[], { find }: Source): Pick<Recap, 'hardest' | 'easiest'> {
   const known = history.filter(sure).flatMap((asked) => {
     const question = find(asked.key)
     if (!question || !('answer' in question)) return []
@@ -167,7 +169,8 @@ function extremes(history: Asked[], { find }: Source): Pick<Recap, 'hardest' | '
 }
 
 export function summarise(state: GameState, standings: Standing[], source: Source): Summary {
-  const history = state.history.filter(counts)
+  const all = state.history.filter(counts)
+  const history = all.filter((asked): asked is Quiz => asked.kind !== 'mini')
   if (history.length === 0) return { game: null, players: new Map() }
 
   const sideNamed = ({ name, team }: Standing): Named => ({ name, badge: team?.badge ?? null })
@@ -248,7 +251,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
     awards.push({ for: 'comeback', who: comeback.map(({ side }) => sideNamed(side)), from, to })
   }
 
-  const actions = history.flatMap((asked) => source.actions(asked))
+  const actions = all.flatMap((asked) => source.actions(asked))
   const [action] = actions
     .filter(({ points }) => points > 0)
     .sort((a, b) => b.points - a.points || a.paid - b.paid)

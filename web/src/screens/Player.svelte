@@ -2,6 +2,7 @@
   import type { ClimbView, MateView, Offer, SideView } from '../../../shared/messages.ts'
   import type { Action, Answer, Lifeline } from '../../../shared/types.ts'
   import { readNumber } from '../../../shared/number.ts'
+  import { countRight, cut, totalOf } from '../../../shared/minigames.ts'
   import { hintsAt, hintValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
@@ -14,6 +15,8 @@
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Look from '../lib/Look.svelte'
   import Mark from '../lib/Mark.svelte'
+  import Item from '../lib/mini/Item.svelte'
+  import Play from '../lib/mini/Play.svelte'
   import MyRecap from '../lib/MyRecap.svelte'
   import { setMood } from '../lib/mood.ts'
   import Order from '../lib/Order.svelte'
@@ -47,6 +50,8 @@
   /** Sudoku: the whole grid; empty until a cell is filled. */
   let cells = $state.raw<number[]>([])
   let picked = $state<number | null>(null)
+  /** The other mini-games: the answers so far, one after the other. */
+  let play = $state.raw<number[]>([])
   /** The attack whose target is being chosen. */
   let attack = $state<'steal' | 'block' | null>(null)
 
@@ -105,6 +110,7 @@
       artist = ''
       order = (same && kept.order) || []
       cells = (same && kept.cells) || []
+      play = (same && kept.play) || []
     }
   })
 
@@ -114,6 +120,7 @@
     text: string
     order: number[]
     cells: number[]
+    play: number[]
   }
   // svelte-ignore state_referenced_locally
   const draftName = `quiz.draft.${code}`
@@ -125,14 +132,27 @@
     if (question?.kind === 'timeline' && order.length > 0) return { mode: 'order', order }
     const { givens } = question ?? {}
     if (givens && cells.some((n, i) => n > 0 && !givens[i])) return { mode: 'grid', cells }
+    if (question?.puzzle && play.length > 0) return { mode: 'mini', play }
     return null
   })
   $effect(() => {
     session.keep(draft)
-    if (!question || !asking || !['estimate', 'timeline', 'sudoku'].includes(question.kind)) return
-    const kept: Kept = { id: question.id, text, order, cells }
+    if (!question || !asking || !['estimate', 'timeline', 'sudoku', 'mini'].includes(question.kind)) return
+    const kept: Kept = { id: question.id, text, order, cells, play }
     remember(draftName, JSON.stringify(kept))
   })
+  $effect(() => {
+    if (question?.kind !== 'mini' || !session.open) return
+    const { givens } = question
+    session.progress(question.id, givens ? cells.filter((n, i) => n > 0 && !givens[i]).length : play.length)
+  })
+  function playOn(next: number[]) {
+    play = next
+    // Nothing is left to change: every answer is final.
+    if (next.length === totalOf(question!.puzzle!)) session.answer({ mode: 'mini', play: next })
+  }
+  /** During an interlude, or before it: the texts of its game. */
+  const game = $derived(view?.interlude ? i18n.names.games[view.interlude.game] : null)
   function sendDraft(event?: SubmitEvent) {
     event?.preventDefault()
     if (draft) session.answer(draft)
@@ -165,6 +185,11 @@
     (view?.actions ?? []).filter(({ team, target }) =>
       [team.id, target?.id].includes(view?.me.side),
     ),
+  )
+
+  /** An action is for what comes next, a mini-game or a question. */
+  const forGame = $derived(
+    view?.phase === 'intro' ? view.interlude !== null : view?.nextInterlude != null,
   )
 
   function buy(kind: Action, target = '') {
@@ -230,7 +255,7 @@
     if (answer.mode === 'bool') return t(answer.value ? 'true' : 'false')
     if (answer.mode === 'number') return number(answer.value, question?.unit)
     // Shown item by item, or cell by cell.
-    if (answer.mode === 'order' || answer.mode === 'grid') return ''
+    if (answer.mode === 'order' || answer.mode === 'grid' || answer.mode === 'mini') return ''
     return question?.choices?.[answer.choice] ?? ''
   }
 </script>
@@ -419,7 +444,7 @@
     {const { do: kind, target, price: paid, free, by } = $derived(view.bought)}
     <div class="card action" role="status">
       <h2>{t('actionsTitle')}</h2>
-      <p class="soft">{t('forNext')}</p>
+      <p class="soft">{t(forGame ? 'forNextGame' : 'forNext')}</p>
       <p>
         <b>{t(names[kind])}</b>
         {#if target}{@render side(target)}{/if}
@@ -455,7 +480,7 @@
 {#snippet offer(it: Offer)}
   <div class="card action">
     <h2>{t('actionsTitle')}</h2>
-    <p class="soft">{t('forNext')}</p>
+    <p class="soft">{t(forGame ? 'forNextGame' : 'forNext')}</p>
     {#if attack}
       <p><b>{t(names[attack])}</b> : {t('whom')}</p>
       <p>{@render price(it.price, it.actions[attack].free)}</p>
@@ -487,7 +512,9 @@
         <span class="number">{t('pointsShort', { n: view.me.score })}</span>
         <span class="number soft">{ordinal(view.me.rank)}</span>
       </button>
-      {#if view.progress && view.phase !== 'podium'}
+      {#if view.interlude}
+        <span class="soft progress">{t('miniGame')}</span>
+      {:else if view.progress && view.phase !== 'podium'}
         <span class="soft number progress">
           {#if view.round?.double}<b class="double">×2</b>{/if}
           {t('questionShort', { n: view.progress.index + 1, total: view.progress.total })}
@@ -639,28 +666,41 @@
   {:else if view.phase === 'intro' && view.round}
     <section class="center">
       <Look />
-      <p class="soft number">
-        {t('round', { n: view.round.index + 1, total: view.round.total })}
-      </p>
-      <h1>{i18n.names.kinds[view.round.kind].name}</h1>
-      {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
-      <p>{i18n.names.kinds[view.round.kind].rule}</p>
-      {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
+      {#if game}
+        <p class="soft">{t('miniGame')}</p>
+        <h1>{game.name}</h1>
+        <p>{game.rule}</p>
+        <p class="soft">{t('miniHelp')}</p>
+      {:else}
+        <p class="soft number">
+          {t('round', { n: view.round.index + 1, total: view.round.total })}
+        </p>
+        <h1>{i18n.names.kinds[view.round.kind].name}</h1>
+        {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
+        <p>{i18n.names.kinds[view.round.kind].rule}</p>
+        {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
+      {/if}
       {@render bought()}
     </section>
   {:else if view.phase === 'loading'}
     <section class="center"><Look /><h1>{t('getReady')}</h1></section>
   {:else if question && asking}
     <section
-      class={['question', { sudoku: question.kind === 'sudoku', climb: view.climb && !session.answered }]}
-      aria-label={question.text}
+      class={[
+        'question',
+        { sudoku: question.givens, mini: question.puzzle, climb: view.climb && !session.answered },
+      ]}
+      aria-label={game?.name ?? question.text}
     >
       {#if mood === 'between'}<Look />{/if}
       {#if started}
         <Lamps {left} total={question.limit} />
       {/if}
-      <!-- A sudoku takes all the room, and its rule was given at the intro. -->
-      {#if question.kind !== 'sudoku'}<h1>{question.text}</h1>{/if}
+      <!-- A mini-game takes all the room, and its rule has just been given. -->
+      {#if game && !started}
+        <h1>{game.name}</h1>
+        <p>{game.rule}</p>
+      {:else if !question.givens && !question.puzzle}<h1>{question.text}</h1>{/if}
       {#if question.clue}<p class="soft">{question.clue}</p>{/if}
 
       {#if !view.playing}
@@ -734,8 +774,12 @@
             {t('send')}
           </button>
         </div>
-      {:else if question.kind === 'sudoku'}
-        {@render pad(question.givens!)}
+      {:else if question.givens}
+        {#if started || !game}{@render pad(question.givens)}{/if}
+      {:else if question.puzzle}
+        {#if started}
+          <Play items={question.puzzle} {play} open={session.open} onplay={playOn} />
+        {/if}
       {:else if mode === null}
         <div class="risks">
           {#if question.kind === 'risk'}
@@ -859,9 +903,11 @@
         {/if}
       {/if}
       {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
-      <p class="soft">{question.text}</p>
+      <p class="soft">{game?.name ?? question.text}</p>
       <div class="card stack solution">
-        <p class="soft">{t(view.solution.grid ? 'solvedGrid' : 'goodAnswer')}</p>
+        <p class="soft">
+          {t(view.solution.grid ? 'solvedGrid' : view.solution.play ? 'miniSolution' : 'goodAnswer')}
+        </p>
         {#if view.solution.items}
           {const items = $derived(view.solution.items)}
           {const own = $derived(
@@ -895,6 +941,20 @@
             </p>
           {/if}
           <Grid givens={question.givens!} cells={own} solution={grid} />
+        {:else if view.solution.play && question.puzzle}
+          {const items = $derived(question.puzzle)}
+          {const rights = $derived(view.solution.play)}
+          {const own = $derived(view.answer?.mode === 'mini' ? view.answer.play : [])}
+          {const parts = $derived(cut(items, own))}
+          {#if own.length > 0}
+            {const { right: n, total } = $derived(countRight({ items, right: rights }, own))}
+            <p><b>{t('miniRight', { n, total })}</b></p>
+          {/if}
+          <ol class="played">
+            {#each items as item, i (i)}
+              <li><Item {item} given={parts[i]!} right={rights[i]!} /></li>
+            {/each}
+          </ol>
         {:else}
           <h2>
             {typeof view.solution.answer === 'boolean'
@@ -921,6 +981,9 @@
       {#if view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side}<Look />{/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
+      {#if view.nextInterlude}
+        <p class="soft">{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
+      {/if}
       {#if view.freeAction}
         {const later = $derived(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}
         <p><b>{t(view.me.team ? `${later}Team` : later)}</b></p>
@@ -1223,6 +1286,10 @@
     font-size: clamp(1.25rem, 5.6vw, 1.75rem);
     font-weight: 700;
     line-height: 1.2;
+  }
+  .played {
+    display: grid;
+    gap: 0.7rem;
   }
   .choices,
   .risks {
@@ -1592,6 +1659,24 @@
       grid-column: auto / span 2;
     }
     .question.sudoku > .ways {
+      grid-area: 4 / 2;
+    }
+    /* So for the other mini-games. */
+    main:has(> .question.mini > :global(.play)) {
+      grid-template: auto auto 1fr auto / minmax(0, 23rem) minmax(0, 1fr);
+      gap: 0 0.75rem;
+    }
+    main:has(> .question.mini > :global(.play)) > header {
+      grid-area: 1 / 2;
+    }
+    .question.mini:has(> :global(.play)) {
+      display: contents;
+    }
+    .question.mini > :global(.play) {
+      grid-area: 1 / 1 / -1 / 2;
+      align-self: center;
+    }
+    .question.mini > .ways {
       grid-area: 4 / 2;
     }
   }

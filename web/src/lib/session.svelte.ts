@@ -138,6 +138,20 @@ export class Session {
   keep(answer: Answer | null) {
     this.client.keep(answer)
   }
+  private told: { question: number; done: number } | null = null
+  private telling: ReturnType<typeof setTimeout> | undefined
+  /** Mini-game: how far the player is, for the main screen; twice per second at most. */
+  progress(question: number, done: number) {
+    if (this.told?.question === question && this.told.done === done) return
+    const first = this.told?.question !== question
+    this.told = { question, done }
+    if (first) clearTimeout(this.telling)
+    else if (this.telling !== undefined) return
+    this.telling = setTimeout(() => {
+      this.telling = undefined
+      this.client.send({ type: 'progress', ...this.told! })
+    }, 500)
+  }
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })
   }

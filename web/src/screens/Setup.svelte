@@ -13,7 +13,7 @@
     kinds,
     langs,
     mostQuestions,
-    themeless,
+    offeredKinds,
     typeOf,
     type Difficulty,
     type Kind,
@@ -47,7 +47,7 @@
     difficulty: 'normal',
     rounds: 8,
     // The rising ladder is long: it is for the admin to add it.
-    kinds: kinds.filter((kind) => kind !== 'ladder'),
+    kinds: offeredKinds.filter((kind) => kind !== 'ladder'),
     themes: [],
     packs: [],
     lastDouble: true,
@@ -56,6 +56,7 @@
     ownMusic: false,
     mixed: true,
     adaptive: true,
+    games: true,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -139,10 +140,8 @@
     }
     return sum >= (publicInfo()?.rules.kinds.ladder.questions ?? 0) ? 1 : 0
   })
-  /** A sudoku is drawn by the server: it needs neither a question nor a theme. */
   const themesOf = (kind: Kind) => {
     const known = settings.themes.filter((theme) => (stock.get(kind)!.get(theme) ?? 0) > 0).length
-    if (kind === 'sudoku') return 1
     if (kind === 'ladder') return ladder
     // What is in the folder is only known once it is chosen, on the main screen.
     if (kind !== 'music' || !settings.ownMusic) return known
@@ -258,6 +257,10 @@
               <input type="checkbox" bind:checked={settings.actions} />
               {t('withActions')}
             </label>
+            <label class="chip" data-tip={t('tipGames')}>
+              <input type="checkbox" bind:checked={settings.games} />
+              {t('withGames')}
+            </label>
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}
@@ -284,7 +287,7 @@
                 >
               {/each}
             </legend>
-            {#each kinds as kind (kind)}
+            {#each offeredKinds as kind (kind)}
               {const count = $derived(themesOf(kind))}
               {const on = $derived(settings.kinds.includes(kind))}
               <div class={['chip', 'kind', { empty: count === 0 }]}>
@@ -296,7 +299,7 @@
                   />
                   <span id="kind-{kind}">{i18n.names.kinds[kind].name}</span>
                   <small>
-                    {#if themeless(kind) && count > 0}{t(kind === 'ladder' ? 'onceOnly' : 'noTheme')}
+                    {#if kind === 'ladder' && count > 0}{t('onceOnly')}
                     {:else}{count === 1 ? t('oneTheme') : t('fewThemes', { n: count })}{/if}
                   </small>
                 </label>

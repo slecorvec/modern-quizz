@@ -45,6 +45,7 @@
       </li>
     {/if}
     {#if ladder}<li><b>{t('ruleLadder', { kind: ladder })}</b> {t('ruleLadderMore')}</li>{/if}
+    {#if options.games}<li><b>{t('ruleGames')}</b> {t('ruleGamesMore')}</li>{/if}
     {#if options.lastDouble}<li><b>{t('ruleDouble')}</b> {t('ruleDoubleMore')}</li>{/if}
     {#if options.mixed}
       {#if acting}<li><b>{t('ruleLast')}</b> {t('ruleLastGift')}</li>{/if}

@@ -1,3 +1,4 @@
+import type { Planned } from '../shared/interludes.ts'
 import type {
   ActionView,
   AdminAction,
@@ -14,6 +15,7 @@ import type {
   Phase,
   PlayerView,
   QuestionView,
+  Race,
   SideView,
   Solution,
   Spread,
@@ -21,6 +23,7 @@ import type {
   TeamView,
   TrackView,
 } from '../shared/messages.ts'
+import { playFits, readMini } from '../shared/minigames.ts'
 import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
@@ -34,6 +37,7 @@ import {
   type Answer,
   type AudioQuestion,
   type ChoiceQuestion,
+  type Interlude,
   type Kind,
   type Playable,
   type Purchase,
@@ -43,6 +47,15 @@ import {
   type Verdict,
 } from '../shared/types.ts'
 import { drawFrom, gapTo, templateOf, wrongTitles, type Title } from './draw.ts'
+import {
+  drawInterludes,
+  givenIn,
+  interludeView,
+  isGame,
+  lengthOf,
+  raceOf,
+  rightIn,
+} from './interlude.ts'
 import { inClear, ranking, revealed, type Fields, type Log } from './journal.ts'
 import {
   drawLadder,
@@ -142,7 +155,7 @@ interface Asked {
   /** Absent from the games saved before the journal. */
   id?: number
   key: string
-  kind: Kind
+  kind: Kind | Interlude
   double: boolean
   deal: Deal | null
   outcomes: Record<string, Outcome>
@@ -153,7 +166,10 @@ interface Asked {
   flagged: boolean
   /** The number of each flag in the review file, by player; the admin's is `admin`. */
   flags?: Record<string, number>
-  /** Both absent from the games saved before the actions. */
+  /**
+   * Both absent from the games saved before the actions. An interlude before a round is counted in that
+   * round.
+   */
   round?: number
   actions?: Played[]
   /** What each side decided, null for silence: on the rising ladder, and for the teams in true or false. */
@@ -165,13 +181,19 @@ interface Asked {
 }
 
 interface Round {
-  kind: Kind
+  /** During an interlude, the round of the game is put aside: see `Running`. */
+  kind: Kind | Interlude
   /** Null for a sudoku and a rising ladder, and when the round draws from every theme. */
   theme: string | null
   keys: string[]
   index: number
   /** Rising ladder: by side. Whoever arrived since has none, and is in the audience. */
   climbs?: Record<string, Climb>
+}
+
+/** An interlude being played, which has taken the place of a round. */
+interface Running extends Planned {
+  aside: Round
 }
 
 interface Current {
@@ -210,6 +232,9 @@ export interface GameState {
   plan: Kind[]
   roundIndex: number
   round: Round | null
+  /** To come, drawn at the start; then the one being played. Absent without mini-games. */
+  interludes?: Planned[]
+  interlude?: Running | null
   /** The one that must not come twice in a row, a sudoku in between or not. */
   lastTheme: string | null
   current: Current | null
@@ -269,6 +294,8 @@ export class Game {
   private readonly events: GameEvents
   private readonly presence = new Map<string, Presence>()
   private readonly ready = new Map<string, number>()
+  /** Mini-game: how many answers each player has given, for the main screen only. */
+  private readonly progress = new Map<string, number>()
   private lastHere = ''
   /** The players that the journal says are here. */
   private readonly noted = new Set<string>()
@@ -379,10 +406,17 @@ export class Game {
   /** The packs may have changed since. Says whether what was on screen does not exist any more. */
   private forgetMissing(): boolean {
     const { state } = this
-    const { round } = state
+    const { round, interlude } = state
     if (!round) return false
     const exists = (key: string | undefined) =>
       key !== undefined && this.find(key) !== undefined
+    if (interlude) {
+      const { aside } = interlude
+      aside.keys = aside.keys.filter((key, i) => i <= aside.index || exists(key))
+      const chosen = state.themeChoice?.chosen
+      const kind = this.kindOfRound(state.roundIndex + 1)
+      if (chosen && kind && !this.rankThemes(kind).has(chosen)) state.themeChoice = null
+    }
     const done = state.phase === 'intro' ? 0 : round.index + 1
     round.keys = round.keys.filter((key, i) => i < done || exists(key))
     if (state.current && !exists(state.current.key)) {
@@ -653,9 +687,11 @@ export class Game {
     if (this.waitsForFolder()) return
     state.plan = this.plan()
     if (state.plan.length === 0) return
+    state.interludes = drawInterludes(this.rules, state.settings, state.plan)
+    const games = state.interludes.map(({ game, round, after }) => ({ game, round: round + 1, after }))
     this.freezeTeams()
     const sides = this.standings().map(({ id, name, team }) => ({ id, name, members: team?.members }))
-    this.log('started', { plan: state.plan, sides })
+    this.log('started', { plan: state.plan, games, sides })
     this.beginRound()
   }
 
@@ -816,6 +852,8 @@ export class Game {
     if (state.themeChoice && !state.themeChoice.chosen) this.settleTheme()
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
+    const interlude = this.interludeAt(state.roundIndex + 1)
+    if (interlude) return this.beginInterlude(interlude)
     const theme = this.withoutTheme(kind)
       ? null
       : (state.themeChoice?.chosen ?? shuffle(this.themesFor(kind, state.lastTheme))[0]!)
@@ -833,11 +871,121 @@ export class Game {
       this.giveBack()
       state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
     }
+    for (const planned of state.interludes ?? []) {
+      // The round can be shorter than planned: there must still be a question after the interlude.
+      if (planned.round === state.roundIndex) planned.after = Math.min(planned.after, keys.length - 1)
+    }
     this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), keys })
     this.deal()
     this.enter('intro', rules.phases.intro)
     this.events.prepare(this.questionView()!)
   }
+
+  // --- Interludes ------------------------------------------------------------------------
+
+  /** The round of the game, put aside during an interlude. */
+  private mainRound(): Round | null {
+    return this.state.interlude?.aside ?? this.state.round
+  }
+
+  /** What waits before a round, or inside it once that many of its questions are played. */
+  private interludeAt(round: number, played = 0): Planned | undefined {
+    return this.state.interludes?.find(
+      (planned) =>
+        planned.round === round && (played ? planned.after > 0 && planned.after <= played : !planned.after),
+    )
+  }
+
+  /** What comes before the next question of the game, or before the next round. */
+  private nextInterlude(): Planned | null {
+    const { state } = this
+    if (state.interlude && this.goesOn()) return null
+    const round = this.mainRound()
+    if (!round) return null
+    const next = state.roundIndex + 1
+    if (this.goesOn(round)) {
+      return (!round.climbs && this.interludeAt(state.roundIndex, round.index + 1)) || null
+    }
+    return (this.kindOfRound(next) && this.interludeAt(next)) || null
+  }
+
+  /** It takes the place of the round, which is put aside: whatever it is, it is played as one. */
+  private beginInterlude(planned: Planned) {
+    const { state, rules } = this
+    // Whatever happens next, it does not come back.
+    state.interludes = state.interludes!.filter((other) => other !== planned)
+    state.interlude = { ...planned, aside: state.round! }
+    state.round = { kind: planned.kind, theme: null, keys: planned.keys, index: 0 }
+    const { kind, game, round, after, keys } = planned
+    this.log('interlude', { kind, name: game, round: round + 1, after, keys })
+    this.deal()
+    this.enter('intro', rules.phases.intro)
+    this.events.prepare(this.questionView()!)
+    this.events.save()
+  }
+
+  /** The game goes on where it was. */
+  private endInterlude() {
+    const { after } = this.resumeRound()!
+    if (after === 0) this.beginRound()
+    else this.nextQuestion()
+  }
+
+  private resumeRound(): Running | null {
+    const { state } = this
+    const { interlude = null } = state
+    if (interlude) state.round = interlude.aside
+    state.interlude = null
+    return interlude
+  }
+
+  /** Something concerns the round of the game, while an interlude may be running. */
+  private inMainRound(action: () => void) {
+    const { state } = this
+    const { round } = state
+    state.round = this.mainRound()
+    action()
+    state.round = round
+  }
+
+  /** Said by a phone, for the main screen: never counted in the score. */
+  markProgress(id: string, question: number, done: number) {
+    const { current, phase, interlude } = this.state
+    if (!interlude || current?.id !== question || !['question', 'holding'].includes(phase)) return
+    const played = this.question()
+    if (!isGame(played) || !current.participants.includes(id)) return
+    this.progress.set(id, Math.min(done, lengthOf(played)))
+    this.events.progressed([])
+  }
+
+  /** The most advanced member speaks for a team; at the reveal, the one whose answer counted. */
+  private raceView(): Race | null {
+    const { state } = this
+    const { interlude, phase, current } = state
+    if (!interlude) return null
+    const last = phase === 'reveal' ? state.history.at(-1)! : null
+    if (!last && !['question', 'holding'].includes(phase)) return null
+    const question = last ? this.find(last.key)! : this.question()
+    if (!isGame(question)) return null
+    const doneBy = (id: string) => {
+      const answer = last ? last.outcomes[id]?.answer : current!.answers[id]?.answer
+      if (last) return answer ? rightIn(question, answer) : 0
+      return answer ? givenIn(question, answer) : (this.progress.get(id) ?? 0)
+    }
+    const participants = last?.participants ?? current!.participants
+    const sides = this.ranked().flatMap(({ id }) => {
+      const members = (this.teamView(id) ? this.members(id).map((one) => one.id) : [id]).filter((one) =>
+        participants.includes(one),
+      )
+      if (members.length === 0) return []
+      const { name, badge } = this.sideView(id)!
+      const points = last ? (last.gains[id]?.points ?? 0) : null
+      return [{ name, badge, done: Math.max(...members.map(doneBy)), points }]
+    })
+    return raceOf(question, sides)
+  }
+
+  // --- Draw ------------------------------------------------------------------------------
 
   /** Nobody chooses a theme before such a round. */
   private withoutTheme(kind: Kind) {
@@ -885,10 +1033,19 @@ export class Game {
 
   private find(key: string): Playable | undefined {
     const sudoku = readSudoku(key)
-    if (sudoku) return { type: 'sudoku', key, text: 'Sudoku', ...sudoku }
+    const { lang, kinds } = this.state.settings
+    if (sudoku) {
+      // Where it is a kind of round, it is not a mini-game.
+      const mini = !kinds.includes('sudoku') && { mini: true as const }
+      return { type: 'sudoku', key, text: 'Sudoku', ...mini, ...sudoku }
+    }
+    const puzzle = readMini(key)
+    if (puzzle) {
+      return { type: 'mini', key, text: lang === 'fr' ? 'Mini-jeu' : 'Mini-game', ...puzzle }
+    }
     const own = this.ownTracks.get(key)
     if (own) return own
-    return this.library.get(this.state.settings.lang, key)
+    return this.library.get(lang, key)
   }
 
   private question(): Playable {
@@ -896,7 +1053,10 @@ export class Game {
   }
 
   private limit() {
-    return this.rules.kinds[this.state.round!.kind].limit
+    const { round, interlude } = this.state
+    const { kinds, minigames } = this.rules
+    if (round!.kind === 'mini') return minigames.limits[interlude!.game]
+    return kinds[round!.kind].limit
   }
 
   /** Draws the order of the choices or of the items, once: every screen shows the same one. */
@@ -996,9 +1156,14 @@ export class Game {
   }
 
   private needsTrack(): boolean {
-    const { round, current } = this.state
-    if (round?.kind !== 'music' || !current) return false
+    const { current } = this.state
+    if (this.dealtRound()?.kind !== 'music' || !current) return false
     return !(this.track?.id === current.id && this.track.ok)
+  }
+
+  /** The round of the question already dealt: at its reveal, an interlude has the one after it. */
+  private dealtRound(): Round | null {
+    return this.state.phase === 'reveal' ? this.mainRound() : this.state.round
   }
 
   /** The phones have had their time; the main screen has a little more, then the game pauses. */
@@ -1017,7 +1182,7 @@ export class Game {
   /** Said by the main screen: a failure as early as the reveal before, a success once it matters. */
   markTrack(id: number, ok: boolean) {
     const { state } = this
-    if (state.round?.kind !== 'music' || state.current?.id !== id) return
+    if (this.dealtRound()?.kind !== 'music' || state.current?.id !== id) return
     this.log('excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
       // Reloaded in the middle of the question: nobody hears it any more.
@@ -1079,8 +1244,8 @@ export class Game {
 
   /** Where the main screen finds the excerpt of the running question, or of the next one. */
   private trackView(): TrackView | null {
-    const { round, current, phase } = this.state
-    if (round?.kind !== 'music' || !current || !running.includes(phase)) return null
+    const { current, phase } = this.state
+    if (this.dealtRound()?.kind !== 'music' || !current || !running.includes(phase)) return null
     const { deezer, local, start = null } = this.question() as AudioQuestion
     const { id } = current
     if (deezer !== undefined) return { id, from: 'deezer', ref: String(deezer), start }
@@ -1107,6 +1272,7 @@ export class Game {
   private enterReading() {
     const { state } = this
     this.failures = 0
+    this.progress.clear()
     state.current!.participants = state.players.map(({ id }) => id)
     this.prepareClimbs()
     state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
@@ -1224,6 +1390,8 @@ export class Game {
           cells.some((n, i) => n > 0 && !givens[i])
         )
       }
+      case 'mini':
+        return question.type === 'mini' && answer.play.length > 0 && playFits(question.items, answer.play)
     }
   }
 
@@ -1260,7 +1428,7 @@ export class Game {
       gains,
       participants: current!.participants,
       flagged: false,
-      round: state.roundIndex,
+      round: state.interlude?.after === 0 ? state.interlude.round : state.roundIndex,
       actions: state.bought.map((action) => ({ ...action, paid: 0, points: 0 })),
     }
     state.bought = []
@@ -1276,20 +1444,23 @@ export class Game {
     state.current = null
     this.adapt(asked)
 
-    if (this.goesOn()) {
-      round!.index++
-      this.deal()
-      this.events.prepare(this.questionView()!)
-      round!.index--
+    const main = this.mainRound()!
+    // The intro of an interlude leaves the time to send it.
+    if (this.goesOn(main) && !this.nextInterlude()) {
+      this.inMainRound(() => {
+        main.index++
+        this.deal()
+        this.events.prepare(this.questionView()!)
+        main.index--
+      })
     }
     this.enter('reveal', rules.phases.reveal)
     this.events.save()
   }
 
   /** Is there another question in this round? A ladder that nobody climbs any more is over. */
-  private goesOn(): boolean {
-    const { keys, index, climbs } = this.state.round!
-    return index + 1 < keys.length && (!climbs || this.climbing() > 0)
+  private goesOn({ keys, index, climbs } = this.state.round!): boolean {
+    return index + 1 < keys.length && (!climbs || this.climbing(climbs) > 0)
   }
 
   /** Adaptive difficulty: the level follows the answers, and the questions to come follow it. */
@@ -1320,7 +1491,7 @@ export class Game {
     const count = round.keys.length - from
     if (count <= 0) return
     const asked = round.keys.slice(0, from)
-    round.keys = [...asked, ...this.drawQuestions(round.kind, round.theme, count, asked)]
+    round.keys = [...asked, ...this.drawQuestions(round.kind as Kind, round.theme, count, asked)]
   }
 
   /** Gives a side what its answers are worth. */
@@ -1351,11 +1522,11 @@ export class Game {
   }
 
   /**
-   * The success rate of a question, in the review file. A sudoku has nothing to correct, nor has a file
+   * The success rate of a question, in the review file. A mini-game has nothing to correct, nor has a file
    * of the admin.
    */
   private count(key: string, outcomes: Outcome[], times: 1 | -1 = 1) {
-    if (readSudoku(key) || this.ownTracks.has(key)) return
+    if (readSudoku(key) || readMini(key) || this.ownTracks.has(key)) return
     const right = outcomes.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
     this.events.asked(key, times * outcomes.length, times * right.length)
   }
@@ -1372,14 +1543,16 @@ export class Game {
   }
 
   private isDouble() {
-    const { settings, roundIndex, plan } = this.state
-    return settings.lastDouble && plan.length > 1 && roundIndex === plan.length - 1
+    const { settings, roundIndex, plan, interlude } = this.state
+    return !interlude && settings.lastDouble && plan.length > 1 && roundIndex === plan.length - 1
   }
 
   private nextQuestion() {
     const { state } = this
     const round = state.round!
-    if (!this.goesOn()) return this.enterRanking()
+    if (!this.goesOn()) return state.interlude ? this.endInterlude() : this.enterRanking()
+    const interlude = this.nextInterlude()
+    if (interlude) return this.beginInterlude(interlude)
     round.index++
     // The next question is usually dealt during the reveal; not after a skip.
     if (state.current?.key !== round.keys[round.index]) {
@@ -1448,6 +1621,7 @@ export class Game {
   }
 
   private finish() {
+    this.resumeRound()
     this.settleClimbs()
     this.state.bought = []
     this.state.current = null
@@ -1470,7 +1644,7 @@ export class Game {
     // A round stopped before its first reveal is not one.
     const played = state.history.some((asked) => asked.round === index && counts(asked))
     if (last && (last.round === index || !played)) last.scores = scores
-    else if (played) rankings.push({ round: index, kind: round.kind, theme: round.theme, scores })
+    else if (played) rankings.push({ round: index, kind: round.kind as Kind, theme: round.theme, scores })
   }
 
   /** Null until the game is over. */
@@ -1641,8 +1815,8 @@ export class Game {
         const level = state.level!
         state.level = level - last.shift
         delete last.shift
-        // The phones already have the next question.
-        this.redraw(state.round!.index + 2)
+        // The phones already have the next question, unless an interlude comes before it.
+        this.redraw(state.round!.index + (state.current ? 2 : 1))
         this.logLevel(level)
       }
       if (state.round!.climbs) this.giveBack()
@@ -1670,7 +1844,7 @@ export class Game {
   /** The round of the next question, if there is one. */
   private nextRound(): number | null {
     const { roundIndex } = this.state
-    if (this.goesOn()) return roundIndex
+    if (this.goesOn(this.mainRound()!)) return roundIndex
     return this.kindOfRound(roundIndex + 1) ? roundIndex + 1 : null
   }
 
@@ -1681,9 +1855,9 @@ export class Game {
     if (state.phase !== 'reveal' || !this.withActions()) return offers
     const next = this.nextRound()
     if (next === null) return offers
-    const kind = next === state.roundIndex ? state.round!.kind : this.kindOfRound(next)
-    // The ladder has its lifelines instead.
-    if (kind === 'ladder') return offers
+    const kind = next === state.roundIndex ? this.mainRound()!.kind : this.kindOfRound(next)
+    // The ladder has its lifelines instead. They apply to an interlude, when it comes first.
+    if (kind === 'ladder' && !this.nextInterlude()) return offers
     const paid = paidBefore(state.history)
     const sides = this.ranked()
     const views = sides.map(({ id }) => this.sideView(id)!)
@@ -1824,8 +1998,7 @@ export class Game {
 
   // --- Rising ladder -----------------------------------------------------------------------
 
-  private climbing(): number {
-    const { climbs } = this.state.round!
+  private climbing(climbs = this.state.round!.climbs): number {
     return this.sides().filter(({ id }) => climbs?.[id]?.left === null).length
   }
 
@@ -1911,7 +2084,7 @@ export class Game {
         const answer = current.answers[mate]?.answer
         if (!answer) return { nick, did: 'waiting', answer: null }
         if (answer.mode === 'pass') return { nick, did: 'passed', answer: null }
-        const long = answer.mode === 'order' || answer.mode === 'grid'
+        const long = ['order', 'grid', 'mini'].includes(answer.mode)
         return { nick, did: 'answered', answer: long ? null : answer }
       })
   }
@@ -2266,6 +2439,8 @@ export class Game {
         return { items: deal!.choices, direction: question.direction }
       case 'sudoku':
         return { givens: question.givens }
+      case 'mini':
+        return { puzzle: question.items }
       case 'audio':
         return { choices: deal!.choices, song: !!question.artist }
       default:
@@ -2280,20 +2455,22 @@ export class Game {
         ? { items: question.items }
         : question.type === 'sudoku'
           ? { grid: question.solution }
-          : { answer: question.type === 'audio' ? labelOf(question) : question.answer }
+          : question.type === 'mini'
+            ? { play: question.right }
+            : { answer: question.type === 'audio' ? labelOf(question) : question.answer }
     return { ...right, ...(explanation && { explanation }) }
   }
 
   options(): Options {
     const { settings, plan } = this.state
-    const { kinds, teams, actions, lastDouble, rounds, mixed = false } = settings
+    const { kinds, teams, actions, lastDouble, rounds, mixed = false, games = false } = settings
     // The plan is made at the start; nothing is doubled in a game of one round.
-    return { kinds, teams, actions, lastDouble: lastDouble && (plan.length || rounds) > 1, mixed }
+    return { kinds, teams, actions, lastDouble: lastDouble && (plan.length || rounds) > 1, mixed, games }
   }
 
   private common(): CommonView {
     const { state } = this
-    const { round } = state
+    const round = this.mainRound()
     const shown = ['reading', 'question', 'holding'].includes(state.phase)
     const revealed = state.phase === 'reveal' ? state.history.at(-1)! : null
     let question = shown ? this.questionView() : null
@@ -2328,17 +2505,21 @@ export class Game {
       round: round && {
         index: state.roundIndex,
         total: state.plan.length,
-        kind: round.kind,
+        kind: round.kind as Kind,
         theme: round.theme,
         double: this.isDouble(),
       },
-      progress: !round?.keys.length ? null : { index: round.index, total: round.keys.length },
+      interlude: interludeView(state.interlude),
+      nextInterlude: ['reveal', 'ranking'].includes(state.phase)
+        ? interludeView(this.nextInterlude())
+        : null,
+      progress: state.interlude || !round?.keys.length ? null : { index: round.index, total: round.keys.length },
       question,
       solution,
       actions: revealed && this.actionViews(revealed),
       ladder: this.ladderView(),
       nextKind: state.phase === 'ranking' ? this.kindOfRound(state.roundIndex + 1) : null,
-      themeChoice: state.themeChoice,
+      themeChoice: state.phase === 'ranking' ? state.themeChoice : null,
     }
   }
 
@@ -2453,6 +2634,7 @@ export class Game {
       answered,
       expected,
       spread: state.phase === 'reveal' ? this.spread(last!) : null,
+      race: this.raceView(),
       shift: state.phase === 'reveal' ? this.shiftOf(last!) : null,
       decided: state.phase === 'reveal' ? this.decided(last!) : [],
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],

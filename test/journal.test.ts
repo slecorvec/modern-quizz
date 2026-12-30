@@ -8,6 +8,7 @@ import { readConfig } from '../server/config.ts'
 import { Game, type GameState } from '../server/game.ts'
 import { Journal, journalsIn, type Line, type LogLevel } from '../server/journal.ts'
 import { Store } from '../server/store.ts'
+import { miniKey, readMini } from '../shared/minigames.ts'
 import { defaultRules, mergeRules } from '../shared/rules.ts'
 import { pointsOf } from '../shared/scoring.ts'
 import { actions, typeOf, type Answer, type Kind, type Playable, type Verdict } from '../shared/types.ts'
@@ -560,6 +561,51 @@ it('[VOTE-09] the votes of a team and what it answers', () => {
   const climbed = timeline(ladder.folder, ladder.state.code)
   expect(climbed).toContain('= Reds: 0 -> 100 points, level 0 (stopped), answer stop')
   expect(climbed).toMatch(/Ana \(Reds\) +wants to stop, in 1 s/)
+})
+
+it('[MINI-26] the mini-games', () => {
+  const table = written({
+    nicks: ['Ana'],
+    settings: { kinds: ['truefalse'], rounds: 2, games: true, questions: { truefalse: 3 } },
+  })
+  table.game.admin({ do: 'start' })
+  const planned = table.state.interludes!
+  expect(planned.map(({ round, after }) => [round, after === 0])).toEqual([[0, false], [1, true]])
+  expect(table.of('started')[0].games).toEqual(
+    planned.map(({ game, round, after }) => ({ game, round: round + 1, after })),
+  )
+  const drawn: Record<string, unknown>[] = []
+  // Those drawn may be the sudoku, which has its own answers.
+  table.state.interludes = planned.map((one, i) => {
+    const game = (['odd', 'sums'] as const)[i]!
+    return { ...one, game, keys: [miniKey(game, 'normal', i)] }
+  })
+  while (phase(table) !== 'podium') {
+    if (table.game.hostView().interlude && phase(table) === 'question') {
+      const { key } = table.state.current!
+      const play = readMini(key)!.right.flat()
+      ask(table, [0, () => ({ mode: 'mini', play }), 1])
+      table.game.flag(table.ids[0]!, 'wrong')
+      drawn.push({ key, play })
+    }
+    next(table)
+  }
+  expect(drawn).toHaveLength(2)
+  expect(table.of('interlude')).toMatchObject([
+    { kind: 'mini', name: 'odd', round: 1, keys: [drawn[0]!['key']] },
+    { kind: 'mini', name: 'sums', round: 2, after: 0, keys: [drawn[1]!['key']] },
+  ])
+  const told = timeline(table.folder, table.state.code)
+  expect(told).toMatch(/mini-games: \w+ in round 1, after question \d, \w+ before round 2/)
+  expect(told).toMatch(/MINI-GAME odd, in round 1, after question \d/)
+  expect(told).toContain('MINI-GAME sums, before round 2')
+  for (const { play } of drawn) expect(told).toContain(`right: ${(play as number[]).join(', ')}`)
+  // In the review file: the key, which draws it again, and no success rate.
+  const flagged = table.events.flagged.mock.calls.map((call) => JSON.stringify(call)).join()
+  for (const { key } of drawn) expect(flagged).toContain(key as string)
+  const rated = JSON.stringify(table.events.asked.mock.calls)
+  expect(rated).toContain('t/')
+  expect(rated).not.toContain('mini/')
 })
 
 it('[LOG-03] the answers that do not count, and why', () => {

@@ -25,6 +25,9 @@ const ranked = (list: Any[] = []) =>
   list.map(({ rank, name, score }) => `${rank}. ${name}: ${score} points`)
 const words = (list: string[] = []) => list.join(', ')
 
+const where = ({ round, after }: Any) =>
+  after === 0 ? `before round ${round}` : `in round ${round}, after question ${after}`
+
 /** Who, what, then what goes under it. */
 function tell(line: Line): [who: string, what: string, details?: string[]] {
   const { at: _at, game: _game, event, id: _id, player, team, admin, host, ...rest } = line
@@ -51,8 +54,12 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       const sides = (f['sides'] as Any[]).map(({ name, members }) =>
         members ? `${name}: ${words(members)}` : `${name}, alone`,
       )
-      return [who, `starts. Rounds: ${words(f['plan'])}`, sides]
+      const games = ((f['games'] ?? []) as Any[]).map((one) => `${one.game} ${where(one)}`)
+      const more = games.length > 0 ? [`mini-games: ${words(games)}`] : []
+      return [who, `starts. Rounds: ${words(f['plan'])}`, [...more, ...sides]]
     }
+    case 'interlude':
+      return [who, `MINI-GAME ${f['name']}, ${where(f)}`]
     case 'round': {
       const theme = f['theme'] ? `, theme ${f['theme']}` : ''
       return [who, `ROUND ${f['round']}: ${f['kind']}${theme}${f['double'] ? ', doubled' : ''}`]
@@ -66,7 +73,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
         [
           `${f['key']},${f['theme'] ? ` theme ${f['theme']},` : ''} difficulty ${text(f['difficulty'])}, ${f['players']} players`,
           ...shown.map((key) => `${key}: ${text(f[key])}`),
-          `right: ${text(right.answer ?? right.items?.map(({ label }: Any) => label) ?? right.grid?.join(''))}`,
+          `right: ${text(right.answer ?? right.items?.map(({ label }: Any) => label) ?? right.grid?.join('') ?? right.play?.flat())}`,
         ],
       ]
     }
