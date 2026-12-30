@@ -533,7 +533,7 @@ where noted, by hand.
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
-  | `wikidata` | fr, en | CC0 | 1,316 in each language: choice, true or false, estimate, timeline |
+  | `wikidata` | fr, en | CC0 | 1,856 in each language: choice, true or false, estimate, timeline |
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
   and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.
@@ -542,6 +542,13 @@ where noted, by hand.
   risk* in every difficulty. They are in French, since the puns do not translate.
 - The *rising ladder* uses the `choice` questions. In French, every level has some, 134 at level 5; in
   English, only levels 2 to 4.
+- **[D]** *Geography* has a varied *true or false*, 250 statements at least, half of them true.
+  **[P]** They are made from Wikidata, from 10 templates at least: capitals, cities, islands, areas,
+  rivers, coasts, languages, currencies. A number is only compared with another one clearly apart; a
+  value in dispute, or that has several answers at the source, gives no statement; a false one is
+  plausible, and its explanation gives the truth. Other themes have statements from Wikidata too.
+- **[P]** The wrong choices of a capital are countries nearby, and the right choice of a question made
+  from Wikidata is not recognised by its length.
 - **[D]** *Geek culture* needs more questions, in every kind of round: it comes first when questions
   are added.
 

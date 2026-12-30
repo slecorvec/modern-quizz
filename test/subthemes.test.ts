@@ -339,6 +339,11 @@ it('[SETUP-21] the number of questions of a whole game', () => {
   expect(total(['ladder', 'truefalse'], 3)).toEqual({ count: 35, exact: true })
   for (const mixed of [true, false]) {
     expect(total(['truefalse'], 4, { mixed }, 4)).toEqual({ count: 12, exact: false })
+    // The last round is short, but every round has questions.
+    expect(total(['truefalse'], 3, { mixed }, 4)).toEqual({ count: 12, exact: false })
   }
+  const few = new Map(stock(1000)).set('truefalse', stock(5).get('truefalse')!)
+  const ranOut = totalOf(rules, { kinds: ['truefalse', 'hints'], rounds: 4, mixed: true }, few)
+  expect(ranOut).toEqual({ count: rules.kinds.truefalse.questions + 3 * rules.kinds.hints.questions, exact: false })
   expect(total(['truefalse'], 4, {}, 0).count).toBe(0)
 })
