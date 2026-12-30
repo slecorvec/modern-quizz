@@ -15,6 +15,10 @@ export interface Config {
   musicFolder: string
   webFolder: string
   rules: Rules
+  /** Key of TMDB, for the film posters: neither written anywhere nor sent to a screen. */
+  tmdbKey?: string
+  /** Only the tests change it. */
+  tmdbService?: string
   keepDays: number
   logLevel: LogLevel
   /** Reverse proxies in front of the server, each of which adds an address to X-Forwarded-For. */
@@ -40,6 +44,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   if (env['MUSIC_DIR'] && !statSync(musicFolder, { throwIfNoEntry: false })?.isDirectory()) {
     throw new Error(`MUSIC_DIR: ${musicFolder} is not a folder`)
   }
+  const tmdbKey = env['TMDB_KEY']?.trim()
   return {
     publicUrl,
     port: number(env, 'PORT', 8080),
@@ -49,6 +54,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     musicFolder,
     webFolder: join(root, 'web', 'dist'),
     rules: readRules(join(dataFolder, 'rules.json')),
+    ...(tmdbKey && { tmdbKey }),
     keepDays: number(env, 'KEEP_DAYS', 30, 1),
     logLevel: readLevel(env['LOG_LEVEL'] || 'info'),
     proxies: number(env, 'PROXIES', 1),

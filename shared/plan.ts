@@ -1,6 +1,7 @@
 import type { Rules } from './rules.ts'
 import {
   difficulties,
+  endless,
   engineOf,
   kinds,
   mostQuestions,
@@ -53,7 +54,7 @@ export function planKinds(
 /**
  * Order of the kinds of rounds. A kind never comes twice in a row unless it is alone. Each kind
  * comes once if there are enough rounds; then those that cover many themes come more often.
- * Sudoku, which needs no question, does not make up for a game without any: no plan then.
+ * Sudoku and flags, which need no question, do not make up for a game without any: no plan then.
  */
 function planOthers(
   rounds: number,
@@ -65,7 +66,7 @@ function planOthers(
     .map((entry) => ({ ...entry, used: 0, draw: random() }))
     .sort((a, b) => a.draw - b.draw)
   const plan: Kind[] = []
-  const asks = ({ kind }: { kind: Kind }) => kind !== 'sudoku'
+  const asks = ({ kind }: { kind: Kind }) => !endless(kind)
   if (available.some(asks) && !pool.some(asks)) return plan
   while (plan.length < rounds && pool.length > 0) {
     const last = plan.at(-1)
@@ -76,10 +77,12 @@ function planOthers(
     }
     if (allowed.length === 0) allowed = pool
     const fresh = allowed.filter(({ used }) => used === 0)
-    // Two kinds left with the same engine would have to follow each other: one of them comes now.
+    // More than half of the kinds left after this one would have the same engine, and two of them would
+    // have to follow each other: one comes now.
+    const unused = pool.filter(({ used }) => used === 0)
     const pressing = fresh.filter(({ kind }) => {
-      const others = pool.filter((entry) => entry.used === 0 && entry.kind !== kind)
-      return others.length <= 2 && others.some((entry) => engineOf[entry.kind] === engineOf[kind])
+      const alike = unused.filter((entry) => engineOf[entry.kind] === engineOf[kind])
+      return alike.length > Math.ceil((unused.length - 1) / 2)
     })
     if (pool.length >= 4 && pressing.length > 0) allowed = pressing
     else if (fresh.length > 0) allowed = fresh

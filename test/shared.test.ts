@@ -406,6 +406,8 @@ describe('plan', () => {
     expect(estimateSeconds(rules, ['sudoku'])).toBe(197)
     expect(estimateSeconds(rules, ['ladder'])).toBe(668)
     expect(estimateSeconds(rules, ['music'])).toBe(340.5)
+    expect(estimateSeconds(rules, ['picture'])).toBe(165)
+    expect(estimateSeconds(rules, ['flags'])).toBe(217)
     const half = ['risk', 'hints', 'risk', 'truefalse'] as const
     expect(estimateSeconds(rules, [...half, ...half])).toBe(1924)
   })

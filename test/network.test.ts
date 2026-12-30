@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer as createHttpServer } from 'node:http'
 import { connect, createServer, type AddressInfo, type Socket as Connection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,6 +12,7 @@ import { createApp, type App } from '../server/app.ts'
 import type { Config } from '../server/config.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
+import { Posters } from '../server/tmdb.ts'
 import { QuizClient, type Socket } from '../shared/client.ts'
 import type {
   AdminAction,
@@ -22,7 +24,7 @@ import type {
 } from '../shared/messages.ts'
 import { mergeRules, type Rules } from '../shared/rules.ts'
 import { solve } from '../shared/sudoku.ts'
-import { kinds as everyKind, type Answer, type Settings } from '../shared/types.ts'
+import { kinds, type Answer, type Settings } from '../shared/types.ts'
 import { settings, testLibrary } from './helpers.ts'
 
 /** Real server, real sockets, real time, with short phases and a simulated network. */
@@ -105,6 +107,9 @@ async function until(test: () => boolean, what: string, ms = 15_000) {
   }
 }
 
+/** Without the flags: nothing that a phone receives says which answer is right (FLAG-06, FLAG-07). */
+const everyKind = kinds.filter((kind) => kind !== 'flags')
+
 const quick = mergeRules({
   phases: { intro: 0.3, reading: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
   network: { readyWait: 2 },
@@ -115,6 +120,8 @@ const quick = mergeRules({
     estimate: { questions: 1, limit: 4 },
     timeline: { questions: 1, limit: 4 },
     music: { questions: 1, limit: 4 },
+    picture: { questions: 1, limit: 4 },
+    flags: { questions: 1, limit: 4 },
     sudoku: { questions: 1, limit: 4 },
     ladder: { questions: 3, limit: 4, extra: 3 },
   },
@@ -124,11 +131,13 @@ const temporary = () => mkdtempSync(join(tmpdir(), 'quiz-'))
 
 interface Setup {
   proxies?: number
+  tmdb?: { key: string; service: string }
+  logLevel?: Config['logLevel']
   library?: ReturnType<typeof testLibrary>
 }
 
 async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup: Setup = {}) {
-  const { proxies = 1, library = testLibrary() } = setup
+  const { proxies = 1, library = testLibrary(), tmdb, logLevel = 'off' } = setup
   const config: Config = {
     publicUrl: null,
     port,
@@ -139,8 +148,9 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup
     webFolder: join(folder, 'none'),
     rules,
     keepDays: 30,
-    logLevel: 'off',
+    logLevel,
     proxies,
+    ...(tmdb && { tmdbKey: tmdb.key, tmdbService: tmdb.service }),
   }
   const app = await createApp(config, library, new Store(join(folder, 'quiz.sqlite')))
   await app.http.listen({ port, host: '127.0.0.1' })
@@ -266,6 +276,7 @@ const good = (view: PlayerView): Answer => {
   const { question } = view
   if (question?.kind === 'truefalse') return { mode: 'bool', value: true }
   if (question?.kind === 'hints') return { mode: 'typed', text: 'napoleon' }
+  if (question?.kind === 'picture') return { mode: 'typed', text: 'eiffel' }
   if (question?.kind === 'estimate') return { mode: 'number', value: 200 }
   if (question?.items) {
     // In alphabetical order.
@@ -1009,7 +1020,7 @@ describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
   }) => {
-    const over = { rounds: 8, kinds: [...everyKind] } satisfies Partial<Settings>
+    const over = { rounds: everyKind.length, kinds: everyKind } satisfies Partial<Settings>
     const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
@@ -1024,10 +1035,11 @@ describe.concurrent('bad network', () => {
         return screen
       }),
     )
-    // The main screen says that it has the music.
+    // The main screen says that it has the music and the pictures.
     host.onChange = () => {
-      const { track, phase } = host.host!
-      if (track && phase === 'loading') host.client.send({ type: 'track', question: track.id, ok: true })
+      const { track, picture, phase } = host.host!
+      const waited = track ?? picture
+      if (waited && phase === 'loading') host.client.send({ type: 'track', question: waited.id, ok: true })
     }
     host.admin({ do: 'start' })
     await host.phase('podium', 60_000)
@@ -1052,7 +1064,7 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(12)
+      expect(acknowledged.size).toBe(13)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
@@ -1060,8 +1072,8 @@ describe.concurrent('bad network', () => {
     }
     const { stats } = review(folder)
     // Without the sudoku.
-    expect(stats).toHaveLength(11)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 11)
+    expect(stats).toHaveLength(12)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 12)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
@@ -1084,7 +1096,7 @@ describe.concurrent('bad network', () => {
         expect(view.solution, `message ${i}`).toBeNull()
         expect((view as PlayerView).result).toBeNull()
       }
-      expect(text).not.toMatch(/Duna"|Napoléon|"Why"|explanation|accept|wrong|kilos|solution":\{/)
+      expect(text).not.toMatch(/Duna"|Napoléon|Eiffel|wikimedia|CC BY|"Why"|explanation|accept|wrong|kilos|solution":\{/)
       expect(text).not.toMatch(/tolerance|sudoku\//)
     }
     expect([...kinds].sort()).toEqual([...everyKind].sort())
@@ -1103,7 +1115,7 @@ describe.concurrent('bad network', () => {
       }
       // Everybody sees the four choices of the ladder.
       const shown = view.question?.kind === 'ladder' ? text.replace(/"choices":\[.*?\]/, '') : text
-      expect(shown).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|"Why"|kilos|sudoku\//)
+      expect(shown).not.toMatch(/Danube|Duna|Rhin|Elbe|Oder|Napoléon|Eiffel|CC BY|"Why"|kilos|sudoku\//)
     }
     expect(risky).toBeGreaterThan(0)
 
@@ -1557,6 +1569,149 @@ describe.concurrent('access', () => {
     host.client.send({ type: 'track', question: id, ok: true })
     await host.phase('reading')
     for (const text of phones[0].heard) expect(text).not.toMatch(/"track"|\.mp3/)
+  })
+
+  /** A pack `p` with pictures only, from a folder of its own. */
+  const picturePack = (sources: object[], posters = false) => {
+    const packs = temporary()
+    writeFileSync(join(packs, 'themes.json'), '[{"id":"screen","fr":"S","en":"S"}]')
+    mkdirSync(join(packs, 'p', 'media'), { recursive: true })
+    writeFileSync(join(packs, 'p', 'pack.json'), '{"title":"P","author":"A","licence":"0BSD"}')
+    writeFileSync(join(packs, 'p', 'media', 'panda.png'), 'a panda')
+    const questions = sources.map((source, i) => ({
+      ...{ id: `q${i}`, type: 'picture', theme: 'screen', difficulty: 2, text: 'What?' },
+      ...{ answer: `Answer ${i}`, status: 'checked' },
+      ...source,
+    }))
+    writeFileSync(join(packs, 'p', 'questions.fr.json'), JSON.stringify({ questions }))
+    const { library, problems } = loadLibrary([packs], undefined, posters)
+    if (problems.length > 0) throw new Error(problems.join())
+    const over = { kinds: ['picture'], themes: ['screen'], packs: ['p'] } satisfies Partial<Settings>
+    return { library, over }
+  }
+  /** What the server answers about the picture of a question. */
+  const pictureOf = async (app: App, code: string, question: number | string, key?: string) => {
+    const headers = key ? { 'x-quiz-key': key } : {}
+    const url = `/api/games/${code}/picture/${question}`
+    const { statusCode, body, headers: about } = await app.http.inject({ url, headers })
+    return { statusCode, body, type: about['content-type'] }
+  }
+
+  it('[PICT-09] the poster of a film', async ({ expect }) => {
+    const tmdbKey = 'k3y-of-the-host'
+    const asked: string[] = []
+    // Film 603 has a poster; the others show each way of not having one.
+    const tmdb = createHttpServer((request, reply) => {
+      const { pathname, searchParams } = new URL(request.url!, 'http://tmdb')
+      const film = pathname.split('/').at(-1)!
+      asked.push(`${film} ${searchParams.get('language')} ${searchParams.get('api_key')}`)
+      if (film === '604') return void reply.writeHead(401).end('{}')
+      if (film === '605') return void request.socket.destroy()
+      const path = film === '606' ? '//example.org/a.jpg' : '/poster.jpg'
+      reply.end(JSON.stringify({ poster_path: path }))
+    })
+    await new Promise<void>((resolve) => tmdb.listen(0, '127.0.0.1', resolve))
+    cleanups.push(() => tmdb.close())
+    const service = `http://127.0.0.1:${(tmdb.address() as AddressInfo).port}`
+    const printed: string[] = []
+    const spies = (['log', 'warn', 'error'] as const).map((name) =>
+      vi.spyOn(console, name).mockImplementation((...parts) => void printed.push(parts.join(' '))),
+    )
+    cleanups.push(() => spies.forEach((spy) => spy.mockRestore()))
+
+    const { library, over } = picturePack(Array(4).fill({ tmdb: 603 }), true)
+    const setup = { library, tmdb: { key: tmdbKey, service }, logLevel: 'debug' as const }
+    const { app, code, key, host, phones, folder } = await gather(['Ana'], over, quick, setup)
+    host.admin({ do: 'start' })
+    await until(() => host.host!.picture !== null, 'the picture is known')
+    const { id, url } = host.host!.picture!
+    expect(url).toBeNull()
+    const poster = { url: 'https://image.tmdb.org/t/p/w780/poster.jpg' }
+    for (let i = 0; i < 2; i++) {
+      const reply = await pictureOf(app, code, id, key)
+      expect(reply.statusCode).toBe(200)
+      expect(JSON.parse(reply.body)).toEqual(poster)
+    }
+    expect(asked).toEqual([`603 fr ${tmdbKey}`])
+    for (const admin of ['wrong', phones[0].key!, undefined]) {
+      expect((await pictureOf(app, code, id, admin)).statusCode).toBe(403)
+    }
+    for (const other of [id + 1, id - 1, 'x']) {
+      expect((await pictureOf(app, code, other, key)).statusCode).toBe(404)
+    }
+    for (const text of phones[0].heard) expect(text).not.toMatch(/tmdb|poster/)
+
+    const posters = new Posters(tmdbKey, service)
+    for (const film of [604, 605, 606]) expect(await posters.get(film, 'fr')).toBeNull()
+    const lines = readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'latin1'))
+    const told = [...lines, ...printed, ...host.heard, ...phones[0].heard].join()
+    expect(told).toContain('question')
+    expect(told).not.toContain(tmdbKey)
+  })
+
+  it('[PICT-10] the file of a pack, and what the pages may load', async ({ expect }) => {
+    const { library, over } = picturePack(Array(4).fill({ file: 'panda.png', credit: 'Ada, CC0' }))
+    const { app, code, key, host, phones } = await gather(['Ana'], over, quick, { library })
+    host.admin({ do: 'start' })
+    await until(() => host.host!.picture !== null, 'the picture is known')
+    const { id, url } = host.host!.picture!
+    expect(url).toBeNull()
+    expect(await pictureOf(app, code, id, key)).toEqual({ statusCode: 200, type: 'image/png', body: 'a panda' })
+    for (const admin of ['wrong', phones[0].key!, undefined]) {
+      expect((await pictureOf(app, code, id, admin)).statusCode).toBe(403)
+    }
+    expect((await pictureOf(app, code, id + 1, key)).statusCode).toBe(404)
+
+    const images = async (from: App) => {
+      const { headers } = await from.http.inject('/')
+      return /img-src ([^;]*);/.exec(String(headers['content-security-policy']))![1]!.trim().split(' ')
+    }
+    const usual = ["'self'", 'data:', 'blob:', 'https://upload.wikimedia.org']
+    usual.push('https://raw.githubusercontent.com', 'https://shared.akamai.steamstatic.com')
+    expect(await images(app)).toEqual(usual)
+    const withKey = await serve(quick, undefined, undefined, { tmdb: { key: 'k', service: 'http://127.0.0.1:1' } })
+    expect(await images(withKey.app)).toEqual([...usual, 'https://image.tmdb.org'])
+  })
+
+  it('[FLAG-07] the drawings of the running question only', async ({ expect }) => {
+    const rules = mergeRules({ kinds: { flags: { questions: 20 } } }, quick)
+    const { app, code, host, phones } = await gather(['Ana'], { kinds: ['flags'] }, rules)
+    const [ana] = phones
+    const load = async (url: string) => {
+      const { statusCode, body, headers } = await app.http.inject(url)
+      return { statusCode, body, type: headers['content-type'] }
+    }
+    const path = (question: number, place: string, game = code) => `/api/games/${game}/flag/${question}/${place}`
+    let [grey, pick] = [0, 0]
+    host.admin({ do: 'start' })
+    for (let n = 0; n < 20 && (!grey || !pick); n++) {
+      await ana.opened()
+      const { id, flag, flags = [] } = ana.player!.question!
+      for (const url of [...(flag ? [flag] : []), ...flags]) {
+        const { statusCode, body, type } = await load(url)
+        expect([statusCode, type]).toEqual([200, 'image/svg+xml'])
+        expect(body).toMatch(/^<svg /)
+        expect(body).not.toMatch(/<title|<desc|flag:/)
+      }
+      for (const place of ['4', 'x', 'colours', '%2e%2e']) expect((await load(path(id, place))).statusCode).toBe(404)
+      expect((await load(path(id + 2, flag ? 'shown' : '0'))).statusCode).toBe(404)
+      expect((await load(path(id, flag ? 'shown' : '0', 'ZZZZ'))).statusCode).toBe(404)
+      if (!flags.length) expect((await load(path(id, '0'))).statusCode).toBe(404)
+      const before = flag && (await load(flag)).body
+      if (flags.length) pick++
+      ana.client.answer({ mode: 'four', choice: 0 })
+      await until(() => ana.player!.phase === 'reveal', 'reveal')
+      if (before?.includes('grayscale')) {
+        grey++
+        const colours = await load(path(id, 'colours'))
+        expect(colours.statusCode).toBe(200)
+        expect(colours.body).not.toContain('grayscale')
+      }
+      await until(() => ana.player!.phase !== 'reveal', 'the next question')
+    }
+    expect([grey, pick].every(Boolean)).toBe(true)
   })
 
   it('[SEC-14] the music files are limited by address', async ({ expect }) => {

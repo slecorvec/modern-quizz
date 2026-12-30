@@ -385,7 +385,7 @@ A *picture* is a file of a pack, an address, or the poster of a film. "Loaded" i
 | FLAG-09 | Check the written questions | 40 at least, in both languages, with a source each, four different choices, and the lengths of the format of the packs | R, K | unit |
 | FLAG-10 | Start a game with this kind alone, without a pack nor a theme; then with *true or false* too, which has no question | It is played, and nobody chooses a theme; then the game does not start | S8, R | unit |
 | FLAG-11 | Restart the server in the middle of a question on flags | Scores kept, game paused, the round goes on with its next question | S4 | unit |
-| FLAG-12 | An adaptive game: everybody is right at once, three times; then everybody is wrong, three times | The questions to come get harder, then easier | S8 | unit |
+| FLAG-12 | An adaptive game: everybody is right at once, five times; then everybody is wrong, six times | The questions to come get harder, then easier | S8 | unit |
 | FLAG-13 | Play each form in French on phones 320 px wide and a main screen 1920 px wide | The flags are there when the answers open, on every screen; the choices fit on the phone without scrolling; at the reveal, the flags are next to the names; nothing overflows | G3, R | e2e |
 
 ## Typed answers
@@ -418,7 +418,7 @@ A *picture* is a file of a pack, an address, or the poster of a film. "Loaded" i
 | FLOW-12 | Two members of the last team tap two different themes. Then nobody chooses within 10 s; or the admin taps *Next* before that | The first tap decides, the second is refused. Then the app picks one of the offered themes and the game goes on | S7 | unit |
 | FLOW-13 | Look at the themes offered; then when a single one is possible, or when nobody is connected | Each one is switched on, differs from the last theme, and has enough questions for the next kind. Then the theme is settled at once, and nobody is waited for | S7 | unit |
 | FLOW-14 | A phone joins during a question, in a game with teams, then waits for the next question | It says that they will play alone, from zero, then that they play the next one; then it can answer | S4, G6 | e2e |
-| FLOW-16 | Draw many games of 7, 9 and 14 rounds with the seven kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk* and *true or false* never follow each other | S8, R | unit |
+| FLOW-16 | Draw many games of 9, 11 and 16 rounds with the nine kinds other than *rising ladder*; then of 4 and 5 rounds with as many kinds, some with many themes and others with few | Each kind at least once, sudoku never more often than another one. Two consecutive rounds never have the same engine: *choose your risk*, *true or false* and *fun with flags* never follow each other, nor do *four hints* and *hidden picture* | S8, R | unit |
 | FLOW-17 | Play one whole round of each new kind | *Estimate*: 5 questions of 25 s. *Timeline*: 4 of 45 s. *Sudoku*: 3 of 60 s | R | unit |
 | FLOW-18 | One full game with the six kinds other than *rising ladder* and *music blind test* (MUSIC-14 to MUSIC-20), two phones, in French | Every phase works on all screens, and nothing overflows | S12, G1 | e2e |
 

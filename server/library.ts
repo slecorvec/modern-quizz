@@ -24,7 +24,7 @@ export interface Pack {
   attribution?: string
   /** Date on which the questions were taken from their source: 2026-12-28. */
   extracted?: string
-  /** Where the files of its blind test are. */
+  /** Where the files of its blind test and of its pictures are. */
   media?: string
   /** Questions by language. */
   questions: Record<string, Question[]>
@@ -65,12 +65,13 @@ export class Library {
     return this.byKey.get(`${lang}:${key}`)
   }
 
-  /** The sound file of a question, when it is on the server. */
+  /** The sound file or the picture of a question, when it is on the server. */
   file(lang: string, key: string): string | null {
     const question = this.get(lang, key)
-    if (question?.type !== 'audio' || !question.media) return null
-    const pack = this.packs.find(({ questions }) => questions[lang]?.includes(question))
-    return pack?.media ? join(pack.media, question.media) : null
+    if (question?.type !== 'audio' && question?.type !== 'picture') return null
+    const name = question.type === 'audio' ? question.media : question.file
+    const pack = name && this.packs.find(({ questions }) => questions[lang]?.includes(question))
+    return pack && pack.media ? join(pack.media, name) : null
   }
 
   /** The other names of a track known by its file only, when a pack describes the same one. */

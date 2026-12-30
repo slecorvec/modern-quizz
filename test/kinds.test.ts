@@ -420,13 +420,13 @@ describe('a game with every kind', () => {
       themes: library.themes.map(({ id }) => id),
       packs: library.packs.map(({ name }) => name),
     }
-    for (const rounds of [7, 9, 14]) {
+    for (const rounds of [9, 11, 16]) {
       for (let i = 0; i < 60; i++) {
         const table = started({ library, settings: { ...over, rounds } })
         const { plan } = table.state
         table.game.dispose()
         expect(plan).toHaveLength(rounds)
-        expect(new Set(plan).size).toBe(7)
+        expect(new Set(plan).size).toBe(9)
         const engines = plan.map((kind) => engineOf[kind])
         expect(engines.filter((engine, n) => engine === engines[n - 1])).toEqual([])
         const times = (kind: Kind) => plan.filter((it) => it === kind).length
@@ -496,6 +496,10 @@ describe('a game with every kind', () => {
     until(table, 'ranking')
   })
 
+  const flagTexts = {
+    fr: expect.stringMatching(/drapeau/i),
+    en: expect.stringMatching(/flag/i),
+  }
   it('[SETUP-12] every question is in the language chosen', () => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const over = {
@@ -513,6 +517,10 @@ describe('a game with every kind', () => {
         browse(table, () => {
           const { question } = table.game.hostView()
           if (!question || question.kind === 'sudoku') return
+          if (question.kind === 'flags') {
+            // Written by the server.
+            return expect(question.text).toEqual(flagTexts[lang])
+          }
           expect(own).toContain(question.text)
           if (other.has(question.text)) return
           expect(other).not.toContain(question.text)

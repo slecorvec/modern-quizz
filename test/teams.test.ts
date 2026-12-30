@@ -351,6 +351,8 @@ describe('what the team has answered', () => {
     timeline: [inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder('Elk', 'Ant', 'Cat', 'Dog', 'Bee')],
     sudoku: [solved, solved],
     // The choices of a blind test are drawn.
+    picture: [typed('Big Ben'), typed('Eiffel')],
+    flags: [() => ({ mode: 'four', choice: 1 }), () => ({ mode: 'four', choice: 2 })],
     music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
     ladder: [four('Rhin'), four('Danube')],
   }

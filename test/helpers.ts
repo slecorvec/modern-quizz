@@ -51,6 +51,15 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
           answer: `Song ${i} ${theme}`,
           deezer: 1000 + i,
         },
+        {
+          ...base,
+          key: `t/${theme}-p${i}`,
+          type: 'picture',
+          answer: 'Tour Eiffel',
+          accept: ['Eiffel'],
+          url: `https://upload.wikimedia.org/${theme}/${i}.jpg`,
+          credit: 'Ada, CC BY 4.0',
+        },
       )
     }
   }

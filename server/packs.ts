@@ -2,8 +2,15 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Ajv } from 'ajv'
+import { allowedPicture } from '../shared/pictures.ts'
 import { readTrack, trackQuestion } from '../shared/tracks.ts'
-import { langs, type AudioQuestion, type OrderQuestion, type Question } from '../shared/types.ts'
+import {
+  langs,
+  type AudioQuestion,
+  type OrderQuestion,
+  type PictureQuestion,
+  type Question,
+} from '../shared/types.ts'
 import { Library, type Pack, type Theme } from './library.ts'
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
@@ -34,6 +41,14 @@ export function questionFault(question: unknown): string | undefined {
     const { media, deezer } = question as Partial<AudioQuestion>
     if ((media === undefined) === (deezer === undefined)) return '/ needs either media or deezer'
   }
+  if ((question as { type: string }).type === 'picture') {
+    const { file, url, tmdb, credit } = question as Partial<PictureQuestion>
+    if ([file, url, tmdb].filter((source) => source !== undefined).length !== 1) {
+      return '/ needs one of file, url and tmdb'
+    }
+    if (file !== undefined && !credit) return '/ needs the credit of its file'
+    if (url !== undefined && !allowedPicture(url)) return '/url is not on an allowed site'
+  }
   return
 }
 
@@ -45,9 +60,10 @@ export interface LoadReport {
 
 /**
  * Loads every pack of the given folders, and the folder of music when there is one. A bad question is
- * left out, never fatal.
+ * left out, never fatal. `posters`: the server can ask TMDB for them; without it, the questions that need
+ * one do not exist.
  */
-export function loadLibrary(folders: string[], music?: string): LoadReport {
+export function loadLibrary(folders: string[], music?: string, posters = false): LoadReport {
   const problems: string[] = []
   const themes = new Map<string, Theme>()
   const packs = new Map<string, Pack>()
@@ -80,7 +96,9 @@ export function loadLibrary(folders: string[], music?: string): LoadReport {
   if (own) packs.set(own.name, own)
   for (const pack of packs.values()) {
     for (const [lang, questions] of Object.entries(pack.questions)) {
-      pack.questions[lang] = questions.filter(({ key, theme }) => {
+      pack.questions[lang] = questions.filter((question) => {
+        const { key, theme } = question
+        if (!posters && question.type === 'picture' && question.tmdb !== undefined) return false
         if (themes.has(theme)) return true
         problems.push(`${key}: unknown theme "${theme}"`)
         return false
@@ -147,9 +165,10 @@ function loadPack(path: string, name: string, problems: string[]): Pack {
         problems.push(`${name}/${file}[${i}]: ${fault}`)
         return []
       }
-      const { id, media: sound } = entry as { id: string; media?: string }
-      if (sound && !statSync(join(media, sound), { throwIfNoEntry: false })?.isFile()) {
-        problems.push(`${name}/${file}[${i}]: ${sound} is not in the media folder`)
+      const { id, media: sound, file: picture } = entry as { id: string; media?: string; file?: string }
+      const needed = sound ?? picture
+      if (needed && !statSync(join(media, needed), { throwIfNoEntry: false })?.isFile()) {
+        problems.push(`${name}/${file}[${i}]: ${needed} is not in the media folder`)
         return []
       }
       if (seen.has(id)) {

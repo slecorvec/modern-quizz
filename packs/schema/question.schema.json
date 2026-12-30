@@ -158,6 +158,30 @@
         "deezer": { "type": "integer", "minimum": 1 },
         "start": { "type": "number", "minimum": 0 }
       }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "answer"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "picture" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "answer": { "$ref": "#/definitions/label" },
+        "accept": { "$ref": "#/definitions/labels" },
+        "file": { "type": "string", "pattern": "^[^/\\\\.][^/\\\\]{0,199}$" },
+        "url": { "type": "string", "maxLength": 1000 },
+        "tmdb": { "type": "integer", "minimum": 1 },
+        "effect": { "enum": ["blur", "silhouette"] },
+        "credit": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
     }
   ],
   "definitions": {

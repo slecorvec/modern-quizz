@@ -45,6 +45,20 @@ export interface QuestionView {
   givens?: number[]
   /** Blind test: the artist is asked too. */
   song?: boolean
+  /** Flags: the address of the one that the question shows, and those of the choices. */
+  flag?: string
+  flags?: string[]
+  /** The choices are the flags: their names come at the reveal. */
+  pick?: boolean
+}
+
+/** Hidden picture: only for the main screen, since it gives the answer away. */
+export interface PictureView {
+  /** Of its question. */
+  id: number
+  /** Null: the server must be asked for it, with the key of the game. */
+  url: string | null
+  effect: 'blur' | 'silhouette'
 }
 
 /** Blind test: where the main screen finds the next excerpt. It gives the answer away. */
@@ -67,6 +81,8 @@ export interface Solution {
   /** Sudoku. */
   grid?: number[]
   explanation?: string
+  /** Hidden picture: its author and its licence. */
+  credit?: string
 }
 
 export interface TeamView {
@@ -250,7 +266,7 @@ export interface CommonView {
   endsAt: number | null
   /** Server time from which answers are open. */
   openAt: number | null
-  /** `music`: the main screen does not say whether it can play the next excerpt. */
+  /** `music`: the main screen does not say whether it has the next excerpt, or the next picture. */
   paused: { resumeAt: number | null; auto: boolean; music?: true } | null
   players: number
   /** Null when the game has no teams, and on phones once it has started. */
@@ -349,6 +365,10 @@ export interface HostView extends CommonView {
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Of the running question, or of the next one as soon as it is known. */
   track: TrackView | null
+  /** Likewise, for a hidden picture. */
+  picture: PictureView | null
+  /** The one of the revealed question. */
+  revealed: PictureView | null
   /** False when nothing can be played with what the game has: a folder of music is missing. */
   startable: boolean
   /** Text of the question that "Flag previous" targets, and whether it is done. */
@@ -402,7 +422,7 @@ export type ClientMessage =
   | { type: 'flag'; reason?: FlagReason }
   | ({ type: 'action' } & Purchase)
   | ({ type: 'lifeline'; question: number } & Use)
-  /** The main screen has loaded the excerpt of a question, or cannot. */
+  /** The main screen has loaded the excerpt or the picture of a question, or cannot. */
   | { type: 'track'; question: number; ok: boolean }
   | { type: 'admin'; action: AdminAction }
 
