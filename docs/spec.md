@@ -1,6 +1,6 @@
 # Specification
 
-**Status: 1.8, 2026-12-29**, from version 1.0 validated by the owner on 2026-12-27 and their
+**Status: 1.9, 2026-12-30**, from version 1.0 validated by the owner on 2026-12-27 and their
 decisions since. Stage 1 of section 12 is implemented, and the music blind test of stage 2. **V1**
 is the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
@@ -309,7 +309,7 @@ games.
   - no theme comes twice while another one still has questions of that kind; those seen least since the
     start of the game come first. The rule on families comes next;
   - each question shows its own theme on both screens; the round has none;
-  - nobody chooses a theme before it. The last team still gets its free action.
+  - nobody chooses a theme before it. The last side still gets its free action.
 - **[P]** In rounds of one theme, a theme whose questions of that kind all come from one template is
   only offered when no other theme is available: ten borders in a row are no round. A theme with a
   single `subtheme`, such as *Pokémon*, is not concerned: its questions are written one by one.
