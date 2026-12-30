@@ -200,7 +200,7 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
     return rankings.flatMap(({ round: index, kind, theme }, i) => {
       const score = scores[i]!
       // The first ranking of a game saved before the recap covers several rounds.
-      if (score === null || (i === 0 && index > 0)) return []
+      if (score === null || (i === 0 && all.some((asked) => (asked.round ?? 0) < index && counts(asked)))) return []
       return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0) }]
     })
   }

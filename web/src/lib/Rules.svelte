@@ -78,7 +78,7 @@
         <li>
           <b>{t('ruleMates', { n: share(rules.teams.wrongCost) })}</b>
           {t('ruleMatesMore', { kinds: lowered })}
-          {#if named(['risk', 'music', 'list'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
+          {#if named(['risk', 'music', 'list', 'flags'])}{t('ruleAllWrong', { n: rules.penalty })}{/if}
         </li>
       {/if}
       {#if letters}<li><b>{t('ruleLetters', { kind: letters })}</b> {t('ruleLettersTeam')}</li>{/if}

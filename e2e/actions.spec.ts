@@ -333,7 +333,7 @@ test('[ACTION-32] the free actions of the last team', async ({ browser }) => {
   await expect(bought(alex)).toContainText('par Ana')
   await next(host)
 
-  const told = /^(Votre équipe a des actions gratuites|Your team has free actions)/
+  const told = /^(Ton équipe a des actions gratuites|Your team has free actions)/
   for (const phone of phones) await expect(phone.locator('.huge')).toBeVisible()
   for (const phone of [cleo, carl]) await expect(phone.getByText(told)).toBeInViewport({ ratio: 1 })
   for (const phone of [ana, alex, bob, bill]) await expect(phone.getByText(told)).toHaveCount(0)

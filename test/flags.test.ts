@@ -109,6 +109,7 @@ describe('the questions', () => {
       return at < 0 ? 12 : at
     }
     const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+    const alike = { easy: 0, normal: 0 }
     const distances = levels.map((difficulty) => {
       const keys = rounds(200, difficulty).flat().filter((key) => formOf(key) !== 'story')
       for (const key of keys) {
@@ -124,6 +125,13 @@ describe('the questions', () => {
           for (const one of others) expect(Math.abs(one.level - first.level), key).toBeLessThanOrEqual(1)
         }
       }
+      if (difficulty !== 'hard') {
+        const drawn = keys.filter((key) => ['name', 'pick'].includes(formOf(key))).map(inKey)
+        const near = drawn.flatMap(([first, ...others]) =>
+          others.map((one) => Number(one.region === first!.region || first!.near.includes(one.code))),
+        )
+        alike[difficulty] = average(near)
+      }
       return average(
         keys
           .filter((key) => ['name', 'pick'].includes(formOf(key)))
@@ -133,6 +141,9 @@ describe('the questions', () => {
           }),
       )
     })
+    // From the same part of the world, or alike, nearly always.
+    expect(alike.normal).toBeGreaterThan(0.95)
+    expect(alike.easy).toBeLessThan(0.7)
     const [easy, normal, hard] = distances as [number, number, number]
     expect(hard).toBeLessThan(4)
     expect(normal).toBeLessThan(easy)

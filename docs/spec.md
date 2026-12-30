@@ -315,8 +315,8 @@ real games.
 - **[P]** The app draws the order of the kinds at the start:
   each one once if there are enough rounds, else those that come are drawn at random, *categories*
   and *fun with flags* a little less often than the others; then more often those whose questions cover many
-  themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *categories* and *fun with flags*, which have none. In rounds of one theme, the last
+  themes: *choose your risk* and *true or false* come more often than *four hints*, whose questions
+  cover fewer, and than *categories* and *fun with flags*, which have none. In rounds of one theme, the last
   side of the ranking chooses it. The first theme is drawn.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
@@ -336,8 +336,8 @@ real games.
 - **[P]** A film clip is fully loaded by the main screen before its round starts. If it
   cannot be played, the question is replaced and nobody loses points. The same goes for the music of
   a blind test and for a hidden picture, loaded before their question.
-- **[P]** [*Fun with flags*](round-types.md#fun-with-flags) needs no question from a pack either. Like a
-  sudoku, it never makes up for the lack of questions of the other kinds.
+- **[P]** [*Fun with flags*](round-types.md#fun-with-flags) needs no question from a pack either. Like
+  *categories*, it makes up for the lack of questions of the other kinds, but after those that have some.
 
 ### Mini-games
 
@@ -392,7 +392,8 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
   next theme. Whoever has not picked an opponent when it ends has no duel.
 - **[P]** The opponent chooses the theme of the question among three, in ten seconds, during the intro of the
   duel; else the server draws it. The three are drawn among those that have a question left, without the theme
-  of the next round when there are others. A single one is not chosen. In a team, the first tap decides.
+  of the next round when there are others, and then near the adaptive level when there are some. A single one is
+  not chosen. In a team, the first tap decides.
 - **[D]** The question is never one already used in the game, and has the difficulty of the game. **[P]** It is
   taken among those of *choose your risk*, even when that kind is off, as near as possible to the
   [adaptive level](#adaptive-difficulty). It does not change that level.

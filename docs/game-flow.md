@@ -94,8 +94,8 @@ A [duel](spec.md#duels) comes right after the ranking where it was asked for. **
 - **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at
   each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
-  questions end early. *Categories* adds 75 % of the vote. Eight rounds take about half an hour. The
-  number of questions is the one set for each kind. Each mini-game adds intro + reading + 75 % of the
+  questions end early. *Categories* adds 75 % of the vote. Eight rounds take about half an hour, and seven minutes more
+  with the mini-games. The number of questions is the one set for each kind. Each mini-game adds intro + reading + 75 % of the
   average of their limits + reveal. The duels are not in it, since nobody knows whether they will be asked
   for; the setup says that each one adds about 40 seconds.
 - **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
@@ -427,7 +427,7 @@ switched on, with the values of the rules file:
 | --- | --- |
 | **[D]** Nickname already taken | Refused, ignoring case and accents. **[P]** Same for teams |
 | Known phone comes back | Same player, same score, without typing anything |
-| Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count |
+| Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count, nor those of the mini-games and duels |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
 | Team that disappears, its last member removed, or lone player removed, after an action was bought by it or against it | **[P]** The action is cancelled, and can be used again; its stake is given back |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
@@ -449,7 +449,7 @@ switched on, with the values of the rules file:
 | Nobody connected | **[P]** The game pauses by itself after 30 seconds |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
-changes, an action is bought, a lifeline is used or the admin corrects a score, lobby included. When
+changes, an action is bought, a theme is chosen, a lifeline is used or the admin corrects a score, lobby included. When
 the server comes back, phones reconnect alone, the interrupted question is cancelled as by *Skip*,
 and the game waits, paused, for the admin. **[P]** A vote of *categories* is not cancelled: the words are
 saved when it opens, and it starts again from the beginning once resumed. A saved game that cannot be

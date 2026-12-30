@@ -285,6 +285,34 @@ it('[BACK-12] during a round ranking', () => {
   expect(saved.at(-1)).toBe('ranking')
 })
 
+it('[BACK-12] the last side can still choose a theme, and keeps the one it has chosen', () => {
+  const t = started({ nicks: duo, settings: { kinds: ['truefalse'], mixed: false } })
+  const restart = (own: Table): Table => {
+    // What is on the disk, not in memory.
+    const state = own.events.save.mock.contexts.length ? JSON.parse(saved.at(-1)!) : null
+    own.game.dispose()
+    const game = new Game(state, testLibrary(), defaultRules, own.events)
+    game.restore()
+    return { ...own, state, game }
+  }
+  const saved: string[] = []
+  t.events.save.mockImplementation(() => void saved.push(JSON.stringify(current.state)))
+  let current = t
+  toRanking(current)
+  const { options, chooser } = current.state.themeChoice!
+  expect([options.length > 1, chooser]).toEqual([true, expect.any(String)])
+  current = restart(current)
+  current.game.admin({ do: 'resume' })
+  expect(current.state.themeChoice).toMatchObject({ options, chooser, chosen: null })
+  current.game.chooseTheme(chooser!, options[1]!)
+  expect(current.state.themeChoice!.chosen).toBe(options[1])
+  current = restart(current)
+  expect(current.state.themeChoice).toMatchObject({ options, chooser, chosen: options[1] })
+  current.game.admin({ do: 'resume' })
+  until(current, 'intro')
+  expect(current.state.round!.theme).toBe(options[1])
+})
+
 it('[BACK-12] during the podium', () => {
   const t = started()
   const saved = lastSaved(t)

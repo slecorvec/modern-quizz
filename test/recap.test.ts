@@ -426,6 +426,20 @@ describe('the scores by round', () => {
     expect(points(single, ana)).toEqual([view(single, ana).me.score])
   })
 
+  it('[RECAP-09] add up to the score when nothing has counted in the first round', () => {
+    const table = planned(['risk', 'risk', 'risk'], { risk: 1 }, { nicks: ['Ana', 'Bob'] })
+    until(table, 'question')
+    table.game.admin({ do: 'skip' })
+    while (table.state.roundIndex === 0) table.game.admin({ do: 'next' })
+    ask(table, [ana, right, 25], [bob, wrong, 5])
+    ask(table, [ana, right, 25], [bob, right, 25])
+    until(table, 'podium')
+    for (const i of [ana, bob]) {
+      expect(points(table, i).reduce((a, b) => a + b, 0)).toBe(view(table, i).me.score)
+    }
+    expect(view(table, ana).me.score).toBeGreaterThan(0)
+  })
+
   it('[RECAP-09] keep the first six, and leave out a round without a question', () => {
     const people = [...'ABCDEFGH']
     const table = planned(['risk', 'risk', 'risk'], { risk: 1 }, { nicks: people })
