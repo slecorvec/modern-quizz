@@ -61,7 +61,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   await openSetup(page)
   const [teams, actions, double] = [
     'Jouer en équipes',
-    'Actions entre équipes',
+    'Actions entre joueurs',
     'Dernière manche doublée',
   ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')

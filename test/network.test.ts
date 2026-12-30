@@ -960,17 +960,19 @@ describe.concurrent('the summary of the game', () => {
     await until(() => ana.player!.offer !== null, 'the offer')
     ana.client.send({ type: 'action', do: 'double', price: ana.player!.offer!.price })
     await until(() => bob.player!.bought !== null, 'bought')
+    eve.client.send({ type: 'action', do: 'double', price: eve.player!.offer!.price })
+    await until(() => eve.player!.bought !== null, 'bought by a lone player')
     await answer([bob, cleo, eve])
     await Promise.all(phones.map((phone) => phone.phase('podium')))
 
     const reds = ana.player!.recap!.team!
     expect(bob.player!.recap!.team).toEqual(reds)
     expect(reds.mates.map(({ nick, right }) => [nick, right])).toEqual([['Ana', 1], ['Bob', 2]])
-    expect(reds.actions).toMatchObject([{ do: 'double', team: { name: 'Reds' } }])
+    const bought = (phone: Screen) => phone.player!.recap!.actions.map(({ team }) => team.name)
+    expect(phones.map(bought)).toEqual([['Reds'], ['Reds'], [], [], ['Eve'], []])
     const blues = cleo.player!.recap!.team!
     expect(dan.player!.recap!.team).toEqual(blues)
     expect(blues.mates.map(({ nick }) => nick)).toEqual(['Cleo', 'Dan'])
-    expect(blues.actions).toEqual([])
     for (const alone of [eve, fay]) expect(alone.player!.recap!.team).toBeNull()
 
     host.admin({ do: 'close' })

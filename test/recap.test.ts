@@ -215,12 +215,12 @@ describe('awards', () => {
       team: { name: 'Reds' },
       points: 100,
     })
-    const phone = own(table, 3).team!
+    const phone = own(table, 3)
     expect(phone.actions.map(({ do: act, team, points }) => [act, team.name, points])).toEqual([
       ['steal', 'Greens', 75],
       ['double', 'Blues', 0],
     ])
-    expect(own(table, 0).team!.actions).toHaveLength(1)
+    expect(own(table, 0).actions).toHaveLength(1)
 
     // The question of the two actions is cancelled, and a smaller theft remains.
     cancelled.history[1]!.actions = []
@@ -241,7 +241,7 @@ describe('awards', () => {
     skipped.game.admin({ do: 'skip' })
     stop(skipped)
     expect(award(skipped, 'action')).toBeNull()
-    expect(own(skipped, 0).team!.actions).toEqual([])
+    expect(own(skipped, 0).actions).toEqual([])
   })
 
   it('[RECAP-07] the best member of a team', () => {

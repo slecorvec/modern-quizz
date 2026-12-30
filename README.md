@@ -4,7 +4,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/slecorvec/modern-quizz/badge)](https://scorecard.dev/viewer/?uri=github.com/slecorvec/modern-quizz)
 
 > **Work in progress.** Games are playable, alone or in teams, with eight kinds of rounds, a music
-> blind test among them, and team actions. Film clips and pictures come next, and the name is temporary.
+> blind test among them, and actions against the other players. Film clips and pictures come next, and the name is temporary.
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on
 the main screen and join. Rounds are inspired by TV game shows, with questions, music, film

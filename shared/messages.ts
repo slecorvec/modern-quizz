@@ -77,6 +77,9 @@ export interface TeamView {
   members: string[]
 }
 
+/** Who acts or is attacked: a team, or a lone player, who has neither a badge nor members. */
+export type SideView = Omit<TeamView, 'badge'> & { badge: number | null }
+
 /** A line of the ranking: a team, or a player who plays alone. */
 export interface Standing {
   id: string
@@ -98,8 +101,9 @@ export interface ThemeChoice {
 /** An action once its question is revealed. */
 export interface ActionView {
   do: Action
-  team: TeamView
-  target: TeamView | null
+  /** Who has bought it, a lone player too. */
+  team: SideView
+  target: SideView | null
   free: boolean
   /** Less than the price when the score has been corrected since. */
   paid: number
@@ -107,19 +111,19 @@ export interface ActionView {
   points: number
 }
 
-/** What a team can buy for the next question. */
+/** What a side can buy for the next question. */
 export interface Offer {
   price: number
   free: boolean
-  /** False when the team cannot pay. */
+  /** False when the side cannot pay. */
   possible: boolean
-  /** The teams ahead, the best one first. */
-  targets: TeamView[]
+  /** The sides just ahead, the best one first. */
+  targets: SideView[]
 }
 
 export interface BoughtView {
   do: Action
-  target: TeamView | null
+  target: SideView | null
   price: number
   free: boolean
   /** Nickname of the buyer. */
@@ -232,7 +236,9 @@ export interface PlayerRecap {
   bestQuestion: { text: string; points: number } | null
   rounds: { index: number; kind: Kind; theme: string | null; points: number }[]
   /** Null for a player alone. */
-  team: { mates: Mate[]; actions: ActionView[] } | null
+  team: { mates: Mate[] } | null
+  /** Bought or suffered by the side. */
+  actions: ActionView[]
 }
 
 export interface CommonView {
@@ -254,7 +260,10 @@ export interface CommonView {
   question: QuestionView | null
   /** Set only once the question is closed. */
   solution: Solution | null
-  /** Set only at the reveal: nobody is told of an action before. */
+  /**
+   * Set only at the reveal: nobody is told of an action before. When there are many, a phone only gets
+   * those that concern it.
+   */
   actions: ActionView[] | null
   ladder: LadderView | null
   nextKind: Kind | null
@@ -305,9 +314,9 @@ export interface PlayerView extends CommonView {
     mates: { nick: string; verdict: Verdict }[]
   } | null
   offer: Offer | null
-  /** The action of the team for the question to come: its own phones only. */
+  /** The action of the side for the question to come: its own phones only. */
   bought: BoughtView | null
-  /** The next action of the team costs nothing. */
+  /** The next action of the side costs nothing. */
   freeAction: boolean
   climb: ClimbView | null
   podium: Standing[] | null

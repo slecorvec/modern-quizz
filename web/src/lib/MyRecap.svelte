@@ -11,9 +11,20 @@
     value === null ? '–' : `${number(Math.round(value * 10) / 10)} s`
   const signed = (points: number) =>
     points > 0 ? `+${points}` : points < 0 ? `−${-points}` : '0'
-  const made = $derived(recap.team?.actions.filter(({ team }) => team.id === me.side) ?? [])
-  const suffered = $derived(recap.team?.actions.filter(({ team }) => team.id !== me.side) ?? [])
+  const made = $derived(recap.actions.filter(({ team }) => team.id === me.side))
+  const suffered = $derived(recap.actions.filter(({ team }) => team.id !== me.side))
 </script>
+
+{#snippet deeds()}
+  {#if made.length > 0}
+    <h3>{t(me.team ? 'actionsMade' : 'actionsMine')}</h3>
+    <Actions list={made} />
+  {/if}
+  {#if suffered.length > 0}
+    <h3>{t(me.team ? 'actionsSuffered' : 'attacksOnMe')}</h3>
+    <Actions list={suffered} />
+  {/if}
+{/snippet}
 
 <div class="card">
   <h2>{t('yourAnswers')}</h2>
@@ -64,14 +75,12 @@
       </tbody>
     </table>
     <p class="soft help">{t('countedHelp')}</p>
-    {#if made.length > 0}
-      <h3>{t('actionsMade')}</h3>
-      <Actions list={made} />
-    {/if}
-    {#if suffered.length > 0}
-      <h3>{t('actionsSuffered')}</h3>
-      <Actions list={suffered} />
-    {/if}
+    {@render deeds()}
+  </div>
+{:else if recap.actions.length > 0}
+  <div class="card">
+    <h2>{t('actions')}</h2>
+    {@render deeds()}
   </div>
 {/if}
 

@@ -27,6 +27,7 @@ const custom = withServer({
   rules: { phases, kinds, penalty: 40, actions: { stolen: 0.25 } },
 })
 
+const setting = 'Actions entre joueurs'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const next = (host: Page) => button(host, w.next).click()
 const rules = (page: Page) => page.locator('.rules')
@@ -62,12 +63,12 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /la meilleure réponse de l’équipe compte pour tous/,
     /Chaque erreur enlève 25 % du gain dans « Vrai ou faux » et « Questions pour un champion »/,
     /Si personne n’a juste et que quelqu’un se trompe : −25 points, une seule fois/,
-    /L’équipe dernière choisit le prochain thème et gagne une action gratuite/,
-    /pendant les résultats, pour la question suivante\. Une par équipe : le premier qui touche décide/,
-    /Doubler : votre gain × 2/,
-    /Voler : 50 % du gain d’une équipe devant, si vous marquez/,
-    /Bloquer : annule le gain d’une équipe devant/,
-    /La mise est perdue dans tous les cas\. Elle monte à chaque usage, et coûte moins cher aux équipes de derrière/,
+    /Le dernier du classement choisit le prochain thème et gagne une action gratuite/,
+    /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une seule à la fois\. En équipe, le premier qui touche décide/,
+    /Doubler : gain × 2/,
+    /Voler : 50 % du gain d’un adversaire devant, à condition de marquer/,
+    /Bloquer : annule le gain d’un adversaire devant/,
+    /La mise est perdue dans tous les cas\. Elle monte à chaque usage, et coûte moins cher à ceux de derrière/,
   ]) {
     expect(first).toMatch(said)
   }
@@ -96,7 +97,7 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
 })
 
 test('[UI-11] the rules only speak of what is switched on', async ({ browser }) => {
-  const without = ['Jouer en équipes', 'Dernière manche doublée']
+  const without = ['Jouer en équipes', setting, 'Dernière manche doublée']
   const { code } = await openGame(browser, 'fr', 1, without, ['hints'])
   const visitor = await browser.newPage({ locale: 'fr-FR' })
   await visitor.goto(`/${code}`)
@@ -105,13 +106,19 @@ test('[UI-11] the rules only speak of what is switched on', async ({ browser }) 
     /^Règles La vitesse compte : les points baissent avec le temps\.$/,
   )
 
-  const { code: teams } = await openGame(browser, 'fr', 1, ['Actions entre équipes'], ['risk'])
+  const { code: teams } = await openGame(browser, 'fr', 1, [setting], ['risk'])
   await visitor.goto(`/${teams}`)
-  await expect(rules(visitor)).toContainText('L’équipe dernière choisit le prochain thème.')
+  await expect(rules(visitor)).toContainText('Le dernier du classement choisit le prochain thème.')
   expect(await text(visitor)).toContain(`dans « ${names.risk} »`)
   expect(await text(visitor)).not.toMatch(/action|mise|Voler/i)
   // One round, with the box checked.
   expect(await text(visitor)).not.toContain('Dernière manche')
+
+  const { code: alone } = await openGame(browser, 'fr', 1, ['Jouer en équipes'], ['risk'])
+  await visitor.goto(`/${alone}`)
+  await expect(rules(visitor)).toContainText('Le dernier du classement choisit le prochain thème')
+  await expect(rules(visitor)).toContainText('Actions envers les autres joueurs')
+  expect(await text(visitor)).not.toMatch(/équipe/i)
 })
 
 test('[UI-12] the rules of the rising ladder', async ({ browser }) => {
@@ -130,7 +137,7 @@ test('[UI-12] the rules of the rising ladder', async ({ browser }) => {
   for (const said of [own, turns, actions, 'jusqu’à 50 % de points en plus.', 'la meilleure réponse']) {
     expect(whole).toContain(said)
   }
-  const quiet = await read(['Actions entre équipes'], ['truefalse', 'ladder'])
+  const quiet = await read([setting], ['truefalse', 'ladder'])
   expect(quiet).toContain(turns)
   expect(quiet).not.toMatch(/action/i)
   const alone = await read(['Jouer en équipes', 'Dernière manche doublée'], ['ladder'])

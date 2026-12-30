@@ -148,6 +148,13 @@ export async function createApp(config: Config, library: Library, store: Store):
     const game = new Game(state, library, config.rules, {
       changed: () => publish(code, 'all'),
       progressed: (players) => publish(code, players),
+      told: (players) => {
+        const views = game.views()
+        for (const client of clients.get(code) ?? []) {
+          const view = client.player && players.includes(client.player) && views.player(client.player)
+          if (view) send(client, { type: 'view', view })
+        }
+      },
       prepare: (question) => {
         for (const client of clients.get(code) ?? []) {
           if (client.player) send(client, { type: 'prepare', question })

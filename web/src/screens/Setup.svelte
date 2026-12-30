@@ -205,12 +205,10 @@
               <input type="checkbox" bind:checked={settings.teams} />
               {t('teamGame')}
             </label>
-            {#if settings.teams}
-              <label class="chip">
-                <input type="checkbox" bind:checked={settings.actions} />
-                {t('withActions')}
-              </label>
-            {/if}
+            <label class="chip">
+              <input type="checkbox" bind:checked={settings.actions} />
+              {t('withActions')}
+            </label>
             <label class="chip">
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}

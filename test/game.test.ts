@@ -562,7 +562,8 @@ describe('the theme of the next round', () => {
     expect(table.state.themeChoice!.chosen).toBe(option)
   })
 
-  const teams = () => {
+  /** Reds have 50 points, Blues 100, and Eve plays alone. */
+  const teams = (eve = 150) => {
     const table = started({
       nicks: ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve'],
       teams: { Reds: [0, 1], Blues: [2, 3] },
@@ -571,16 +572,20 @@ describe('the theme of the next round', () => {
     })
     setScore(table, 0, 50)
     setScore(table, 2, 100)
+    setScore(table, 4, eve)
     toRanking(table)
     return table
   }
 
-  it('[FLOW-10] is chosen by the last team, even with a lone player behind it', () => {
-    const table = teams()
+  it('[FLOW-10] is chosen by a lone player behind the last team', () => {
+    const table = teams(0)
     expect(view(table, 4).me).toMatchObject({ rank: 3, score: 0 })
-    expect(chooserOf(table)).toBe(teamId(table, 'Reds'))
-    table.game.chooseTheme(table.ids[4]!, table.state.themeChoice!.options[0]!)
+    expect(chooserOf(table)).toBe(table.ids[4])
+    const [option] = table.state.themeChoice!.options
+    table.game.chooseTheme(table.ids[0]!, option!)
     expect(table.state.themeChoice!.chosen).toBeNull()
+    table.game.chooseTheme(table.ids[4]!, option!)
+    expect(table.state.themeChoice!.chosen).toBe(option)
   })
 
   /** The ranking of the next round, once these phones have been gone for a while. */
@@ -599,8 +604,6 @@ describe('the theme of the next round', () => {
     without(table, 2)
     expect(view(table, 2).me.rank).toBe(3)
     expect(chooserOf(table)).toBe(table.ids[0])
-    without(table, 0)
-    expect(chooserOf(table)).toBe(table.ids[1])
   })
 
   it('[FLOW-10] is chosen by the team just above a last one that is wholly disconnected', () => {
@@ -608,7 +611,7 @@ describe('the theme of the next round', () => {
     without(table, 0)
     expect(chooserOf(table)).toBe(teamId(table, 'Reds'))
     without(table, 1)
-    expect(view(table, 4).me.rank).toBe(3)
+    expect(view(table, 0).me.rank).toBe(3)
     expect(chooserOf(table)).toBe(teamId(table, 'Blues'))
   })
 

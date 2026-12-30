@@ -312,11 +312,18 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
           counted: one.counted,
           best: best.includes(one),
         })),
+      },
+    ]),
+  )
+  const ofSide = new Map(
+    standings.map(({ id }) => [
+      id,
+      {
+        rounds: roundsOf(id),
         actions: actions.filter(({ team, target }) => team.id === id || target?.id === id),
       },
     ]),
   )
-  const ofSide = new Map(standings.map(({ id }) => [id, roundsOf(id)]))
   const players = new Map(
     tallies.map((one): [string, PlayerRecap] => {
       const { player, right, partial, missed, silent, average, streak, bestQuestion } = one
@@ -325,8 +332,8 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
         {
           ...{ right, partial, missed, silent, average, streak, bestQuestion },
           bestKind: bestKind(one),
-          rounds: ofSide.get(player.team ?? player.id) ?? [],
           team: player.team ? (ofTeam.get(player.team) ?? null) : null,
+          ...(ofSide.get(player.team ?? player.id) ?? { rounds: [], actions: [] }),
         },
       ]
     }),

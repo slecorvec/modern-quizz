@@ -55,7 +55,7 @@ with them.
 | Screen | Used by | Content |
 | --- | --- | --- |
 | Main screen | TV, projector, computer | QR code, question, timer, ranking, admin buttons |
-| Player | Phone | Join, rules, answer, own score and rank, team actions |
+| Player | Phone | Join, rules, answer, own score and rank, actions |
 
 - **[D]** The game runs by itself, and the admin can play too.
 - **[D]** The admin buttons are on the main screen, which never shows an answer before the
@@ -176,48 +176,56 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 
 Actions are bought between two questions, during the reveal, and apply to the next one,
 in the following round if need be. Nothing can be bought after the last question of the game.
-**[D]** Any member can buy, one action per team and per question: the first tap decides, and
+
+**[D]** Lone players act and are attacked like teams, in a game without teams too. A *side* is a team
+or a lone player. **[P]** There are actions as soon as the setting is on and the game has two sides,
+late arrivals and absent ones included. **[D]** On the phones they are under the title *Actions against
+the other players*, right after the result of the question, on every phone that may act.
+
+**[D]** Any member of a team can buy, one action per side and per question: the first tap decides, and
 **[P]** cannot be undone.
 
 **[D]** There are no actions in the *rising ladder*, which has its own lifelines. **[P]** Nothing can be
-bought for it, and the free action of a team that was last before it is kept for the round after.
+bought for it, and the free action of a side that was last before it is kept for the round after.
 
 | Action | Effect | Can be lost when |
 | --- | --- | --- |
-| **Double** | The team's gain is doubled | The team is wrong |
-| **Steal** | Takes half of the target's gain | The team or the target is wrong |
+| **Double** | The side's gain is doubled | The side is wrong |
+| **Steal** | Takes half of the target's gain | The side or the target is wrong |
 | **Block** | Cancels the target's gain | The target is wrong anyway |
 
-- **[D]** An action is a stake, paid with the team's own points, and its price rises at each
+- **[D]** An action is a stake, paid with the side's own points, and its price rises at each
   use to discourage repetition.
-- **[D]** The price depends on the rank: half price for the last team, full price for the
-  first. Only a team ahead can be attacked, so the leader can only double.
+- **[D]** The price depends on the rank: half price for the last side, full price for the
+  first. Only a side ahead can be attacked, so the leader can only double.
 - **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last, evenly spread in between) ×
   repetition (1, then 1.5, 2, 2.5…), rounded up to a multiple of 5. The repetition counts the actions
-  that the team has paid for in the round of the question to come, whatever they are. The rank is
-  counted among teams only, and a team that cannot pay cannot buy.
+  that the side has paid for in the round of the question to come, whatever they are. The rank is
+  counted among all the sides. A side that cannot pay cannot buy, and its phones say so.
+- **[P]** A phone offers 30 targets at most: those just ahead, the best one first. With more sides
+  ahead, offering the best ones would send everybody against the same few, who can only be attacked once.
 - **[P]** Rank, price and "ahead" are those of the ranking at the moment of buying, equal scores
   included: what the admin corrects afterwards does not change an action already bought.
 - **[P]** The stake is never given back, even after a correct answer, unless the question is
-  cancelled, never comes because the game is stopped, or loses a team that the action concerns.
+  cancelled, never comes because the game is stopped, or loses a side that the action concerns.
 - **[P]** The stake leaves the score at the reveal of the question it was bought for, before the
   points of that question: a score going down earlier would tell who has bought. If a correction has
-  left less than the stake, the team pays what it has.
-- **[P]** A team suffers at most one attack per question: the second attacker is told so, pays
+  left less than the stake, the side pays what it has.
+- **[P]** A side suffers at most one attack per question: the second attacker is told so, pays
   nothing and can buy something else.
 - **[P]** The price is shown before buying: a tap that arrives when the action has become dearer, or
-  when its target is no longer ahead, is refused with a message. If it has become cheaper, the team
+  when its target is no longer ahead, is refused with a message. If it has become cheaper, the side
   pays the lower price.
-- **[P]** Only teams can act or be attacked, not lone players.
-- **[P]** When actions cross, they apply in this order: each team's own gain; *double*; then *block*
+- **[P]** When actions cross, they apply in this order: each side's own gain; *double*; then *block*
   and *steal*, computed on that own gain. Points won by stealing cannot be blocked or stolen in
-  turn. Example: a team doubles 100 into 200; another one steals 100 from it.
+  turn. Example: a side doubles 100 into 200; another one steals 100 from it.
 - **[P]** Hence a thief whose own gain is blocked or stolen still steals. *Double* never doubles a
   loss. Half of a gain is rounded once, and the thief wins exactly what the target loses. A target
   that did not answer has no gain: the attack is lost. A thief that did not answer steals nothing,
-  but a team that is wrong or silent still blocks.
+  but a side that is wrong or silent still blocks.
 - **[P]** The reveal shows who did what to whom, and the points it moved. Nobody is told beforehand,
-  not even the admin; the team itself sees on its phones what was bought, by whom and at what price.
+  not even the admin; the side itself sees on its phones what was bought, at what price and, in a team,
+  by whom. The main screen tells the eight that moved the most points when there are more.
 
 These rules were compared in a rough simulation (four uneven teams, 8 rounds of 6
 questions, actions picked at random). The strongest team, acting on every question, wins
@@ -225,19 +233,21 @@ questions, actions picked at random). The strongest team, acting on every questi
 rules above: repetition does not pay. The values are a starting point, to adjust after real
 games.
 
-### Keeping the teams close
+### Keeping the scores close
 
-- **[D]** After each round, the last team gets an advantage. **[P]** It chooses the next
-  theme, among up to three that have enough questions for the next kind of round, and gets one
-  free action. Without an answer after ten seconds, the app picks the theme. Before a sudoku or a
-  rising ladder, which have no theme, it only gets the free action.
-- **[P]** The free action is the next one that the team buys, until the end of the next round: it
+- **[D]** After each round, the last side of the whole ranking gets an advantage, a team counting as
+  one player. **[P]** It chooses the next theme, among up to three that have enough questions for the
+  next kind of round, and gets one free action. Without an answer after ten seconds, the app picks the
+  theme. Before a sudoku or a rising ladder, which have no theme, it only gets the free action.
+- **[P]** The free action is the next one that the side buys, until the end of the next round: it
   costs nothing and does not count as a repetition. The other rules apply to it. Unused, it is lost
   when the next ranking comes, unless a rising ladder has just been played; given back with a
-  cancelled question, it can be used again, but a team never holds more than one.
-- **[P]** Without teams, the last player chooses the theme; with teams, the last team, even when a
-  player who plays alone is behind it. Players who arrived after the start are not counted as last,
-  nor is a player or team with nobody connected at that moment: the next one above chooses.
+  cancelled question, it can be used again, but a side never holds more than one.
+- **[P]** Players who arrived after the start are not counted as last, nor is a side with nobody
+  connected at that moment: the next one above is.
+- **[P]** The first of the ranking is never the last. When it is the only one left to be counted, nobody
+  is last: the app draws the theme, and nobody gets a free action. Alone in the game, a side still
+  chooses its themes.
 - In the same simulation, this advantage is what brings the scores together; the actions
   alone do not.
 
@@ -249,13 +259,13 @@ games.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, each
   theme, each kind of round (video, blind test, pictures, mini-games…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
-  most). Teams and actions are on by default; without teams, there is no action. **[D]** The setup
+  most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5).
 - **[P]** A round is one kind and one theme. The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *sudoku*. The last team or player chooses the theme.
+  two themes, and than *sudoku*. The last side of the ranking chooses the theme.
   The first theme is drawn, and a sudoku has none.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is

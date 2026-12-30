@@ -30,6 +30,7 @@ import {
   view,
   type Choose,
 } from './engine.ts'
+import { testLibrary } from './helpers.ts'
 
 const letters = (count: number) => [...'ABCDEFGHIJKLMNOP'].slice(0, count)
 const range = (count: number, from = 0) => Array.from({ length: count }, (_, i) => from + i)
@@ -253,6 +254,80 @@ describe('the share of a team', () => {
       ['Lone', expect.any(Number), true],
       ['Reds', 100, false],
     ])
+  })
+})
+
+describe('who is last', () => {
+  const settings = { rounds: 5, actions: true }
+  /** Always several themes to choose from. */
+  const library = testLibrary(60)
+  /** What the ranking says to each phone. */
+  const helped = (table: ReturnType<typeof started>) => {
+    const { chooser, chosen } = table.state.themeChoice!
+    return everyone(table, (t, i) => {
+      const { me, freeAction } = view(t, i)
+      return [chosen === null && me.side === chooser, freeAction]
+    })
+  }
+  const toRanking = (table: ReturnType<typeof started>, ...scores: number[]) => {
+    table.game.admin({ do: 'next' })
+    until(table, 'intro')
+    scores.forEach((points, i) => setScore(table, i, points))
+    until(table, 'ranking')
+  }
+  const [no, yes] = [[false, false], [true, true]]
+  /** Alone in the game: one chooses, but there is nobody to act against. */
+  const chooses = [true, false]
+
+  it('[TEAM-30] a team counts as one player', () => {
+    const table = started({ nicks: ['A', 'B', 'Lou', 'Max'], teams: { Reds: [0, 1] }, settings, library })
+    const ranking = (...scores: number[]) => {
+      scores.forEach((points, i) => setScore(table, i, points))
+      until(table, 'ranking')
+    }
+    ranking(300, 300, 200, 100)
+    expect(helped(table)).toEqual([no, no, no, yes])
+    until(table, 'intro')
+    ranking(200, 200, 100, 300)
+    expect(helped(table)).toEqual([no, no, yes, no])
+    until(table, 'intro')
+    ranking(100, 100, 200, 300)
+    expect(helped(table)).toEqual([yes, yes, no, no])
+  })
+
+  it('[TEAM-31] the first of the ranking is never the last', () => {
+    const table = started({ nicks: ['A', 'B', 'Lou', 'Max'], teams: { Reds: [0, 1] }, settings, library })
+    ;[100, 100, 200, 300].forEach((points, i) => setScore(table, i, points))
+    until(table, 'ranking')
+    expect(helped(table)).toEqual([yes, yes, no, no])
+    // The team is now the first one, and the only one there.
+    table.away.add(2).add(3)
+    toRanking(table, 400, 400, 200, 300)
+    expect(helped(table)).toEqual([no, no, no, no])
+    expect(table.state.themeChoice!.chooser).toBeNull()
+    expect(table.state.themeChoice!.options).toContain(table.state.themeChoice!.chosen)
+    // Somebody arrived since, behind it.
+    const late = table.game.join('Late') as { id: string }
+    table.ids.push(late.id)
+    toRanking(table)
+    expect(helped(table)).toEqual([no, no, no, no, no])
+    // The second of the ranking is there alone.
+    table.away.delete(3)
+    table.away.add(0).add(1)
+    toRanking(table)
+    expect(helped(table)).toEqual([no, no, no, yes, no])
+  })
+
+  it('[TEAM-31] alone in the game, one chooses without being the last', () => {
+    const player = started({ nicks: ['Ana'], settings })
+    until(player, 'ranking')
+    expect(helped(player)).toEqual([chooses])
+    // Nobody gave it a free action that somebody arriving later would reveal.
+    player.game.join('Late')
+    expect(helped(player)).toEqual([chooses])
+    const reds = team(2, settings)
+    until(reds, 'ranking')
+    expect(helped(reds)).toEqual([chooses, chooses])
   })
 })
 

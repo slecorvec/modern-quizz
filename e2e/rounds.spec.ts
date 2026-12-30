@@ -320,6 +320,15 @@ test('[FLOW-11] a member of the last team chooses the next theme', async ({ brow
   await chooseTheme(host, 'Les Bleus', [ana, bob], [cleo])
 })
 
+test('[TEAM-32] alone in the game, one chooses without being the last', async ({ browser }) => {
+  const { host, phones } = await lobby(browser, 'risk', 2, ['Ana'])
+  const [ana] = phones as [Page]
+  await wonBy(host, ana, [])
+  await expect(ana.getByRole('heading', { name: 'Choisis le prochain thème' })).toBeVisible()
+  await expect(ana.getByText(/dernier/)).toHaveCount(0)
+  await chooseTheme(host, 'Ana', [ana], [])
+})
+
 test('[FLOW-14] a late arrival plays from the next question', async ({ browser }) => {
   const { host, phones } = await lobby(browser, 'truefalse', 1, ['Ana', 'Bob'])
   const [ana, bob] = phones as [Page, Page]

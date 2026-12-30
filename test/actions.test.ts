@@ -17,6 +17,7 @@ import {
   phase,
   setScore,
   started,
+  teamId,
   toRound,
   two,
   until,
@@ -52,9 +53,9 @@ function revealed(scores = [300, 200, 100], options: Options = {}) {
   return table
 }
 
-/** What the server answers to a purchase; `target` is the name of a team, or any identifier. */
+/** What the server answers to a purchase; `target` is the name of a side, or any identifier. */
 function buy(table: Table, i: number, price: number, act: Purchase['do'], target = '') {
-  const team = table.state.teams.find(({ name }) => name === target)
+  const team = table.game.hostView().standings.find(({ name }) => name === target)
   const purchase =
     act === 'double' ? { do: act, price } : { do: act, target: team?.id ?? target, price }
   return table.game.buy(table.ids[i]!, purchase)
@@ -63,7 +64,7 @@ function buy(table: Table, i: number, price: number, act: Purchase['do'], target
 function bought(table: Table, i: number, price: number, act: Purchase['do'], target = '') {
   expect(view(table, i).offer).toMatchObject({ price, possible: true })
   expect(buy(table, i, price, act, target)).toBeNull()
-  expect(view(table, i).bought).toMatchObject({ do: act, price, by: nicks[i] })
+  expect(view(table, i).bought).toMatchObject({ do: act, price, by: view(table, i).me.nick })
   expect(view(table, i).bought!.target?.name ?? '').toBe(target)
 }
 
@@ -252,24 +253,16 @@ describe('prices and targets', () => {
     expect([price(table, ana), price(table, gus)]).toEqual([50, 25])
   })
 
-  it('[ACTION-10] lone players count for nothing and can do nothing', () => {
+  it('[ACTION-10] lone players count like teams', () => {
     const table = revealed([300, 200, 100], { nicks: [...nicks, 'Lou', 'Max'] })
-    const lone = [6, 7]
-    setScore(table, 6, 500)
-    setScore(table, 7, 250)
-    const names = table.game.hostView().standings.map(({ name }) => name)
-    expect(names).toEqual(['Lou', 'Reds', 'Max', 'Blues', 'Greens'])
-    expect(each.map((i) => price(table, i))).toEqual([50, 40, 25])
-    expect(each.map((i) => targets(table, i))).toEqual([[], ['Reds'], ['Reds', 'Blues']])
-    for (const i of lone) {
-      expect(view(table, i).offer).toBeNull()
-      expect(buy(table, i, 50, 'double')).toBe('action-refused')
-      expect(buy(table, i, 50, 'steal', 'Reds')).toBe('action-refused')
-      expect(buy(table, gus, 25, 'steal', table.ids[i])).toBe('action-refused')
-      expect(buy(table, gus, 25, 'block', table.ids[i])).toBe('action-refused')
-    }
-    ask(table)
-    expect(scores(table)).toEqual({ Reds: 300, Blues: 200, Greens: 100, Lou: 500, Max: 250 })
+    const [lou, max] = [6, 7] as const
+    setScore(table, lou, 500)
+    setScore(table, max, 250)
+    const order = ['Lou', 'Reds', 'Max', 'Blues', 'Greens']
+    expect(table.game.hostView().standings.map(({ name }) => name)).toEqual(order)
+    const ranked = [lou, ana, max, bob, gus]
+    expect(ranked.map((i) => price(table, i))).toEqual([50, 45, 40, 35, 25])
+    expect(ranked.map((i) => targets(table, i))).toEqual(order.map((_, i) => order.slice(0, i)))
   })
 
   it('[ACTION-11] only a team ahead can be attacked, equal scores included', () => {
@@ -399,18 +392,18 @@ describe('buying', () => {
   })
 
   it.each([
-    ['without teams', { teams: undefined, settings: { teams: false, actions: true } }],
-    ['with one team and lone players', { teams: { Reds: [0, 1] }, settings: { actions: true } }],
+    ['of a single player', { nicks: ['Ana'], settings: { actions: true } }],
     [
-      'where the second team has a single member',
-      { teams: { Reds: [0, 1], Blues: [2] }, settings: { actions: true } },
+      'of a single team',
+      { nicks: ['Ana', 'Abe'], teams: { Reds: [0, 1] }, settings: { actions: true } },
     ],
     [
       'with the actions switched off',
-      { teams: { Reds: [0, 1], Blues: [2, 3] }, settings: { actions: false } },
+      { nicks: [...nicks, 'Lou'], teams: { Reds: [0, 1], Blues: [2, 3] }, settings: { actions: false } },
     ],
+    ['without teams, the actions switched off', { nicks, settings: { actions: false } }],
   ])('[ACTION-16] a game %s has no action', (_, options) => {
-    const table = started({ nicks: nicks.slice(0, 4), rules: short(2), ...options })
+    const table = started({ rules: short(2), ...options })
     const sides = () => [...new Set(everyone(table, (t, i) => view(t, i).me.side))]
     const none = () => {
       for (const [i, own] of everyone(table, view).entries()) {
@@ -426,7 +419,7 @@ describe('buying', () => {
     }
     ask(table)
     // Everybody could pay, and somebody is always ahead.
-    ;[400, 400, 300, 200].forEach((points, i) => setScore(table, i, points))
+    table.ids.forEach((_, i) => setScore(table, i, 400 - 50 * i))
     const before = scores(table)
     none()
     ask(table)
@@ -724,12 +717,12 @@ describe('the free action', () => {
     expect(freeActions(table)).toEqual([...none, ...none, ...one])
   })
 
-  it('[ACTION-24] never goes to a lone player', () => {
+  it('[ACTION-24] goes to a lone player behind the teams', () => {
     const table = revealed([300, 200, 100], { nicks: [...nicks, 'Lou'], rules: short(2) })
     ask(table)
     expect(table.game.hostView().standings.at(-1)!.name).toBe('Lou')
     until(table, 'ranking')
-    expect(freeActions(table)).toEqual([...none, ...none, ...one, false])
+    expect(freeActions(table)).toEqual([...none, ...none, ...none, true])
   })
 
   it('[ACTION-24] goes to the team just above when nobody of the last one is connected', () => {
@@ -861,5 +854,224 @@ describe('the rules file', () => {
     expect(() => start(0)).toThrow('rules.actions.step')
     expect(() => mergeRules({ actions: { stolen: 1.5 } })).toThrow('rules.actions.stolen')
     expect(mergeRules({ actions: { stolen: 1 } }).actions.stolen).toBe(1)
+  })
+})
+
+describe('lone players', () => {
+  const alone = ['Ana', 'Bob', 'Cleo']
+  const cleo = 2
+
+  /** At the reveal of the first question, without teams, or with those given. */
+  const scored = (points: number[], options: Options = {}) => {
+    const settings = { actions: true, ...options.settings }
+    const table = started({ nicks: alone, ...options, settings })
+    ask(table)
+    points.forEach((to, i) => setScore(table, i, to))
+    return table
+  }
+
+  it('[ACTION-38] act and are attacked without teams', () => {
+    const table = scored([300, 200, 100])
+    const [ana, bob] = [0, 1] as const
+    expect(everyone(table, price)).toEqual([50, 40, 25])
+    expect(everyone(table, targets)).toEqual([[], ['Ana'], ['Ana', 'Bob']])
+    bought(table, bob, 40, 'steal', 'Ana')
+    expect(buy(table, cleo, 25, 'block', 'Ana')).toBe('target-taken')
+    bought(table, cleo, 25, 'block', 'Bob')
+    ask(table, right(ana), right(bob), right(cleo))
+    expect(told(table)).toEqual([
+      ['Bob', 'steal', 'Ana', 40, 50],
+      ['Cleo', 'block', 'Bob', 25, 100],
+    ])
+    expect(scores(table)).toEqual({ Ana: 350, Bob: 210, Cleo: 175 })
+    expect(everyone(table, gain)).toEqual([50, 10, 75])
+    // The second action of Bob in this round.
+    expect(everyone(table, price)).toEqual([50, 60, 40])
+
+    bought(table, ana, 50, 'double')
+    ask(table, right(ana))
+    expect(told(table)).toEqual([['Ana', 'double', null, 50, 100]])
+    expect(scores(table)).toEqual({ Ana: 500, Bob: 210, Cleo: 175 })
+  })
+
+  it.each([
+    ['the thief wrong', [wrong(1), right(0)], { Ana: 400, Bob: 135, Cleo: 100 }],
+    ['the target wrong', [right(1), wrong(0)], { Ana: 275, Bob: 260, Cleo: 100 }],
+  ])('[ACTION-38] an attack is lost, %s', (_, given, after) => {
+    const table = scored([300, 200, 100])
+    bought(table, 1, 40, 'steal', 'Ana')
+    ask(table, ...given)
+    expect(told(table)).toEqual([['Bob', 'steal', 'Ana', 40, 0]])
+    expect(scores(table)).toEqual(after)
+  })
+
+  it('[ACTION-39] one team and two lone players attack one another', () => {
+    const table = scored([300, 300, 200, 100], {
+      nicks: ['Ana', 'Abe', 'Lou', 'Max'],
+      teams: { Reds: [0, 1] },
+    })
+    const [ana, abe, lou, max] = [0, 1, 2, 3] as const
+    expect(everyone(table, price)).toEqual([50, 50, 40, 25])
+    expect(view(table, max).offer!.targets).toMatchObject([
+      { id: teamId(table, 'Reds'), name: 'Reds', badge: 0 },
+      { id: table.ids[lou], name: 'Lou', badge: null },
+    ])
+    bought(table, lou, 40, 'steal', 'Reds')
+    bought(table, max, 25, 'block', 'Lou')
+    ask(table, right(ana), right(lou), right(max))
+    expect(told(table)).toEqual([
+      ['Lou', 'steal', 'Reds', 40, 50],
+      ['Max', 'block', 'Lou', 25, 100],
+    ])
+    expect(scores(table)).toEqual({ Reds: 350, Lou: 210, Max: 175 })
+
+    setScore(table, lou, 400)
+    expect(targets(table, abe)).toEqual(['Lou'])
+    bought(table, abe, 40, 'steal', 'Lou')
+    expect(buy(table, ana, 40, 'double')).toBeNull()
+    expect(view(table, ana).bought).toMatchObject({ do: 'steal', by: 'Abe', target: { name: 'Lou' } })
+    ask(table, right(ana), right(lou))
+    expect(told(table)).toEqual([['Reds', 'steal', 'Lou', 40, 50]])
+    expect(scores(table)).toEqual({ Reds: 460, Lou: 450, Max: 175 })
+  })
+
+  /** 40 players, the first one having the most points. */
+  const crowd = () => {
+    const names = Array.from({ length: 40 }, (_, i) => `P${i + 1}`)
+    return { names, table: scored(names.map((_, i) => 1000 - 10 * i), { nicks: names }) }
+  }
+
+  it('[ACTION-40] a phone offers the thirty just ahead', () => {
+    const { names, table } = crowd()
+    expect(targets(table, 1)).toEqual(['P1'])
+    expect(targets(table, 30)).toEqual(names.slice(0, 30))
+    expect(targets(table, 39)).toEqual(names.slice(9, 39))
+    expect([price(table, 0), price(table, 39)]).toEqual([50, 25])
+    expect(buy(table, 39, 25, 'steal', 'P1')).toBe('action-refused')
+    bought(table, 39, 25, 'steal', 'P10')
+  })
+
+  it('[ACTION-46] many actions: a phone is only told of its own', () => {
+    const { names, table } = crowd()
+    names.forEach((_, i) => i < 39 && bought(table, i, price(table, i), 'double'))
+    bought(table, 39, 25, 'steal', 'P10')
+    expect(table.events.told.mock.calls).toEqual(table.ids.map((id) => [[id]]))
+    ask(table)
+    expect(table.game.hostView().actions).toHaveLength(40)
+    const seen = (i: number) => view(table, i).actions!.map(({ team, do: act }) => [team.name, act])
+    expect(seen(0)).toEqual([['P1', 'double']])
+    expect(seen(9)).toEqual([['P10', 'double'], ['P40', 'steal']])
+    expect(seen(39)).toEqual([['P40', 'steal']])
+  })
+
+  it('[ACTION-46] the whole team is told of a purchase, and nobody else', () => {
+    const table = revealed()
+    table.events.changed.mockClear()
+    bought(table, bob, 40, 'double')
+    expect(table.events.told.mock.calls).toEqual([[[table.ids[bob], table.ids[bea]]]])
+    expect(table.events.changed).not.toHaveBeenCalled()
+  })
+
+  describe('after an attack of Bob on Ana', () => {
+    const [ana, bob] = [0, 1] as const
+    const before = { Ana: 300, Bob: 200, Cleo: 100 }
+    const attacked = () => {
+      const table = scored([300, 200, 100])
+      bought(table, bob, 40, 'steal', 'Ana')
+      return table
+    }
+    const remove = (table: Table, i: number) => {
+      table.away.add(i)
+      table.game.admin({ do: 'remove', player: table.ids[i]! })
+    }
+
+    it('[ACTION-41] skip gives everything back, during the question and at the reveal', () => {
+      const table = attacked()
+      until(table, 'question')
+      table.game.admin({ do: 'skip' })
+      ask(table)
+      expect(told(table)).toEqual([])
+      expect(scores(table)).toEqual(before)
+      bought(table, bob, 40, 'steal', 'Ana')
+      ask(table, right(ana), right(bob))
+      expect(scores(table)).toEqual({ Ana: 350, Bob: 310, Cleo: 100 })
+      table.game.admin({ do: 'skip' })
+      expect(scores(table)).toEqual(before)
+    })
+
+    it('[ACTION-41] a restart keeps the action', () => {
+      const table = restart(attacked())
+      expect(view(table, bob).bought).toMatchObject({ do: 'steal', target: { name: 'Ana' } })
+      table.game.admin({ do: 'resume' })
+      ask(table, right(ana), right(bob))
+      expect(scores(table)).toEqual({ Ana: 350, Bob: 310, Cleo: 100 })
+    })
+
+    it('[ACTION-41] nothing is left of it without its buyer', () => {
+      const table = attacked()
+      remove(table, bob)
+      ask({ ...table, ids: table.ids.toSpliced(bob, 1) }, right(ana))
+      expect(table.game.hostView().actions).toEqual([])
+      expect(scores(table)).toEqual({ Ana: 400, Cleo: 100 })
+    })
+
+    it('[ACTION-41] it is given back without its target', () => {
+      const table = attacked()
+      remove(table, ana)
+      expect(view(table, bob)).toMatchObject({ bought: null, offer: { price: 50 } })
+      expect(scores(table)).toEqual({ Bob: 200, Cleo: 100 })
+      bought(table, bob, 50, 'double')
+    })
+  })
+
+  it('[ACTION-42] the free action goes to the last player', () => {
+    const table = scored([300, 200, 0], { rules: short(3), settings: { rounds: 2 } })
+    expect(freeActions(table)).toEqual([false, false, false])
+    until(table, 'ranking')
+    expect(freeActions(table)).toEqual([false, false, true])
+    ask(table)
+    expect(view(table, cleo).offer).toMatchObject({ price: 0, free: true, possible: true })
+    bought(table, cleo, 0, 'double')
+    expect(freeActions(table)).toEqual([false, false, false])
+    until(table, 'question')
+    table.game.admin({ do: 'skip' })
+    expect(freeActions(table)).toEqual([false, false, true])
+    table.game.dispose()
+
+    // Used for good, in a longer round.
+    const other = scored([300, 200, 0], { rules: short(4), settings: { rounds: 2 } })
+    until(other, 'ranking')
+    ask(other)
+    bought(other, cleo, 0, 'double')
+    ask(other, right(cleo))
+    expect(told(other)).toEqual([['Cleo', 'double', null, 0, 100]])
+    expect(scores(other)).toEqual({ Ana: 300, Bob: 200, Cleo: 200 })
+    expect(view(other, cleo).offer).toMatchObject({ free: false })
+    setScore(other, cleo, 100)
+    expect(price(other, cleo)).toBe(25)
+  })
+
+  it('[ACTION-45] opens a game saved when only teams could act', () => {
+    const first = revealed([300, 200, 0], { nicks: [...nicks, 'Lou'] })
+    setScore(first, 6, 250)
+    const [reds, blues, greens] = ['Reds', 'Blues', 'Greens'].map((name) => teamId(first, name))
+    const { state } = first
+    // As that version wrote it: nothing about a free action in the players.
+    for (const player of state.players) delete player.free
+    for (const team of state.teams) team.free = team.id === greens
+    state.bought = [
+      { team: blues!, do: 'steal', target: reds!, price: 40, free: false, by: first.ids[bob]!, nick: 'Bob' },
+    ]
+    const table = restart(first)
+    expect(freeActions(table)).toEqual([false, false, false, false, true, true, false])
+    table.game.admin({ do: 'resume' })
+    bought(table, 6, 45, 'double')
+    ask(table, right(ana), right(bob), right(6))
+    expect(told(table)).toEqual([
+      ['Blues', 'steal', 'Reds', 40, 50],
+      ['Lou', 'double', null, 45, 100],
+    ])
+    expect(scores(table)).toEqual({ Reds: 350, Blues: 310, Lou: 405, Greens: 0 })
+    expect(view(table, gus).offer).toMatchObject({ price: 0, free: true })
   })
 })
