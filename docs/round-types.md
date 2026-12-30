@@ -18,6 +18,7 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Estimate | Le Juste Prix | The Price Is Right |
 | Timeline | Dans l'ordre | Timeline |
 | Small sudoku | Mini-sudoku | Mini sudoku |
+| Categories | Petit bac | Categories |
 | Rising ladder | Qui veut gagner des millions ? | Who Wants to Be a Millionaire? |
 | Music blind test | Blind test | Blind test |
 
@@ -28,7 +29,7 @@ the neutral names below, and so does the app where no show fits, or none in that
 | **Progressive reveal** (the prize falls with time or hints) | Hidden picture, Zoom out, Silhouette, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
-| **Letters** | Guess the word in six tries, Word games | Motus, Tout le monde a son mot à dire |
+| **Letters** | [Categories](#categories), Guess the word in six tries, Word games | Petit bac, Motus, Tout le monde a son mot à dire |
 | **Mini-game** (generated, no knowledge) | Small sudoku, Number or symbol sequence, Colour sequence to repeat, Memory cards, Look then answer, Spot the difference | |
 
 ## Adaptations
@@ -37,7 +38,8 @@ the neutral names below, and so does the app where no show fits, or none in that
   they are typed, and compared with a tolerance for accents, case and small typing errors.
 - *Time-based prizes* follow the fair timing rules of the [specification](spec.md).
 - *Impossible list* (name five things) and *Mission under constraints* are set aside: they
-  need a human judge or much hand-written content.
+  need a human judge or much hand-written content. *Categories* has no judge either: word lists, then
+  the players themselves decide.
 - *Video* was excluded in the notes for fear of a failure during the game. It comes back
   as an option, on the main screen only, loaded before the round starts.
 - *Small sudoku.* A 4 × 4 grid (6 × 6 when hard), under a minute, tapped on the phone. Each
@@ -58,16 +60,17 @@ one game, at setup, the *rising ladder* aside.
 | Estimate | 5 | 25 s | 100, 75, 50, 25 up to a gap of 5, 10, 20, 40 % |
 | Timeline | 4 | 45 s | 20 for each of the 5 items at its exact place |
 | Small sudoku | 3 | 60 s | 100 shared between the cells to fill |
+| Categories | 2 letters | 75 s | For each of the 5 words, 20 when nobody else has it, 10 otherwise |
 | Rising ladder | 15 | 40 s | 50 to 2000: see [below](#rising-ladder) |
 | Music blind test | 10 | 25 s | 100 with four choices; typed: 75 for the artist, 75 for the title |
 | Hidden picture | 4 | 30 s | 100, then 70 after 10 s, 40 after 20 s, 10 after 25 s |
 | Film clips | 6 | Clip + 15 s | 100 with four choices, 150 typed |
 
 - *Speed bonus*: up to half of the points earned, in every round except four hints and hidden
-  picture, where time already lowers the points.
+  picture, where time already lowers the points, and [categories](#categories).
 - *Rounding*: the result of a question is rounded once, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** never in four
-  hints, estimate, timeline, sudoku and hidden picture.
+  hints, estimate, timeline, sudoku, categories and hidden picture.
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
@@ -93,6 +96,7 @@ one game, at setup, the *rising ladder* aside.
 - *Small sudoku*: 4 × 4 with 10 cells to fill, 6 × 6 with 20 when hard. A wrong cell gives nothing.
   The speed bonus needs a complete grid, **[P]** all right. Each grid has a single solution. The
   blocks are 2 × 2, or 3 wide and 2 high. An unfinished grid can be sent.
+- *Categories*: see [below](#categories).
 - *Music blind test*: see [below](#music-blind-test).
 - The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
   others. It can also [follow the players](spec.md#adaptive-difficulty) during the game.
@@ -158,6 +162,66 @@ decides at each question. **[P]**
   target team has decided, not the advice of its members.
 
 **[D]** The usual actions against the other players are off in this round.
+
+### Categories
+
+**[D]** The game known in France as *Petit bac*: one letter, five categories, 75 seconds. Everybody
+writes on their phone one word per category that starts with the letter. No theme, so nobody chooses
+one before it.
+
+**The draw. [P]** Two letters per round, each with its five categories.
+
+- **[D]** Letters that start few words never come: K, Q, W, X, Y and Z in French, Q, X, Y and Z in
+  English. Those that start many come more often. **[D]** Never the same letter twice in a game: when
+  none is left, the round is shortened, then another kind takes its place.
+- **[P]** Twenty categories: first name, country, city, animal, plant, fruit or vegetable, food, job,
+  sport, musical instrument, colour, object, clothes, part of the body, brand, famous person, film or
+  series, singer or band, video game, made-up character. **[D]** Those of the two letters of a round are
+  all different. **[P]** Those seen least in the game come first, and a category only comes with a letter
+  for which the word list has three words at least.
+
+**The words.**
+
+- **[D]** A word must start with the letter; accents, capitals and a leading article ("le", "la", "l'",
+  "the") are ignored. **[P]** Always: "Le Havre" is a word in H. The phone says at once that a word does
+  not fit, and does not send it; the server refuses it as well. **[P]** A word has two letters at least,
+  and 40 characters at most.
+- **[P]** One word is enough to send. The words are final once sent. At the limit, the phone sends what
+  is written, without the words that do not fit.
+- **[D]** The server looks each word up in its [word lists](#word-lists). A word found there is accepted
+  without a vote. **[P]** Tolerated: the plural, one error from six letters, digits aside, the surname
+  alone of a famous person, the title without what follows a colon or a dash.
+- **[D]** Identical answers, with the same tolerance, are one word.
+
+**The vote. [D]** The words that no list knows are put to the players, in a phase of their own, between
+the question and its reveal. It lasts 20 seconds at most, and ends as soon as everybody has voted.
+
+- **[D]** Each phone shows unknown words of the *other* sides, without a name, *valid* or *not valid*.
+  **[P]** Ten at most per person, shared out so that each word gets as many voters as the others.
+  A word that every side wrote has nobody to judge it: it is accepted.
+- **[D]** The majority decides. A tie, or no vote at all, accepts the word. **[P]** A vote can be changed
+  until the end of the phase.
+- **[D]** With a single side in the game, unknown words are accepted. **[P]** Without any word to vote on,
+  the phase does not exist.
+- **[D]** The main screen shows the words being judged, never who wrote them. **[P]** The author of a word
+  is told that it is being voted on, not by whom.
+- **[P]** Those who vote are the players connected when the vote opens. One who leaves is not waited for;
+  the votes already given count, unless the player is removed.
+
+**The points. [P]** 20 for a word that no other side has, 10 when another one has it, 0 when it is
+refused. No speed bonus, no penalty. **[D]** In a team, the best word of its members counts in each
+category: together, five members fill the holes of each other. Two members with the same word are one
+side: it is still worth 20.
+
+**[P]** The answer of a player is right with five words accepted, partly right with one to four, wrong
+with none.
+
+#### Word lists
+
+**[P]** One text file per category and language in `server/words/`, read once by the server and never
+sent to a screen. They are written by `npm run words` from [Wikidata](https://www.wikidata.org) (CC0),
+completed by hand in `tools/words/` where Wikidata has few ordinary words: objects, clothes, food, parts
+of the body. A word that is missing costs nothing but a vote.
 
 ### Music blind test
 

@@ -131,7 +131,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 - **[D]** A correct answer is worth 100 points, plus a speed bonus of up to 50. **[P]** The
   bonus is full during the first two seconds, then decreases steadily until the limit.
   **[D]** No speed bonus in four hints, whose value already falls with time, nor in the rising
-  ladder, where one takes the time to think.
+  ladder, where one takes the time to think. **[P]** Nor in [categories](round-types.md#categories),
+  where writing fast is already what one does.
 - **[P]** *Choose your risk*: 50 points with two choices, 100 with four, 150 for a free
   answer; the speed bonus adds up to half of the points earned.
 - **[D]** A wrong answer costs a few points. **[P]** 25 points; not answering costs nothing;
@@ -143,7 +144,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   playing, against the rule below.
 - **[D]** Everybody can score a little, even on an unknown theme. **[P]** How: the choice of
   risk, partial points (near estimate, partly ordered timeline, hints that lower the
-  prize; no penalty there), and themes that never come twice in a row, **[P]** unless a single one
+  prize, each word of *categories*; no penalty there), and themes that never come twice in a row, **[P]** unless a single one
   is left. When rounds [draw from every theme](#draw-of-the-questions), it is within a round.
 - **[D]** The last round counts double: on or off, chosen by the admin. **[P]** On by default. Gains
   and losses are doubled, the price of actions is not. In a game of one round, nothing is doubled.
@@ -163,7 +164,8 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   number of wrong answers in the team. **[P]** Minus a quarter for each wrong answer, with a
   floor of one quarter. If somebody is wrong and nobody right, the team loses 25 points once.
 - **[P]** Estimate, timeline and sudoku have no wrong answer: the team scores its best member's
-  result as it is, even when another member scores nothing. In four hints and hidden picture, wrong answers lower the gain, without a loss.
+  result as it is, even when another member scores nothing. **[D]** In *categories*, it scores the best
+  word of its members in each category. In four hints and hidden picture, wrong answers lower the gain, without a loss.
 - **[D]** In the *rising ladder*, a team climbs a single ladder: a different member decides at each
   question, helped by the others. The two rules above do not apply there.
 - **[D]** Once a player has answered, their phone shows what each team-mate has done, live. Before,
@@ -243,7 +245,7 @@ real games.
 - **[D]** After each round, the last side of the whole ranking gets an advantage, a team counting as
   one player. **[P]** It chooses the next theme, among up to three that have enough questions for the
   next kind of round. Without an answer after ten seconds, the app picks the
-  theme. Before a sudoku or a rising ladder, which have no theme, it only gets the free actions below.
+  theme. Before a sudoku, *categories* or a rising ladder, which have no theme, it only gets the free actions below.
   **[P]** The same goes for a round that [draws from every theme](#draw-of-the-questions), which is the
   default: nobody chooses a theme before it.
 - **[D]** The actions of that last side are free, and it has them again at each round instead of once
@@ -265,7 +267,7 @@ real games.
 
 - **[D]** Kinds of rounds: classic questions, music blind test, film clips with a line to
   guess, pictures from films, series and comics to recognise, and very short mini-games
-  (for example a small sudoku in under a minute).
+  (for example a small sudoku in under a minute). **[D]** Since then, *categories*, a word game.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, each
   theme, each kind of round (video, blind test, pictures, mini-games…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
@@ -284,15 +286,15 @@ real games.
 - **[P]** The app draws the order of the kinds at the start:
   each one once if there are enough rounds, then more often those whose questions cover many
   themes: *choose your risk* and *true or false* come more often than *four hints*, which only has
-  two themes, and than *sudoku*. In rounds of one theme, the last side of the ranking chooses it.
-  The first theme is drawn, and a sudoku has none.
+  two themes, and than *sudoku* or *categories*. In rounds of one theme, the last side of the ranking chooses it.
+  The first theme is drawn, and neither a sudoku nor *categories* has one.
 - **[P]** A *rising ladder* comes once per game at most: exactly once when it is switched on, at a round
   drawn at random, with questions of every theme switched on. It is long, about eleven minutes, so it is
   off by default. It ignores the difficulty of the game, since its own rises. It is offered only when
   there are enough questions for a whole one. As the only kind switched on, it is a game of its own.
-- **[P]** A sudoku needs no question, but never fills a game alone unless it is the only kind
-  switched on: when none of the other kinds has a question left to offer, the game cannot start.
-  Alone, it needs neither a theme nor a pack.
+- **[P]** A sudoku needs no question, nor does [*categories*](round-types.md#categories), but they never
+  fill a game alone unless no other kind is switched on: when none of the others has a question left to
+  offer, the game cannot start. Without the others, they need neither a theme nor a pack.
 - **[D]** A question already seen in an earlier game can come back: the more content, the rarer.
   **[P]** Never twice in the same game.
 - **[D]** The questions of a game are all in one language, French or English, chosen at setup.
@@ -346,8 +348,8 @@ real games.
   next rounds follow. In rounds of one theme, a theme without a full round that near is only offered
   when no other one has it. In *choose your risk*, the difficulty then rises within what is left of the
   round.
-- **[P]** The *rising ladder*, which has its own difficulty, and the *sudoku* neither change the level
-  nor depend on it.
+- **[P]** The *rising ladder*, which has its own difficulty, the *sudoku* and *categories* neither change
+  the level nor depend on it.
 - **[P]** A question cancelled at its reveal gives its effect back. The next question, already on the
   phones, is kept; those after it are drawn again.
 - **[P]** At the reveal, the main screen says in a few words that the difficulty rises or falls, unless
@@ -409,7 +411,8 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to
   a phone before the question closes. In *choose your risk* and *music blind test*, a phone gets
   the four choices with the question, without which one is right: asking the server for them after
-  the choice of risk would cost time on a slow network.
+  the choice of risk would cost time on a slow network. In *categories*, nothing says who wrote the words
+  put to the vote.
 - **[P]** Anyone can create a game, so the server protects itself, with limits set in `rules.json`:
   - 50 games at once, 10 of them created from one address, and 10 created per hour from one
     address. When all the places are taken, a new game replaces one that nobody is connected to:
@@ -495,7 +498,7 @@ where noted, by hand.
       - Main and player screens without overflow at 320, 768 and 1920 px, in both languages.
       - By hand: one complete game with at least one iPhone and one Android phone.
    2. *Simple teams*: the team score follows section 7, checked by unit tests.
-   3. *Estimate, timeline*, **[D]** *small sudoku*: one full game with every kind of round.
+   3. *Estimate, timeline*, **[D]** *small sudoku*, *categories*: one full game with every kind of round.
    4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
    5. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
@@ -544,8 +547,8 @@ where noted, by hand.
   - The Trivia API is under CC BY-NC 4.0: attribution, and **no commercial use**. Its French
     questions need a paid key. The repository holds a selection, not a copy of the database. For a
     commercial event, switch this pack off or delete its folder.
-  - Wikidata is under CC0. Its facts also give the estimate and timeline questions, and will give the
-    places of *Where is it?*.
+  - Wikidata is under CC0. Its facts also give the estimate and timeline questions, the
+    [word lists](round-types.md#word-lists) of *categories*, and will give the places of *Where is it?*.
   - **[D]** The French questions of the
     [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm) are used on the owner's decision,
     with attribution. Read on 2026-12-29: neither its page nor its files name a licence;
