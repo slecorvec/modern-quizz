@@ -61,6 +61,9 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'Le Juste Prix',
     timeline: 'Dans l’ordre',
     music: 'Blind test',
+    list: 'Les 12 coups de midi',
+    pair: 'Burger Quiz',
+    chain: 'Burger de la mort',
     sudoku: 'Mini-sudoku',
     ladder: 'Qui veut gagner des millions ?',
   },
@@ -71,6 +74,9 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     estimate: 'The Price Is Right',
     timeline: 'Timeline',
     music: 'Blind test',
+    list: 'Avoid the Intruder',
+    pair: 'Salt or Pepper',
+    chain: 'Chain of Death',
     sudoku: 'Mini sudoku',
     ladder: 'Who Wants to Be a Millionaire?',
   },
@@ -253,7 +259,9 @@ export const sign = (q: Question) =>
     ? q.hints[0]!
     : q.type === 'order'
       ? q.items.map(({ label }) => label).join()
-      : q.text
+      : q.type === 'list'
+        ? q.fits.join()
+        : q.text
 /** The real French questions, without those that a test could take for one another. */
 export function distinctLibrary() {
   const { themes, packs } = realLibrary()

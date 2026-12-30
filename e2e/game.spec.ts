@@ -16,7 +16,7 @@ const library = distinctLibrary()
 const rightAnswers = new Map(
   library.packs
     .flatMap(({ questions }) => questions['fr'] ?? [])
-    .flatMap((q) => (q.type === 'order' ? [] : [[sign(q), q.answer] as const])),
+    .flatMap((q) => (!('answer' in q) ? [] : [[sign(q), q.answer] as const])),
 )
 const journey = withServer({
   library,

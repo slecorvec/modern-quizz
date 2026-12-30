@@ -423,13 +423,13 @@ describe('a game with every kind', () => {
       themes: library.themes.map(({ id }) => id),
       packs: library.packs.map(({ name }) => name),
     }
-    for (const rounds of [7, 9, 14]) {
+    for (const rounds of [all.length, all.length + 2, all.length * 2]) {
       for (let i = 0; i < 60; i++) {
         const table = started({ library, settings: { ...over, rounds } })
         const { plan } = table.state
         table.game.dispose()
         expect(plan).toHaveLength(rounds)
-        expect(new Set(plan).size).toBe(7)
+        expect(new Set(plan).size).toBe(all.length)
         const engines = plan.map((kind) => engineOf[kind])
         expect(engines.filter((engine, n) => engine === engines[n - 1])).toEqual([])
         const times = (kind: Kind) => plan.filter((it) => it === kind).length

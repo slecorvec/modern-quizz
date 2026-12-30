@@ -21,13 +21,16 @@ import type {
   TeamView,
   TrackView,
 } from '../shared/messages.ts'
+import { chainLength, chainTimes, judgeSteps, refusedSteps } from '../shared/chain.ts'
+import { pairChoices } from '../shared/pair.ts'
 import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
-import { judge, placed, pointsOf, type Deal, type SideResult } from '../shared/scoring.ts'
+import { judge, placed, pointsOf, rightLabel, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
 import { labelOf, readTrack, trackQuestion } from '../shared/tracks.ts'
 import { normalise } from '../shared/typed.ts'
 import {
+  everyLevel,
   lifelines,
   themeless,
   type Action,
@@ -43,6 +46,7 @@ import {
   type Verdict,
 } from '../shared/types.ts'
 import { drawFrom, gapTo, templateOf, wrongTitles, type Title } from './draw.ts'
+import { drawGroup, groupOf, largestGroups } from './groups.ts'
 import { inClear, ranking, revealed, type Fields, type Log } from './journal.ts'
 import {
   drawLadder,
@@ -675,8 +679,9 @@ export class Game {
   private rankThemes(kind: Kind): Map<string, number> {
     const { level } = this.state
     const themes = new Map<string, { count: number; near: number; template: string | null }>()
-    for (const question of this.available(kind)) {
-      const near = level === undefined || gapTo(level, question) <= this.rules.adaptive.reach
+    const questions = this.available(kind)
+    for (const question of kind === 'pair' ? largestGroups(questions) : questions) {
+      const near = level === undefined || everyLevel(kind) || gapTo(level, question) <= this.rules.adaptive.reach
       const template = templateOf(question)
       const known = themes.get(question.theme)
       if (!known) themes.set(question.theme, { count: 1, near: Number(near), template })
@@ -717,8 +722,12 @@ export class Game {
   private unused(questions: Question[]): Question[] {
     const used = this.used()
     const titles = this.titlesOf(used)
+    const groups = this.groupsOf(used)
     return questions.filter(
-      (one) => !used.has(one.key) && (one.type !== 'audio' || !titles.has(this.titleOf(one))),
+      (one) =>
+        !used.has(one.key) &&
+        (one.type !== 'audio' || !titles.has(this.titleOf(one))) &&
+        (one.type !== 'pair' || !groups.has(groupOf(one))),
     )
   }
 
@@ -726,6 +735,8 @@ export class Game {
     const { settings } = this.state
     const used = this.used()
     const questions = this.library.available(settings, kind, used, this.levels())
+    // A group of which a part has been played does not come back.
+    if (kind === 'pair') return this.unused(questions)
     if (kind !== 'music') return questions
     const own = [...this.ownTracks.values()].filter(
       ({ key, theme }) => settings.themes.includes(theme) && !used.has(key),
@@ -754,6 +765,11 @@ export class Game {
   private titlesOf(keys: Iterable<string>) {
     const questions = [...keys].map((key) => this.find(key))
     return new Set(questions.flatMap((one) => (one?.type === 'audio' ? this.titleOf(one) : [])))
+  }
+
+  private groupsOf(keys: Iterable<string>) {
+    const questions = [...keys].map((key) => this.find(key))
+    return new Set(questions.flatMap((one) => (one?.type === 'pair' ? groupOf(one) : [])))
   }
 
   /** What can be offered as choices: the tracks already played included. */
@@ -808,7 +824,10 @@ export class Game {
   }
 
   private fillsRound(kind: Kind): boolean {
-    if (this.state.settings.mixed) return this.available(kind).length >= this.size(kind)
+    // A round of `pair` never draws from two groups.
+    if (this.state.settings.mixed && kind !== 'pair') {
+      return this.available(kind).length >= this.size(kind)
+    }
     return [...this.rankThemes(kind).values()].some((rank) => rank < 3)
   }
 
@@ -859,9 +878,10 @@ export class Game {
       const past = this.themeOf(this.find(key))
       if (past !== null) seen.set(past, (seen.get(past) ?? 0) + 1)
     }
+    if (kind === 'pair') return drawGroup(pool, count, seen).map(({ key }) => key)
     return drawFrom(pool, count, {
       asked: asked.flatMap((key) => (this.find(key) as Question | undefined) ?? []),
-      level,
+      level: everyLevel(kind) ? null : level,
       reach: this.rules.adaptive.reach,
       seen,
       rising: kind === 'risk',
@@ -896,8 +916,15 @@ export class Game {
     return this.find(this.state.current!.key)!
   }
 
-  private limit() {
+  private limit(deal = this.state.current?.deal) {
+    if (deal?.count) return chainTimes(this.rules, deal.count).limit
     return this.rules.kinds[this.state.round!.kind].limit
+  }
+
+  /** Seconds before the answers open: a chain of memory shows its questions. */
+  private reading() {
+    const count = this.state.current!.deal?.count
+    return count ? chainTimes(this.rules, count).reading : this.rules.phases.reading
   }
 
   /** Draws the order of the choices or of the items, once: every screen shows the same one. */
@@ -917,6 +944,13 @@ export class Game {
       deal = { choices, two: [] }
     } else if (question.type === 'audio') {
       deal = { choices: this.trackChoices(question), two: [] }
+    } else if (question.type === 'list') {
+      deal = { choices: shuffle([...question.fits, question.intruder]), two: [] }
+    } else if (question.type === 'pair') {
+      deal = { choices: pairChoices(question), two: [] }
+    } else if (question.type === 'chain') {
+      const { difficulty } = state.settings
+      deal = { choices: [], two: [], count: chainLength(this.rules, difficulty, state.level) }
     }
     state.used.push(key)
     state.current = {
@@ -1110,7 +1144,7 @@ export class Game {
     this.failures = 0
     state.current!.participants = state.players.map(({ id }) => id)
     this.nextCandidates()
-    state.current!.openAt = Date.now() + this.rules.phases.reading * 1000
+    state.current!.openAt = Date.now() + this.reading() * 1000
     this.log('question', this.questionLine())
     this.enterUntil('reading', state.current!.openAt)
     this.events.save()
@@ -1192,7 +1226,7 @@ export class Game {
       case 'two':
         return deal?.two.includes(answer.choice) ?? false
       case 'four':
-        return deal?.choices[answer.choice] !== undefined
+        return question.type !== 'list' && deal?.choices[answer.choice] !== undefined
       case 'typed':
         if (!answer.text.trim()) return false
         if (question.type === 'audio') return !question.artist
@@ -1211,6 +1245,19 @@ export class Game {
           answer.order.length === question.items.length &&
           question.items.every((_, i) => answer.order.includes(i))
         )
+      case 'picks':
+        return (
+          question.type === 'list' &&
+          answer.picks.length > 0 &&
+          new Set(answer.picks).size === answer.picks.length &&
+          answer.picks.every((i) => deal!.choices[i] !== undefined)
+        )
+      case 'chain':
+        return (
+          question.type === 'chain' &&
+          answer.texts.length === deal!.count &&
+          answer.texts.some((text) => text.trim())
+        )
       case 'grid': {
         if (question.type !== 'sudoku') return false
         const { givens } = question
@@ -1228,7 +1275,7 @@ export class Game {
     // Phones report at the limit even without an answer: this wait only covers the late ones.
     if (this.silent().length === 0) return this.reveal()
     // Nor is it worth waiting for a phone that left before this question.
-    const from = this.state.current!.openAt - this.rules.phases.reading * 1000
+    const from = this.state.current!.openAt - this.reading() * 1000
     const reachable = this.silent().some((id) => (this.presence.get(id)?.lastSeen ?? 0) >= from)
     if (!reachable) return this.reveal()
     this.enter('holding', this.rules.network.grace)
@@ -1299,7 +1346,7 @@ export class Game {
     )
     const outcomes = Object.values(asked.outcomes)
     const { difficulty } = state.settings
-    state.level = nextLevel(this.rules, difficulty, level, this.limit(), outcomes, silent.length)
+    state.level = nextLevel(this.rules, difficulty, level, this.limit(asked.deal), outcomes, silent.length)
     asked.shift = state.level - level
     if (!asked.shift) return
     this.redraw(state.round!.index + 1)
@@ -1315,7 +1362,8 @@ export class Game {
   private redraw(from: number) {
     const round = this.state.round!
     const count = round.keys.length - from
-    if (count <= 0) return
+    // The questions of a group are played whatever the level.
+    if (count <= 0 || everyLevel(round.kind)) return
     const asked = round.keys.slice(0, from)
     round.keys = [...asked, ...this.drawQuestions(round.kind, round.theme, count, asked)]
   }
@@ -1915,7 +1963,7 @@ export class Game {
         const answer = current.answers[mate]?.answer
         if (!answer) return { nick, did: 'waiting', answer: null }
         if (answer.mode === 'pass') return { nick, did: 'passed', answer: null }
-        const long = answer.mode === 'order' || answer.mode === 'grid'
+        const long = ['order', 'picks', 'chain', 'grid'].includes(answer.mode)
         return { nick, did: 'answered', answer: long ? null : answer }
       })
   }
@@ -2156,7 +2204,7 @@ export class Game {
     const asked = state.history.length - 1
     const { key, outcomes } = state.history[asked]!
     const { answer } = outcomes[id]!
-    const text = said(answer)
+    const text = answer.mode === 'chain' ? this.refusedOf(state.history[asked]!, id) : said(answer)
     if (text === null) return
     state.claims.push({ player: id, asked })
     this.log('claimed', { ...this.who(id), key, text })
@@ -2173,9 +2221,22 @@ export class Game {
       // A song can be right for one half only.
       (outcome.answer.mode === 'song'
         ? ['wrong', 'partial'].includes(outcome.verdict)
-        : outcome.answer.mode === 'typed' && outcome.verdict === 'wrong') &&
+        : outcome.answer.mode === 'chain'
+          ? this.refusedOf(history.at(-1)!, id) !== null
+          : outcome.answer.mode === 'typed' && outcome.verdict === 'wrong') &&
       !claims.some((claim) => claim.player === id && claim.asked === history.length - 1)
     )
+  }
+
+  private stepsOf({ key, deal }: Pick<Asked, 'key' | 'deal'>) {
+    const question = this.find(key)
+    return question?.type === 'chain' ? question.steps.slice(0, deal?.count) : []
+  }
+
+  /** Chain of memory: what a player typed and that was refused. */
+  private refusedOf(asked: Asked, id: string): string | null {
+    const { answer } = asked.outcomes[id]!
+    return answer.mode === 'chain' ? refusedSteps(this.stepsOf(asked), answer.texts) : null
   }
 
   // --- Views -----------------------------------------------------------------------------
@@ -2252,6 +2313,14 @@ export class Game {
         return { items: deal!.choices, direction: question.direction }
       case 'sudoku':
         return { givens: question.givens }
+      case 'list':
+      case 'pair':
+        return { choices: deal!.choices }
+      case 'chain':
+        return {
+          steps: question.steps.slice(0, deal!.count).map(({ text }) => text),
+          each: this.rules.kinds.chain.each,
+        }
       case 'audio':
         return { choices: deal!.choices, song: !!question.artist }
       default:
@@ -2259,14 +2328,22 @@ export class Game {
     }
   }
 
-  private solution(question: Playable): Solution {
+  private solution(question: Playable, deal = this.state.current?.deal): Solution {
     const { explanation } = question
     const right =
       question.type === 'order'
         ? { items: question.items }
         : question.type === 'sudoku'
           ? { grid: question.solution }
-          : { answer: question.type === 'audio' ? labelOf(question) : question.answer }
+          : question.type === 'list'
+            ? { intruder: question.intruder }
+            : question.type === 'chain'
+              ? {
+                  steps: question.steps
+                    .slice(0, deal?.count)
+                    .map(({ text, answer }) => ({ text, answer })),
+                }
+              : { answer: rightLabel(question) }
     return { ...right, ...(explanation && { explanation }) }
   }
 
@@ -2291,11 +2368,11 @@ export class Game {
         kind: revealed.kind,
         theme: themeless(revealed.kind) ? null : this.themeOf(source),
         text: source.text,
-        limit: this.limit(),
+        limit: this.limit(revealed.deal),
         ...(source.type === 'choice' && { choices: revealed.deal!.choices }),
         ...this.shown(source, revealed.deal),
       }
-      solution = this.solution(source)
+      solution = this.solution(source, revealed.deal)
     }
     return {
       code: state.code,
@@ -2317,6 +2394,7 @@ export class Game {
         kind: round.kind,
         theme: round.theme,
         double: this.isDouble(),
+        ...(round.kind === 'pair' && { options: this.optionsOf(round.keys[round.index]!) }),
       },
       progress: !round?.keys.length ? null : { index: round.index, total: round.keys.length },
       question,
@@ -2326,6 +2404,11 @@ export class Game {
       nextKind: state.phase === 'ranking' ? this.kindOfRound(state.roundIndex + 1) : null,
       themeChoice: state.themeChoice,
     }
+  }
+
+  private optionsOf(key: string): string[] {
+    const question = this.find(key)
+    return question?.type === 'pair' ? question.options : []
   }
 
   playerView(
@@ -2479,8 +2562,14 @@ export class Game {
         count: count((answer) => answer.mode === 'bool' && answer.value === value),
         right: value === question.answer,
       }))
-    } else if (question.type === 'choice' || question.type === 'audio') {
-      const answer = question.type === 'audio' ? labelOf(question) : question.answer
+    } else if (question.type === 'list') {
+      choices = dealt.map((label, i) => ({
+        label,
+        count: count((a) => a.mode === 'picks' && a.picks.includes(i)),
+        right: label !== question.intruder,
+      }))
+    } else if (question.type === 'choice' || question.type === 'audio' || question.type === 'pair') {
+      const answer = rightLabel(question)
       choices = asked.deal!.choices.map((label, i) => ({
         label,
         count: count((a) => (a.mode === 'two' || a.mode === 'four') && a.choice === i),
@@ -2497,7 +2586,9 @@ export class Game {
           ? question.items.map((_, i) =>
               count((a) => a.mode === 'order' && placed(question.items, a.order, dealt)[i]!),
             )
-          : [],
+          : this.stepsOf(asked).map((step, i) =>
+              count((a) => a.mode === 'chain' && judgeSteps([step], [a.texts[i] ?? ''])[0] !== 'wrong'),
+            ),
       finished:
         question.type === 'sudoku'
           ? outcomes.filter(({ verdict }) => verdict === 'right').length

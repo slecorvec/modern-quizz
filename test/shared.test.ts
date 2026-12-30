@@ -407,6 +407,12 @@ describe('plan', () => {
     expect(estimateSeconds(rules, ['sudoku'])).toBe(197)
     expect(estimateSeconds(rules, ['ladder'])).toBe(668)
     expect(estimateSeconds(rules, ['music'])).toBe(340.5)
+    expect(estimateSeconds(rules, ['list'])).toBe(213.5)
+    expect(estimateSeconds(rules, ['pair'])).toBe(175)
+    const chain = (['easy', 'normal', 'hard'] as const).map((difficulty) =>
+      estimateSeconds(rules, ['chain'], { difficulty }),
+    )
+    expect(chain).toEqual([95.5, 108, 120.5])
     const half = ['risk', 'hints', 'risk', 'truefalse'] as const
     expect(estimateSeconds(rules, [...half, ...half])).toBe(1924)
   })

@@ -8,7 +8,7 @@ import type {
   Remarkable,
   Standing,
 } from '../shared/messages.ts'
-import { labelOf } from '../shared/tracks.ts'
+import { rightLabel } from '../shared/scoring.ts'
 import type { Kind, Playable } from '../shared/types.ts'
 import type { GameState } from './game.ts'
 
@@ -29,7 +29,7 @@ interface Source {
 }
 
 /** Every answer scores a part there: nothing is simply right or wrong. */
-const parts: Kind[] = ['estimate', 'timeline', 'sudoku']
+const parts: Kind[] = ['estimate', 'timeline', 'list', 'chain', 'sudoku']
 const sure = ({ kind }: Asked) => !parts.includes(kind)
 /** Cancelled, or without any phone: such a question leaves no trace. */
 export const counts = ({ outcomes }: Asked) => Object.keys(outcomes).length > 0
@@ -151,7 +151,7 @@ function extremes(history: Asked[], { find }: Source): Pick<Recap, 'hardest' | '
     if (!question || !('answer' in question)) return []
     const all = Object.values(asked.outcomes)
     const found = all.filter(({ verdict }) => isRight(verdict)).length
-    const answer = question.type === 'audio' ? labelOf(question) : question.answer
+    const answer = rightLabel(question)
     if (typeof answer === 'number') return []
     return [{ text: textOf(question), answer, found, asked: all.length }]
   })

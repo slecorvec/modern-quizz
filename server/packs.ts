@@ -3,7 +3,15 @@ import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Ajv } from 'ajv'
 import { readTrack, trackQuestion } from '../shared/tracks.ts'
-import { langs, type AudioQuestion, type OrderQuestion, type Question } from '../shared/types.ts'
+import { normalise } from '../shared/typed.ts'
+import {
+  langs,
+  type AudioQuestion,
+  type ListQuestion,
+  type OrderQuestion,
+  type PairQuestion,
+  type Question,
+} from '../shared/types.ts'
 import { Library, type Pack, type Theme } from './library.ts'
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
@@ -30,7 +38,14 @@ export function questionFault(question: unknown): string | undefined {
       return `/items must have different ${field}s`
     }
   }
-  if ((question as { type: string }).type === 'audio') {
+  const { type } = question as Question
+  if (type === 'list') {
+    const { fits, intruder } = question as ListQuestion
+    if (new Set([...fits, intruder].map(normalise)).size <= fits.length) {
+      return '/fits and /intruder must all be different'
+    }
+  }
+  if (type === 'audio') {
     const { media, deezer } = question as Partial<AudioQuestion>
     if ((media === undefined) === (deezer === undefined)) return '/ needs either media or deezer'
   }
@@ -141,6 +156,7 @@ function loadPack(path: string, name: string, problems: string[]): Pack {
     const content = read(join(path, file)) as { questions?: unknown }
     if (!Array.isArray(content.questions)) throw new Error(`${file}: "questions" is missing`)
     const seen = new Set<string>()
+    const groups = new Map<string, string>()
     pack.questions[lang] = content.questions.flatMap((entry: unknown, i): Question[] => {
       const fault = questionFault(entry)
       if (fault) {
@@ -155,6 +171,15 @@ function loadPack(path: string, name: string, problems: string[]): Pack {
       if (seen.has(id)) {
         problems.push(`${name}/${file}[${i}]: identifier "${id}" used twice`)
         return []
+      }
+      if ((entry as Question).type === 'pair') {
+        const { theme, subtheme, options } = entry as PairQuestion
+        const [group, own] = [`${theme}/${subtheme}`, options.join(' / ')]
+        if ((groups.get(group) ?? own) !== own) {
+          problems.push(`${name}/${file}[${i}]: not the options of its group, "${subtheme}"`)
+          return []
+        }
+        groups.set(group, own)
       }
       seen.add(id)
       return [{ ...(entry as Question), key: `${name}/${id}` }]

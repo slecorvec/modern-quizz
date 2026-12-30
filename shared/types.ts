@@ -7,11 +7,23 @@ export const kinds = [
   'estimate',
   'timeline',
   'music',
+  'list',
+  'pair',
+  'chain',
   'sudoku',
   'ladder',
 ] as const
 export type Kind = (typeof kinds)[number]
-export type Engine = 'choice' | 'reveal' | 'estimate' | 'arrange' | 'music' | 'game' | 'ladder'
+export type Engine =
+  | 'choice'
+  | 'reveal'
+  | 'estimate'
+  | 'arrange'
+  | 'music'
+  | 'several'
+  | 'memory'
+  | 'game'
+  | 'ladder'
 export const engineOf: Record<Kind, Engine> = {
   risk: 'choice',
   truefalse: 'choice',
@@ -19,11 +31,19 @@ export const engineOf: Record<Kind, Engine> = {
   estimate: 'estimate',
   timeline: 'arrange',
   music: 'music',
+  list: 'several',
+  pair: 'choice',
+  chain: 'memory',
   sudoku: 'game',
   ladder: 'ladder',
 }
 /** Kinds of rounds without a theme: nobody chooses one before them. */
 export const themeless = (kind: Kind) => kind === 'sudoku' || kind === 'ladder'
+/** Kinds whose number of questions cannot be set. */
+export const fixedSize = (kind: Kind) => kind === 'ladder' || kind === 'chain'
+/** Kinds whose questions are played whatever the difficulty of the game: they have their own. */
+export const everyLevel = (kind: Kind) =>
+  kind === 'ladder' || kind === 'pair' || kind === 'chain'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -95,6 +115,31 @@ export interface AudioQuestion extends Common {
   /** In seconds. */
   start?: number
 }
+/** Avoid the intruder. */
+export interface ListQuestion extends Common {
+  type: 'list'
+  /** Five propositions that fit the text, and one that does not. */
+  fits: string[]
+  intruder: string
+}
+/** This one, that one or both. The questions of a group share their options and their `subtheme`. */
+export interface PairQuestion extends Common {
+  type: 'pair'
+  options: string[]
+  /** Which of the options: the first, the second, or both. */
+  answer: 'a' | 'b' | 'both'
+}
+/** One link of a chain of memory. */
+export interface Step {
+  text: string
+  answer: string
+  accept?: string[]
+}
+/** Chain of memory: the first ones are asked, as many as the difficulty wants. */
+export interface ChainQuestion extends Common {
+  type: 'chain'
+  steps: Step[]
+}
 /** What a pack holds. */
 export type Question =
   | ChoiceQuestion
@@ -103,6 +148,9 @@ export type Question =
   | EstimateQuestion
   | OrderQuestion
   | AudioQuestion
+  | ListQuestion
+  | PairQuestion
+  | ChainQuestion
 /** Drawn by the server: in no pack, and without a theme. */
 export interface SudokuQuestion extends Sudoku {
   type: 'sudoku'
@@ -118,6 +166,9 @@ export const typeOf: Record<Kind, Playable['type']> = {
   estimate: 'estimate',
   timeline: 'order',
   music: 'audio',
+  list: 'list',
+  pair: 'pair',
+  chain: 'chain',
   sudoku: 'sudoku',
   ladder: 'choice',
 }
@@ -144,8 +195,11 @@ export interface Settings {
 }
 /** The most questions of a round that the setup can ask for. */
 export const mostQuestions = 20
+/** The same, for a kind: a group of `pair` holds twelve questions. */
+export const mostOf = (kind: Kind) => (kind === 'pair' ? 12 : mostQuestions)
 
 export type Answer =
+  /** `four` too for the three choices of `pair`. */
   | { mode: 'two' | 'four'; choice: number }
   | { mode: 'typed'; text: string }
   /** Blind test: one of the two may be empty. */
@@ -154,6 +208,10 @@ export type Answer =
   | { mode: 'number'; value: number }
   /** Positions of the items as they were dealt, in the player's order. */
   | { mode: 'order'; order: number[] }
+  /** Avoid the intruder: positions of the propositions tapped, as they were dealt. */
+  | { mode: 'picks'; picks: number[] }
+  /** Chain of memory: one text per question, empty where nothing was typed. */
+  | { mode: 'chain'; texts: string[] }
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
   | { mode: 'pass' }

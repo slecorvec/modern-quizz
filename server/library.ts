@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { normalise } from '../shared/typed.ts'
 import {
   difficulties,
+  everyLevel,
   langs,
   typeOf,
   type AudioQuestion,
@@ -110,8 +111,7 @@ export class Library {
     used: ReadonlySet<string>,
     within: readonly number[] = difficulties[settings.difficulty],
   ): Question[] {
-    // The rising ladder has its own difficulty.
-    const levels = kind === 'ladder' ? null : within
+    const levels = everyLevel(kind) ? null : within
     return this.packs
       .filter((pack) => settings.packs.includes(pack.name))
       .flatMap((pack) => pack.questions[settings.lang] ?? [])

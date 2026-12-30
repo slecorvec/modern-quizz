@@ -41,6 +41,9 @@ export interface QuestionView {
   /** Timeline: the items, shuffled once for everybody. */
   items?: string[]
   direction?: string
+  /** Chain of memory: its questions, and how many seconds each one is shown before the answers open. */
+  steps?: string[]
+  each?: number
   /** Sudoku: zero in the cells to fill. */
   givens?: number[]
   /** Blind test: the artist is asked too. */
@@ -60,10 +63,14 @@ export interface TrackView {
 
 /** What is right, once the question is closed. */
 export interface Solution {
-  /** Absent from a timeline and a sudoku. */
+  /** Absent from a timeline, a list, a chain and a sudoku. */
   answer?: string | boolean | number
   /** Timeline: in the right order. */
   items?: { label: string; value: string }[]
+  /** Avoid the intruder. */
+  intruder?: string
+  /** Chain of memory. */
+  steps?: { text: string; answer: string }[]
   /** Sudoku. */
   grid?: number[]
   explanation?: string
@@ -258,7 +265,15 @@ export interface CommonView {
   players: number
   /** Null when the game has no teams, and on phones once it has started. */
   teams: TeamView[] | null
-  round: { index: number; total: number; kind: Kind; theme: string | null; double: boolean } | null
+  round: {
+    index: number
+    total: number
+    kind: Kind
+    theme: string | null
+    double: boolean
+    /** This one, that one or both: the two options of the whole round. */
+    options?: string[]
+  } | null
   progress: { index: number; total: number } | null
   question: QuestionView | null
   /** Set only once the question is closed. */
@@ -289,7 +304,7 @@ export interface Me {
 export interface MateView {
   nick: string
   did: 'waiting' | 'passed' | 'answered'
-  /** In clear; null for an order or a grid, too long to be told. */
+  /** In clear; null for an order, a list, a chain or a grid, too long to be told. */
   answer: Answer | null
 }
 
@@ -331,7 +346,10 @@ export interface Spread {
   typed: { text: string; count: number; right: boolean }[]
   /** Estimate: the best answers, the closest first. */
   closest: { nick: string; value: number }[]
-  /** Timeline: how many players put each item at its place, in the right order. */
+  /**
+   * Timeline: how many players put each item at its place, in the right order. Chain of memory: how many
+   * had each answer.
+   */
   placed: number[]
   /** Sudoku: how many players solved it; null otherwise. */
   finished: number | null

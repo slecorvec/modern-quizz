@@ -17,6 +17,12 @@ const text = (value: Any): string => {
   const known = Object.entries(value).filter(([, one]) => one !== undefined && one !== null)
   return known.map(([key, one]) => `${key}: ${text(one)}`).join(', ')
 }
+const rightOf = ({ answer, items, intruder, steps, grid }: Any): Any =>
+  answer ??
+  items?.map(({ label }: Any) => label) ??
+  (intruder && `all but ${intruder}`) ??
+  steps?.map((step: Any) => step.answer) ??
+  grid?.join('')
 const on = (target: string | null) => (target ? ` ${text(target)}` : '')
 const signed = (points: number) => (points > 0 ? `+${points}` : String(points))
 const seconds = (value: number) => `${Math.round(value * 100) / 100} s`
@@ -58,14 +64,14 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
     }
     case 'question': {
       const { right } = f
-      const shown = ['choices', 'items', 'hints', 'givens', 'clue'].filter((key) => f[key])
+      const shown = ['choices', 'items', 'hints', 'steps', 'givens', 'clue'].filter((key) => f[key])
       return [
         who,
         `QUESTION ${f['question']}: ${f['text']}`,
         [
           `${f['key']},${f['theme'] ? ` theme ${f['theme']},` : ''} difficulty ${text(f['difficulty'])}, ${f['players']} players`,
           ...shown.map((key) => `${key}: ${text(f[key])}`),
-          `right: ${text(right.answer ?? right.items?.map(({ label }: Any) => label) ?? right.grid?.join(''))}`,
+          `right: ${text(rightOf(right))}`,
         ],
       ]
     }

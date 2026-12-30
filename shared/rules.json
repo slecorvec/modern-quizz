@@ -65,6 +65,15 @@
       "excerpt": 15,
       "start": 30
     },
+    "list": { "questions": 6, "limit": 25, "points": 20 },
+    "pair": { "questions": 8, "limit": 8, "points": 50 },
+    "chain": {
+      "questions": 1,
+      "limit": 10,
+      "points": 30,
+      "each": 5,
+      "steps": { "easy": 5, "normal": 6, "hard": 7 }
+    },
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
     "ladder": {
       "questions": 15,

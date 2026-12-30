@@ -20,10 +20,11 @@ import type {
   QuestionView,
   ServerMessage,
 } from '../shared/messages.ts'
-import { mergeRules, type Rules } from '../shared/rules.ts'
+import { sizesFor } from '../shared/plan.ts'
+import { defaultRules, mergeRules, type Rules } from '../shared/rules.ts'
 import { solve } from '../shared/sudoku.ts'
 import { kinds as everyKind, type Answer, type Settings } from '../shared/types.ts'
-import { settings, testLibrary } from './helpers.ts'
+import { links, settings, testLibrary } from './helpers.ts'
 
 /** Real server, real sockets, real time, with short phases and a simulated network. */
 
@@ -115,6 +116,9 @@ const quick = mergeRules({
     estimate: { questions: 1, limit: 4 },
     timeline: { questions: 1, limit: 4 },
     music: { questions: 1, limit: 4 },
+    list: { questions: 1, limit: 4 },
+    pair: { questions: 1, limit: 4 },
+    chain: { limit: 1, each: 0.2 },
     sudoku: { questions: 1, limit: 4 },
     ladder: { questions: 3, limit: 4, extra: 3 },
   },
@@ -272,6 +276,15 @@ const good = (view: PlayerView): Answer => {
     const order = question.items.map((_, i) => i)
     const { items } = question
     return { mode: 'order', order: order.sort((a, b) => (items[a]! < items[b]! ? -1 : 1)) }
+  }
+  if (question?.kind === 'list') {
+    const right = question.choices!.flatMap((label, i) => (label === 'Rock' ? [] : [i]))
+    return { mode: 'picks', picks: right }
+  }
+  if (question?.steps) return { mode: 'chain', texts: links.slice(0, question.steps.length) }
+  // The text of the question says which answer it is.
+  if (question?.kind === 'pair') {
+    return { mode: 'four', choice: Number(/\d+/.exec(question.text)![0]) % 3 }
   }
   if (question?.givens) return { mode: 'grid', cells: solve(question.givens)[0]! }
   // The text of the question says which song it is.
@@ -531,6 +544,26 @@ describe.concurrent('setup', () => {
     for (const count of [0, 21, 1.5]) expect(await status({ truefalse: count })).toBe(400)
     expect(await status({ ladder: 15 })).toBe(400)
     expect(await status()).toBe(200)
+  })
+
+  it('[PAIR-04] a group has 12 questions at most', async ({ expect }) => {
+    const { app } = await serve()
+    const status = async (pair: number) =>
+      (await ask(app, { over: { questions: { pair } } })).status
+    expect([await status(12), await status(13)]).toEqual([200, 400])
+  })
+
+  it('[CHAIN-11] a round is one chain', async ({ expect }) => {
+    for (const length of ['short', 'long'] as const) {
+      const questions = sizesFor(defaultRules, length)
+      expect(questions).not.toHaveProperty('chain')
+      const { host } = await gather(['Ana'], { kinds: ['chain'], questions })
+      host.admin({ do: 'start' })
+      await host.phase('intro')
+      expect(host.host!.progress).toEqual({ index: 0, total: 1 })
+    }
+    const { app } = await serve()
+    expect((await ask(app, { over: { questions: { chain: 2 } } })).status).toBe(400)
   })
 })
 
@@ -1009,7 +1042,7 @@ describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,
   }) => {
-    const over = { rounds: 8, kinds: [...everyKind] } satisfies Partial<Settings>
+    const over = { rounds: everyKind.length, kinds: [...everyKind] } satisfies Partial<Settings>
     const { folder, host, port, code } = await gather([], over)
     const players = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
@@ -1052,7 +1085,7 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(12)
+      expect(acknowledged.size).toBe(15)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
@@ -1060,13 +1093,13 @@ describe.concurrent('bad network', () => {
     }
     const { stats } = review(folder)
     // Without the sudoku.
-    expect(stats).toHaveLength(11)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 11)
+    expect(stats).toHaveLength(14)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 14)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
-    known.push('unit', 'clue', 'items', 'direction', 'givens', 'song')
+    known.push('unit', 'clue', 'items', 'direction', 'givens', 'song', 'steps', 'each')
     const harmless = (question: QuestionView | null) => {
       for (const key of Object.keys(question ?? {})) expect(known).toContain(key)
       if (question?.items) expect(question.items).not.toEqual(question.items.toSorted())
@@ -1086,6 +1119,10 @@ describe.concurrent('bad network', () => {
       }
       expect(text).not.toMatch(/Duna"|Napoléon|"Why"|explanation|accept|wrong|kilos|solution":\{/)
       expect(text).not.toMatch(/tolerance|sudoku\//)
+      // The intruder of a list, an answer of a chain: but for what this phone has typed itself.
+      const { answer: _, ...others } = message.type === 'view' ? (message.view as PlayerView) : {}
+      const told = message.type === 'view' ? others : message
+      expect(JSON.stringify(told)).not.toMatch(/intruder|fits|Monday|Paris/)
     }
     expect([...kinds].sort()).toEqual([...everyKind].sort())
     let risky = 0

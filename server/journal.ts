@@ -169,6 +169,10 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
       return { artist: answer.artist, title: answer.title }
     case 'order':
       return answer.order.map(label)
+    case 'picks':
+      return answer.picks.map(label)
+    case 'chain':
+      return answer.texts
     case 'grid':
       return answer.cells.join('')
     default:

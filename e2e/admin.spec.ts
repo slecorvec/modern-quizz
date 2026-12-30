@@ -13,7 +13,7 @@ const library = distinctLibrary()
 type Asked = (typeof questions)[number]
 const questions = library.packs
   .flatMap((pack) => pack.questions['fr'] ?? [])
-  .filter((question) => question.type !== 'order')
+  .filter((question) => 'answer' in question)
 
 /** A server for each test: phases that only end on demand, and a review file with one game. */
 const test = base.extend<{ kinds: Record<string, object>; folder: string; baseURL: string }>({

@@ -158,11 +158,94 @@
         "deezer": { "type": "integer", "minimum": 1 },
         "start": { "type": "number", "minimum": 0 }
       }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "fits", "intruder"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "list" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "fits": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/short" },
+          "minItems": 5,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "intruder": { "$ref": "#/definitions/short" }
+      }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "subtheme", "options", "answer"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "pair" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 30 },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "answer": { "enum": ["a", "b", "both"] }
+      }
+    },
+    {
+      "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "steps"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "chain" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "answer"],
+            "properties": {
+              "text": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "answer": { "$ref": "#/definitions/short" },
+              "accept": { "$ref": "#/definitions/labels" }
+            }
+          },
+          "minItems": 7,
+          "maxItems": 7
+        }
+      }
     }
   ],
   "definitions": {
     "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
     "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "short": { "type": "string", "minLength": 1, "maxLength": 40 },
     "labels": { "type": "array", "items": { "$ref": "#/definitions/label" }, "uniqueItems": true },
     "text": { "type": "string", "minLength": 1, "maxLength": 140 },
     "explanation": { "type": "string", "minLength": 1, "maxLength": 200 },

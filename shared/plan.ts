@@ -1,16 +1,18 @@
+import { chainLength, chainTimes } from './chain.ts'
 import type { Rules } from './rules.ts'
 import {
   difficulties,
   engineOf,
+  fixedSize,
   kinds,
-  mostQuestions,
+  mostOf,
   type Kind,
   type Settings,
 } from './types.ts'
 
-/** Number of questions of a round. The rising ladder has its own, by nature. */
+/** Number of questions of a round. The rising ladder has its own, by nature; so has a chain of memory. */
 export const sizeOf = (rules: Rules, { questions }: Pick<Settings, 'questions'>, kind: Kind) =>
-  (kind === 'ladder' ? undefined : questions?.[kind]) ?? rules.kinds[kind].questions
+  (fixedSize(kind) ? undefined : questions?.[kind]) ?? rules.kinds[kind].questions
 
 /** The numbers of questions of a short, normal or long game. */
 export function sizesFor(
@@ -20,8 +22,8 @@ export function sizesFor(
   const size = (kind: Kind) => Math.round(rules.kinds[kind].questions * rules.lengths[length])
   return Object.fromEntries(
     kinds
-      .filter((kind) => kind !== 'ladder')
-      .map((kind) => [kind, Math.max(1, Math.min(mostQuestions, size(kind)))]),
+      .filter((kind) => !fixedSize(kind))
+      .map((kind) => [kind, Math.max(1, Math.min(mostOf(kind), size(kind)))]),
   )
 }
 
@@ -76,10 +78,12 @@ function planOthers(
     }
     if (allowed.length === 0) allowed = pool
     const fresh = allowed.filter(({ used }) => used === 0)
-    // Two kinds left with the same engine would have to follow each other: one of them comes now.
+    // More than half of the kinds left after this one would have the same engine, and two of them would
+    // have to follow each other: one comes now.
+    const unused = pool.filter(({ used }) => used === 0)
     const pressing = fresh.filter(({ kind }) => {
-      const others = pool.filter((entry) => entry.used === 0 && entry.kind !== kind)
-      return others.length <= 2 && others.some((entry) => engineOf[entry.kind] === engineOf[kind])
+      const alike = unused.filter((entry) => engineOf[entry.kind] === engineOf[kind])
+      return alike.length > Math.ceil((unused.length - 1) / 2)
     })
     if (pool.length >= 4 && pressing.length > 0) allowed = pressing
     else if (fresh.length > 0) allowed = fresh
@@ -96,11 +100,15 @@ function planOthers(
 export function estimateSeconds(
   rules: Rules,
   plan: Kind[],
-  settings: Pick<Settings, 'questions'> = {},
+  settings: Pick<Settings, 'questions'> & Partial<Pick<Settings, 'difficulty'>> = {},
 ): number {
-  const { intro, reading, reveal, ranking } = rules.phases
+  const { intro, reveal, ranking } = rules.phases
+  const { difficulty = 'normal' } = settings
   return plan.reduce((total, kind) => {
-    const { limit } = rules.kinds[kind]
+    const { reading, limit } =
+      kind === 'chain'
+        ? chainTimes(rules, chainLength(rules, difficulty))
+        : { reading: rules.phases.reading, limit: rules.kinds[kind].limit }
     const questions = sizeOf(rules, settings, kind)
     return total + intro + ranking + questions * (reading + rules.earlyEndShare * limit + reveal)
   }, 0)

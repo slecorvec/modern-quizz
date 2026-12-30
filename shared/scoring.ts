@@ -1,3 +1,5 @@
+import { judgeSteps } from './chain.ts'
+import { pairAnswer } from './pair.ts'
 import type { Rules } from './rules.ts'
 import { labelOf } from './tracks.ts'
 import type { Answer, AudioQuestion, Playable, Verdict } from './types.ts'
@@ -8,6 +10,8 @@ export interface Deal {
   choices: string[]
   /** Empty without choices. */
   two: number[]
+  /** Chain of memory: how many of its questions are asked. */
+  count?: number
 }
 
 /** 1 during the first seconds, then down to 0 at the limit. */
@@ -35,7 +39,7 @@ export const placed = (items: { label: string }[], order: number[], dealt: strin
 
 /**
  * For the rounds where every answer scores a part: points before the speed bonus, and the most
- * there is to win. Null for the others.
+ * there is to win. Null for the others, and for an intruder: it is a wrong answer like any other.
  */
 function part(rules: Rules, question: Playable, answer: Answer, deal?: Deal) {
   if (question.type === 'estimate') {
@@ -52,6 +56,21 @@ function part(rules: Rules, question: Playable, answer: Answer, deal?: Deal) {
     const right =
       answer.mode === 'order' && deal ? placed(items, answer.order, deal.choices) : []
     return { won: points * right.filter(Boolean).length, most: points * items.length, limit }
+  }
+  if (question.type === 'list') {
+    const { points, limit } = rules.kinds.list
+    const { fits, intruder } = question
+    const picks = answer.mode === 'picks' ? answer.picks.map((i) => deal?.choices[i]) : []
+    if (picks.includes(intruder)) return null
+    return { won: points * picks.length, most: points * fits.length, limit }
+  }
+  if (question.type === 'chain') {
+    const { points } = rules.kinds.chain
+    const steps = question.steps.slice(0, deal?.count)
+    const verdicts = answer.mode === 'chain' ? judgeSteps(steps, answer.texts) : []
+    const right = verdicts.filter((verdict) => verdict !== 'wrong').length
+    // Only memory counts: no time from which a bonus could start.
+    return { won: points * right, most: points * steps.length, limit: 0 }
   }
   if (question.type === 'sudoku') {
     const { points, limit } = rules.kinds.sudoku
@@ -70,6 +89,14 @@ const songParts = (question: AudioQuestion, answer: { artist: string; title: str
   judgeTyped(answer.title, [question.answer, ...(question.accept ?? [])]),
 ]
 
+/** The right answer as the screens name it, where there is a single one. */
+export function rightLabel(
+  question: Exclude<Playable, { type: 'order' | 'list' | 'chain' | 'sudoku' }>,
+): string | boolean | number {
+  if (question.type === 'audio') return labelOf(question)
+  return question.type === 'pair' ? pairAnswer(question) : question.answer
+}
+
 export function judge(rules: Rules, question: Playable, answer: Answer, deal?: Deal): Verdict {
   if (answer.mode === 'pass') return 'none'
   const scored = part(rules, question, answer, deal)
@@ -77,6 +104,10 @@ export function judge(rules: Rules, question: Playable, answer: Answer, deal?: D
   switch (question.type) {
     case 'truefalse':
       return answer.mode === 'bool' && answer.value === question.answer ? 'right' : 'wrong'
+    case 'pair':
+      return answer.mode === 'four' && deal?.choices[answer.choice] === pairAnswer(question)
+        ? 'right'
+        : 'wrong'
     case 'choice':
       if (answer.mode === 'typed') {
         return judgeTyped(
@@ -121,6 +152,7 @@ function exactPoints(
   if (verdict === 'none') return 0
   const scored = part(rules, question, answer, deal)
   if (scored) {
+    if (question.type === 'chain') return scored.won
     // Half of a sudoku filled at once is not a feat.
     if (question.type === 'sudoku' && verdict !== 'right') return scored.won
     const bonus = rules.speedBonus.share * speedFactor(rules, seconds, scored.limit)
@@ -142,6 +174,9 @@ function exactPoints(
   if (question.type === 'truefalse') {
     value = rules.kinds.truefalse.points
     limit = rules.kinds.truefalse.limit
+  } else if (question.type === 'pair') {
+    value = rules.kinds.pair.points
+    limit = rules.kinds.pair.limit
   } else if (question.type === 'audio') {
     const { points, limit: most } = rules.kinds.music
     value = answer.mode === 'four' ? points.four : points.typed
@@ -185,7 +220,7 @@ export function pointsOf(
   let best: (Judged & { points: number; at: number }) | null = null
   let loss = 0
   let wrong = 0
-  const penalised = !['estimate', 'order', 'sudoku'].includes(question.type)
+  const penalised = !['estimate', 'order', 'chain', 'sudoku'].includes(question.type)
   for (const [at, judged] of answers.entries()) {
     const { answer, verdict, seconds } = judged
     const points = exactPoints(rules, question, answer, verdict, seconds, deal)

@@ -7,6 +7,7 @@ import type { Kind } from '../shared/types.ts'
 import {
   ask,
   bool,
+  chain,
   everyone,
   four,
   gain,
@@ -19,9 +20,11 @@ import {
   pass,
   score,
   setScore,
+  side,
   solved,
   song,
   started,
+  taps,
   teamId,
   toRound,
   two,
@@ -30,7 +33,7 @@ import {
   view,
   type Choose,
 } from './engine.ts'
-import { testLibrary } from './helpers.ts'
+import { links, testLibrary } from './helpers.ts'
 
 const letters = (count: number) => [...'ABCDEFGHIJKLMNOP'].slice(0, count)
 const range = (count: number, from = 0) => Array.from({ length: count }, (_, i) => from + i)
@@ -349,6 +352,9 @@ describe('what the team has answered', () => {
     hints: [typed('César'), typed('Napoléon')],
     estimate: [guess(12), guess(200)],
     timeline: [inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder('Elk', 'Ant', 'Cat', 'Dog', 'Bee')],
+    list: [taps('Ant', 'Rock'), taps('Bee')],
+    pair: [side(), side(1)],
+    chain: [chain(...links.slice(0, 6)), chain('', 'Paris', '', '', '', '')],
     sudoku: [solved, solved],
     // The choices of a blind test are drawn.
     music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
@@ -375,7 +381,7 @@ describe('what the team has answered', () => {
     give(table, 4, second, 1)
     give(table, 6, second, 1)
     const told = (pick: Choose): MateView['answer'] =>
-      kind === 'timeline' || kind === 'sudoku' ? null : pick(table)
+      ['timeline', 'list', 'chain', 'sudoku'].includes(kind) ? null : pick(table)
     const ana = { nick: 'Ana', did: 'answered', answer: told(first) }
     const bob = { nick: 'Bob', did: 'passed', answer: null }
     const waiting = (nick: string) => ({ nick, did: 'waiting', answer: null })

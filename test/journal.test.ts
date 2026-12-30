@@ -15,6 +15,7 @@ import {
   ask,
   bool,
   cells,
+  chain,
   four,
   guess,
   inOrder,
@@ -23,8 +24,10 @@ import {
   pass,
   phase,
   setScore,
+  side,
   solved,
   song,
+  taps,
   teamId,
   two,
   typed,
@@ -32,7 +35,7 @@ import {
   type Choose,
   type Table,
 } from './engine.ts'
-import { settings, testLibrary } from './helpers.ts'
+import { links, settings, testLibrary } from './helpers.ts'
 
 type Any = any
 /** Every line is valid, unlike in what the command accepts. */
@@ -118,6 +121,29 @@ const samples: Record<Exclude<Kind, 'ladder'>, (table: Table) => [Choose, unknow
       [four(`${band} – ${title}`), `${band} – ${title}`],
     ]
   },
+  list: () => [
+    [taps('Elk', 'Ant', 'Bee', 'Cat', 'Dog'), ['Elk', 'Ant', 'Bee', 'Cat', 'Dog']],
+    [taps('Bee', 'Rock'), ['Bee', 'Rock']],
+    [taps('Dog'), ['Dog']],
+  ],
+  pair: ({ state }) => {
+    const { choices } = state.current!.deal!
+    const label = (table: Table, shift: number) => {
+      const answer = side(shift)(table) as { choice: number }
+      return choices[answer.choice]
+    }
+    const table = { state } as Table
+    return [
+      [side(), label(table, 0)],
+      [side(1), label(table, 1)],
+      [side(2), label(table, 2)],
+    ]
+  },
+  chain: () => [
+    [chain(...links.slice(0, 6)), links.slice(0, 6)],
+    [chain('Rhine', '', 'Seven', '', '', 'Dog'), ['Rhine', '', 'Seven', '', '', 'Dog']],
+    [nothing, null],
+  ],
   sudoku: (table) => {
     const half = cells((value, i) => (i % 2 ? value : 0))
     const grid = (choose: Choose) => (choose(table) as { cells: number[] }).cells.join('')
@@ -145,6 +171,10 @@ describe('a game read from its journal', () => {
         return { mode, value: answer } as Answer
       case 'order':
         return { mode, order: answer.map((label: string) => items.indexOf(label)) }
+      case 'picks':
+        return { mode, picks: answer.map((label: string) => choices.indexOf(label)) }
+      case 'chain':
+        return { mode, texts: answer }
       case 'grid':
         return { mode, cells: [...answer].map(Number) }
       default:
@@ -152,7 +182,9 @@ describe('a game read from its journal', () => {
     }
   }
   /** From its line alone: what scoring needs of the question. */
-  const questionOf = ({ kind, text, right, givens, song: asksArtist }: Any): Playable => {
+  const questionOf = ({ kind, text, right, givens, choices, song: asksArtist }: Any): Playable => {
+    const options = choices?.slice(0, 2)
+    const place = ['a', 'b', 'both'][choices?.indexOf(right.answer)]
     const [artist, title] = String(right.answer).split(' – ')
     return {
       type: typeOf[kind as Kind],
@@ -160,7 +192,11 @@ describe('a game read from its journal', () => {
       givens,
       solution: right.grid,
       items: right.items,
-      ...(asksArtist ? { artist, answer: title } : { answer: right.answer }),
+      steps: right.steps,
+      intruder: right.intruder,
+      fits: choices?.filter((label: string) => label !== right.intruder),
+      options,
+      ...(asksArtist ? { artist, answer: title } : { answer: kind === 'pair' ? place : right.answer }),
     } as unknown as Playable
   }
 

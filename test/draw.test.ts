@@ -317,15 +317,19 @@ describe('number of questions', () => {
   })
 
   it('[SETUP-20] short, normal and long games', () => {
-    const order = ['risk', 'truefalse', 'hints', 'estimate', 'timeline', 'music', 'sudoku'] as const
+    const order = [
+      ...(['risk', 'truefalse', 'hints', 'estimate', 'timeline', 'music'] as const),
+      ...(['list', 'pair', 'sudoku'] as const),
+    ]
     const all = (length: 'short' | 'normal' | 'long', from = rules) => {
       const sizes = sizesFor(from, length)
       expect(sizes).not.toHaveProperty('ladder')
+      expect(sizes).not.toHaveProperty('chain')
       return order.map((kind) => sizes[kind])
     }
-    expect(all('short')).toEqual([4, 5, 2, 3, 2, 5, 2])
-    expect(all('normal')).toEqual([8, 10, 4, 5, 4, 10, 3])
-    expect(all('long')).toEqual([12, 15, 6, 8, 6, 15, 5])
+    expect(all('short')).toEqual([4, 5, 2, 3, 2, 5, 3, 4, 2])
+    expect(all('normal')).toEqual([8, 10, 4, 5, 4, 10, 6, 8, 3])
+    expect(all('long')).toEqual([12, 15, 6, 8, 6, 15, 9, 12, 5])
     const custom = mergeRules({ kinds: { truefalse: { questions: 16 }, hints: { questions: 1 } } })
     const both = (length: 'short' | 'normal' | 'long') => all(length, custom).slice(1, 3)
     expect([both('short'), both('normal'), both('long')]).toEqual([[8, 1], [16, 1], [20, 2]])

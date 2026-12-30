@@ -1,4 +1,5 @@
-import { attacks, difficulties, kinds, langs, mostQuestions } from '../shared/types.ts'
+import { longestChain } from '../shared/rules.ts'
+import { attacks, difficulties, fixedSize, kinds, langs, mostOf } from '../shared/types.ts'
 
 /** JSON Schemas of everything that comes from outside: a message that does not fit is refused. */
 
@@ -27,6 +28,8 @@ const answer = {
     object({ mode: word('bool'), value: { type: 'boolean' } }),
     object({ mode: word('number'), value: { type: 'number', minimum: 0, maximum: 1e15 } }),
     object({ mode: word('order'), order: digits(4, 5) }),
+    object({ mode: word('picks'), picks: digits(5, 6) }),
+    object({ mode: word('chain'), texts: { type: 'array', items: text(80), maxItems: longestChain } }),
     object({ mode: word('grid'), cells: digits(6, 36) }),
     object({ mode: word('pass') }),
   ],
@@ -82,10 +85,10 @@ const list = (items: object, maxItems: number, minItems = 0) => ({
   uniqueItems: true,
 })
 
-const sized = kinds.filter((kind) => kind !== 'ladder')
+const sized = kinds.filter((kind) => !fixedSize(kind))
 const questions = object(
   Object.fromEntries(
-    sized.map((kind) => [kind, { type: 'integer', minimum: 1, maximum: mostQuestions }]),
+    sized.map((kind) => [kind, { type: 'integer', minimum: 1, maximum: mostOf(kind) }]),
   ),
   sized,
 )

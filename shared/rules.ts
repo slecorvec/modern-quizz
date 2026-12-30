@@ -1,6 +1,9 @@
 import defaults from './rules.json' with { type: 'json' }
 import type { Difficulty } from './types.ts'
 
+/** What a pack gives for each chain of memory. */
+export const longestChain = 7
+
 export type Rules = typeof defaults
 export const defaultRules: Rules = defaults
 
@@ -27,6 +30,11 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   const { questions, points } = rules.kinds.ladder
   if (questions > points.length) {
     throw new Error(`rules.kinds.ladder.questions: ${points.length} at most, one per value`)
+  }
+  for (const [difficulty, steps] of Object.entries(rules.kinds.chain.steps)) {
+    if (!Number.isInteger(steps) || steps < 1 || steps > longestChain) {
+      throw new Error(`rules.kinds.chain.steps.${difficulty}: from 1 to ${longestChain} is expected`)
+    }
   }
   if (!Number.isInteger(rules.teams.size) || rules.teams.size < 2) {
     throw new Error('rules.teams.size: a whole number, two or more, is expected')
