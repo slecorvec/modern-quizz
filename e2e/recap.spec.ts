@@ -70,7 +70,7 @@ function played({ teams, alone, library: own = library, plan: order = plan }: Ca
       for (const { id } of [first, last]) {
         const buyer = state.players.find(({ team }) => team === id)!
         const { offer } = game.playerView(buyer.id)!
-        if (!offer?.possible) continue
+        if (!offer || offer.actions[offer.targets[0] ? 'steal' : 'double'].why) continue
         const [target] = offer.targets
         const { price } = offer
         game.buy(buyer.id, target ? { do: 'steal', target: target.id, price } : { do: 'double', price })

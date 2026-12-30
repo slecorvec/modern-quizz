@@ -4,7 +4,7 @@ import { Game } from '../server/game.ts'
 import { drawLadder } from '../server/ladder.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
-import type { Kind, Lang, Use } from '../shared/types.ts'
+import { actions, type Kind, type Lang, type Use } from '../shared/types.ts'
 import {
   ask,
   four,
@@ -607,7 +607,7 @@ describe('in teams', () => {
     expect(climbOf(table, 3).peek!.saw).toBe(indexOf(table, 'Rhin'))
   })
 
-  it('[LADDER-25] no action before nor during the ladder, and the free one is kept', () => {
+  it('[LADDER-25] no action before nor during the ladder, and the free ones are kept', () => {
     const table = planned(() => twoTeams(4), 'truefalse', 'truefalse', 'ladder', 'truefalse')
     toRound(table, 1)
     for (const i of [0, 1, 2, 3]) setScore(table, i, i < 2 ? 300 : 200)
@@ -625,15 +625,34 @@ describe('in teams', () => {
     setScore(table, 0, 100)
     ask(table, [1, nothing, 5], [3, nothing, 5])
     expect(view(table, 0).offer).not.toBeNull()
-    expect(view(table, 2).offer).toMatchObject({ free: true })
+    expect(view(table, 2).offer!.actions).toMatchObject({ steal: { free: true }, block: { free: true } })
     until(table, 'ranking')
     expect([0, 2].map((i) => view(table, i).freeAction)).toEqual([true, true])
+  })
+
+  it('[ACTION-51] free actions used at the last reveal of the ladder, the others are kept', () => {
+    const table = planned(() => twoTeams(4), 'truefalse', 'ladder', 'truefalse')
+    setScore(table, 0, 300)
+    until(table, 'ranking')
+    expect(view(table, 0).nextKind).toBe('ladder')
+    ask(table, [0, nothing, 5], [2, nothing, 5])
+    // Blues use one of theirs, then are ahead of Reds.
+    const free = (i: number) =>
+      actions.filter((act) => view(table, i).offer!.actions[act].free)
+    expect([free(0), free(2)]).toEqual([[], [...actions]])
+    expect(table.game.buy(table.ids[2]!, { do: 'double', price: 0 })).toBeNull()
+    setScore(table, 2, 1000)
+    until(table, 'ranking')
+    expect(view(table, 2).bought).toMatchObject({ do: 'double', free: true })
+    until(table, 'question')
+    ask(table)
+    expect([free(0), free(2)]).toEqual([[...actions], ['steal', 'block']])
   })
 
   const alone = (kinds: Kind[]) => () =>
     started({ nicks: ['Ana', 'Bob'], settings: { kinds, rounds: 4, actions: true } })
 
-  it('[LADDER-37] the free action of a lone player is kept through the ladder', () => {
+  it('[LADDER-37] the free actions of a lone player are kept through the ladder', () => {
     const table = planned(alone(['truefalse', 'ladder']), 'truefalse', 'ladder', 'truefalse')
     setScore(table, 0, 300)
     until(table, 'ranking')

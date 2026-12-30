@@ -63,12 +63,13 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /la meilleure réponse de l’équipe compte pour tous/,
     /Chaque erreur enlève 25 % du gain dans « Vrai ou faux » et « Questions pour un champion »/,
     /Si personne n’a juste et que quelqu’un se trompe : −25 points, une seule fois/,
-    /Le dernier du classement choisit le prochain thème et gagne une action gratuite/,
+    /Le dernier du classement choisit le prochain thème et a ses actions gratuites/,
     /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une seule à la fois\. En équipe, le premier qui touche décide/,
     /Doubler : gain × 2/,
     /Voler : 50 % du gain d’un adversaire devant, à condition de marquer/,
     /Bloquer : annule le gain d’un adversaire devant/,
-    /La mise est perdue dans tous les cas\. Elle monte à chaque usage, et coûte moins cher à ceux de derrière/,
+    /Chaque action sert une seule fois par partie\. Pour le dernier du classement, chacune est gratuite une fois à chaque manche/,
+    /La mise est perdue dans tous les cas\. Elle coûte moins cher à ceux de derrière/,
   ]) {
     expect(first).toMatch(said)
   }

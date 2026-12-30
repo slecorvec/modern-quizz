@@ -169,6 +169,7 @@ export type Purchase =
   | { do: 'double'; price: number }
   | { do: (typeof attacks)[number]; target: string; price: number }
 export type Action = Purchase['do']
+export const actions = ['double', ...attacks] as const
 
 /** `partial`: a part of the points, in the rounds where every answer scores a little. */
 export type Verdict = 'right' | 'close' | 'partial' | 'wrong' | 'none'

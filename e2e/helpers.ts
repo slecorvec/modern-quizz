@@ -164,6 +164,20 @@ export async function join(
   return phone
 }
 
+/** What the browser itself answers each time the page asks it to vibrate. */
+export const acceptance = (page: Page) =>
+  page.addInitScript(() => {
+    const said: boolean[] = []
+    Object.assign(window, { said })
+    const vibrate = navigator.vibrate.bind(navigator)
+    navigator.vibrate = (pattern: VibratePattern | Iterable<number>) => {
+      said.push(vibrate(pattern as VibratePattern))
+      return said.at(-1)!
+    }
+  })
+export const accepted = (page: Page) =>
+  page.evaluate(() => (window as unknown as { said: boolean[] }).said.splice(0))
+
 /** What the system does when the phone is locked, then unlocked. */
 export const show = (page: Page, visible: boolean) =>
   page.evaluate((visible) => {

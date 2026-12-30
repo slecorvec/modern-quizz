@@ -111,12 +111,15 @@ export interface ActionView {
   points: number
 }
 
-/** What a side can buy for the next question. */
+/** What a side can do for the next question. */
 export interface Offer {
+  /** Of what is not free. */
   price: number
-  free: boolean
-  /** False when the side cannot pay. */
-  possible: boolean
+  /**
+   * `why` it is not possible: already used in this game, nobody ahead, or not enough points; null when
+   * it is.
+   */
+  actions: Record<Action, { free: boolean; why: 'used' | 'first' | 'dear' | null }>
   /** The sides just ahead, the best one first. */
   targets: SideView[]
 }
@@ -316,7 +319,7 @@ export interface PlayerView extends CommonView {
   offer: Offer | null
   /** The action of the side for the question to come: its own phones only. */
   bought: BoughtView | null
-  /** The next action of the side costs nothing. */
+  /** The side has free actions left. */
   freeAction: boolean
   climb: ClimbView | null
   podium: Standing[] | null

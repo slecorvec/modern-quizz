@@ -660,8 +660,8 @@ test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => 
   const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse'])
   const vibrates = (able: boolean) => (page: Page) =>
     page.addInitScript((able) => {
-      const felt: number[] = []
-      const vibrate = (time: number) => felt.push(time) > 0
+      const felt: number[][] = []
+      const vibrate = (pattern: number[]) => felt.push(pattern) > 0
       Object.assign(window, { felt })
       Object.defineProperty(navigator, 'vibrate', { value: able ? vibrate : undefined })
     }, able)
@@ -669,7 +669,7 @@ test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => 
   const bob = await join(browser, 'fr', code, 'Bob', vibrates(false))
   const broken: Error[] = []
   bob.on('pageerror', (error) => broken.push(error))
-  const felt = () => ana.evaluate(() => (window as unknown as { felt: number[] }).felt.splice(0))
+  const felt = () => ana.evaluate(() => (window as unknown as { felt: number[][] }).felt.splice(0))
   const pause = async () => {
     await button(host, 'Pause').click()
     await expect(ana.getByRole('heading', { name: 'Pause' })).toBeVisible()
@@ -680,13 +680,14 @@ test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => 
   await expect(ana.getByText('Manche 1/2')).toBeVisible()
   expect(await felt()).toEqual([])
   await play(host, ana)
-  const [time, ...more] = await felt()
-  expect(time).toBeGreaterThan(0)
-  expect(time).toBeLessThanOrEqual(300)
+  // A pulse, a silence, a pulse.
+  const [pattern, ...more] = await felt()
+  expect(pattern).toHaveLength(3)
+  for (const pulse of [pattern![0], pattern![2]]) expect(pulse).toBeGreaterThanOrEqual(200)
   expect(more).toEqual([])
   await pause()
   await expect(button(ana, 'Passer')).toBeEnabled()
-  expect(await felt()).toEqual([time])
+  expect(await felt()).toEqual([pattern])
   await ana.locator('.choice').first().click()
   await expect(ana.getByText('Réponse envoyée')).toBeVisible()
   await pause()

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readConfig } from '../server/config.ts'
 import { Game, type GameState } from '../server/game.ts'
 import { defaultRules, mergeRules } from '../shared/rules.ts'
-import type { Purchase } from '../shared/types.ts'
+import { actions, type Action, type Purchase } from '../shared/types.ts'
 import {
   ask,
   everyone,
@@ -60,9 +60,16 @@ function buy(table: Table, i: number, price: number, act: Purchase['do'], target
     act === 'double' ? { do: act, price } : { do: act, target: team?.id ?? target, price }
   return table.game.buy(table.ids[i]!, purchase)
 }
+/** What the phone shows on a button: the price, 0 when it is free, or why it is not possible. */
+function shown(table: Table, i: number, act: Action) {
+  const { price, actions } = view(table, i).offer!
+  const { free, why } = actions[act]
+  return why ?? (free ? 0 : price)
+}
+const buttons = (table: Table, i: number) => actions.map((act) => shown(table, i, act))
 /** An action accepted at the price that the phone shows, and seen on the phone of the buyer. */
 function bought(table: Table, i: number, price: number, act: Purchase['do'], target = '') {
-  expect(view(table, i).offer).toMatchObject({ price, possible: true })
+  expect(shown(table, i, act)).toBe(price)
   expect(buy(table, i, price, act, target)).toBeNull()
   expect(view(table, i).bought).toMatchObject({ do: act, price, by: view(table, i).me.nick })
   expect(view(table, i).bought!.target?.name ?? '').toBe(target)
@@ -235,22 +242,20 @@ describe('prices and targets', () => {
     expect(prices.map((_, i) => price(table, i * 2 + 1))).toEqual(prices)
   })
 
-  it('[ACTION-09] the price rises at each action of a round, whatever it is', () => {
-    const table = revealed([1000, 500, 400], { rules: short(5) })
-    const paid = { first: [] as number[], last: [] as number[] }
-    const lasts = [['double'], ['steal', 'Reds'], ['block', 'Blues'], ['steal', 'Blues']] as const
-    for (const [act, target] of lasts) {
-      paid.first.push(price(table, ana))
-      paid.last.push(price(table, gus))
-      bought(table, ana, price(table, ana), 'double')
-      bought(table, gus, price(table, gus), act, target)
+  it.each([
+    [3, 40],
+    [4, 45],
+  ])('[ACTION-09] the price does not rise with the uses, with %d teams', (count, cost) => {
+    const table = revealed([1000, 800, 200, 100].slice(0, count), {
+      nicks: [...nicks, 'Zoe', 'Zac'].slice(0, count * 2),
+      teams: count === 4 ? { ...teams, Whites: [6, 7] } : teams,
+    })
+    for (const [act, target] of [['double'], ['steal', 'Reds'], ['block', 'Reds']] as const) {
+      bought(table, bob, cost, act, target)
       ask(table)
     }
-    expect(paid).toEqual({ first: [50, 75, 100, 125], last: [25, 40, 50, 65] })
-    expect(scores(table)).toEqual({ Reds: 650, Blues: 500, Greens: 220 })
-    // The last reveal of the round: the next question belongs to the next one.
-    expect(table.state.round!.index).toBe(4)
-    expect([price(table, ana), price(table, gus)]).toEqual([50, 25])
+    expect(table.state.roundIndex).toBe(0)
+    expect(scores(table)).toMatchObject({ Reds: 1000, Blues: 800 - 3 * cost })
   })
 
   it('[ACTION-10] lone players count like teams', () => {
@@ -293,7 +298,8 @@ describe('prices and targets', () => {
 
   it('[ACTION-12] a team pays with what it has, to the point', () => {
     const table = revealed([300, 200, 24])
-    expect(view(table, gus).offer).toMatchObject({ price: 25, possible: false })
+    expect(buttons(table, gus)).toEqual(['dear', 'dear', 'dear'])
+    expect(price(table, gus)).toBe(25)
     expect(buy(table, gus, 25, 'double')).toBe('action-refused')
     expect(buy(table, gus, 24, 'double')).toBe('action-refused')
     expect(view(table, gus).bought).toBeNull()
@@ -319,7 +325,8 @@ describe('buying', () => {
     ask(table, right(ana), right(bob))
     expect(scores(table)).toEqual({ Reds: 350, Blues: 310, Greens: 100 })
     expect(told(table)).toEqual([['Blues', 'steal', 'Reds', 40, 50]])
-    expect(price(table, bob)).toBe(60) // 50 × 0.75 × 1.5, rounded up: one action was paid for
+    // Neither the action of the team-mate, nor the second one, has been used.
+    expect(buttons(table, bob)).toEqual([40, 'used', 40])
   })
 
   it('[ACTION-14] a team is attacked once per question', () => {
@@ -484,7 +491,11 @@ describe('what the admin does meanwhile', () => {
     ask(table)
     expect(scores(table)).toEqual(before)
     expect(told(table)).toEqual([])
-    expect(each.map((i) => price(table, i))).toEqual([50, 40, 25])
+    expect(buttons(table, ana)).toEqual([50, 'first', 'first'])
+    expect(each.slice(1).map((i) => buttons(table, i))).toEqual([
+      [40, 40, 40],
+      [25, 25, 25],
+    ])
   })
 
   it('[ACTION-18] skip at the reveal gives everything back', () => {
@@ -499,7 +510,8 @@ describe('what the admin does meanwhile', () => {
     ask(table)
     expect(scores(table)).toEqual({ Reds: 300, Blues: 200, Greens: 30 })
     expect(told(table)).toEqual([])
-    expect(each.map((i) => price(table, i))).toEqual([50, 40, 25])
+    expect(each.map((i) => shown(table, i, 'double'))).toEqual([50, 40, 25])
+    expect(shown(table, bob, 'steal')).toBe(40)
   })
 
   it('[ACTION-18] skip at the reveal gives back what was stolen from a team with few points', () => {
@@ -517,10 +529,9 @@ describe('what the admin does meanwhile', () => {
     ask(table)
     expect(freeActions(table)).toEqual([false, false, false, false, true, true])
     bought(table, gus, 0, 'steal', 'Reds')
-    expect(freeActions(table)).toEqual(nicks.map(() => false))
     for (const i of [ana, abe]) remove(table, i)
     expect([view(table, gus).freeAction, view(table, gus).bought]).toEqual([true, null])
-    bought(table, gus, 0, 'double')
+    bought(table, gus, 0, 'steal', 'Blues')
   })
 
   it('[ACTION-28] the reveal goes on without a target that disappears', () => {
@@ -614,26 +625,13 @@ describe('what the admin does meanwhile', () => {
     expect(phase(table)).toBe('reveal')
     expect(view(table, bob).bought).toBeNull()
     expect(scores(table)).toEqual({ Blues: 200, Greens: 100 })
-    // First of two teams now, and for its first action.
+    // First of two teams now: nobody is left to steal from.
+    expect(buttons(table, bob)).toEqual([50, 'first', 'first'])
     bought(table, bob, 50, 'double')
     ask(table, right(bob))
     expect(scores(table)).toEqual({ Blues: 350, Greens: 100 })
     const { actions } = table.game.hostView()
     expect(actions).toMatchObject([{ do: 'double', target: null, paid: 50, points: 100 }])
-  })
-})
-
-describe('price without rounding noise', () => {
-  it('[ACTION-09] the fifth action of the second of four teams costs 125 exactly', () => {
-    const table = revealed([3000, 2000, 1000, 100], {
-      nicks: [...nicks, 'Zoe', 'Zac'],
-      teams: { ...teams, Whites: [6, 7] },
-    })
-    for (const amount of [45, 65, 85, 105, 125]) {
-      bought(table, bob, amount, 'double')
-      ask(table)
-      setScores(table, 3000, 2000, 1000, 100)
-    }
   })
 })
 
@@ -668,10 +666,10 @@ describe('server restart', () => {
     ask(table, right(ana), right(bob))
     expect(told(table)).toEqual([])
     expect(scores(table)).toEqual({ Reds: 400, Blues: 300, Greens: 100 })
-    expect(price(table, bob)).toBe(40)
+    expect(shown(table, bob, 'steal')).toBe(40)
   })
 
-  it('[ACTION-21] during the ranking, keeps the free action', () => {
+  it('[ACTION-21] during the ranking, keeps the free actions', () => {
     const first = revealed([300, 200, 100], { rules: short(1) })
     until(first, 'ranking')
     const free = [false, false, false, false, true, true]
@@ -679,6 +677,9 @@ describe('server restart', () => {
     const table = restart(first)
     expect(phase(table)).toBe('ranking')
     expect(freeActions(table)).toEqual(free)
+    table.game.admin({ do: 'resume' })
+    ask(table)
+    expect(buttons(table, gus)).toEqual([0, 0, 0])
   })
 
   it('[ACTION-36] opens a game saved before the actions existed', () => {
@@ -703,13 +704,13 @@ describe('server restart', () => {
   })
 })
 
-describe('the free action', () => {
+describe('the free actions', () => {
   const [none, one] = [
     [false, false],
     [true, true],
   ]
 
-  it('[ACTION-24] goes to the last team, and only to it', () => {
+  it('[ACTION-24] go to the last team, and only to it', () => {
     const table = revealed([300, 200, 100], { rules: short(2) })
     ask(table)
     expect(freeActions(table)).toEqual([...none, ...none, ...none])
@@ -717,7 +718,7 @@ describe('the free action', () => {
     expect(freeActions(table)).toEqual([...none, ...none, ...one])
   })
 
-  it('[ACTION-24] goes to a lone player behind the teams', () => {
+  it('[ACTION-24] go to a lone player behind the teams', () => {
     const table = revealed([300, 200, 100], { nicks: [...nicks, 'Lou'], rules: short(2) })
     ask(table)
     expect(table.game.hostView().standings.at(-1)!.name).toBe('Lou')
@@ -725,7 +726,7 @@ describe('the free action', () => {
     expect(freeActions(table)).toEqual([...none, ...none, ...none, true])
   })
 
-  it('[ACTION-24] goes to the team just above when nobody of the last one is connected', () => {
+  it('[ACTION-24] go to the team just above when nobody of the last one is connected', () => {
     const table = revealed([300, 200, 100], { rules: short(2) })
     table.away.add(gus).add(gil)
     ask(table)
@@ -742,26 +743,24 @@ describe('the free action', () => {
     return table
   }
 
-  it('[ACTION-25] costs nothing, and does not count as a repetition', () => {
+  it('[ACTION-25] cost nothing, and leave the right to buy the same ones', () => {
     const table = second([500, 400, 0])
     ask(table)
-    expect(view(table, gus)).toMatchObject({
-      freeAction: true,
-      offer: { price: 0, free: true, possible: true },
-    })
+    expect(buttons(table, gus)).toEqual([0, 0, 0])
     bought(table, gus, 0, 'double')
     expect(view(table, gil).bought).toMatchObject({ price: 0, free: true })
-    expect(freeActions(table)).toEqual([...none, ...none, ...none])
     ask(table, right(gus))
     expect(told(table)).toEqual([['Greens', 'double', null, 0, 100]])
     expect(scores(table)).toEqual({ Reds: 500, Blues: 400, Greens: 200 })
-    expect(view(table, gus).offer).toMatchObject({ price: 25, free: false })
+    expect(buttons(table, gus)).toEqual([25, 0, 0])
+    expect(buy(table, gus, 0, 'double')).toBe('action-refused')
     bought(table, gus, 25, 'double')
     ask(table, right(gus))
     expect(scores(table)).toEqual({ Reds: 500, Blues: 400, Greens: 375 })
+    expect(buttons(table, gus)).toEqual(['used', 0, 0])
   })
 
-  it('[ACTION-25] does not allow to attack a team behind', () => {
+  it('[ACTION-25] do not allow to attack a team behind', () => {
     const table = second([300, 200, 100])
     setScore(table, gus, 250)
     expect(targets(table, gus)).toEqual(['Reds'])
@@ -770,7 +769,7 @@ describe('the free action', () => {
     bought(table, gus, 0, 'steal', 'Reds')
   })
 
-  it('[ACTION-26] is lost at the next ranking, and given back with a skipped question', () => {
+  it('[ACTION-26] are lost at the next ranking, and given back with a skipped question', () => {
     const table = second([300, 200, 100])
     setScores(table, 300, 50, 100)
     until(table, 'ranking')
@@ -779,16 +778,16 @@ describe('the free action', () => {
 
     ask(table)
     expect(table.state.roundIndex).toBe(2)
-    expect(view(table, gus).offer).toMatchObject({ price: 40, free: false })
+    expect(buttons(table, gus)).toEqual([40, 40, 40])
+    expect(buttons(table, bob)).toEqual([0, 0, 0])
     bought(table, bob, 0, 'double')
-    expect(freeActions(table)).toEqual([...none, ...none, ...none])
     until(table, 'question')
     table.game.admin({ do: 'skip' })
     expect(freeActions(table)).toEqual([...none, ...one, ...none])
     ask(table)
     expect(scores(table)).toEqual({ Reds: 300, Blues: 50, Greens: 100 })
     expect(told(table)).toEqual([])
-    expect(view(table, bob).offer).toMatchObject({ price: 0, free: true, possible: true })
+    expect(buttons(table, bob)).toEqual([0, 0, 0])
 
     // Once more, cancelled at the reveal this time.
     bought(table, bob, 0, 'double')
@@ -801,7 +800,7 @@ describe('the free action', () => {
     bought(table, bob, 0, 'double')
   })
 
-  it('[ACTION-26] a team never holds more than one', () => {
+  it('[ACTION-26] a team never holds two of the same', () => {
     const table = second([300, 200, 100])
     while (table.state.round!.index < 7) ask(table)
     bought(table, gus, 0, 'double')
@@ -813,7 +812,8 @@ describe('the free action', () => {
     expect(freeActions(table)).toEqual([...none, ...none, ...one])
     ask(table)
     bought(table, gus, 0, 'double')
-    expect(freeActions(table)).toEqual([...none, ...none, ...none])
+    ask(table)
+    expect(buttons(table, gus)).toEqual([25, 0, 0])
   })
 
   it('[ACTION-16] nothing is left of it once there is a single team', () => {
@@ -828,9 +828,157 @@ describe('the free action', () => {
   })
 })
 
+describe('the right to each action', () => {
+  /** One game with short rounds: every reveal can be reached quickly. */
+  const long = (scores = [300, 200, 100], options: Options = {}) =>
+    revealed(scores, { rules: short(3), ...options, settings: { rounds: 6, ...options.settings } })
+
+  it('[ACTION-47] each action once per game, whoever buys it in the side', () => {
+    const table = long([900, 500, 300])
+    bought(table, bob, 40, 'steal', 'Reds')
+    ask(table)
+    const later = [40, 'used', 40]
+    expect([bob, bea].map((i) => buttons(table, i))).toEqual([later, later])
+    for (const i of [bob, bea]) {
+      expect(buy(table, i, 40, 'steal', 'Reds')).toBe('action-refused')
+      expect(buy(table, i, 1000, 'steal', 'Reds')).toBe('action-refused')
+    }
+    expect(view(table, bob).bought).toBeNull()
+    // Each side has its own.
+    bought(table, gus, 25, 'steal', 'Reds')
+    ask(table)
+    expect(scores(table)).toEqual({ Reds: 900, Blues: 460, Greens: 275 })
+    toRound(table, 1)
+    ask(table)
+    expect(buttons(table, bea)).toEqual(later)
+    bought(table, bea, 40, 'block', 'Reds')
+    ask(table)
+    bought(table, bob, 40, 'double')
+    ask(table)
+    toRound(table, 5)
+    ask(table)
+    expect([bob, bea].map((i) => buttons(table, i))).toEqual(Array(2).fill(['used', 'used', 'used']))
+    for (const act of actions) expect(buy(table, bob, 40, act, 'Reds')).toBe('action-refused')
+    expect(scores(table)).toEqual({ Reds: 900, Blues: 380, Greens: 275 })
+  })
+
+  it('[ACTION-47] each action once per game, without teams', () => {
+    const table = started({ nicks: ['Ana', 'Bob', 'Cleo'], settings: { actions: true } })
+    ask(table)
+    ;[300, 200, 100].forEach((points, i) => setScore(table, i, points))
+    bought(table, 0, 50, 'double')
+    bought(table, 1, 40, 'block', 'Ana')
+    ask(table)
+    expect(everyone(table, buttons)).toEqual([
+      ['used', 'first', 'first'],
+      [40, 40, 'used'],
+      [25, 25, 25],
+    ])
+    expect(buy(table, 0, 50, 'double')).toBe('action-refused')
+  })
+
+  it('[ACTION-48] the free ones come back at each round, and use up nothing', () => {
+    const table = long([900, 500, 300])
+    bought(table, gus, 25, 'double')
+    ask(table)
+    expect(buttons(table, gus)).toEqual(['used', 25, 25])
+    for (const round of [1, 2]) {
+      toRound(table, round)
+      expect(freeActions(table)).toEqual([false, false, false, false, true, true])
+      ask(table)
+      expect(buttons(table, gus)).toEqual([0, 0, 0])
+      expect(buttons(table, bob)).toEqual([40, 40, 40])
+      for (const act of actions) {
+        bought(table, gus, 0, act, act === 'double' ? '' : 'Reds')
+        // The third one is for the first question of the next round.
+        if (act !== 'block') ask(table)
+      }
+      if (round === 1) expect(scores(table)['Greens']).toBe(275)
+    }
+    // Greens are not last any more: Blues are.
+    setScore(table, gus, 600)
+    toRound(table, 3)
+    expect(freeActions(table)).toEqual([false, false, true, true, false, false])
+    ask(table)
+    expect(buttons(table, gus)).toEqual(['used', 40, 40])
+    bought(table, gus, 40, 'steal', 'Reds')
+    ask(table)
+    expect(buttons(table, gus)).toEqual(['used', 'used', 40])
+  })
+
+  it('[ACTION-49] a cancelled question gives the rights back, paid or free, and those only', () => {
+    const table = long([900, 500, 300], { rules: short(6) })
+    bought(table, bob, 40, 'double')
+    toRound(table, 1)
+    ask(table)
+    bought(table, gus, 0, 'steal', 'Reds')
+    ask(table)
+    const before = { blues: ['used', 40, 40], greens: [0, 25, 0] }
+    const seen = () => ({ blues: buttons(table, bob), greens: buttons(table, gus) })
+    expect(seen()).toEqual(before)
+    const act = () => {
+      bought(table, bob, 40, 'steal', 'Reds')
+      bought(table, gus, 0, 'block', 'Blues')
+    }
+    act()
+    ask(table, right(ana), right(bob))
+    expect(seen()).toEqual({ blues: ['used', 'used', 40], greens: [0, 25, 25] })
+    table.game.admin({ do: 'skip' })
+    ask(table)
+    expect(seen()).toEqual(before)
+    act()
+    until(table, 'question')
+    table.game.admin({ do: 'skip' })
+    ask(table)
+    expect(seen()).toEqual(before)
+    expect(scores(table)).toEqual({ Reds: 900, Blues: 460, Greens: 300 })
+  })
+
+  it('[ACTION-49] the right comes back with a target that disappears, and nothing is spent by a stop', () => {
+    const table = long([900, 500, 300])
+    bought(table, gus, 25, 'steal', 'Reds')
+    for (const i of [ana, abe]) {
+      table.away.add(i)
+      table.game.admin({ do: 'remove', player: table.ids[i]! })
+    }
+    expect(view(table, gus).bought).toBeNull()
+    expect(buttons(table, gus)).toEqual([25, 25, 25])
+    bought(table, gus, 25, 'steal', 'Blues')
+    table.game.admin({ do: 'stop' })
+    expect(scores(table)).toEqual({ Blues: 500, Greens: 300 })
+    expect(view(table, gus).bought).toBeNull()
+  })
+
+  it('[ACTION-50] a restart forgets nothing', () => {
+    const first = long([900, 500, 300])
+    toRound(first, 1)
+    ask(first)
+    bought(first, bob, 40, 'double')
+    bought(first, gus, 0, 'steal', 'Reds')
+    ask(first)
+    const table = restart(first)
+    table.game.admin({ do: 'resume' })
+    expect(buttons(table, bob)).toEqual(['used', 40, 40])
+    expect(buttons(table, gus)).toEqual([0, 25, 0])
+  })
+
+  it('[ACTION-50] a game of the version whose price rose: what was bought is used', () => {
+    const first = long([900, 500, 300])
+    bought(first, bob, 40, 'double')
+    ask(first)
+    // Twice in the same round, as that version allowed.
+    const [asked] = first.state.history.slice(-1)
+    first.state.history.push({ ...asked!, actions: asked!.actions!.map((one) => ({ ...one, price: 60 })) })
+    const table = restart(first)
+    table.game.admin({ do: 'resume' })
+    expect(buttons(table, bob)).toEqual(['used', 40, 40])
+    expect(buttons(table, gus)).toEqual([25, 25, 25])
+  })
+})
+
 describe('the rules file', () => {
-  it('[ACTION-35] sets the price, the share of the last team, the growth, the step and the theft', () => {
-    const actions = { price: 60, last: 0.25, growth: 1, step: 20, stolen: 0.25 }
+  it('[ACTION-35] sets the price, the share of the last team, the step and the theft', () => {
+    const actions = { price: 60, last: 0.25, step: 20, stolen: 0.25 }
     const table = revealed([300, 200, 100], { rules: mergeRules({ actions }) })
     // 60, 37.5 and 15, rounded up to a multiple of 20.
     expect(each.map((i) => price(table, i))).toEqual([60, 40, 20])
@@ -840,8 +988,15 @@ describe('the rules file', () => {
     ask(table, right(ana), right(bob), right(gus))
     // A quarter of 200: 300 - 60 + 200 - 50, 200 - 40 + 100 + 50, 100 - 20 + 200.
     expect(scores(table)).toEqual({ Reds: 390, Blues: 310, Greens: 280 })
-    // 120, 75 and 30.
-    expect(each.map((i) => price(table, i))).toEqual([120, 80, 40])
+  })
+
+  it('[ACTION-35] still starts with the growth of the older versions, which does nothing', () => {
+    const table = revealed([300, 200, 100], { rules: mergeRules({ actions: { growth: 1, step: 10 } }) })
+    expect(table.game['rules'].actions).toEqual({ price: 50, last: 0.5, step: 10, stolen: 0.5 })
+    bought(table, bob, 40, 'double')
+    ask(table)
+    expect(shown(table, bob, 'steal')).toBe(40)
+    expect(() => mergeRules({ actions: { growths: 1 } })).toThrow('rules.actions.growths')
   })
 
   it('[ACTION-35] is refused at the start with a step of 0', () => {
@@ -885,8 +1040,7 @@ describe('lone players', () => {
     ])
     expect(scores(table)).toEqual({ Ana: 350, Bob: 210, Cleo: 175 })
     expect(everyone(table, gain)).toEqual([50, 10, 75])
-    // The second action of Bob in this round.
-    expect(everyone(table, price)).toEqual([50, 60, 40])
+    expect(everyone(table, price)).toEqual([50, 40, 25])
 
     bought(table, ana, 50, 'double')
     ask(table, right(ana))
@@ -1024,18 +1178,18 @@ describe('lone players', () => {
     })
   })
 
-  it('[ACTION-42] the free action goes to the last player', () => {
-    const table = scored([300, 200, 0], { rules: short(3), settings: { rounds: 2 } })
+  it('[ACTION-42] the free actions go to the last player', () => {
+    const table = scored([300, 200, 0], { rules: short(4), settings: { rounds: 2 } })
     expect(freeActions(table)).toEqual([false, false, false])
     until(table, 'ranking')
     expect(freeActions(table)).toEqual([false, false, true])
     ask(table)
-    expect(view(table, cleo).offer).toMatchObject({ price: 0, free: true, possible: true })
+    expect(buttons(table, cleo)).toEqual([0, 0, 0])
     bought(table, cleo, 0, 'double')
-    expect(freeActions(table)).toEqual([false, false, false])
     until(table, 'question')
     table.game.admin({ do: 'skip' })
-    expect(freeActions(table)).toEqual([false, false, true])
+    ask(table)
+    expect(buttons(table, cleo)).toEqual([0, 0, 0])
     table.game.dispose()
 
     // Used for good, in a longer round.
@@ -1046,9 +1200,8 @@ describe('lone players', () => {
     ask(other, right(cleo))
     expect(told(other)).toEqual([['Cleo', 'double', null, 0, 100]])
     expect(scores(other)).toEqual({ Ana: 300, Bob: 200, Cleo: 200 })
-    expect(view(other, cleo).offer).toMatchObject({ free: false })
     setScore(other, cleo, 100)
-    expect(price(other, cleo)).toBe(25)
+    expect(buttons(other, cleo)).toEqual([25, 0, 0])
   })
 
   it('[ACTION-45] opens a game saved when only teams could act', () => {
@@ -1056,7 +1209,7 @@ describe('lone players', () => {
     setScore(first, 6, 250)
     const [reds, blues, greens] = ['Reds', 'Blues', 'Greens'].map((name) => teamId(first, name))
     const { state } = first
-    // As that version wrote it: nothing about a free action in the players.
+    // As that version wrote it: nothing about a free action in the players, and a single one.
     for (const player of state.players) delete player.free
     for (const team of state.teams) team.free = team.id === greens
     state.bought = [
@@ -1072,6 +1225,8 @@ describe('lone players', () => {
       ['Lou', 'double', null, 45, 100],
     ])
     expect(scores(table)).toEqual({ Reds: 350, Blues: 310, Lou: 405, Greens: 0 })
-    expect(view(table, gus).offer).toMatchObject({ price: 0, free: true })
+    expect(buttons(table, gus)).toEqual([0, 0, 0])
+    // The third of four.
+    expect(buttons(table, bob)).toEqual([35, 'used', 35])
   })
 })

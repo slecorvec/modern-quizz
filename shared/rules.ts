@@ -6,7 +6,7 @@ export const defaultRules: Rules = defaults
 
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
-  const rules = merge(base, custom, 'rules') as Rules
+  const rules = merge(base, withoutRetired(custom), 'rules') as Rules
   const { hints } = rules.kinds
   const own = (custom as { kinds?: { hints?: { at?: unknown } } }).kinds?.hints
   if (own && own.at === undefined) {
@@ -42,6 +42,14 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   }
   if (rules.actions.stolen > 1) throw new Error('rules.actions.stolen: one at most is expected')
   return rules
+}
+
+/** `actions.growth` is gone: a file that still has it must not stop the server. */
+function withoutRetired(custom: unknown): unknown {
+  const { actions } = (custom ?? {}) as { actions?: unknown }
+  if (typeof actions !== 'object' || actions === null || !('growth' in actions)) return custom
+  const { growth: _, ...others } = actions
+  return { ...(custom as object), actions: others }
 }
 
 function merge(base: unknown, custom: unknown, path: string): unknown {

@@ -100,7 +100,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       ]
     case 'ranking': {
       const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
-      const free = f['free'] ? `, free action for ${f['free']}` : ''
+      const free = f['free'] ? `, free actions for ${f['free']}` : ''
       return [who, `ranking. Next round: ${f['next']}${choice}${free}`, ranked(f['ranking'])]
     }
     case 'level':

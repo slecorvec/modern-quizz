@@ -190,7 +190,7 @@ describe('rounds that draw from every theme', () => {
     }
   })
 
-  it('[DRAW-05] leave nobody a theme to choose, but keep the free action', () => {
+  it('[DRAW-05] leave nobody a theme to choose, but keep the free actions', () => {
     const table = started({
       nicks: ['Ana', 'Bob', 'Cleo', 'Dan'],
       teams: { Reds: [0, 1], Blues: [2, 3] },
@@ -201,7 +201,7 @@ describe('rounds that draw from every theme', () => {
     expect(table.game.hostView().themeChoice).toBeNull()
     expect(view(table, 2).themeChoice).toBeNull()
     expect([view(table, 0).freeAction, view(table, 2).freeAction]).toEqual([false, true])
-    expect(table.state.teams.find(({ id }) => id === teamId(table, 'Blues'))!.free).toBe(true)
+    expect(table.state.teams.find(({ id }) => id === teamId(table, 'Blues'))!.free).toHaveLength(3)
     expect(view(table, 2).options.mixed).toBe(true)
     until(table, 'intro')
     expect(table.state.round).toMatchObject({ kind: 'truefalse', theme: null })
