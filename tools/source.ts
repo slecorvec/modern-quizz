@@ -6,7 +6,7 @@ import type { Lang } from '../shared/types.ts'
 /** A question as written in a pack, before the schema has checked it. */
 export interface Draft {
   id: string
-  type: 'choice' | 'truefalse' | 'estimate' | 'order' | 'audio'
+  type: 'choice' | 'truefalse' | 'estimate' | 'order' | 'audio' | 'list'
   theme: string
   subtheme?: string
   difficulty: number
@@ -24,6 +24,9 @@ export interface Draft {
   tolerance?: number
   direction?: string
   items?: { label: string; value: string }[]
+  /** Avoid the intruder. */
+  fits?: string[]
+  intruder?: string
   explanation?: string
   source?: string
   status: 'unverified'
@@ -47,6 +50,8 @@ export type Download = (url: string, form?: Record<string, string>) => Promise<s
 /** One place where questions come from. Adding one: a file in sources/, a line in import.ts. */
 export interface Source {
   about: About
+  /** Folder of the pack that it completes, when that is not its own name. */
+  pack?: string
   load(download: Download): Promise<Partial<Record<Lang, Draft[]>>>
 }
 

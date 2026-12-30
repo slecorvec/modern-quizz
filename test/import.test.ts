@@ -6,12 +6,13 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { loadLibrary } from '../server/packs.ts'
 import { normalise } from '../shared/typed.ts'
-import type { Question } from '../shared/types.ts'
+import type { ListQuestion, Question } from '../shared/types.ts'
 import { extractedOn, mergePack } from '../tools/pack.ts'
 import { downloader, shorten, type Download, type Draft, type Source } from '../tools/source.ts'
 import { openQuizzDb } from '../tools/sources/openquizzdb.ts'
 import { triviaApi } from '../tools/sources/trivia-api.ts'
 import { wikidata } from '../tools/sources/wikidata.ts'
+import { wikidataLists } from '../tools/sources/wikidata-lists.ts'
 import { wwtbm } from '../tools/sources/wwtbm.ts'
 
 const themes = readFileSync(new URL('../packs/themes.json', import.meta.url), 'utf8')
@@ -126,6 +127,37 @@ const facts: Download = async (_, form) => {
 function letters(n: number) {
   const part = (m: number) => String.fromCharCode(97 + (m % 26)).repeat(3)
   return part(n) + part(Math.floor(n / 26) + 7) + part(n * 11 + 3)
+}
+
+/** Forty items for each request, which share the values in turn: item n has the value n mod their number. */
+const valuesOf = (query: string) =>
+  /VALUES \?value \{([^}]*)\}/.exec(query)?.[1]!.match(/Q\d+/g) ?? ['Q15', 'Q48', 'Q46']
+const tiedToAll = (n: number) => n % 7 === 0
+const groups: Download = async (_, form) => {
+  const query = form!['query']!
+  const uri = (id: string) => ({ value: `http://www.wikidata.org/entity/${id}` })
+  const answer = (bindings: object[]) => JSON.stringify({ results: { bindings } })
+  if (query.startsWith('SELECT DISTINCT')) {
+    const pairs = [...query.matchAll(/\(wd:Q(\d+) wd:(Q\d+)\)/g)]
+    return answer(
+      pairs
+        .filter(([, n]) => tiedToAll(Number(n)))
+        .map(([, n, value]) => ({ item: uri(`Q${n}`), value: uri(value!) })),
+    )
+  }
+  const values = valuesOf(query)
+  const row = (n: number, value: string) => ({
+    item: uri(`Q${n}`),
+    item_fr: { value: n === 5 ? 'Cinq (film)' : `${letters(n)} fr` },
+    item_en: { value: `${letters(n)} en` },
+    links: { value: String(200 - n) },
+    value: uri(value),
+    value_fr: { value: `Valeur ${value}` },
+    value_en: { value: `Value ${value}` },
+  })
+  const rows = Array.from({ length: 40 }, (_, i) => row(i + 1, values[(i + 1) % values.length]!))
+  // The second item has every value: it is nobody's intruder.
+  return answer([...rows, ...values.map((value) => row(2, value))])
 }
 
 const answerOf = (question: Question) => ('answer' in question ? question.answer : null)
@@ -271,6 +303,37 @@ describe('the import', () => {
       const [, type, a, b] = /wd-(films|games|mangas|heroes)-Q(\d+)-Q(\d+)/.exec(key) ?? []
       if (type) expect(answerOf(question), key).toBe(Number(a) < Number(b))
     }
+  })
+
+  it('[LIST-09] writes lists and their intruder from Wikidata', async () => {
+    /** The values of the request where each one was met. */
+    const together = new Map<string, string[]>()
+    const { report, pack } = await play(wikidataLists, (url, form) => {
+      const values = valuesOf(form!['query']!)
+      if (!form!['query']!.startsWith('SELECT DISTINCT')) for (const id of values) together.set(id, values)
+      return groups(url, form)
+    })
+    expect(report['fr']!.left).toEqual({})
+    const { fr, en } = pack.questions as Record<'fr' | 'en', ListQuestion[]>
+    expect(fr.map(({ key }) => key)).toEqual(en.map(({ key }) => key))
+    const number = new Map(Array.from({ length: 40 }, (_, i) => [letters(i + 1), i + 1]))
+    const met = new Set<string>()
+    for (const { key, type, text, fits, intruder } of [...fr, ...en]) {
+      expect(type, key).toBe('list')
+      expect(text, key).not.toMatch(/undefined/)
+      const [, name = '', value] = /wd-([a-z]+)-(Q\d+)-\d+$/.exec(key)!
+      met.add(name)
+      const values = together.get(value!)!
+      const at = (label: string) => number.get(label.toLowerCase().split(' ')[0]!)!
+      const has = (n: number) => n === 2 || values[n % values.length] === value
+      expect(fits.map(at).every(has), key).toBe(true)
+      const odd = at(intruder)
+      expect(has(odd), key).toBe(false)
+      expect(tiedToAll(odd), key).toBe(false)
+    }
+    expect(met.size).toBeGreaterThanOrEqual(12)
+    expect(JSON.stringify(fr) + JSON.stringify(en)).not.toContain('(film)')
+    expect(await wikidataLists.load(groups)).toEqual(await wikidataLists.load(groups))
   })
 
   it('[PACK-12] writes estimates and timelines from Wikidata', async () => {

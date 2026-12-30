@@ -542,7 +542,8 @@ where noted, by hand.
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
-  | `wikidata` | fr, en | CC0 | 1,316 in each language: choice, true or false, estimate, timeline |
+  | `wikidata` | fr, en | CC0 | 1,684 in each language: choice, true or false, estimate, timeline, 368 lists for *avoid the intruder* |
+  | `game-shows` | fr, en | 0BSD | in French 86 lists, 29 groups of 12 items for *salt or pepper* and 43 *chains of death*; in English 10 groups and 17 chains |
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
   and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.
