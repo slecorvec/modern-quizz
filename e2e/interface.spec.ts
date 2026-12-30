@@ -628,8 +628,12 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await expect(look(ana)).toBeVisible()
   expect(await seen(host, ana, bob)).toEqual(between)
 
+  // Ahead of Ana, who is then the last one: her phone matters.
+  await button(host, 'Joueurs').click()
+  const bobs = host.getByRole('dialog').getByRole('listitem').last()
+  for (let i = 0; i < 4; i++) await bobs.getByRole('button', { name: '+25' }).click()
+  await button(host, 'Fermer').click()
   await next(host)
-  // Ana is the last one: her phone matters.
   await expect(ana.getByText('Tu es dernier : choisis le prochain thème')).toBeVisible()
   await expect(look(ana)).toHaveCount(0)
   await expect(bob.getByText('Look at the big screen')).toBeVisible()
