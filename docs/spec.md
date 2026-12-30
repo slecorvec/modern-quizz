@@ -312,6 +312,11 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** The music files of the server are only given to the main screen of a game, one at a time,
   when their question comes. Anyone can create a game, though: prefer short excerpts to whole songs.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
+- **[D]** Everything that happens in a game is written in its [journal](#journal). **[P]** It holds
+  nicknames, team names and answers, so it is deleted after the same number of days as the game, and
+  only the owner of the server can read it, with a command on the server. It never holds the key of the
+  admin or of a player, a recovery code, or an address. What the server prints, which Docker keeps for
+  as long as it likes, has no nickname, no team name and no answer.
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to
   a phone before the question closes. In *choose your risk* and *music blind test*, a phone gets
   the four choices with the question, without which one is right: asking the server for them after
@@ -359,6 +364,30 @@ The fields are described in [pack-format.md](pack-format.md).
   compressed beforehand, never converted during a game, and loaded ahead of time.
 - **[P]** Tests simulate slow, lossy and interrupted connections: fairness (section 5) and
   resuming (section 4) are checked by the CI, not only by hand.
+
+### Journal
+
+- **[D]** The journal of a game says everything that happened in it: who answered what, the questions
+  asked, their answers, and every other event. A setting gives its level.
+- **[P]** The levels: `off` writes nothing; `info`, the default, writes the events of the game; `debug`
+  adds what helps to understand a network problem: connections, pages hidden or shown, phones that
+  have loaded a question, phases with their end, messages refused as invalid.
+- **[P]** At `info`: the settings; who joins, leaves, comes back, is removed, renamed or moved, and the
+  teams; the plan of the game; each round and its questions; each question with its choices as they are
+  shown, its right answer and its difficulty; each answer in clear, with the time claimed by the phone
+  and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
+  each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the
+  theme, and who chose it; the ranking after each round; every command of the admin; pauses, flags and
+  "I was right"; the music that could not be played; the podium and the end.
+- **[P]** Read alone, the journal is enough to find the final scores again.
+- **[P]** One file per game, in the data folder, with one JSON object per line. After a restart, a game
+  goes on in the same file. A command lists the games, and prints one of them as a timeline.
+- **[P]** The server also prints one line for each main step of a game, to be followed live.
+- **[P]** What players type can neither add a line to the journal nor send a command to the terminal
+  that shows it.
+- **[P]** A journal that cannot be written never stops a game: the server says so once. A game stops
+  writing after 40 MB, about twice what the longest game with 300 players takes, and the oldest
+  journals are deleted beyond 500 MB in all: anyone can create a game, and nobody may fill the disk.
 
 ## 12. Delivery steps
 

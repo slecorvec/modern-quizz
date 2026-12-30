@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mergeRules, type Rules } from '../shared/rules.ts'
+import { logLevels, type LogLevel } from './journal.ts'
 
 export interface Config {
   /** Address written in the QR code; null: the one the main screen was opened with. */
@@ -15,6 +16,7 @@ export interface Config {
   webFolder: string
   rules: Rules
   keepDays: number
+  logLevel: LogLevel
   /** Reverse proxies in front of the server, each of which adds an address to X-Forwarded-For. */
   proxies: number
 }
@@ -48,6 +50,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     webFolder: join(root, 'web', 'dist'),
     rules: readRules(join(dataFolder, 'rules.json')),
     keepDays: number(env, 'KEEP_DAYS', 30, 1),
+    logLevel: readLevel(env['LOG_LEVEL'] || 'info'),
     proxies: number(env, 'PROXIES', 1),
   }
 }
@@ -58,6 +61,12 @@ function number(env: NodeJS.ProcessEnv, name: string, fallback: number, least = 
     throw new Error(`${name} must be a whole number, ${least} or more`)
   }
   return value
+}
+
+function readLevel(value: string): LogLevel {
+  const level = logLevels.find((name) => name === value)
+  if (!level) throw new Error(`LOG_LEVEL must be one of ${logLevels.join(', ')}`)
+  return level
 }
 
 function readRules(path: string): Rules {
