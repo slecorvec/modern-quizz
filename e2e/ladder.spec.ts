@@ -98,22 +98,6 @@ test('[LADDER-29] three lifelines, one who climbs and one who stops', async ({ b
   await expect(host.locator('.ladder')).toContainText('1 encore en course')
 })
 
-test('[LADDER-30] a team decides together', async ({ browser }) => {
-  const { host, phones } = await begin(browser, ['Ana', 'Bob'], 'fr', 2)
-  const [ana, bob] = phones as [Page, Page]
-  await unlock(host, phones)
-  await expect(ana.getByText('À toi de décider')).toBeVisible()
-  await expect(bob.getByText('Ana décide : donne ton avis')).toBeVisible()
-  await expect(bob.locator('.lifelines')).toHaveCount(0)
-  await expect(bob.getByRole('button', { name: 'Je ne sais pas' })).toBeVisible()
-  await choice(bob, 'Danube').click()
-  await expect(ana.getByText(/^Bob : [A-D]$/)).toBeVisible()
-  await choice(ana, 'Danube').click()
-  await unlock(host, phones)
-  await expect(bob.getByText('À toi de décider')).toBeVisible()
-  await expect(ana.getByText('Bob décide : donne ton avis')).toBeVisible()
-})
-
 /** The question of the packs that takes the most room, in each language, at every step. */
 function longest(): Library {
   const { themes, packs } = realLibrary()
@@ -189,18 +173,19 @@ real('[UI-02] every answer of the ladder in reach on a small phone', async ({ br
     }
   }
   await unlock(host, phones)
-  await look(ana, 'candidate')
-  await expect(ana.locator('.lifelines button')).toHaveCount(3)
-  await look(bob, 'adviser')
+  await look(ana, 'team')
+  for (const phone of [ana, bob, cleo]) await expect(phone.locator('.lifelines button')).toHaveCount(3)
   await lifeline(ana, 'Coup d’œil').click()
   await look(ana, 'targets')
   await ana.getByRole('dialog').getByRole('button', { name: 'Dan' }).click()
   await lifeline(ana, 'La salle').click()
   await expect(ana.getByText('La salle : 0/1 réponses')).toBeVisible()
-  await bob.locator('.choice').first().click()
-  await cleo.locator('.choice').last().click()
   await dan.locator('.choice').first().click()
-  await expect(ana.locator('.seen span')).toHaveCount(4)
+  await expect(ana.locator('.seen span')).toHaveCount(2)
   await look(ana, 'lifelines')
+  await ana.locator('.ways .pass').first().click()
+  await look(ana, 'stopping')
+  // What the lifelines show is for the whole team.
+  await expect(cleo.locator('.seen span')).toHaveCount(2)
   expect(found).toEqual([])
 })

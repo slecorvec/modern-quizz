@@ -122,6 +122,8 @@ export const cells = (change: (right: number, i: number) => number): Choose => (
 }
 export const solved = cells((right) => right)
 export const nothing: Choose = () => ({ mode: 'pass' })
+/** Rising ladder. */
+export const stop: Choose = () => ({ mode: 'stop' })
 
 export const give = (table: Table, i: number, pick: Choose, seconds: number) =>
   table.game.answer(table.ids[i]!, table.state.current!.id, pick(table), seconds)

@@ -31,7 +31,7 @@ const answer = {
     object({ mode: word('picks'), picks: digits(5, 6) }),
     object({ mode: word('chain'), texts: { type: 'array', items: text(80), maxItems: longestChain } }),
     object({ mode: word('grid'), cells: digits(6, 36) }),
-    object({ mode: word('pass') }),
+    object({ mode: { enum: ['stop', 'pass'] } }),
   ],
 }
 

@@ -79,6 +79,7 @@ one game, at setup, the *rising ladder* and the *chain of memory* aside.
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
+- *True or false*: **[D]** a team gives [one answer](spec.md#one-answer-for-the-team), by majority.
 - A question that makes no sense without its choices ("which of these…") offers no typed answer: the
   pack says so (`typed`). About 150 of the 2,404 OpenQuizzDB questions are concerned.
 - *Four hints*: **[D]** same pace for everybody, a single try. The hints stay on screen. A new hint
@@ -117,7 +118,7 @@ Everybody climbs at the same time, each side (a team, or a player alone) on its 
 - **[D]** Questions 5 and 10 are *safe levels*, as in the show: once reached, their points cannot be
   lost.
 - **[D]** At any question, a side can **stop** and keep the points it has reached. **[P]** It decides
-  after reading the question, with a button in the place of *Pass*. Stopping only at the safe levels
+  after reading the question, with a button in the place of *Pass*, or beside it in a team. Stopping only at the safe levels
   would be pointless: nobody risks anything there. Time running out counts as stopping.
 - **[D]** A wrong answer brings the side down to its last safe level, or to 0 before the first.
   **[P]** It has left the ladder, and there is no other penalty.
@@ -154,16 +155,19 @@ need be:
 - **[P]** An answer is final once sent, so a target cannot change it after being seen. *Peek* offers 30
   sides at most, those still climbing first, then the best ranked.
 
-**In teams. [D]** One ladder and one set of lifelines per team. A different member, the *candidate*,
-decides at each question. **[P]**
+**In teams. [D]** One ladder and one set of lifelines per team. Every member votes at each question, and
+the team gives [one answer](spec.md#one-answer-for-the-team), by majority. **[P]**
 
-- The turn goes round the members who are connected. Every phone of the team says whose turn it is.
-- The others tap what they think, once; the candidate sees who says what, live. Only the candidate
-  answers, stops, or uses a lifeline.
-- If the candidate says nothing, the choice of most of the others counts when the time is up, the first
-  given when equal. If nobody said anything, the team stops.
+- *Stop* is voted for like a choice. *Pass* is a blank vote. With nothing but blank votes, or without any
+  vote when the time is up, the team stops.
+- Any member who has not voted yet can use a lifeline: the first tap decides for the team, and all its
+  phones show the result. The extra time is for the whole team.
+- A *50:50* that removes a choice already voted for gives that member their vote back, and their phone
+  says so. In the same way, a lifeline that gives more time gives their vote back to those whose phone
+  had just sent a blank one, at the end of the time.
 - *Ask the room* counts the other sides only, every player of a team included. *Peek* shows what the
-  target team has decided, not the advice of its members.
+  target team has decided, once it has, not the votes of its members.
+- A team in the audience votes too, for 10 points in all.
 
 **[D]** The usual actions against the other players are off in this round.
 
@@ -249,7 +253,7 @@ or both? Three large buttons, 50 points like *true or false*.
   the odd on purpose. The answers still move the adaptive level.
 - **[P]** The penalty and the speed bonus are those of *true or false*, and so is the engine: the two never
   follow each other.
-- **[P]** In a team, the usual rule: the best member, lowered by each wrong one.
+- **[P]** A team gives [one answer](spec.md#one-answer-for-the-team), by majority, as in *true or false*.
 
 ### Chain of memory
 

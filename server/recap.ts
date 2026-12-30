@@ -72,15 +72,17 @@ function winners<T>(list: T[], compare: (a: T, b: T) => number): T[] {
 const tenth = (seconds: number) => Math.round(seconds * 10) / 10
 const percent = (share: number) => Math.round(share * 100) / 100
 
-/** The player whose answer brought its points to a side. */
-function counted({ gains, outcomes }: Asked, side: string): string | undefined {
+/** Did the answer of this player bring its points to their side? In a vote, all those for it did. */
+function counted({ gains, outcomes }: Asked, side: string, player: string): boolean {
   const gain = gains[side]
-  if (!gain || gain.by !== undefined || gain.seconds === null) return gain?.by
+  if (gain?.by !== undefined) return [gain.by].flat().includes(player)
+  if (!gain || gain.seconds === null) return false
   // Saved before the recap: found by its time.
-  return Object.keys(outcomes).find((id) => {
+  const by = Object.keys(outcomes).find((id) => {
     const { side: own, verdict, seconds } = outcomes[id]!
     return own === side && isRight(verdict) && seconds === gain.seconds
   })
+  return by === player
 }
 
 function tally(player: Player, history: Asked[], { find }: Source): Tally {
@@ -112,7 +114,7 @@ function tally(player: Player, history: Asked[], { find }: Source): Tally {
       asked: kind.asked + 1,
       won: kind.won + (right ? 1 : verdict === 'partial' ? 0.5 : 0),
     })
-    if (counted(asked, side) !== player.id) continue
+    if (!counted(asked, side, player.id)) continue
     sum.counted++
     const { points } = asked.gains[side]!
     const question = asked.kind === 'ladder' ? undefined : find(asked.key)

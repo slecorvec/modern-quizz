@@ -160,6 +160,9 @@ export function inClear(answer: Answer | null | undefined, deal: Deal | null | u
   switch (answer.mode) {
     case 'pass':
       return null
+    case 'stop':
+      // Not a text: a choice could be the same word.
+      return { stop: true }
     case 'two':
     case 'four':
       return label(answer.choice)
@@ -190,7 +193,7 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, double, deal, participants, outcomes, gains, finals, actions } = history.at(-1)!
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions } = history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
   const nameOf = (one: string | null) => playerOf(one)?.nick ?? teamOf(one)?.name ?? null
@@ -212,7 +215,7 @@ export function revealed(
         seconds: outcome?.seconds,
         // What this answer is worth alone; on a ladder, only the side has points.
         ...(outcome &&
-          !finals && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
+          kind !== 'ladder' && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
       }
     }),
     sides: [...teams, ...players.filter(({ team }) => !team)].map((side) => {
@@ -221,10 +224,8 @@ export function revealed(
       return {
         id: side.id,
         name: nameOf(side.id),
-        ...(finals && {
-          decided: inClear(finals[side.id], deal),
-          ...(climb && { by: nameOf(climb.candidate), level: climb.level, left: climb.left }),
-        }),
+        ...(finals && side.id in finals && { decided: inClear(finals[side.id], deal) }),
+        ...(finals && climb && { level: climb.level, left: climb.left }),
         points,
         bonus,
         paid: paid(side.id),

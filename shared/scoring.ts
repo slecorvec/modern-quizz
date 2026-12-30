@@ -98,7 +98,7 @@ export function rightLabel(
 }
 
 export function judge(rules: Rules, question: Playable, answer: Answer, deal?: Deal): Verdict {
-  if (answer.mode === 'pass') return 'none'
+  if (answer.mode === 'pass' || answer.mode === 'stop') return 'none'
   const scored = part(rules, question, answer, deal)
   if (scored) return scored.won === scored.most ? 'right' : scored.won > 0 ? 'partial' : 'wrong'
   switch (question.type) {

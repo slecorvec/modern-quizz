@@ -167,10 +167,6 @@ export interface ClimbView {
   /** Points it would have after a right answer, then after a wrong one. */
   ifRight: number
   ifWrong: number
-  /** Who decides at this question; null for a player alone. */
-  candidate: string | null
-  /** This phone decides. */
-  mine: boolean
   lifelines: { do: Lifeline; used: boolean; possible: boolean }[]
   /** Whom to peek at; only for who can. */
   targets: { id: string; name: string; badge: number | null }[]
@@ -180,8 +176,8 @@ export interface ClimbView {
   room: { counts: number[]; total: number } | null
   /** A choice, a stop, silence, or not known yet. */
   peek: { name: string; saw: number | 'stops' | 'silent' | 'waiting' } | null
-  /** What the other members of the team think; null for "I don't know". */
-  advice: { nick: string; choice: number | null }[]
+  /** The 50:50 has removed what this player had voted for: they can vote again. */
+  again: boolean
 }
 
 /** What the rules shown to the players depend on. */
@@ -313,11 +309,15 @@ export interface PlayerView extends CommonView {
   me: Me
   /** False when the player arrived while the question was running. */
   playing: boolean
+  /** The player's own, whatever the team has decided. */
   answer: Answer | null
   /** Only for the member of a team who has answered: before, one would copy. */
   mates: MateView[] | null
   result: {
+    /** Of the side, in the rounds where a team votes. */
     verdict: Verdict
+    /** What the team has answered, there; null when it has said nothing. Absent elsewhere. */
+    decided?: Answer | null
     /** What the score of the side changed by, actions included. */
     points: number
     /** The part of the gain of the side that speed brought. */
@@ -366,6 +366,8 @@ export interface HostView extends CommonView {
   spread: Spread | null
   /** The difficulty has just changed, for the questions to come. */
   shift: 'up' | 'down' | null
+  /** True or false: what each team has answered at the revealed question. */
+  decided: { name: string; badge: number; answer: string | boolean; right: boolean }[]
   /** Rising ladder: who left it at the revealed question. */
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Of the running question, or of the next one as soon as it is known. */

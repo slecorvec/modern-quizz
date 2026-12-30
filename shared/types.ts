@@ -44,6 +44,8 @@ export const fixedSize = (kind: Kind) => kind === 'ladder' || kind === 'chain'
 /** Kinds whose questions are played whatever the difficulty of the game: they have their own. */
 export const everyLevel = (kind: Kind) =>
   kind === 'ladder' || kind === 'pair' || kind === 'chain'
+/** Kinds of rounds where a team gives a single answer, by majority. */
+export const voted = (kind: Kind) => kind === 'truefalse' || kind === 'pair' || kind === 'ladder'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -214,6 +216,8 @@ export type Answer =
   | { mode: 'chain'; texts: string[] }
   /** The whole grid, zero in the cells left empty. */
   | { mode: 'grid'; cells: number[] }
+  /** Rising ladder: leaves it with the points reached. */
+  | { mode: 'stop' }
   | { mode: 'pass' }
 
 export const lifelines = ['fifty', 'room', 'peek'] as const

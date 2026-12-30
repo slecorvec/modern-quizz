@@ -431,6 +431,16 @@
             <p class="soft shift">{t(view.shift === 'up' ? 'harder' : 'easier')}</p>
           {/if}
           <Actions list={view.actions ?? []} most={mostLines} />
+          {#if view.decided.length > 0}
+            <p class="soft">{t('teamsAnswered')}</p>
+            <ul class="typed teams-said">
+              {#each view.decided.slice(0, mostLines) as { name, badge, answer, right }, i (i)}
+                <li class={{ good: right }}>
+                  {right ? '✓' : '✗'} <Badge {badge} /> {name} <b>{t(answer ? 'true' : 'false')}</b>
+                </li>
+              {/each}
+            </ul>
+          {/if}
           {#if view.fallen.length > 0}
             <ul class="typed fallen">
               {#each view.fallen.slice(0, mostLines) as { name, badge, left, points }, i (i)}

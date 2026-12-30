@@ -309,12 +309,31 @@ describe('this one, that one or both', () => {
     expect(table.state.round!.keys).toEqual(keys)
   })
 
-  it('[PAIR-06] a team loses a quarter for each wrong answer', () => {
-    const table = played('pair', 2, { teams: { Reds: [0, 1] } })
-    ask(table, [0, side(), 8], [1, side(1), 8])
-    expect(gain(table, 0)).toBe(38)
-    ask(table, [0, side(2), 8], [1, side(1), 8])
-    expect(gain(table, 0)).toBe(-25)
+  it('[PAIR-06] a team gives one answer, by majority', () => {
+    const table = played('pair', 3, { teams: { Reds: [0, 1, 2] } })
+    setScore(table, 0, 100)
+    const given: [Parameters<typeof ask>[1][], number, right: boolean | null][] = [
+      [[[0, side(), 6], [1, side(), 7], [2, side(1), 1]], 58, true],
+      [[[0, side(1), 6], [1, side(1), 7], [2, side(), 1]], -25, false],
+      [[[0, side(), 2], [1, side(1), 3], [2, side(2), 4]], 75, true],
+      [[[0, side(), 2], [1, nothing, 1], [2, nothing, 1]], 75, true],
+      [[[0, nothing, 1], [1, nothing, 1], [2, nothing, 1]], 0, null],
+    ]
+    for (const [answers, points, right] of given) {
+      ask(table, ...answers)
+      expect(gain(table, 0)).toBe(points)
+      const { decided, spread } = table.game.hostView()
+      const { result } = view(table, 2)
+      expect(result!.verdict).toBe(right === null ? 'none' : right ? 'right' : 'wrong')
+      if (right === null) {
+        expect(decided).toEqual([])
+        continue
+      }
+      const labels = spread!.choices.map(({ label }) => label)
+      const { choice } = result!.decided as { choice: number }
+      expect(decided).toEqual([{ name: 'Reds', badge: expect.any(Number), answer: labels[choice], right }])
+      expect(spread!.choices[choice]!.right).toBe(right)
+    }
   })
 
   it('[PAIR-08] the groups of the packs', () => {
