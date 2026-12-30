@@ -197,13 +197,7 @@ describe('the packs of the repository', () => {
   const { library } = loadLibrary([folder])
 
   /** Questions that are being written, in another change: they count from 20 on. */
-  const announced = new Set(
-    [
-      ...['Harry Potter', 'Star Wars', 'Le Seigneur des anneaux', 'Marvel', 'DC Comics', 'Kaamelott'],
-      ...['Disney et Pixar', 'Astérix', 'Tintin', 'Les Simpson', 'Jeux de société'],
-      ...['Informatique et Internet', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `Génération ${n}`)],
-    ].map(normalise),
-  )
+  const announced = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => normalise(`Génération ${n}`)))
 
   it('[THEME-06] have a list of sub-themes that holds together', () => {
     const themes = JSON.parse(readFileSync(`${folder}/themes.json`, 'utf8')) as Theme[]
@@ -238,6 +232,42 @@ describe('the packs of the repository', () => {
       const questions = library.packs.flatMap((pack) => pack.questions[lang] ?? [])
       const offered = new Set(questions.flatMap((one) => (library.subOf(lang, one) ? one.theme : [])))
       expect(offered.size, lang).toBeGreaterThanOrEqual(least)
+    }
+  })
+
+  it('[THEME-09] each pop culture sub-theme alone makes a game with every kind it has', { timeout: 60_000 }, () => {
+    const home: Record<string, string[]> = {
+      geek: ['harry-potter', 'lord-of-the-rings', 'marvel', 'dc-comics', 'board-games'],
+      screen: ['star-wars', 'disney', 'simpsons', 'kaamelott'],
+      books: ['asterix', 'tintin'],
+      technology: ['computing'],
+    }
+    const questions = library.packs.flatMap((pack) => pack.questions['fr'] ?? [])
+    for (const [theme, subs] of Object.entries(home)) {
+      const all = new Set(questions.flatMap((one) => (one.theme === theme ? library.subOf('fr', one)! : [])))
+      expect([...all], theme).toEqual(expect.arrayContaining(subs))
+      for (const only of subs) {
+        const without = [...all].filter((one) => one !== only).map((one) => `${theme}/${one}`)
+        const own = questions.filter((one) => one.theme === theme && library.subOf('fr', one) === only)
+        const played: Kind[] = []
+        for (const kind of kinds) {
+          if (kind === 'sudoku') continue
+          for (const mixed of [true, false]) {
+            const packs = library.packs.map(({ name }) => name)
+            const settings = { kinds: [kind], themes: [theme], packs, without, mixed, rounds: 3, adaptive: true }
+            const table = lobby({ library, settings })
+            const stock = library.available(table.state.settings, kind, new Set(), levelsOf(rules, table.state.settings))
+            table.game.dispose()
+            const seen = stock.length ? [...asked(library, settings)] : []
+            if (stock.length) played.push(kind)
+            expect(seen.length > 0, `${only}, ${kind}`).toBe(stock.length > 0)
+            for (const key of seen) expect(own, `${only}, ${kind}`).toContain(library.get('fr', key))
+          }
+        }
+        // Everything but music comes from the questions written for these sub-themes.
+        const expected: Kind[] = ['risk', 'hints', 'truefalse', 'ladder', 'estimate', 'timeline']
+        expect(new Set(played), only).toEqual(new Set(expected))
+      }
     }
   })
 

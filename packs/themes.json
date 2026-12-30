@@ -119,15 +119,6 @@
           "Défi chiffré #16",
           "Défi chiffré #17"
         ]
-      },
-      {
-        "id": "board-games",
-        "fr": "Jeux de société",
-        "en": "Board games",
-        "from": [
-          "Jeux de société",
-          "Jeux de cartes"
-        ]
       }
     ]
   },
@@ -232,44 +223,12 @@
     "en": "Films and series",
     "subthemes": [
       {
-        "id": "harry-potter",
-        "fr": "Harry Potter",
-        "en": "Harry Potter",
-        "from": [
-          "Harry Potter"
-        ]
-      },
-      {
         "id": "star-wars",
         "fr": "Star Wars",
         "en": "Star Wars",
         "from": [
           "Star Wars",
           "Héros de « Star Wars »"
-        ]
-      },
-      {
-        "id": "lord-of-the-rings",
-        "fr": "Le Seigneur des anneaux",
-        "en": "The Lord of the Rings",
-        "from": [
-          "Le Seigneur des anneaux"
-        ]
-      },
-      {
-        "id": "marvel",
-        "fr": "Marvel",
-        "en": "Marvel",
-        "from": [
-          "Marvel"
-        ]
-      },
-      {
-        "id": "dc-comics",
-        "fr": "DC Comics",
-        "en": "DC Comics",
-        "from": [
-          "DC Comics"
         ]
       },
       {
@@ -458,14 +417,6 @@
         ]
       },
       {
-        "id": "star-wars",
-        "fr": "Star Wars",
-        "en": "Star Wars",
-        "from": [
-          "Star Wars"
-        ]
-      },
-      {
         "id": "lord-of-the-rings",
         "fr": "Le Seigneur des anneaux",
         "en": "The Lord of the Rings",
@@ -522,30 +473,6 @@
         "from": [
           "Jeux de société",
           "Jeux de société et jeux de rôle"
-        ]
-      },
-      {
-        "id": "computing",
-        "fr": "Informatique et Internet",
-        "en": "Computing and the Internet",
-        "from": [
-          "Informatique et Internet"
-        ]
-      },
-      {
-        "id": "simpsons",
-        "fr": "Les Simpson",
-        "en": "The Simpsons",
-        "from": [
-          "Les Simpson"
-        ]
-      },
-      {
-        "id": "kaamelott",
-        "fr": "Kaamelott",
-        "en": "Kaamelott",
-        "from": [
-          "Kaamelott"
         ]
       }
     ]
@@ -983,38 +910,6 @@
     "fr": "Littérature et BD",
     "en": "Literature and comics",
     "subthemes": [
-      {
-        "id": "harry-potter",
-        "fr": "Harry Potter",
-        "en": "Harry Potter",
-        "from": [
-          "Harry Potter"
-        ]
-      },
-      {
-        "id": "lord-of-the-rings",
-        "fr": "Le Seigneur des anneaux",
-        "en": "The Lord of the Rings",
-        "from": [
-          "Le Seigneur des anneaux"
-        ]
-      },
-      {
-        "id": "marvel",
-        "fr": "Marvel",
-        "en": "Marvel",
-        "from": [
-          "Marvel"
-        ]
-      },
-      {
-        "id": "dc-comics",
-        "fr": "DC Comics",
-        "en": "DC Comics",
-        "from": [
-          "DC Comics"
-        ]
-      },
       {
         "id": "tintin",
         "fr": "Tintin",

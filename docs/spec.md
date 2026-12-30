@@ -303,7 +303,7 @@ games.
 
 ### Sub-themes
 
-- **[D]** A theme can hold sub-themes: *Harry Potter* in *films and series*, the generations of
+- **[D]** A theme can hold sub-themes: *Harry Potter* in *geek culture*, the generations of
   *Pokémon*. All are on by default; the admin switches one off, or keeps only one.
 - **[P]** The list of themes declares them, with the `subtheme` texts and the Wikidata templates that
   belong to each: see [pack-format.md](pack-format.md#themes).
