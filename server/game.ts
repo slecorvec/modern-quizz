@@ -1327,7 +1327,7 @@ export class Game {
   starSource(id: number): { file: string } | { url: string } | null {
     const { state } = this
     const question = state.star?.id === id && running.includes(state.phase) ? this.star() : null
-    if (!question || (state.star!.over && state.phase !== 'star')) return null
+    if (!question) return null
     const file = this.library.file(state.settings.lang, question.key)
     return file ? { file } : question.url ? { url: question.url } : null
   }

@@ -366,6 +366,18 @@ it('[STAR-11] another picture takes the place of one that cannot be had', () => 
   next(own)
   expect(phase(own)).toBe('intro')
 
+  // Drawn at random: once would not show that the pictures already tried are out.
+  for (let game = 0; game < 30; game++) {
+    const { game: other, state } = table({ library: libraryOf(pictures.slice(0, 3)) })
+    const keys = [1, 2, 3].map((id) => {
+      const { key } = state.star!
+      other.starLost(id)
+      return key
+    })
+    expect(new Set(keys).size).toBe(3)
+    other.dispose()
+  }
+
   const late = table()
   toRanking(late)
   late.game.starLost(1)
