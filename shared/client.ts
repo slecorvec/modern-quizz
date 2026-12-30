@@ -195,7 +195,10 @@ export class QuizClient {
     // question, or the response time would move with it.
     if (this.open && this.samples.length > 1) return
     this.offset = this.samples.reduce((a, b) => (b.trip < a.trip ? b : a)).offset
+    const { open } = this
     this.settle()
+    // Just as the question opens: nothing else tells the screen.
+    if (this.open !== open) this.options.onChange()
   }
 
   now(): number {

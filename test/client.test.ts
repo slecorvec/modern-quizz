@@ -7,7 +7,9 @@ afterEach(() => void vi.useRealTimers())
 // --- The phone, with a socket that only records -------------------------------------------
 function phone() {
   const sockets: (Socket & { sent: any[] })[] = []
-  const client = new QuizClient({
+  /** Can the screen take an answer, as far as it has been told? */
+  const screen = { open: false }
+  const client: QuizClient = new QuizClient({
     open: () => {
       const s = {
         sent: [] as any[],
@@ -21,7 +23,7 @@ function phone() {
       return s
     },
     hello: () => ({ type: 'hello', role: 'player', code: 'ABCD' }),
-    onChange: () => {},
+    onChange: () => void (screen.open = client.open),
   })
   const hear = (message: object) => sockets.at(-1)!.onmessage!({ data: JSON.stringify(message) })
   const see = (id: number, over: object = {}) =>
@@ -41,7 +43,7 @@ function phone() {
   const answers = () => sockets.flatMap(({ sent }) => sent).filter(({ type }) => type === 'answer')
   const connect = () => sockets.at(-1)!.onopen!(null as never)
   connect()
-  return { client, sockets, hear, see, answers, connect }
+  return { client, screen, sockets, hear, see, answers, connect }
 }
 
 it('[ADMIN-02] a long pause does not pass for the player', () => {
@@ -169,4 +171,14 @@ it('[TIME-02] the clock is set again after a sleep', () => {
   p.client.wake()
   p.hear({ type: 'pong', at: at - 100, now: at + 60_000 })
   expect(p.client.now()).toBeGreaterThan(at + 50_000)
+})
+
+it('[TIME-02] the screen is told when a measure of the clock opens the question', () => {
+  const p = phone()
+  p.see(1, { phase: 'reading', openAt: Date.now() + 50 })
+  expect(p.screen.open).toBe(false)
+  // The phone is late by 60 ms: the question is already open.
+  p.hear({ type: 'pong', at: Date.now(), now: Date.now() + 60 })
+  expect(p.client.open).toBe(true)
+  expect(p.screen.open).toBe(true)
 })
