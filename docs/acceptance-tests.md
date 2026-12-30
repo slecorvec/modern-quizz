@@ -202,7 +202,7 @@ reveal, for the next question.
 
 ## Four hints
 
-A new hint appears at 0, 10, 20 and 30 s. It lowers the value 3 seconds after it appears.
+A new hint appears at 0, 6, 14 and 22 s. It lowers the value 3 seconds after it appears.
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
@@ -298,6 +298,8 @@ right answer. A team is made of Ana, Bob and Cleo, in this order, against Dan, w
 | LADDER-34 | The candidate says nothing and their phone passes at the limit; the advice of Bob, tapped just before the limit, reaches the server a second later | It is waited for and counts | R, S5 | unit |
 | LADDER-35 | At the last reveal of the ladder, a team buys an action for the next round; the admin taps *Skip* | The question is asked again without that action, which is given back | S7, R, G4 | unit |
 | LADDER-36 | On a slow network, a player taps a choice that the *50:50* has just removed | The phone does not show it as sent: the player can still answer | R | network |
+| LADDER-37 | Two lone players with actions on. The last one gets a free action just before the ladder, which is not the last round; then the other one is last after it | The free action is still there after the ladder, and the other player has one too | S7, R | unit |
+| LADDER-38 | An action is bought for a round that ends at once, for want of music, and a ladder comes next. Then a ladder is the last round of the game | The action is given back: nothing is paid nor moved in the ladder. Then nobody is told of a free action, which could not be used | S7 | unit |
 
 ## Music blind test
 
@@ -556,7 +558,7 @@ otherwise, and everybody answers in time.
 | UI-10 | On a phone, read the page that asks for a nickname, then in a game of two rounds with *four hints* among them, open *Rules* in the lobby, during a question, at the reveal and at the podium | The same rules everywhere: speed, except in *four hints*, price of a mistake and in which rounds, last round doubled, teams (best answer, mistakes), the last of the ranking, actions (effect of each one, a thief must score, one at a time, stake lost, price, somebody ahead). The game goes on behind | S3, G3 | e2e |
 | UI-11 | Read them in a game with only *four hints*, without teams, actions nor double round; then with teams but without actions; then with actions but without teams; then in a game of one round, with the last one doubled; then with another penalty and another share stolen in the rules file | Only that the points fall with time; then the teams, without the actions nor the free one; then the actions, without a word about teams; then nothing about the last round; then the values of the file | G3 | e2e |
 | UI-12 | Read the rules in a game with *true or false* and the *rising ladder*, in teams with actions; then without actions; then with the ladder alone, without teams | The ladder has no speed bonus, a mistake brings back to the last safe level, stopping keeps the points; another member decides at each question; no actions there. Then nothing about actions. Then neither the speed, nor the teams | G3 | e2e |
-| UI-13 | Go through a round on the main screen and on two phones, one of which arrives during a question, with a pause and a choice of theme, in light and in dark mode | One background while the answers are open, another one from the intro to the opening, during the pause, at the reveal and at the ranking. On the phone, "Look at the big screen" with the second one only, in both languages, but not for who chooses the theme. The late one has the second mood until the next question. The lobby and the podium have neither | S3, G3 | e2e |
+| UI-13 | Go through a round on the main screen and on two phones, one of which arrives during a question, with a pause and a choice of theme, in light and in dark mode | One background while the answers are open, another one from the intro to the opening, during the pause, at the reveal and at the ranking. On the phone, "Look at the big screen" with the second one only, in both languages, but neither for who chooses the theme nor while the game is about to resume. The late one has the second mood until the next question. The lobby and the podium have neither | S3, G3 | e2e |
 | UI-14 | On a phone that can vibrate, answer a question; pause and resume the next one before, then after answering | One short vibration when the answers open, and one when they open again before the answer. None after it, nor at another moment. A browser that cannot vibrate plays as usual | G3 | e2e |
 
 ## Sound
@@ -615,10 +617,11 @@ The [countdowns](#admin-controls) are also in ADMIN-10, 17 and 18, the silence o
 | LOG-06 | Type a nickname and an answer that hold line breaks, quotes, a false event, terminal commands and marks that reverse the text. Read the file, then print the timeline | One line per event, each of them valid, and no false event. No control character, in the file nor on the terminal, but the text can still be read | S11 | unit |
 | LOG-07 | Journals last written 29 and 31 days ago, at the start of the server, then while it runs. Then with `KEEP_DAYS=1` and 2 days, then with `LOG_LEVEL=off` | The older one is deleted each time, the other one stays. Deleted, at `off` too. No other file of the folder is touched | S10, S11, I | unit |
 | LOG-08 | The journal cannot be written | The game goes on to its podium, and the server says so once | S11 | unit |
-| LOG-09 | Two games had the same code, and the file of the older one was cut in the middle of a line. Run the command without a code, with that code in lower case, then with a code that no game had | The list of the games, the most recent first. The timeline of the most recent of the two: time, who, what. A clear message and a failure | S11, I | network |
+| LOG-09 | Two games had the same code, and the file of the older one was cut in the middle of a line. Run the command without a code, with that code in lower case, then with a code that no game had | The list of the games, the most recent first. The timeline of the most recent of the two: time, who, what; the commands of the admin are under *admin*, whoever they concern. A clear message and a failure | S11, I | network |
 | LOG-10 | Restart the server in the middle of a game. Then another game gets the same code | The rest of the game is in the same file, and says that it restarted. The other game has its own file | S11 | unit |
 | LOG-11 | A game goes past the size limit of a journal. Then all the journals go past theirs | It stops writing, and its last line says so. The oldest ones are deleted | S11 | unit |
 | LOG-12 | Create an adaptive game that draws from every theme, with 3 questions of *true or false* per round; everybody is right at once, then the admin cancels that question; go to the ranking. Then print the timeline | The settings, with the three new ones. No theme for the round, one for each question. A line when the level rises, from 2 to 2.5, and one when it comes back, each with the questions of the round. The ranking says who gets the free action, and no theme. The timeline says all of it | S8, S11 | unit |
+| LOG-13 | Three games write at the same time, until their journals together pass the size limit of the whole | The oldest writing makes room while they are played, without waiting for the next day or the next game | S11 | unit |
 
 ## By hand
 

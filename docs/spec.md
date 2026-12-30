@@ -186,7 +186,9 @@ the other players*, right after the result of the question, on every phone that 
 **[P]** cannot be undone.
 
 **[D]** There are no actions in the *rising ladder*, which has its own lifelines. **[P]** Nothing can be
-bought for it, and the free action of a side that was last before it is kept for the round after.
+bought for it, and the free action of a side that was last before it is kept for the round after, if
+there is one: otherwise, nobody is told of it. An action already bought when a ladder comes, because the
+round it was for has ended without a question, is given back.
 
 | Action | Effect | Can be lost when |
 | --- | --- | --- |
@@ -468,7 +470,7 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** What players type can neither add a line to the journal nor send a command to the terminal
   that shows it.
 - **[P]** A journal that cannot be written never stops a game: the server says so once. A game stops
-  writing after 40 MB, about twice what the longest game with 300 players takes, and the oldest
+  writing after 80 MB, about twice what the longest game with 300 players takes, and the oldest
   journals are deleted beyond 500 MB in all: anyone can create a game, and nobody may fill the disk.
 
 ## 12. Delivery steps

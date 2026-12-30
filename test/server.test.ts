@@ -205,6 +205,11 @@ describe.concurrent('server', () => {
     back.send({ type: 'visible', visible: true })
     back.send({ type: 'ready', question: 0 })
     await until(() => me(back)!.team !== null, () => 'the second member')
+    // A third player, removed before the start: the journal names who was removed.
+    const zoe = await phone({ type: 'join', nick: 'Zoe' })
+    host.send({ type: 'admin', action: { do: 'remove', player: me(zoe)!.id } })
+    await until(() => host.view?.players === 2, () => 'the removal')
+    zoe.stop()
     host.send({ type: 'admin', action: { do: 'start' } })
     await until(() => host.view?.phase === 'podium', () => 'the podium')
     ana.send({ type: 'nonsense' } as never)
@@ -280,7 +285,7 @@ describe.concurrent('server', () => {
     expect(list.status).toBe(0)
     const lines = list.stdout.trim().split('\n')
     expect(lines.map((line) => line.slice(0, 4))).toEqual([code, other, code])
-    expect(lines[0]).toMatch(/2 players, 3 questions, won by Crocodiles with \d+ points/)
+    expect(lines[0]).toMatch(/3 players, 3 questions, won by Crocodiles with \d+ points/)
     expect(lines[2]).toContain('2025-01-02 12:00:00')
 
     const { stdout, status } = run(code.toLowerCase())
@@ -288,6 +293,7 @@ describe.concurrent('server', () => {
     expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}Anastasia +joins$/m)
     expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}Bobby \(Crocodiles\) +answers true in [\d.]+ s/m)
     expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}admin +command: start$/m)
+    expect(stdout).toMatch(/^\d\d:\d\d:\d\d {2}admin +command: remove "Zoe"$/m)
     expect(stdout).toMatch(/QUESTION 1: .+\n.*general-knowledge\//)
     expect(stdout).toMatch(/PODIUM\n +1\. Crocodiles: \d+ points/)
     expect(stdout).not.toContain('Zebulon')

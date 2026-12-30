@@ -819,6 +819,7 @@ export class Game {
     state.lastTheme = theme ?? state.lastTheme
     state.round = { kind, theme, keys, index: 0 }
     if (kind === 'ladder') {
+      this.giveBack()
       state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
     }
     this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), keys })
@@ -1470,7 +1471,9 @@ export class Game {
   admin(action: AdminAction): ErrorCode | null {
     const { state } = this
     const on = 'id' in action ? action.id : 'player' in action ? action.player : null
-    this.log('command', { ...action, on: this.nameOf(on) })
+    // In the journal, `player` and `team` are who acts.
+    const to = 'team' in action && { to: this.nameOf(action.team) }
+    this.log('command', { ...action, player: undefined, team: undefined, on: this.nameOf(on), ...to })
     switch (action.do) {
       case 'start':
         this.start()
@@ -1638,6 +1641,13 @@ export class Game {
 
   private withActions() {
     return this.state.settings.actions && this.sides().length > 1
+  }
+
+  /** The next round is a ladder, and the last one: nothing can be bought any more. */
+  private endsOnLadder(): boolean {
+    const { phase, roundIndex } = this.state
+    if (phase !== 'ranking' || this.kindOfRound(roundIndex + 1) !== 'ladder') return false
+    return this.state.plan.length <= roundIndex + 2
   }
 
   /** The round of the next question, if there is one. */
@@ -2380,7 +2390,7 @@ export class Game {
       },
       offer: offers.get(side.id) ?? null,
       bought: this.boughtView(side.id),
-      freeAction: this.withActions() && !!side.free,
+      freeAction: this.withActions() && !!side.free && !this.endsOnLadder(),
       climb,
       podium: over ? standings.slice(0, 3) : null,
       recap: this.recap(standings)?.players.get(id) ?? null,

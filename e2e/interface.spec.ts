@@ -622,6 +622,8 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await expect(look(ana)).toBeVisible()
   expect(await seen(host, ana)).toEqual(between)
   await button(host, 'Reprendre').click()
+  await expect(ana.getByRole('heading', { name: /Reprise/ })).toBeVisible()
+  await expect(look(ana)).toHaveCount(0)
   await expect(button(ana, 'Passer')).toBeEnabled()
   expect(await seen(host, ana)).toEqual(question)
   await ana.locator('.choice').first().click()

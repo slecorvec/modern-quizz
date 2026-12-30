@@ -105,7 +105,7 @@ round that draws from every theme, each question shows its own, here and on the 
   your phone. Burgundy: look at the main screen. The lobby and the podium keep the colours of the
   site.
 - **[D]** In the second mood, the phone says "Look at the big screen", **[P]** except to who must
-  choose the next theme on it. A player who arrived during the question has that mood until the next one.
+  choose the next theme on it, and while the game is about to resume: it is time to take the phone. A player who arrived during the question has that mood until the next one.
 - **[D]** The phone vibrates briefly when the answers open, where the browser allows it. **[P]** Also
   after a pause; not on the phone of a player who has already answered.
 - The [sounds](#sounds) follow the same rule.

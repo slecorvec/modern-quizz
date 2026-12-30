@@ -629,6 +629,41 @@ describe('in teams', () => {
     until(table, 'ranking')
     expect([0, 2].map((i) => view(table, i).freeAction)).toEqual([true, true])
   })
+
+  const alone = (kinds: Kind[]) => () =>
+    started({ nicks: ['Ana', 'Bob'], settings: { kinds, rounds: 4, actions: true } })
+
+  it('[LADDER-37] the free action of a lone player is kept through the ladder', () => {
+    const table = planned(alone(['truefalse', 'ladder']), 'truefalse', 'ladder', 'truefalse')
+    setScore(table, 0, 300)
+    until(table, 'ranking')
+    expect(view(table, 0).nextKind).toBe('ladder')
+    expect([0, 1].map((i) => view(table, i).freeAction)).toEqual([false, true])
+    ask(table, [0, nothing, 5], [1, nothing, 5])
+    setScore(table, 1, 1000)
+    until(table, 'ranking')
+    expect([0, 1].map((i) => view(table, i).freeAction)).toEqual([true, true])
+  })
+
+  it('[LADDER-38] nothing is bought for a ladder by accident, nor promised after the last round', () => {
+    const table = planned(alone(['truefalse', 'ladder']), 'truefalse', 'ladder', 'truefalse')
+    setScore(table, 0, 300)
+    until(table, 'reveal')
+    const { price } = view(table, 0).offer!
+    expect(table.game.buy(table.ids[0]!, { do: 'double', price })).toBeNull()
+    // The rest of the round goes away, as when no excerpt can be played.
+    table.state.round!.keys.length = table.state.round!.index + 1
+    until(table, 'ranking')
+    ask(table, [0, good, 5], [1, nothing, 5])
+    expect(view(table, 0).actions).toEqual([])
+    expect(score(table, 0)).toBe(300)
+
+    const last = planned(alone(['truefalse', 'ladder']), 'truefalse', 'ladder')
+    setScore(last, 0, 300)
+    until(last, 'ranking')
+    expect(view(last, 1).nextKind).toBe('ladder')
+    expect(view(last, 1).freeAction).toBe(false)
+  })
 })
 
 describe('around the ladder', () => {

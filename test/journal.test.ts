@@ -330,6 +330,8 @@ describe('the events of a game', () => {
     expect(table.of('moved').at(-1)).toMatchObject({ player: 'Bob', team: 'Reds' })
     expect(said({ do: 'rename', id: reds, name: 'Rouges' })).toMatchObject({ on: 'Reds', name: 'Rouges' })
     expect(said({ do: 'remove', player: dan })).toMatchObject({ do: 'remove', on: 'Dan' })
+    // Who acts is the admin, not the player concerned.
+    for (const line of table.of('command')) expect(Object.keys(line)).not.toContain('player')
     table.ids.pop()
 
     table.game.admin({ do: 'start' })
@@ -622,7 +624,20 @@ describe('old journals', () => {
     await app.close()
   })
 
+  it('[LOG-13] the oldest journals make room while games are played', () => {
+    const folder = temporary()
+    const journal = new Journal(folder, 'info', { file: 4000, all: 6000 })
+    const logs = ['AAAA', 'BBBB', 'CCCC'].map((code, i) => journal.open({ code, createdAt: 1000 + i }))
+    for (let i = 0; i < 100; i++) {
+      for (const log of logs) log('answer', { i })
+      // A twentieth more at most, before the next look.
+      expect(raw(folder).join('').length).toBeLessThan(6000 * 1.05 + 100)
+    }
+  })
+
   it('[LOG-11] a journal stops at its limit, and the oldest ones make room', () => {
+    // The dates of the files are those of the computer.
+    vi.useRealTimers()
     const folder = temporary()
     const journal = new Journal(folder, 'info', { file: 2000, all: 5000 })
     const fill = (code: string, createdAt: number) => {

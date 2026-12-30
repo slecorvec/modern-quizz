@@ -60,11 +60,13 @@ export class Journal {
   private readonly level: LogLevel
   private readonly limits: { file: number; all: number }
   private warned = false
+  /** Written since the last look at the size of the whole. */
+  private lately = 0
 
   constructor(
     dataFolder: string,
     level: LogLevel,
-    limits = { file: 40 * megabyte, all: 500 * megabyte },
+    limits = { file: 80 * megabyte, all: 500 * megabyte },
   ) {
     this.folder = join(dataFolder, 'logs')
     this.level = level
@@ -84,7 +86,9 @@ export class Journal {
         if (size === 0) mkdirSync(this.folder, { recursive: true })
         appendFileSync(path, text)
         size += Buffer.byteLength(text)
+        this.lately += Buffer.byteLength(text)
       })
+      if (this.lately > this.limits.all / 20) this.purge()
       const shown = printed[event]
       if (!shown) return
       const values = Object.fromEntries(shown.map((field) => [field, fields[field]]))
@@ -99,7 +103,8 @@ export class Journal {
   }
 
   /** Deletes the journals that nothing was written in for that long, then the oldest ones in excess. */
-  purge(days: number) {
+  purge(days = Infinity) {
+    this.lately = 0
     this.attempt(() => {
       let all = 0
       const files = journalsIn(this.folder)
