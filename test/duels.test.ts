@@ -177,7 +177,7 @@ it('[DUEL-03] the choice of the next theme is kept', () => {
   }
 })
 
-it('[DUEL-04] the opponent chooses the theme, for ten seconds', () => {
+it('[DUEL-04] the one who asked for it chooses the theme, for ten seconds', () => {
   const left = (own: Table) => (own.state.endsAt! - Date.now()) / 1000
   for (const [at, ends] of [[2, 8], [9, 12]] as const) {
     const own = table()
@@ -188,12 +188,12 @@ it('[DUEL-04] the opponent chooses the theme, for ten seconds', () => {
     expect(own.state.current).toBeNull()
     pass(own, at)
     const theme = options(own)[1]!
-    choose(own, 0, theme)
-    choose(own, 2, theme)
-    choose(own, 1, 'small')
-    expect(host(own).duel!.theme).toBeNull()
     choose(own, 1, theme)
-    choose(own, 1, options(own)[0])
+    choose(own, 2, theme)
+    choose(own, 0, 'small')
+    expect(host(own).duel!.theme).toBeNull()
+    choose(own, 0, theme)
+    choose(own, 0, options(own)[0])
     expect(host(own).duel!.theme).toBe(theme)
     expect(left(own)).toBeCloseTo(ends - at)
     until(own, 'question')
@@ -300,10 +300,10 @@ it('[DUEL-07] the whole team plays the duel', () => {
   expect(lines(own, 'duel')).toMatchObject([{ player: 'Abe', target: 'Blues' }])
   next(own)
   const [first, second] = options(own)
-  choose(own, 0, first)
-  expect(host(own).duel!.theme).toBeNull()
-  choose(own, 4, second)
   choose(own, 3, first)
+  expect(host(own).duel!.theme).toBeNull()
+  choose(own, 2, second)
+  choose(own, 0, first)
   expect(host(own).duel!.theme).toBe(second)
 
   until(own, 'question')
@@ -525,7 +525,7 @@ it('[DUEL-11] whole games, whatever the admin does', { timeout: 60_000 }, () => 
       }
       const { duel } = own.state.interlude?.kind === 'duel' ? host(own) : { duel: null }
       if (duel && phase(own) === 'intro' && !duel.theme && random(2)) {
-        own.game.chooseDuelTheme(duel.opponent.id, duel.options[0]!)
+        own.game.chooseDuelTheme(duel.challenger.id, duel.options[0]!)
       }
       if (duel && phase(own) === 'question') {
         duels++
@@ -631,20 +631,20 @@ it('[DUEL-14] a side is away', () => {
   const own = table()
   toRanking(own)
   challenge(own, 0, 1)
-  own.away.add(1)
+  own.away.add(0)
   pass(own, 15.5)
   expect(playing(own)).toBe(true)
   pass(own, 10.5)
   expect(host(own).duel!.theme).not.toBeNull()
-  ask(own, [0, right, 3], [2, nothing, 3])
-  expect(gain(own, 0)).toBe(200)
+  ask(own, [1, right, 3], [2, nothing, 3])
+  expect(gain(own, 1)).toBe(200)
 
   const left = table()
   toQuestion(left)
-  left.away.add(0)
+  left.away.add(1)
   const { openAt } = left.state.current!
-  ask(left, [1, right, 2], [2, nothing, 2])
-  expect(gain(left, 1)).toBe(200)
+  ask(left, [0, right, 2], [2, nothing, 2])
+  expect(gain(left, 0)).toBe(200)
   // The absent phone is missed after 5 s, and 3 s of grace.
   expect((Date.now() - openAt) / 1000).toBeLessThan(10)
 })
@@ -762,7 +762,7 @@ it('[DUEL-17] the server restarts', () => {
     challenge(own, 0, 1)
     next(own)
     const offered = options(own)
-    if (when !== 'choice') choose(own, 1)
+    if (when !== 'choice') choose(own, 0)
     if (when === 'reading' || when === 'question') until(own, when)
     if (when === 'reveal') ask(own, [0, right, 3])
     own = reopen(own)
@@ -772,7 +772,7 @@ it('[DUEL-17] the server restarts', () => {
     wait(own)
     if (when === 'choice') {
       expect(options(own)).toEqual(offered)
-      choose(own, 1, offered[0])
+      choose(own, 0, offered[0])
       expect(host(own).duel!.theme).toBe(offered[0])
     }
     if (when === 'choice' || when === 'intro') {

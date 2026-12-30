@@ -106,8 +106,8 @@
   const dueling = $derived(
     !!duel && [duel.challenger.id, duel.opponent.id].includes(view?.me.side ?? ''),
   )
-  /** The opponent, before the theme is known. */
-  const choosing = $derived(!!duel && !duel.theme && duel.opponent.id === view?.me.side)
+  /** The side that asked for the duel, before the theme is known. */
+  const choosing = $derived(!!duel && !duel.theme && duel.challenger.id === view?.me.side)
   const duelStake = $derived(
     !dueling
       ? t('duelNotYours')
@@ -782,7 +782,7 @@
             {/each}
           </div>
         {:else}
-          <h2>{t('duelChooses', { name: duel.opponent.name })}</h2>
+          <h2>{t('duelChooses', { name: duel.challenger.name })}</h2>
           <p class="soft">{duel.options.map(themeName).join(' · ')}</p>
         {/if}
         <p>{duelStake}</p>

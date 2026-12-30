@@ -18,7 +18,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
 | [Interlude](#interludes) | 8 s, then as a question | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
 | Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme, duel asked for | Own rank; theme choice, free actions and duel for the last |
-| [Duel](#duel), when asked for | 8 to 13 s, then as a question | Who against whom, the theme, then the question | The same; the opponent chooses the theme |
+| [Duel](#duel), when asked for | 8 to 13 s, then as a question | Who against whom, the theme, then the question | The same; the side that asked for it chooses the theme |
 | [Star](#mystery-star), when found, else at the end | 10 s | The whole picture, who it is, who has found it | The name, own points |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
@@ -72,8 +72,8 @@ A [duel](spec.md#duels) comes right after the ranking where it was asked for. **
 
 1. *Ranking*: the phone of the last side has a button, *Ask for a duel*, below the choice of the theme. It opens
    the list of the opponents. Once one is picked, both screens say who challenges whom.
-2. *Intro*: **[D]** both names are large on the main screen, with the rule. The phones of the opponent have the
-   three themes; the others see them, and who chooses. Once the theme is known, it is shown for 3 s at
+2. *Intro*: **[D]** both names are large on the main screen, with the rule. The phones of the side that asked for
+   it have the three themes; the others see them, and who chooses. Once the theme is known, it is shown for 3 s at
    least, the intro lasting 8 s at least.
 3. *Reading* and *question*: **[D]** both names stay large above the question and its choices, each one marked once
    it has answered, never with what. **[P]** A team has answered when all its connected members have.
@@ -82,7 +82,7 @@ A [duel](spec.md#duels) comes right after the ranking where it was asked for. **
 - **[D]** On the phones, the two sides see that they play the duel, and the others that they play for normal
   points.
 - The screens say *Duel* in the place of the number of the round and of the question.
-- *Pause*, *Next*, *Skip* and *Flag* work as on a question. *Next* while the opponent chooses draws the theme. After
+- *Pause*, *Next*, *Skip* and *Flag* work as on a question. *Next* while the theme is being chosen draws the theme. After
   *Skip*, the game goes on without the duel.
 
 ### Bonus token

@@ -410,7 +410,7 @@
           {#if duel.theme}
             <p class="theme pop">{themeName(duel.theme)}</p>
           {:else}
-            <h2>{t('duelChooses', { name: duel.opponent.name })}</h2>
+            <h2>{t('duelChooses', { name: duel.challenger.name })}</h2>
             <p class="options">
               {#each duel.options as theme (theme)}<span class="theme">{themeName(theme)}</span>{/each}
             </p>

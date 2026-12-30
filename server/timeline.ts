@@ -84,7 +84,7 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       return [who, `asks for a duel against ${f['target']}`]
     case 'interlude':
       if (f['kind'] === 'duel') {
-        const among = `theme for ${f['opponent']} among ${words(f['options'])}`
+        const among = `theme for ${f['challenger']} among ${words(f['options'])}`
         return [who, `DUEL ${f['challenger']} against ${f['opponent']}, ${where(f)}, ${among}`]
       }
       return [who, `MINI-GAME ${f['name']}, ${where(f)}`]

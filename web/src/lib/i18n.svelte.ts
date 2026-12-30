@@ -220,7 +220,7 @@ const fr = {
   ruleGamesMore: 'entre deux manches ou deux questions. Tu ne peux rien y perdre.',
   ruleDuel: 'Un duel pour le dernier',
   ruleDuelMore:
-    'du classement, s’il le demande, après chaque manche : une question contre quelqu’un devant lui. Le premier des deux qui trouve gagne {n} points. Les autres jouent pour les points normaux. Personne ne peut rien perdre.',
+    'du classement, s’il le demande, après chaque manche : une question contre quelqu’un devant lui, sur un thème qu’il choisit. Le premier des deux qui trouve gagne {n} points. Les autres jouent pour les points normaux. Personne ne peut rien perdre.',
   ruleDuelActions: 'Une action ne sert pas pendant un duel : elle attend la question d’après.',
   ruleTokens: '{n} jetons bonus',
   rulePot: 'Une manche cagnotte :',
@@ -715,7 +715,7 @@ const en: Record<Key, string> = {
   ruleGamesMore: 'between two rounds or two questions. You cannot lose anything in them.',
   ruleDuel: 'A duel for the last',
   ruleDuelMore:
-    'in the ranking, who can ask for one after each round: a question against somebody ahead. The first of the two who is right wins {n} points. The others play for normal points. Nobody can lose anything.',
+    'in the ranking, who can ask for one after each round: a question against somebody ahead, on a theme that they choose. The first of the two who is right wins {n} points. The others play for normal points. Nobody can lose anything.',
   ruleDuelActions: 'An action is not used during a duel: it waits for the question after it.',
   ruleTokens: '{n} bonus tokens',
   rulePot: 'One pot round:',

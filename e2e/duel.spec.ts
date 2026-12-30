@@ -119,20 +119,23 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await whole(host, 'duel-ranking-host')
   await next()
 
-  // The intro: the opponent chooses.
-  for (const page of [host, ana, cleo]) await expect(page.getByText('Bob choisit le thème')).toBeVisible()
-  await expect(bob.getByRole('heading', { name: 'Choisis le thème du duel' })).toBeVisible()
-  await expect(bob.locator('.risks button')).toHaveCount(3)
-  await expect(ana.locator('.risks button')).toHaveCount(0)
+  // The intro: the one who asked for it chooses.
+  for (const page of [host, bob, cleo]) {
+    await expect(page.getByText('Anastasia-Louise choisit le thème')).toBeVisible()
+  }
+  await expect(ana.getByRole('heading', { name: 'Choisis le thème du duel' })).toBeVisible()
+  await expect(ana.locator('.risks button')).toHaveCount(3)
+  await expect(bob.locator('.risks button')).toHaveCount(0)
   await expect(host.locator('main .duel')).toContainText('Anastasia-Louise')
   // The time to choose, not that of any intro.
   await expect(host.locator('.timer')).toContainText(/5\d\d|600/)
   await still(host)
   await whole(host, 'duel-choice-host')
-  await whole(bob, 'duel-choice-phone')
-  await readable(host, bob, cleo)
-  const theme = await bob.locator('.risks button').first().innerText()
-  await bob.locator('.risks button').first().click()
+  await whole(ana, 'duel-choice-phone')
+  await whole(bob, 'duel-chosen-for-phone')
+  await readable(host, ana, bob)
+  const theme = await ana.locator('.risks button').first().innerText()
+  await ana.locator('.risks button').first().click()
   for (const page of [host, ...phones]) {
     await expect(page.getByText('choisit le thème')).toHaveCount(0)
     await expect(page.locator('header').getByText(theme)).toBeVisible()
@@ -227,14 +230,14 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
   await expect(own(bob)).toContainText(none)
   await next()
   await expect(own(bob)).toContainText(none)
-  for (const phone of [bob, bea]) {
+  for (const phone of [ana, abe]) {
     await expect(phone.getByRole('heading', { name: 'Choose the theme of the duel' })).toBeVisible()
   }
   await still(host)
   await whole(host, 'duel-teams-choice-host')
-  await whole(bob, 'duel-teams-choice-phone')
-  await bea.locator('.risks button').last().click()
-  await expect(bob.locator('.risks')).toHaveCount(0)
+  await whole(ana, 'duel-teams-choice-phone')
+  await abe.locator('.risks button').last().click()
+  await expect(ana.locator('.risks')).toHaveCount(0)
   await next()
   await expect(host.locator('h1.question')).toBeVisible()
   await next()
@@ -306,7 +309,7 @@ long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ bro
   await button(ana, 'Lancer un duel').click()
   await ana.getByRole('dialog').getByRole('button', { name: 'Bob' }).click()
   await next()
-  await bob.locator('.risks button').first().click()
+  await alf.locator('.risks button').first().click()
   await expect(ana.locator('.risks')).toHaveCount(0)
   await next()
   await expect(host.locator('h1.question')).toBeVisible()

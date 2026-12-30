@@ -319,7 +319,7 @@ export interface PlayerRecap {
 export interface DuelView {
   challenger: SideView
   opponent: SideView
-  /** Among which the opponent chooses; empty until the intro. */
+  /** Among which the challenger chooses; empty until the intro. */
   options: string[]
   /** Null until it is chosen. */
   theme: string | null

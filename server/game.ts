@@ -1227,7 +1227,7 @@ export class Game {
     const duel = this.choosing()
     const player = this.byId(id)
     if (!duel || !player || this.state.phase !== 'intro' || this.state.paused) return
-    if (duel.opponent !== this.sideOf(player).id || !duel.options.includes(theme)) return
+    if (duel.challenger !== this.sideOf(player).id || !duel.options.includes(theme)) return
     this.settleDuelTheme(theme, id)
   }
 

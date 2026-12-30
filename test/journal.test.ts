@@ -685,13 +685,13 @@ it('[DUEL-20] the duels', () => {
   const { game, state, ids } = table
   game.admin({ do: 'start' })
   pass(table, 0.25)
-  /** Ana, the last one, against Bob, who chooses the theme. */
+  /** Ana, the last one, against Bob, on a theme that Ana chooses. */
   const duel = () => {
     until(table, 'ranking')
     expect(game.challenge(ids[0]!, ids[1]!)).toBeNull()
     next(table)
     const theme = game.hostView().duel!.options[0]!
-    game.chooseDuelTheme(ids[1]!, theme)
+    game.chooseDuelTheme(ids[0]!, theme)
     return theme
   }
   ask(table, [1, bool(true), 5], [2, bool(true), 1])
@@ -716,7 +716,7 @@ it('[DUEL-20] the duels', () => {
     { kind: 'duel', round: 2, after: 0, challenger: 'Ana', opponent: 'Bob' },
     { kind: 'duel', round: 3, after: 0 },
   ])
-  expect(table.of('duel-theme')[0]).toMatchObject({ player: 'Bob', theme, drawn: false, keys: [key] })
+  expect(table.of('duel-theme')[0]).toMatchObject({ player: 'Ana', theme, drawn: false, keys: [key] })
   const reveal = table.of('reveal').find((line) => line.key === key)
   expect(reveal.duel).toEqual({ challenger: 'Ana', opponent: 'Bob', winner: 'Ana' })
   // What the scores changed by, side by side.
@@ -725,8 +725,8 @@ it('[DUEL-20] the duels', () => {
   const told = timeline(table.folder, state.code)
   expect(told).toContain('a duel offered to Ana')
   expect(told).toMatch(/Ana +asks for a duel against Bob/)
-  expect(told).toMatch(/DUEL Ana against Bob, before round 2, theme for Bob among \w+, \w+/)
-  expect(told).toMatch(new RegExp(`Bob +chooses the theme ${theme} for the duel, question ${key}`))
+  expect(told).toMatch(/DUEL Ana against Bob, before round 2, theme for Ana among \w+, \w+/)
+  expect(told).toMatch(new RegExp(`Ana +chooses the theme ${theme} for the duel, question ${key}`))
   expect(told).toContain('duel: Ana wins')
   expect(told.match(/DUEL /g)).toHaveLength(2)
   expect(told).toMatch(/cancels/)

@@ -1275,14 +1275,14 @@ describe.concurrent('bad network', () => {
     ana.client.send({ type: 'duel', do: 'ask', target: side(bob) })
     await until(() => [host, ...phones].every(({ client }) => client.view!.duel), 'the duel is everywhere')
     host.admin({ do: 'next' })
-    await until(() => (bob.player!.duel?.options.length ?? 0) > 1, 'the themes')
-    const [first, second] = bob.player!.duel!.options
+    await until(() => (ana.player!.duel?.options.length ?? 0) > 1, 'the themes')
+    const [first, second] = ana.player!.duel!.options
     // The messages of a phone arrive in their order: the next one shows that these changed nothing.
-    ana.client.send({ type: 'duel', do: 'theme', theme: first! })
-    ana.client.send({ type: 'duel', do: 'ask', target: side(cleo) })
-    await until(() => ana.errors.length > 0, 'the second refusal')
+    bob.client.send({ type: 'duel', do: 'theme', theme: first! })
+    bob.client.send({ type: 'duel', do: 'ask', target: side(cleo) })
+    await until(() => bob.errors.length > 1, 'the second refusal')
     expect(host.host!.duel).toMatchObject({ theme: null, opponent: { name: 'Bob' } })
-    bob.client.send({ type: 'duel', do: 'theme', theme: second! })
+    ana.client.send({ type: 'duel', do: 'theme', theme: second! })
     await until(() => host.host!.duel!.theme === second, 'the theme')
     await Promise.all(phones.map((phone) => phone.opened()))
     const answered = () => host.host!.duel?.answered

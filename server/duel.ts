@@ -13,7 +13,7 @@ export interface DuelPlayed extends Duel {
   /** Always just after a ranking: before that round. */
   round: number
   after: 0
-  /** The themes among which the opponent chooses. */
+  /** The themes among which the challenger chooses. */
   options: string[]
   theme: string | null
 }

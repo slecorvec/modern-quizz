@@ -390,8 +390,8 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
   opponents at most: those just ahead who are connected, the best one first.
 - **[P]** Asking for a duel changes nothing to the ranking: it lasts as long, and the last side still chooses the
   next theme. Whoever has not picked an opponent when it ends has no duel.
-- **[P]** The opponent chooses the theme of the question among three, in ten seconds, during the intro of the
-  duel; else the server draws it. The three are drawn among those that have a question left, without the theme
+- **[D]** The side that asked for the duel chooses the theme of the question among three. **[P]** It has ten
+  seconds, during the intro of the duel; else the server draws it. The three are drawn among those that have a question left, without the theme
   of the next round when there are others, and then near the adaptive level when there are some. A single one is
   not chosen. In a team, the first tap decides.
 - **[D]** The question is never one already used in the game, and has the difficulty of the game. **[P]** It is
@@ -421,7 +421,8 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
 - In the [simulation](#actions) of the actions, with a duel at each ranking against a side ahead drawn at random,
   the strongest team wins 80 % of games instead of 77 %, and the gap between the first and the last goes back up from
   1900 points to 2150. The last side, right 40 times out of 100, wins 32 % of its duels. A duel is a chance to
-  come back at once, not a help on average: over a game, it brings more to those ahead.
+  come back at once, not a help on average: over a game, it brings more to those ahead. That is why the last
+  side chooses the theme, which the simulation does not count: its players are as good at every theme.
 
 ### Bonus tokens
 
