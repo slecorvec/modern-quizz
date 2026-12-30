@@ -462,10 +462,11 @@ describe('on the rising ladder', () => {
     const table = ladder({ teams: { Reds: [0, 1] } })
     ask(table, [ana, right, 5], [bob, right, 3])
     ask(table, [ana, right, 3], [bob, wrong, 5])
+    ask(table, [ana, right, 5], [bob, wrong, 3])
     stop(table)
     const mates = own(table, ana).team!.mates.map(({ right, counted }) => [right, counted])
     expect([mates[ana], mates[bob]]).toEqual([
-      [2, 2],
+      [3, 2],
       [1, 1],
     ])
   })

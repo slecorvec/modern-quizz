@@ -63,7 +63,6 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /la meilleure réponse de l’équipe compte pour tous/,
     /Chaque erreur enlève 25 % du gain dans « Questions pour un champion »\./,
     /Une réponse pour l’équipe dans « Vrai ou faux » : la majorité gagne, le premier vote départage\. Passer laisse le choix aux autres/,
-    /Si personne n’a juste et que quelqu’un se trompe : −25 points, une seule fois/,
     /Le dernier du classement choisit le prochain thème et gagne une action gratuite/,
     /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une seule à la fois\. En équipe, le premier qui touche décide/,
     /Doubler : gain × 2/,
@@ -74,6 +73,7 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     expect(first).toMatch(said)
   }
   // Only the rounds switched on are named.
+  expect(first).not.toContain('Si personne n’a juste')
   expect(first).not.toContain(names.risk)
   await whole(visitor, 'join-rules')
 

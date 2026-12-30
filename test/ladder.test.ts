@@ -519,10 +519,13 @@ describe('in teams', () => {
     vote(table, [3, good, 1], [2, bad, 1], [0, good, 2])
     expect(phase(table)).toBe('question')
     expect(table.game.hostView()).toMatchObject({ answered: 1, expected: 2 })
+    const danube = good(table)
     vote(table, [1, good, 3])
     expect(phase(table)).toBe('reveal')
     expect(climbOf(table, 2)).toMatchObject({ left: null, now: 50 })
-    expect(view(table, 2).result!.verdict).toBe('right')
+    expect(view(table, 2).result).toMatchObject({ verdict: 'right', decided: danube })
+    expect(view(table, 3).result).toMatchObject({ verdict: 'right' })
+    expect(view(table, 3).result).not.toHaveProperty('decided')
 
     until(table, 'question')
     vote(table, [3, good, 1], [0, good, 2], [1, bad, 3], [2, nothing, 4])
@@ -651,6 +654,19 @@ describe('in teams', () => {
     expect(climbOf(back, 3).peek!.saw).toBe(indexOf(back, 'Danube'))
     vote(back, [3, good, 16])
     expect(climbOf(back, 0)).toMatchObject({ left: null, now: 50 })
+  })
+
+  it('[LADDER-44] a whole team that is absent has not decided', () => {
+    const table = team()
+    for (const i of [0, 1, 2]) table.away.add(i)
+    until(table, 'question')
+    peekAt(table, 3, 0)
+    expect(climbOf(table, 3).peek!.saw).toBe('waiting')
+    expect(table.game.hostView()).toMatchObject({ answered: 0, expected: 2 })
+    table.away.delete(1)
+    at(table, 5)
+    give(table, 1, good, 5)
+    expect(climbOf(table, 3).peek!.saw).toBe(indexOf(table, 'Danube'))
   })
 
   it('[LADDER-47] a team in the audience votes too', () => {
