@@ -396,9 +396,9 @@ Six propositions, five that fit and the intruder.
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| PAIR-01 | The right answer at 2 s, 5 s and 8 s; a wrong one, with 100 points before; a pass. The same with each of the three answers as the right one | 75, 63 (62.5), 50, -25, 0 | S6, R | unit |
+| PAIR-01 | The right answer at 2 s, 5 s and 8 s; a wrong one, with 100 points before; a pass. The same with each of the three answers as the right one, and with 60 points set in the rules | 75, 63 (62.5), 50, -25, 0; 90, 75, 60, -25, 0 | S6, R | unit |
 | PAIR-02 | Play a round in a game that draws from every theme, then in one of one theme | 8 questions of 8 s, all of the same group. The introduction of the round gives the two options to every screen, before any question. The three choices are in the same order at each question: the first option, the second one, both | R | unit |
-| PAIR-03 | Two rounds with two groups of 12 in the packs, then a third one; then with one group of 12 and one of 5, in a theme each, in rounds of one theme | The two groups, one each, then another kind takes the place. Then only the theme of the large group is offered; once it is played, the small group gives a round of 5 | S8, R | unit |
+| PAIR-03 | Two rounds with two groups of 12 in the packs, then a third one; then with one group of 12 and one of 5, in a theme each, in rounds of one theme; then with 20 and 5 in the same theme, restart the server after a round | The two groups, one each, then another kind takes the place. Then only the theme of the large group is offered; once it is played, the small group gives a round of 5. The large one first again. The group played before the restart does not come back | S8, R | unit |
 | PAIR-04 | Set 12 questions, then 13 | Created; refused | S8 | network |
 | PAIR-05 | In easy, with a group whose questions are all of level 5, and everybody right at once in an adaptive game | The group is played. The level rises, and the questions of the round stay those of the group, without a repetition | S8, R | unit |
 | PAIR-06 | A team of three: right at 6 s and at 7 s, *both* wrong at 1 s; two wrong and one right; three different answers, the right one first; one right and two *Pass*; three *Pass* | 58 (58.3): the majority, with the time of its first vote. -25, once. 75: the first vote decides. 75. 0. Each phone of the team says what the team has answered, and so does the main screen | S7, G3 | unit |
@@ -413,7 +413,7 @@ A chain of six questions, in normal, unless a case says otherwise.
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | CHAIN-01 | The six right answers at 2 s, then at the limit; two of them swapped; four right and two empty; six wrong, with 100 points before; a pass | 180 twice: no speed bonus. 120; 120; 0, no penalty; 0 | S6, R | unit |
-| CHAIN-02 | Right answers in other cases, without accents, with an article, with one letter missing in "Danube", with an accepted variant | 30 points each | R | unit |
+| CHAIN-02 | Right answers in other cases, without accents, with an article, with one letter missing in "Danube", with an accepted variant | 30 points each, and each place marked right on the phone | R | unit |
 | CHAIN-03 | A round in easy, normal, hard; then in an adaptive game whose level is 1.5, 2, 3, 3.5 | 5, 6, 7 questions; 25, 30, 35 s without answers, then 50, 60, 70 s to answer. Then 5, 6, 6, 7. The ranking comes after a single chain | R, S8 | unit |
 | CHAIN-04 | Send the answers during the questions; then once they are over | Refused as too early, and the player can still answer. Then taken | R, S5 | unit |
 | CHAIN-05 | Send five texts, seven texts, six empty ones, six of 80 characters | Refused three times; taken | R | unit |

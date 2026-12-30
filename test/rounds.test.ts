@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Game } from '../server/game.ts'
 import { loadLibrary, questionFault } from '../server/packs.ts'
 import { chainLength } from '../shared/chain.ts'
 import type { QuestionView } from '../shared/messages.ts'
-import { defaultRules as rules } from '../shared/rules.ts'
+import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
 import { normalise } from '../shared/typed.ts'
 import {
   difficulties,
@@ -205,11 +206,17 @@ const groupIn = (table: Table) => {
 }
 
 describe('this one, that one or both', () => {
-  it.each([0, 1, 2])('[PAIR-01] the points, when the right answer is the choice %d', (right) => {
+  const costly = mergeRules({ kinds: { pair: { points: 60 } } })
+  it.each([
+    [0, rules, [75, 63, 50, -25, 0]],
+    [1, rules, [75, 63, 50, -25, 0]],
+    [2, rules, [75, 63, 50, -25, 0]],
+    [0, costly, [90, 75, 60, -25, 0]],
+  ])('[PAIR-01] the points, when the right answer is the choice %d', (right, rules, points) => {
     const library = withQuestions(testLibrary(1), () =>
       group('one', 'g').map((one) => ({ ...one, answer: (['a', 'b', 'both'] as const)[right]! })),
     )
-    const table = played('pair', 5, { library })
+    const table = played('pair', 5, { library, rules })
     table.ids.forEach((_, i) => setScore(table, i, 100))
     const pick = (choice: number): Choose => () => ({ mode: 'four', choice: choice % 3 })
     ask(
@@ -220,7 +227,7 @@ describe('this one, that one or both', () => {
       [3, pick(right + 1), 1],
       [4, nothing, 1],
     )
-    expect(everyone(table, gain)).toEqual([75, 63, 50, -25, 0])
+    expect(everyone(table, gain)).toEqual(points)
     const { solution, spread } = table.game.hostView()
     const labels = ['A g', 'B g', 'A g + B g']
     expect(solution!.answer).toBe(labels[right])
@@ -296,6 +303,21 @@ describe('this one, that one or both', () => {
     toRound(table, 1)
     expect(table.state.round!.keys).toHaveLength(5)
     expect(groupIn(table)).toEqual(['t/two-h'])
+
+    for (let i = 0; i < 10; i++) {
+      const library = only(group('one', 'g', 20), group('one', 'h', 5))
+      const first = played('pair', 1, { library, settings: { rounds: 2 } })
+      expect(groupIn(first)).toEqual(['t/one-g'])
+      until(first, 'ranking')
+      first.game.dispose()
+      const game = new Game(JSON.parse(JSON.stringify(first.state)), library, rules, first.events)
+      game.restore()
+      game.admin({ do: 'resume' })
+      const back = { ...first, game, state: game.state }
+      toRound(back, 1)
+      expect(groupIn(back)).toEqual(['t/one-h'])
+      game.dispose()
+    }
   })
 
   it('[PAIR-05] whatever the difficulty, and whatever the level becomes', () => {
@@ -409,6 +431,7 @@ describe('chain of memory', () => {
     const table = played('chain', 1)
     ask(table, [0, chain('le danub', 'PARIS !', 'Séven', 'monday', 'the blue', 'dog'), 5])
     expect(gain(table, 0)).toBe(180)
+    expect(view(table, 0).result!.places).toEqual(Array(6).fill(true))
   })
 
   it.each([
