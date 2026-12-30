@@ -63,7 +63,7 @@ describe('wrong choices of the blind test', () => {
     let expected = 0
     let found = 0
     let pairs = 0
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 100; i++) {
       const played = new Set<string>()
       const eliminated = new Set<string>()
       const questions = play(lobby({ library, settings }))
@@ -84,9 +84,10 @@ describe('wrong choices of the blind test', () => {
         for (const label of wrong) eliminated.add(label)
       }
     }
-    expect(expected).toBeGreaterThan(30)
-    expect(found / expected).toBeGreaterThan(0.7)
-    expect(found / expected).toBeLessThan(1.3)
+    expect(expected).toBeGreaterThan(40)
+    // Chance alone stays within five standard deviations; the least shown first went over 2.
+    expect(found / expected).toBeGreaterThan(0.5)
+    expect(found / expected).toBeLessThan(1.5)
     expect(pairs > 0).toBe(difficulty === 'hard')
   })
 

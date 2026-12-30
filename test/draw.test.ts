@@ -283,23 +283,29 @@ describe('number of questions', () => {
   })
 
   it.each([true, false])('[DRAW-13] a kind with little content has one short round, mixed: %s', (mixed) => {
-    const library = withQuestions(testLibrary(60), (questions) => [
-      ...questions.filter(({ type }) => type !== 'truefalse'),
-      ...many(3, 'few'),
-    ])
-    const played = (kinds: Kind[]) =>
-      rounds(library, { kinds, rounds: 6, mixed, themes: ['one', 'two', 'three'] }).map(
-        ({ kind, questions }) => ({ kind, count: questions.length }),
-      )
-    for (let i = 0; i < 20; i++) {
-      const list = played(['truefalse', 'risk'])
-      const short = list.filter(({ kind }) => kind === 'truefalse')
-      expect(short).toEqual([{ kind: 'truefalse', count: 3 }])
-      for (const { kind, count } of list) {
-        if (kind === 'risk') expect(count).toBe(rules.kinds.risk.questions)
+    const { truefalse, risk } = rules.kinds
+    const played = (count: number, kinds: Kind[]) => {
+      const library = withQuestions(testLibrary(60), (questions) => [
+        ...questions.filter(({ type }) => type !== 'truefalse'),
+        ...many(count, 'few'),
+      ])
+      const list = rounds(library, { kinds, rounds: 6, mixed, themes: ['one', 'two', 'three'] })
+      const sizes = (kind: Kind) =>
+        list.filter((round) => round.kind === kind).map(({ questions }) => questions.length)
+      return { truefalse: sizes('truefalse'), risk: sizes('risk') }
+    }
+    for (let i = 0; i < 10; i++) {
+      for (const [count, first] of [
+        [3, 3],
+        [truefalse.questions + 3, truefalse.questions],
+      ] as const) {
+        expect(played(count, ['truefalse', 'risk'])).toEqual({
+          truefalse: [first],
+          risk: Array(5).fill(risk.questions),
+        })
       }
     }
-    expect(played(['truefalse'])).toEqual([{ kind: 'truefalse', count: 3 }])
+    expect(played(3, ['truefalse']).truefalse).toEqual([3])
   })
 
   it('[SETUP-19] changes the duration', () => {

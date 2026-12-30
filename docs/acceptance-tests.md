@@ -397,7 +397,7 @@ either is alone in its own.
 | DRAW-10 | Create a game with the settings of the setup page, on two phones in two teams, and play a round of *true or false* | The intro names no theme. Each question shows its own, on the main screen and on the phones. No theme is chosen at the ranking, and the rules on the phones do not speak of it. Nothing overflows | S8, G3 | e2e |
 | DRAW-11 | From the setup page, tick *one round = one theme*, and play a round | The intro names the theme, and the last one chooses the next | S8 | e2e |
 | DRAW-12 | Draw the questions of thousands of small rounds, among one to three themes of one to three families each, after a question already asked or not | No family follows itself in any round where some order avoids it | S8 | unit |
-| DRAW-13 | Six rounds of two kinds, one of which has three questions in all; the same with rounds of one theme; then that kind alone | It has one round of three questions, and the other kind takes its other rounds, all full. Alone, it is played, once | S8 | unit |
+| DRAW-13 | Six rounds of two kinds, one of which has three questions in all, then three more than a round; the same with rounds of one theme; then that kind alone with three | It has one round, of three questions, then full; the other kind takes its other rounds, all full. Alone, it is played, once | S8 | unit |
 
 ## Adaptive difficulty
 
@@ -412,6 +412,7 @@ either is alone in its own.
 | ADAPT-07 | Restart the server after a rise | The level is kept | S8, S4 | unit |
 | ADAPT-08 | In *normal*, a theme with questions of levels 1 to 3 and another of level 5 only, in rounds that draw from both, then in rounds of one theme | The second one only comes once the level is 4 or more, or when the first one has nothing left. In rounds of one theme, it is not offered while the first one has a full round | S8 | unit |
 | ADAPT-09 | On screen, a question that everybody gets right at once, then one that nobody does, then the last one of the game | The main screen says that the difficulty rises, then falls, then nothing. The phones never say it. Nothing overflows | S8, G3 | e2e |
+| ADAPT-10 | A blind test with excerpts of every level; the first one cannot be played | The one that replaces it is at the level of the moment | S8, R | unit |
 
 ## Main screen and reveal
 

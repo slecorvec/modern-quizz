@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { drawFrom } from '../server/draw.ts'
 import { Game } from '../server/game.ts'
 import { firstLevel, nextLevel } from '../server/level.ts'
 import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
@@ -144,6 +145,33 @@ describe('questions', () => {
         }
         expect(drawn.filter(({ theme }, at) => theme === drawn[at - 1]?.theme)).toEqual([])
       }
+      table.game.dispose()
+      // A family that has come three times waits for the one that has not.
+      const of = (subtheme: string) =>
+        statements(1, ['one'], { subtheme }).map((one) => ({ ...one, key: `${one.key}${subtheme}` }))
+      const asked = of('A').slice(0, 3)
+      const next = drawFrom([...of('A').slice(3), ...of('B')], 3, { asked })
+      expect(next.map(({ subtheme }) => subtheme)).toEqual(['B', 'B', 'B'])
+    }
+  })
+
+  it('[ADAPT-10] an excerpt that cannot be played is replaced by one of the level', () => {
+    const songs = levels.flatMap((difficulty) =>
+      Array.from({ length: 5 }, (_, i): Question => {
+        const id = `${'abcde'[difficulty - 1]!.repeat(4)} ${'vwxyz'[i]!.repeat(4)}`
+        const deezer = 10 * difficulty + i
+        return { type: 'audio', key: `p/${id}`, theme: 'one', difficulty, text: '?', answer: id, deezer }
+      }),
+    )
+    for (let i = 0; i < 20; i++) {
+      const settings: Partial<Settings> = { ...adaptive, kinds: ['music'], questions: { music: 2 } }
+      const table = started({ library: libraryOf(songs), settings })
+      table.playsMusic = false
+      until(table, 'loading')
+      const { id, key } = table.state.current!
+      table.game.markTrack(id, false)
+      expect(table.state.current!.key).not.toBe(key)
+      expect(levelOf(table)).toBe(2)
       table.game.dispose()
     }
   })
