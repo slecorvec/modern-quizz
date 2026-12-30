@@ -58,6 +58,10 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       const more = games.length > 0 ? [`mini-games: ${words(games)}`] : []
       return [who, `starts. Rounds: ${words(f['plan'])}`, [...more, ...sides]]
     }
+    case 'token':
+      return [who, `${f['on'] ? 'places' : 'takes back'} a bonus token on round ${f['round']}`]
+    case 'tokens-back':
+      return [who, `gives back the bonus token of ${words(f['sides'])}: round ${f['round']} ${f['reason']}`]
     case 'duel':
       return [who, `asks for a duel against ${f['target']}`]
     case 'interlude':
@@ -114,7 +118,8 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
           ...(f['sides'] as Any[]).map((one) => {
             const step = one.level === undefined ? '' : `, level ${one.level}${one.left ? ` (${one.left})` : ''}`
             const answer = one.decided === undefined ? '' : `, answer ${said(one.decided)}`
-            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}${answer}`
+            const token = one.token ? ', with a bonus token' : ''
+            return `= ${one.name}: ${signed(one.change)} -> ${one.score} points${step}${answer}${token}`
           }),
         ],
       ]

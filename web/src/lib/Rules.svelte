@@ -2,7 +2,7 @@
   import type { Options } from '../../../shared/messages.ts'
   import { defaultRules } from '../../../shared/rules.ts'
   import { voted, type Kind } from '../../../shared/types.ts'
-  import { i18n, share, t } from './i18n.svelte.ts'
+  import { i18n, number, share, t } from './i18n.svelte.ts'
   import { publicInfo } from './session.svelte.ts'
 
   /** What a player could not guess, for the settings of this game only. */
@@ -48,6 +48,12 @@
     {#if options.games}<li><b>{t('ruleGames')}</b> {t('ruleGamesMore')}</li>{/if}
     {#if options.duels}
       <li><b>{t('ruleDuel')}</b> {t('ruleDuelMore', { n: rules.duel.points })}</li>
+    {/if}
+    {#if options.tokens}
+      <li>
+        <b>{t(rules.tokens.count === 1 ? 'ruleTokens1' : 'ruleTokens', { n: rules.tokens.count })}</b>
+        {t('ruleTokensMore', { gain: number(rules.tokens.gain) })}
+      </li>
     {/if}
     {#if options.lastDouble}<li><b>{t('ruleDouble')}</b> {t('ruleDoubleMore')}</li>{/if}
     {#if options.mixed}

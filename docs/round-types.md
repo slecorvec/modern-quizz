@@ -329,6 +329,14 @@ plays, is in the [specification](spec.md#duels). **[P]** The numbers, in the rul
 | The other one | 0 |
 | Any other player | 100 points when right, and up to 50 for speed; 0 when wrong |
 
+### Bonus tokens
+
+The [bonus tokens](spec.md#bonus-tokens) are not a round.
+
+- **[D]** 3 tokens per side for a game. The gains of a round played with one are multiplied by 1.5.
+- **[D]** Rounded once, with the speed bonus and the last round doubled: a right *true or false* at 5 s is worth
+  65.625 points; with a token in a doubled round, 197 (196.875). A wrong one costs 50 there, as without a token.
+
 ### Where is it?
 
 **[D]** Accepted for a later stage: a place is named or shown, and each player puts a pin on a blank

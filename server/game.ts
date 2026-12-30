@@ -23,6 +23,7 @@ import type {
   Spread,
   Standing,
   TeamView,
+  TokenView,
   TrackView,
 } from '../shared/messages.ts'
 import { playFits, readMini } from '../shared/minigames.ts'
@@ -83,6 +84,7 @@ import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 import { counts, summarise, type Summary } from './recap.ts'
 import { freeAt, offerOf, paidBefore, priceAt, readFree } from './rights.ts'
+import { tokenOn, tokensLeft, type Token } from './tokens.ts'
 import { decide } from './votes.ts'
 
 export const maxPlayers = 300
@@ -193,6 +195,8 @@ interface Asked {
   before?: Record<string, Climb>
   /** Adaptive difficulty: what it changed the level by. */
   shift?: number
+  /** The sides whose gain a bonus token multiplied. */
+  tokens?: string[]
 }
 
 interface Round {
@@ -204,6 +208,8 @@ interface Round {
   index: number
   /** Rising ladder: by side. Whoever arrived since has none, and is in the audience. */
   climbs?: Record<string, Climb>
+  /** How many questions were drawn: fewer are left when some cannot be played. */
+  size?: number
 }
 
 /** An interlude being played, which has taken the place of a round. */
@@ -265,6 +271,8 @@ export interface GameState {
   tracks?: string[]
   /** Adaptive difficulty only. */
   level?: number
+  /** The bonus tokens placed so far. */
+  tokens?: Token[]
   /** The ranking after each round. Absent from the games saved before the recap. */
   rankings?: Ranking[]
 }
@@ -894,7 +902,7 @@ export class Game {
     state.roundIndex++
     state.themeChoice = null
     state.lastTheme = theme ?? state.lastTheme
-    state.round = { kind, theme, keys, index: 0 }
+    state.round = { kind, theme, keys, index: 0, size: keys.length }
     if (kind === 'ladder') {
       this.giveBack()
       state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
@@ -1195,6 +1203,80 @@ export class Game {
     // A mini-game before a round comes after the ranking.
     if (state.phase !== 'reveal' || state.interlude?.after === 0 || this.sides().length < 2) return false
     return this.nextRound() === state.roundIndex + 1 && this.canDuel()
+  }
+
+  // --- Bonus tokens ----------------------------------------------------------------------
+
+  /** Only during the intro of a round that has points of its own to multiply. */
+  private tokensOpen() {
+    const { settings, phase, interlude, round } = this.state
+    return !!settings.tokens && phase === 'intro' && !interlude && !!round && !round.climbs
+  }
+
+  /** Places a token on the round, or takes back the one of the side. */
+  placeToken(id: string, on: boolean): ErrorCode | null {
+    const { state, rules } = this
+    const player = this.byId(id)
+    if (!player || !this.tokensOpen()) return 'token-refused'
+    const side = this.sideOf(player).id
+    const placed = tokenOn(state.tokens, side, state.roundIndex)
+    // Tapped twice, or a team-mate was quicker: the phone shows it.
+    if (on === !!placed) return null
+    if (placed && !this.canTakeBack(placed, id)) return 'token-refused'
+    if (on && tokensLeft(rules, state.tokens, side) < 1) return 'token-refused'
+    state.tokens = (state.tokens ?? []).filter((token) => token !== placed)
+    if (on) state.tokens.push({ side, round: state.roundIndex, by: id, nick: player.nick })
+    this.log('token', { ...this.who(id), on, round: state.roundIndex + 1 })
+    this.events.save()
+    this.events.told(player.team ? this.members(player.team).map((mate) => mate.id) : [id])
+    return null
+  }
+
+  private canTakeBack({ by }: Token, id: string) {
+    return by === id || !this.byId(by)
+  }
+
+  /** The sides whose gains are multiplied, for the running question. */
+  private boosted(): string[] {
+    const { tokens = [], roundIndex, interlude } = this.state
+    return interlude ? [] : tokens.filter(({ round }) => round === roundIndex).map(({ side }) => side)
+  }
+
+  /** The questions of a round that have been revealed, whatever interrupted it left out. */
+  private revealedIn(round: number) {
+    const { history } = this.state
+    return history.filter((one) => one.round === round && one.kind !== 'mini' && one.kind !== 'duel')
+  }
+
+  /** The round is over: was it cancelled, or cut short for want of questions? */
+  private returnTokens() {
+    const { round, roundIndex, tokens = [] } = this.state
+    const placed = tokens.filter((token) => token.round === roundIndex && !token.back)
+    if (!round || placed.length === 0) return
+    const cut = round.keys.length < (round.size ?? 0)
+    if (!cut && this.revealedIn(roundIndex).some(counts)) return
+    for (const token of placed) token.back = true
+    const sides = placed.flatMap(({ side }) => this.nameOf(side) ?? [])
+    this.log('tokens-back', { round: roundIndex + 1, sides, reason: cut ? 'cut short' : 'cancelled' })
+  }
+
+  private tokenView(id: string, side: string): TokenView | null {
+    const { settings, tokens, roundIndex, interlude } = this.state
+    if (!settings.tokens) return null
+    const placed = interlude ? undefined : tokenOn(tokens, side, roundIndex)
+    return {
+      left: tokensLeft(this.rules, tokens, side),
+      open: this.tokensOpen(),
+      by: placed ? (this.byId(placed.by)?.nick ?? placed.nick) : null,
+      own: !!placed && this.canTakeBack(placed, id),
+      back: !!placed?.back,
+    }
+  }
+
+  /** Told to the room once the first question of the round is over, not before. */
+  private tokensShown({ round, tokens = [] }: Asked): SideView[] {
+    if (round === undefined || this.revealedIn(round).length !== 1) return []
+    return this.ranked().flatMap(({ id }) => (tokens.includes(id) ? this.sideView(id)! : []))
   }
 
   // --- Draw ------------------------------------------------------------------------------
@@ -1704,6 +1786,7 @@ export class Game {
       round: state.interlude?.after === 0 ? state.interlude.round : state.roundIndex,
       // They are for the question after a duel.
       actions: duel ? [] : state.bought.map((action) => ({ ...action, paid: 0, points: 0 })),
+      ...(this.boosted().length > 0 && { tokens: this.boosted() }),
       ...(duel && { duel: { challenger: duel.challenger, opponent: duel.opponent, winner: null } }),
     }
     if (!duel) state.bought = []
@@ -1791,6 +1874,7 @@ export class Game {
       given.map(([, outcome]) => outcome),
       asked.double ? 2 : 1,
       asked.deal ?? undefined,
+      asked.tokens?.includes(side.id) ? this.rules.tokens.gain : 1,
     )
     // Nobody loses anything in a duel.
     const points = asked.duel ? Math.max(0, worth) : worth
@@ -1849,6 +1933,7 @@ export class Game {
   private enterRanking() {
     const { state, rules } = this
     this.settleClimbs()
+    this.returnTokens()
     state.current = null
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
@@ -2771,11 +2856,11 @@ export class Game {
 
   options(): Options {
     const { settings, plan } = this.state
-    const { kinds, teams, actions, lastDouble, rounds, mixed = false, games = false, duels = false } = settings
+    const { kinds, teams, actions, lastDouble, rounds, mixed = false, games = false, duels = false, tokens = false } = settings
     // The plan is made at the start; nothing is doubled in a game of one round.
     // Nor is there a ranking before another round.
     const several = (plan.length || rounds) > 1
-    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several }
+    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several, tokens }
   }
 
   private common(): CommonView {
@@ -2904,6 +2989,7 @@ export class Game {
       bought: this.boughtView(side.id),
       rivals: this.rivalsOf(side),
       freeAction: this.withActions() && readFree(side.free).length > 0 && !this.endsOnLadder(),
+      token: this.tokenView(id, side.id),
       climb,
       podium: over ? standings.slice(0, 3) : null,
       recap: this.recap(standings)?.players.get(id) ?? null,
@@ -2964,6 +3050,7 @@ export class Game {
       race: this.raceView(),
       shift: state.phase === 'reveal' ? this.shiftOf(last!) : null,
       decided: state.phase === 'reveal' ? this.decided(last!) : [],
+      tokens: state.phase === 'reveal' ? this.tokensShown(last!) : [],
       fallen: state.phase === 'reveal' ? this.fallen(last!) : [],
       track: this.trackView(),
       picture: this.pictureView(),

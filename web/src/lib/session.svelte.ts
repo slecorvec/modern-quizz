@@ -175,6 +175,10 @@ export class Session {
   chooseDuelTheme(theme: string) {
     this.client.send({ type: 'duel', do: 'theme', theme })
   }
+  placeToken(on: boolean) {
+    this.error = null
+    this.client.send({ type: 'token', on })
+  }
   buy(purchase: Purchase) {
     this.error = null
     this.client.send({ type: 'action', ...purchase })

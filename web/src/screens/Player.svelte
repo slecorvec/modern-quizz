@@ -24,6 +24,7 @@
   import Order from '../lib/Order.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
+  import Token from '../lib/Token.svelte'
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
   import { i18n, number, ordinal, recall, remember, share, t } from '../lib/i18n.svelte.ts'
@@ -559,7 +560,11 @@
         {#if duel.theme}<small class="own-theme">{themeName(duel.theme)}</small>{/if}
       {:else if view.progress && view.phase !== 'podium'}
         <span class="soft number progress">
-          {#if view.round?.double}<b class="double">×2</b>{/if}
+          <!-- One above the other: a nickname needs the width. -->
+          <span class="times">
+            {#if view.round?.double}<b class="double">×2</b>{/if}
+            {#if view.token?.by && !view.token.back}<b class="double">×{number(rules.tokens.gain)}</b>{/if}
+          </span>
           {t('questionShort', { n: view.progress.index + 1, total: view.progress.total })}
         </span>
         <!-- The theme of a whole round is given at its intro. -->
@@ -742,6 +747,14 @@
         {#if view.round.theme}<p class="theme">{themeName(view.round.theme)}</p>{/if}
         <p>{i18n.names.kinds[view.round.kind].rule}</p>
         {#if view.round.double}<p><b class="double">{t('double')}</b></p>{/if}
+        {#if view.token?.open}
+          <Token
+            token={view.token}
+            gain={rules.tokens.gain}
+            team={view.me.team !== null}
+            onplace={(on) => session.placeToken(on)}
+          />
+        {/if}
       {/if}
       {@render bought()}
     </section>
@@ -1091,6 +1104,12 @@
       {#if view.nextInterlude}
         <p class="soft">{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
       {/if}
+      {#if view.token}
+        <p class="soft">
+          {#if view.token.back}<b>{t('tokenReturned')}</b>{/if}
+          {t('tokensLeft', { n: view.token.left })}
+        </p>
+      {/if}
       {#if view.freeAction}
         {const later = $derived(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}
         <p><b>{t(view.me.team ? `${later}Team` : later)}</b></p>
@@ -1326,6 +1345,16 @@
     color: var(--on-lamp);
     border-radius: 99px;
     padding: 0.15rem 0.6rem;
+  }
+  .times {
+    display: inline-grid;
+    gap: 0.1rem;
+    vertical-align: middle;
+    text-align: center;
+  }
+  .times .double:not(:only-child) {
+    padding-block: 0;
+    line-height: 1.2;
   }
   .huge {
     font-size: 5rem;

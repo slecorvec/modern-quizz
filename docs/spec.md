@@ -284,8 +284,8 @@ real games.
 - **[D]** Kinds of rounds: classic questions, music blind test, film clips with a line to
   guess, pictures from films, series and comics to recognise. Very short
   [mini-games](#mini-games) are scattered between them.
-- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, each
-  theme, each kind of round (video, blind test, pictures…).
+- **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, bonus
+  tokens, each theme, each kind of round (video, blind test, pictures…).
 - **[P]** Also set: actions, difficulty, language, packs, number of rounds (8 by default, 20 at
   most). Teams and actions are on by default, and each is set without the other. **[D]** The setup
   screen estimates the duration of the game.
@@ -405,6 +405,28 @@ The duel of *Tout le monde veut prendre sa place*. Its numbers are in [round-typ
   the strongest team wins 80 % of games instead of 77 %, and the gap between the first and the last goes back up from
   1900 points to 2150. The last side, right 40 times out of 100, wins 32 % of its duels. A duel is a chance to
   come back at once, not a help on average: over a game, it brings more to those ahead.
+
+### Bonus tokens
+
+Their numbers are in [round-types.md](round-types.md#bonus-tokens).
+
+- **[D]** Each side has 3 tokens for the whole game. During the intro of a round, once its kind and its theme
+  are shown and before any question, a phone can place one on that round: the gains of the side are then
+  multiplied by 1.5, its losses never. One token per round.
+- **[D]** A setting switches the tokens on or off, **[P]** off by default in the setup. A game saved without it
+  has none.
+- **[D]** In a team, the first member who taps decides, and the others see it. The token can be taken back until
+  the intro ends, **[P]** by the member who placed it, or by anybody once that member has been removed.
+- **[D]** None can be placed on a mini-game, a duel or a *rising ladder*. **[P]** A mini-game in the middle of a
+  round is not multiplied either.
+- **[D]** With the last round doubled, both apply, once each, and the result is rounded once.
+- **[D]** The main screen says at the reveal of the first question of the round who has placed one, never
+  before. **[P]** Nor do the phones of the others.
+- **[D]** The tokens left are shown on the phones; those that are not used are worth nothing.
+- **[D]** A token is given back when its round is cancelled, or ends early for want of questions. **[P]** Cancelled:
+  none of its questions counts, each one having been skipped, or left without any answer. The points already
+  won stay multiplied.
+- **[P]** [Actions](#actions) apply to the gain as multiplied. A player who arrives during the game has 3 tokens too.
 
 ### Sub-themes
 
@@ -598,7 +620,7 @@ The fields are described in [pack-format.md](pack-format.md).
   shown, its theme, its right answer and its difficulty; each change of the level of an
   [adaptive](#adaptive-difficulty) game, with the questions drawn again; each answer in clear, with the time claimed by the phone
   and the time counted; each answer that does not count, with the reason; at the reveal, the verdict of
-  each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the
+  each player, what each side wins or loses and why; the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
   theme, and who chose it; the ranking after each round, and who gets the free actions; every command of the admin; pauses, flags and
   "I was right"; the music that could not be played; the podium and the end.
 - **[P]** Read alone, the journal is enough to find the final scores again.
@@ -698,7 +720,7 @@ where noted, by hand.
 ## 14. Out of scope
 
 - **[P]** From the owner's design notes: teams playing in turns, the race-style finale,
-  the 500-point entry threshold, power tokens, jokers (the lifelines of the rising ladder aside) and
+  the 500-point entry threshold, power tokens (the [bonus tokens](#bonus-tokens) aside), jokers (the lifelines of the rising ladder aside) and
   sabotages, perfect round
   bonus, and answers judged aloud by a host. The rules above replace them.
 - **[P]** Player accounts, native apps, a public marketplace of packs.

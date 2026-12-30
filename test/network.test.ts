@@ -1279,6 +1279,32 @@ describe.concurrent('bad network', () => {
     }
   })
 
+  it('[TOKEN-13] a token is placed by a phone, during an intro only', async ({ expect }) => {
+    const rules = mergeRules({ phases: { intro: 30 }, kinds: { truefalse: { limit: 30 } } }, quick)
+    const { host, phones } = await gather(['Ana', 'Bob'], { kinds: ['truefalse'], tokens: true }, rules)
+    const [ana, bob] = phones
+    host.admin({ do: 'start' })
+    await until(() => !!ana.player!.token?.open, 'the intro')
+    for (const on of ['yes', undefined]) ana.client.send({ type: 'token', on } as never)
+    host.client.send({ type: 'token', on: true })
+    ana.client.send({ type: 'token', on: true })
+    await until(() => ana.player!.token!.by === 'Ana', 'the token')
+    expect(ana.player!.token).toMatchObject({ left: 2, own: true })
+    host.admin({ do: 'next' })
+    await bob.opened()
+    bob.client.send({ type: 'token', on: true })
+    await until(() => bob.errors.length > 0, 'the refusal')
+    expect(bob.errors).toEqual(['token-refused'])
+    expect(bob.player!.token).toMatchObject({ left: 3, by: null })
+    for (const screen of [host, bob]) {
+      for (const message of screen.messages()) {
+        if (message.type !== 'view') continue
+        expect(JSON.stringify(message.view)).not.toContain('"by":"Ana"')
+        expect(message.view).toMatchObject(message.view.role === 'host' ? { tokens: [] } : { token: {} })
+      }
+    }
+  })
+
   it('[SEC-01] the place of the right answer says nothing', async ({ expect }) => {
     const rules = mergeRules({ kinds: { risk: { questions: 40 } } }, quick)
     const library = testLibrary(40)

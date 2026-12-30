@@ -477,7 +477,7 @@ export async function createApp(config: Config, library: Library, store: Store):
 
   const fail = (client: Client, code: ErrorCode) => send(client, { type: 'error', code })
 
-  type Request = Extract<ClientMessage, { type: 'join' | 'team' | 'duel' | 'action' | 'lifeline' | 'admin' }>
+  type Request = Extract<ClientMessage, { type: 'join' | 'team' | 'duel' | 'token' | 'action' | 'lifeline' | 'admin' }>
   /** None of these messages holds a key. */
   const refuse = (client: Client, asked: Request, error: ErrorCode) => {
     const game = client.game!
@@ -579,6 +579,11 @@ export async function createApp(config: Config, library: Library, store: Store):
       case 'duel': {
         if (message.do === 'theme') return game.chooseDuelTheme(player, message.theme)
         const problem = game.challenge(player, message.target)
+        if (problem) refuse(client, message, problem)
+        return
+      }
+      case 'token': {
+        const problem = game.placeToken(player, message.on)
         if (problem) refuse(client, message, problem)
         return
       }

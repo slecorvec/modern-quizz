@@ -33,6 +33,7 @@ export const words = {
     oneTheme: 'Une manche = un seul thème',
     games: 'Mini-jeux',
     duels: 'Duels',
+    tokens: 'Jetons bonus',
   },
   en: {
     newGame: 'Create a game',
@@ -54,6 +55,7 @@ export const words = {
     oneTheme: 'One round = one theme',
     games: 'Mini-games',
     duels: 'Duels',
+    tokens: 'Bonus tokens',
   },
 }
 /** The names of the kinds of rounds, as the screens show them. */
@@ -118,13 +120,18 @@ export async function fits(page: Page, name: string) {
   if (name.includes('host')) await expect(page.locator('nav')).toBeInViewport({ ratio: 1 })
 }
 
+/** Options of the setup that are off in a test unless they are what it tests. */
+export const extras = ['tokens'] as const
+export type Extra = (typeof extras)[number]
+
 /** On the setup page: these kinds of rounds only, and mini-games or duels only when they are what is tested. */
-export async function choose(host: Page, lang: Lang, kinds: Kind[], games = false, duels = false) {
+export async function choose(host: Page, lang: Lang, kinds: Kind[], games = false, duels = false, wanted: Extra[] = []) {
   for (const kind of offeredKinds) {
     await host.getByLabel(kindNames[lang][kind]).setChecked(kinds.includes(kind))
   }
   await host.getByLabel(words[lang].games).setChecked(games)
   await host.getByLabel(words[lang].duels).setChecked(duels)
+  for (const extra of extras) await host.getByLabel(words[lang][extra]).setChecked(wanted.includes(extra))
 }
 
 /** Changes the settings that the setup page sends: those of an older one, for instance. */
@@ -146,6 +153,7 @@ export async function openGame(
   mixed = false,
   games = false,
   duels = false,
+  wanted: Extra[] = [],
 ) {
   const w = words[lang]
   const host = await (
@@ -158,7 +166,7 @@ export async function openGame(
   const older = kinds.includes('sudoku')
   // Rounds of sudoku only come from an older page: this one needs another kind to create a game, and
   // a library may have no question of that kind at the difficulty wanted.
-  await choose(host, lang, older ? [...kinds, 'truefalse'] : kinds, games, duels)
+  await choose(host, lang, older ? [...kinds, 'truefalse'] : kinds, games, duels, wanted)
   const levels: Record<string, string> = { Facile: 'easy', Normale: 'normal', Difficile: 'hard' }
   const level = older && difficulty ? { difficulty: levels[difficulty] } : {}
   if (older) await sends(host, (settings) => ({ ...settings, ...level, kinds }))

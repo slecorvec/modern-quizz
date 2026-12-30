@@ -70,20 +70,17 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
-  const [teams, actions, games, duels, double] = [
-    'Jouer en équipes',
-    'Actions entre joueurs',
-    w.games,
-    w.duels,
-    'Dernière manche doublée',
-  ].map((name) => page.getByLabel(name)) as [Locator, Locator, Locator, Locator, Locator]
+  const options: [name: string, on: boolean][] = [
+    ['Jouer en équipes', true],
+    ['Actions entre joueurs', true],
+    [w.games, true],
+    [w.duels, true],
+    [w.tokens, false],
+    ['Dernière manche doublée', true],
+  ]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')
   await expect(page.getByRole('radio', { name: 'Normale' })).toBeChecked()
-  await expect(teams).toBeChecked()
-  await expect(actions).toBeChecked()
-  await expect(games).toBeChecked()
-  await expect(duels).toBeChecked()
-  await expect(double).toBeChecked()
+  for (const [name, checked] of options) await expect(page.getByLabel(name)).toBeChecked({ checked })
 
   const { themes, packs } = realLibrary()
   const offered = {
@@ -97,7 +94,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
   )
-  boxes.push(teams, actions, games, duels, double)
+  boxes.push(...options.map(([name]) => page.getByLabel(name)))
   await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
     kinds.length,
   )

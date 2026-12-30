@@ -12,6 +12,7 @@ import { labelOf } from '../shared/tracks.ts'
 import type { Kind, Playable } from '../shared/types.ts'
 import { duelsOf } from './duel.ts'
 import type { GameState } from './game.ts'
+import { tokenOn } from './tokens.ts'
 
 type Asked = GameState['history'][number]
 /** A question of a round: a mini-game says nothing of what a player knows, and a duel has its own stakes. */
@@ -197,7 +198,9 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
       const score = scores[i]!
       // The first ranking of a game saved before the recap covers several rounds.
       if (score === null || (i === 0 && index > 0)) return []
-      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0) }]
+      const token = tokenOn(state.tokens, id, index)
+      const boosted = !!token && !token.back
+      return [{ index, kind, theme, points: score - (scores[i - 1] ?? 0), ...(boosted && { token: true as const }) }]
     })
   }
 

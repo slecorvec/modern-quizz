@@ -55,6 +55,7 @@
       "sudoku": 60
     }
   },
+  "tokens": { "count": 3, "gain": 1.5 },
   "duel": { "points": 200, "choice": 10, "shown": 3 },
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },

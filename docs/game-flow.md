@@ -11,7 +11,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | --- | --- | --- | --- |
 | Setup | Admin decides | Settings and estimated duration | |
 | Lobby | Admin decides | Large QR code, live list of players and teams | Nickname, rules, team |
-| Round intro | 8 s | Kind of round, theme if it has a single one, rule in one sentence | Same sentence |
+| Round intro | 8 s | Kind of round, theme if it has a single one, rule in one sentence | Same sentence; [bonus token](#bonus-token) |
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
 | Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
@@ -75,6 +75,19 @@ A [duel](spec.md#duels) comes right after the ranking where it was asked for. **
 - The screens say *Duel* in the place of the number of the round and of the question.
 - *Pause*, *Next*, *Skip* and *Flag* work as on a question. *Next* while the opponent chooses draws the theme. After
   *Skip*, the game goes on without the duel.
+
+### Bonus token
+
+With the [bonus tokens](spec.md#bonus-tokens) switched on. **[P]**
+
+- *Intro* of a round: a button of the phone places a token and says what it does and how many are left. Once one
+  is placed, every phone of the side says so, with the nickname in a team; the phone that placed it can take it back. Without
+  any left, the phone says so.
+- During the questions of that round, the header of the phone has a "×1,5", next to the "×2" of a doubled round.
+- *Reveal* of the first question of the round: the main screen names the sides that have placed one, eight at
+  most, the best ranked first, and how many others.
+- *Ranking*: the phone says how many tokens are left, and that one has been given back.
+- *Summary*: on the phones, the rounds played with a token are marked.
 
 ## 2. Setup and lobby
 
@@ -287,6 +300,7 @@ switched on, with the values of the rules file:
 - **[P]** mini-games may come at any time, and nothing can be lost in them;
 - the duel: who can ask for one and when, what the first of the two wins, what the others play for, and that
   actions do not apply to it;
+- **[P]** the bonus tokens: how many, what one does, when it is placed, and on what it cannot be;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
   quarter, in the rounds where an answer can be wrong; the team loses 25 points once when nobody is
   right; in *true or false* and the *rising ladder*, one answer for the team: the majority wins, the first

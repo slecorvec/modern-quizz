@@ -195,10 +195,23 @@ export interface ClimbView {
   again: boolean
 }
 
+/** The bonus tokens of a side: on its own phones only. */
+export interface TokenView {
+  left: number
+  /** One can be placed or taken back, now. */
+  open: boolean
+  /** Nickname of who has placed one on the running round. */
+  by: string | null
+  /** This phone can take it back. */
+  own: boolean
+  /** The one of this round has been given back. */
+  back: boolean
+}
+
 /** What the rules shown to the players depend on. */
 export type Options = Pick<
   Settings,
-  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels'
+  'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels' | 'tokens'
 >
 
 /** Somebody named in the summary of the game: a player, or a side. */
@@ -259,7 +272,8 @@ export interface PlayerRecap {
   streak: number
   bestKind: Kind | null
   bestQuestion: { text: string; points: number } | null
-  rounds: { index: number; kind: Kind; theme: string | null; points: number }[]
+  /** `token`: played with a bonus token. */
+  rounds: { index: number; kind: Kind; theme: string | null; points: number; token?: true }[]
   /** Of the side; null when it has played none. `nobody`: neither was right. */
   duels: { won: number; lost: number; nobody: number } | null
   /** Null for a player alone. */
@@ -392,6 +406,8 @@ export interface PlayerView extends CommonView {
   freeAction: boolean
   /** Whom the side can challenge, now, the best one first; null when it cannot. */
   rivals: SideView[] | null
+  /** Null without bonus tokens. */
+  token: TokenView | null
   climb: ClimbView | null
   podium: Standing[] | null
   recap: PlayerRecap | null
@@ -422,6 +438,8 @@ export interface HostView extends CommonView {
   shift: 'up' | 'down' | null
   /** True or false: what each team has answered at the revealed question. */
   decided: { name: string; badge: number; answer: boolean; right: boolean }[]
+  /** Who has placed a bonus token on the round: at its first reveal only. */
+  tokens: SideView[]
   /** Rising ladder: who left it at the revealed question. */
   fallen: { name: string; badge: number | null; left: Left; points: number }[]
   /** Of the running question, or of the next one as soon as it is known. */
@@ -453,6 +471,7 @@ export type ErrorCode =
   | 'action-refused'
   | 'target-taken'
   | 'duel-refused'
+  | 'token-refused'
   | 'lifeline-refused'
   | 'removed'
 
@@ -481,6 +500,8 @@ export type ClientMessage =
   | { type: 'theme'; theme: string }
   | { type: 'duel'; do: 'ask'; target: string }
   | { type: 'duel'; do: 'theme'; theme: string }
+  /** Places a bonus token on the round, or takes it back. */
+  | { type: 'token'; on: boolean }
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }

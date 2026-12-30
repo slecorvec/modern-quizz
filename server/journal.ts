@@ -192,7 +192,7 @@ export function revealed(
   question: Playable,
   { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
 ): Fields {
-  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, duel } = history.at(-1)!
+  const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, duel, tokens } = history.at(-1)!
   const playerOf = (one: string | null) => players.find((player) => player.id === one)
   const teamOf = (one: string | null | undefined) => teams.find((team) => team.id === one)
   const nameOf = (one: string | null) => playerOf(one)?.nick ?? teamOf(one)?.name ?? null
@@ -205,6 +205,7 @@ export function revealed(
       if (!player) return []
       const outcome = outcomes[one]
       const factor = double ? 2 : 1
+      const boost = tokens?.includes(player.team ?? one) ? rules.tokens.gain : 1
       return {
         id: one,
         player: player.nick,
@@ -215,7 +216,7 @@ export function revealed(
         // What this answer is worth alone; on a ladder and in a duel, only the side has points.
         ...(outcome &&
           kind !== 'ladder' &&
-          kind !== 'duel' && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined).points }),
+          kind !== 'duel' && { points: pointsOf(rules, question, [outcome], factor, deal ?? undefined, boost).points }),
       }
     }),
     sides: [...teams, ...players.filter(({ team }) => !team)].map((side) => {
@@ -226,6 +227,7 @@ export function revealed(
         name: nameOf(side.id),
         ...(finals && side.id in finals && { decided: inClear(finals[side.id], deal) }),
         ...(finals && climb && { level: climb.level, left: climb.left }),
+        ...(tokens?.includes(side.id) && { token: true }),
         points,
         bonus,
         paid: paid(side.id),

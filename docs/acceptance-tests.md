@@ -25,7 +25,7 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), the music blind test and the
 hidden picture: the Live game with *music blind test*, *hidden picture*, *fun with flags*,
 *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline* and *rising ladder*, the
-mini-games, *small sudoku* among them, the duels, simple teams, and the actions.
+mini-games, *small sudoku* among them, the duels, the bonus tokens, simple teams, and the actions.
 
 **Out of scope:** film clips, Open mode.
 
@@ -38,7 +38,7 @@ sent exactly at the limit, which is still in time. A network delay is a round tr
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
 | SETUP-01 | From the home page, create a game. Close the tab, open the home page again, then go back to the game | Neither a password nor a name is asked. The home page offers the way back, and the browser is still the admin | S3, G2 | e2e |
-| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games and duels on, last round doubled, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds. Teams, actions, mini-games, duels, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
+| SETUP-02 | Look at the setup before touching anything | 8 rounds, normal difficulty, teams, actions, mini-games and duels on, last round doubled, bonus tokens off, every kind of round on but the *rising ladder*. The *small sudoku* is not among the kinds. Teams, actions, mini-games, duels, bonus tokens, last round doubled, each theme, each kind of round (under the name of its show), and packs can be set; each pack shows its licence and the attribution of its source; the question language too, when the packs offer several | S6, S8 | e2e |
 | SETUP-03 | Compute the duration of one round of each kind | *Choose your risk* 277 s, *true or false* 228 s, *four hints* 180 s, *estimate* 182 s (181.75), *timeline* 210 s, *sudoku* 197 s, *rising ladder* 668 s, *music blind test* 341 s (340.5), *hidden picture* 165 s, *fun with flags* 217 s. Four, two and two of the first three: 1,924 s, about 32 minutes | G2 | unit |
 | SETUP-04 | Keep only *true or false*, without mini-games, then change the number of rounds from 8 to 4 | The displayed duration changes at once, from about 30 minutes to about 15 | G2 | e2e |
 | SETUP-05 | Draw questions in easy, normal, then hard | Only levels 1 and 2, then 1 to 3, then 3 to 5 | S8 | unit |
@@ -354,6 +354,30 @@ right one of the four choices.
 | DUEL-24 | The same screens in English, two teams, with an action bought before | The texts are in English, and the phones say that the action is not for the duel | S7, S8 | e2e |
 | DUEL-25 | On the setup page, look at *Duels*, then switch them off, and create a game each time | On at first, with a box that explains it and says that it is not in the duration, which does not change. The rules shown to the players speak of the duel only when it is on | S8, G2 | e2e |
 | DUEL-26 | A rules file with other values for the duel | The points and the time to choose the theme are those of the file | R, I | unit |
+
+## Bonus tokens
+
+Unless a case says otherwise, every player is alone, the bonus tokens are on, and the rounds are of two questions of
+*true or false*.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| TOKEN-01 | Place a token during the intro of a round, twice; take it back, twice; place it again; then try during the reading, the question, the reveal and the ranking; the same with the setting off, then absent | 3 tokens at first, 2 once it is placed, 3 once taken back, never less for a second tap. Refused after the intro, to place as to take back. Without the setting, no phone hears of tokens, and they are refused | S8 | unit |
+| TOKEN-02 | Ana with a token, Bob without: both right at 2 s, both wrong, both silent; then an *estimate* 8 % away at 2 s; then the next round, without a token | 113 (112.5) and 75; −25 each; 0; 169 (168.75) and 113 (112.5). The next round is worth its usual points | S8, R | unit |
+| TOKEN-03 | The last round, doubled, with a token: right at 5 s, then wrong | 197 (196.875: neither 196 nor 198), then −50 | S8, R | unit |
+| TOKEN-04 | In a team of three, one places a token, a second one taps too, then wants to take it back; the first one takes it back; the second one places it, then is removed from the game | One token only, and the three phones say who placed it. The second one is refused, the first one is not. After the removal, another member can take it back | S8, G1 | unit |
+| TOKEN-05 | Try during the intro of a mini-game before a round, of a duel, of a *rising ladder*; then play a mini-game in the middle of a round with a token | Refused each time. The mini-game is worth its usual points, and the questions around it are multiplied | S8 | unit |
+| TOKEN-06 | Four rounds, a token on each of the first three | 2, 1, then none left; refused in the fourth one, which is worth its usual points | S8 | unit |
+| TOKEN-07 | Two sides out of three place a token: look at everything the main screen and the phones receive, from the intro to the reveal of the second question; the same with a first question skipped before its reveal | Before the first reveal, only the phones of a side know of its token. At that reveal, the main screen names the two, the best ranked first. Nothing any more at the next one. With the skip, it is said at the first reveal there is | S8, G1 | unit |
+| TOKEN-08 | With a token: skip both questions; skip one, answer the other; a blind test whose tracks cannot be played any more, after one question; a round played to its end | Given back, spent, given back, spent. The points won in the blind test stay multiplied. The phone says at the ranking that it has been given back | S8, G1 | unit |
+| TOKEN-09 | Ana has a token and is right at 2 s; she has bought *double*; then Bob steals from her, being right too | 226, twice her 113. Bob takes 57 (half of 113) | S8, S7 | unit |
+| TOKEN-10 | Restart the server during the intro, then during a question, with a token placed; open a game saved before the tokens | The token is still placed, and can be taken back during the intro. The older game goes on without any token | S8, G6 | unit |
+| TOKEN-11 | Print the timeline of a game where a token is placed, taken back, placed again, then given back | Each of these, with its author and its round; the reveal says whose gain was multiplied. What the server prints names nobody | S11 | unit |
+| TOKEN-12 | Finish a game of three rounds with a token on the second one | In the summary of the phone, only that round is marked. The points of the rounds add up to the score | G3 | unit |
+| TOKEN-13 | Send the message of a token with a wrong value, from the main screen, from a phone during a question, then during an intro | Nothing changes; an error for the phone during the question; placed | S8, S10 | network |
+| TOKEN-14 | A round with a token in French, on a phone of 320 px and a main screen of 1920 × 1080 | The phone says how many tokens are left and what one does; one tap places it, another one takes it back. The header has "×1,5" during the questions. The main screen names the player at the first reveal. Nothing overflows at any size, and the main screen does not scroll | G1, S12 | e2e |
+| TOKEN-15 | On the setup page, look at *Bonus tokens*, switch them on, and create a game each time; read the rules on a phone, in English | Off at first, with a box that explains them. The rules speak of the tokens only when they are on. The duration does not change | S8, G2, G3 | e2e |
+| TOKEN-16 | A rules file with one token, which doubles | The numbers are those of the file, on the phone too | R, I | unit |
 
 ## Rising ladder
 

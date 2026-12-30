@@ -27,7 +27,7 @@
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Subthemes from '../lib/Subthemes.svelte'
   import Tips from '../lib/Tips.svelte'
-  import { adminKey, day, i18n, recall, remember, t } from '../lib/i18n.svelte.ts'
+  import { adminKey, day, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, themeName } from '../lib/session.svelte.ts'
 
   interface Setup {
@@ -71,6 +71,7 @@
     adaptive: true,
     games: true,
     duels: true,
+    tokens: false,
     questions: {},
   }
   let settings = $state<Settings>(defaults)
@@ -365,6 +366,10 @@
             <label class="chip" data-tip={t('tipDuels')}>
               <input type="checkbox" bind:checked={settings.duels} />
               {t('withDuels')}
+            </label>
+            <label class="chip" data-tip={t('tipTokens', { n: rules.tokens.count, gain: number(rules.tokens.gain) })}>
+              <input type="checkbox" bind:checked={settings.tokens} />
+              {t('withTokens')}
             </label>
             <label class="chip" data-tip={t('tipDouble')}>
               <input type="checkbox" bind:checked={settings.lastDouble} />

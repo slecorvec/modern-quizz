@@ -541,6 +541,19 @@
             <p class="soft shift">{t(view.shift === 'up' ? 'harder' : 'easier')}</p>
           {/if}
           <Actions list={view.actions ?? []} most={mostLines} />
+          {#if view.tokens.length > 0}
+            {const { gain } = $derived((publicInfo()?.rules ?? defaultRules).tokens)}
+            <p class="tokens">
+              <span class="soft">{t('tokenShown', { gain: number(gain) })}</span>
+              {#each view.tokens.slice(0, mostLines) as { id, name, badge }, i (id)}
+                {i > 0 ? ', ' : ''}{#if badge !== null}<Badge {badge} />{/if}
+                <b>{name}</b>
+              {/each}
+              {#if view.tokens.length > mostLines}
+                {t('tokenOthers', { n: view.tokens.length - mostLines })}
+              {/if}
+            </p>
+          {/if}
           {#if view.decided.length > 0}
             <p class="soft">{t('teamsAnswered')}</p>
             <ul class="typed teams-said">

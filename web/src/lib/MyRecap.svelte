@@ -97,12 +97,13 @@
   <div class="card">
     <h2>{t('byRound')}</h2>
     <ol>
-      {#each recap.rounds as { index, kind, theme, points } (index)}
+      {#each recap.rounds as { index, kind, theme, points, token } (index)}
         <li>
           <span class="number soft">{index + 1}</span>
           <span>
             {i18n.names.kinds[kind].name}
             {#if theme}<small>{themeName(theme)}</small>{/if}
+            {#if token}<small>{t('tokenUsed')}</small>{/if}
           </span>
           <b class="number">{signed(points)}</b>
         </li>
