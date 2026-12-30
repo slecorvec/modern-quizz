@@ -16,6 +16,7 @@
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Example from '../lib/mini/Example.svelte'
   import Item from '../lib/mini/Item.svelte'
+  import type { MiniGame } from '../../../shared/minigames.ts'
   import Race from '../lib/mini/Race.svelte'
   import Mark from '../lib/Mark.svelte'
   import { setMood } from '../lib/mood.ts'
@@ -58,6 +59,8 @@
   )
   /** Rising ladder: beyond, only their number. */
   const mostLines = 8
+  /** Mini-games whose solutions are lines of text, not grids: there is room to write them larger. */
+  const lines: MiniGame[] = ['sequence', 'stroop', 'sums', 'rotation']
   const headcount = $derived(
     [
       view?.players === 1 ? t('player1') : t('players', { n: view?.players ?? 0 }),
@@ -366,7 +369,7 @@
                 {const rights = $derived(view.solution.play)}
                 <!-- The last sequence to repeat holds the ones before. -->
                 {const from = $derived(view.interlude.game === 'simon' ? rights.length - 1 : 0)}
-                <ul class="answers">
+                <ul class={['answers', { lines: lines.includes(view.interlude.game) }]}>
                   {#each question.puzzle.slice(from) as item, i (i)}
                     <li><Item {item} given={[]} right={rights[from + i]!} /></li>
                   {/each}
@@ -381,7 +384,7 @@
         {:else}
           <h1 class="question">{game.name}</h1>
           <p>{game.rule}</p>
-          <div class="mini">
+          <div class="mini running">
             <Example game={view.interlude.game} />
             {#if view.race}<Race race={view.race} />{/if}
           </div>
@@ -765,6 +768,12 @@
     }
     .answers {
       font-size: 0.8em;
+    }
+    .lines {
+      font-size: 1.15em;
+    }
+    .running {
+      font-size: 1.35em;
     }
   }
   .folder {
