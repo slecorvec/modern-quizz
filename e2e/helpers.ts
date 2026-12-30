@@ -148,10 +148,13 @@ export async function openGame(
   await expect(host.getByRole('button', { name: w.create })).toBeEnabled()
   for (let n = 8; n > rounds; n--) await host.getByRole('button', { name: w.rounds }).click()
   const older = kinds.includes('sudoku')
-  // Rounds of sudoku only come from an older page: this one needs another kind to create a game.
+  // Rounds of sudoku only come from an older page: this one needs another kind to create a game, and
+  // a library may have no question of that kind at the difficulty wanted.
   await choose(host, lang, older ? [...kinds, 'truefalse'] : kinds, games)
-  if (older) await sends(host, (settings) => ({ ...settings, kinds }))
-  if (difficulty) await host.getByRole('radio', { name: difficulty }).check()
+  const levels: Record<string, string> = { Facile: 'easy', Normale: 'normal', Difficile: 'hard' }
+  const level = older && difficulty ? { difficulty: levels[difficulty] } : {}
+  if (older) await sends(host, (settings) => ({ ...settings, ...level, kinds }))
+  else if (difficulty) await host.getByRole('radio', { name: difficulty }).check()
   for (const kind of without) await host.getByLabel(kind).uncheck()
   await host.getByLabel(w.oneTheme).setChecked(!mixed)
   if (rounds === 3) await fits(host, `setup-${lang}`)

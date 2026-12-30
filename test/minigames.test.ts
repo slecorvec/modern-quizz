@@ -44,7 +44,7 @@ import {
   type Table,
 } from './engine.ts'
 import { settings, testLibrary } from './helpers.ts'
-import { rightAnswers } from './solvers.ts'
+import { nextOf, rightAnswers } from './solvers.ts'
 
 const drawn = miniGames.filter((game): game is Drawn => game !== 'sudoku')
 const random = (n: number) => Math.floor(Math.random() * n)
@@ -196,6 +196,10 @@ describe('drawings', () => {
             const right = rightAnswers(item)
             expect(right, `${key}, item ${n}: ${JSON.stringify(item)}`).toEqual(puzzle.right[n])
             if (!several) expect(right, key).toHaveLength(1)
+            // Not even among the numbers that are not offered.
+            if (item.game === 'sequence' && typeof item.terms[0] === 'number') {
+              expect(nextOf(item.terms as number[]), key).toHaveLength(1)
+            }
             for (const value of right) expect(value < rangeOf(item) && value >= 0, key).toBe(true)
             if (cells[game]) expect(rangeOf(item), key).toBe(cells[game]![level])
             // The choices all differ, and by more than their colour.
@@ -338,6 +342,17 @@ describe('playing', () => {
     until(own, 'question')
     give(own, 0, () => ({ mode: 'mini', play: [0] }), 1)
     expect(view(own, 0).answer).toBeNull()
+  })
+
+  it('[MINI-18] the main screen says how much is done, not how much is right', () => {
+    const own = table({ nicks: ['Ana', 'Bob'] }, { after: 1 })
+    toMini(own)
+    until(own, 'question')
+    give(own, 0, half, 1)
+    expect(host(own).race).toMatchObject({ total: 10, sides: [{ name: 'Ana', done: 10, points: null }, { done: 0 }] })
+    give(own, 1, nothing, 1)
+    until(own, 'reveal')
+    expect(host(own).race!.sides).toMatchObject([{ name: 'Ana', done: 5, points: 50 }, { done: 0, points: 0 }])
   })
 
   it('[MINI-07] inside a round, which goes on where it was', () => {
