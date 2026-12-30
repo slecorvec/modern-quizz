@@ -52,6 +52,7 @@ import {
 } from './ladder.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
+import { counts, summarise, type Summary } from './recap.ts'
 
 export const maxPlayers = 300
 /** Rising ladder: the most sides that a phone is offered to peek at. */
@@ -120,9 +121,11 @@ interface Outcome extends Given {
   side: string
 }
 
-interface Gain extends SideResult {
+interface Gain extends Omit<SideResult, 'counted'> {
   /** What the score really changed by: it never goes below zero. */
   delta: number
+  /** The player whose answer counted. Absent when none did, and from the games saved before the recap. */
+  by?: string
 }
 
 interface Asked {
@@ -168,6 +171,14 @@ interface Current {
   before?: Record<string, Climb>
 }
 
+interface Ranking {
+  round: number
+  kind: Kind
+  theme: string | null
+  /** In the order of the ranking. */
+  scores: { id: string; score: number }[]
+}
+
 /** Everything that survives a restart: plain JSON. */
 export interface GameState {
   code: string
@@ -197,6 +208,8 @@ export interface GameState {
   themeChoice: { chooser: string | null; options: string[]; chosen: string | null; endsAt: number } | null
   /** Blind test: the paths of the files that the main screen has. */
   tracks?: string[]
+  /** The ranking after each round. Absent from the games saved before the recap. */
+  rankings?: Ranking[]
 }
 
 export interface GameEvents {
@@ -244,6 +257,8 @@ export class Game {
   /** Null until it is asked for. */
   private startable: boolean | null = null
   private emptySince: number | null = null
+  /** Computed once the game is over, for all its views. */
+  private summary: Summary | null = null
   private timer: NodeJS.Timeout | undefined
   private readonly heartbeat: NodeJS.Timeout
 
@@ -1069,18 +1084,19 @@ export class Game {
 
   /** Gives a side what its answers are worth. */
   private score(side: Side, asked: Asked, question: Playable) {
-    const answers = Object.values(asked.outcomes).filter((outcome) => outcome.side === side.id)
-    if (answers.length === 0) return
-    const { points, bonus, seconds } = pointsOf(
+    const given = Object.entries(asked.outcomes).filter(([, outcome]) => outcome.side === side.id)
+    if (given.length === 0) return
+    const { points, bonus, seconds, counted } = pointsOf(
       this.rules,
       question,
-      answers,
+      given.map(([, outcome]) => outcome),
       asked.double ? 2 : 1,
       asked.deal ?? undefined,
     )
     const before = side.score
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, bonus, seconds, delta: side.score - before }
+    if (counted !== null) asked.gains[side.id]!.by = given[counted]![0]
     if (seconds !== null) {
       side.rightCount++
       side.rightSeconds += seconds
@@ -1132,6 +1148,7 @@ export class Game {
     state.current = null
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
+    this.noteRanking()
     const options =
       themeless(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
     const present = this.ranked().filter(
@@ -1178,8 +1195,34 @@ export class Game {
     this.state.bought = []
     this.state.current = null
     this.state.themeChoice = null
+    this.noteRanking()
     this.enter('podium', null)
     this.events.save()
+  }
+
+  /** The scores after a round, or after what has changed them since. */
+  private noteRanking() {
+    const { state } = this
+    const { round, roundIndex: index } = state
+    this.summary = null
+    if (!round) return
+    const rankings = (state.rankings ??= [])
+    const scores = this.ranked().map(({ id, score }) => ({ id, score }))
+    const last = rankings.at(-1)
+    // A round stopped before its first reveal is not one.
+    const played = state.history.some((asked) => asked.round === index && counts(asked))
+    if (last && (last.round === index || !played)) last.scores = scores
+    else if (played) rankings.push({ round: index, kind: round.kind, theme: round.theme, scores })
+  }
+
+  /** Null until the game is over. */
+  private recap(standings: Standing[]): Summary | null {
+    const { state } = this
+    if (state.phase !== 'podium' && state.phase !== 'closed') return null
+    return (this.summary ??= summarise(state, standings, {
+      find: (key) => this.find(key),
+      actions: (asked) => this.actionViews(asked),
+    }))
   }
 
   // --- Admin -----------------------------------------------------------------------------
@@ -1261,6 +1304,7 @@ export class Game {
         this.checkProgress()
         break
     }
+    if (state.phase === 'podium') this.noteRanking()
     this.events.save()
     this.events.changed()
     return null
@@ -1650,6 +1694,8 @@ export class Game {
       }
       side.score += points
       asked.gains[side.id] = { points, bonus: 0, seconds: null, delta: points }
+      const decided = asked.outcomes[this.candidateOf(side.id) ?? '']
+      if (right && decided && !decided.silent) asked.gains[side.id]!.by = this.candidateOf(side.id)!
     }
   }
 
@@ -2034,6 +2080,7 @@ export class Game {
         this.withActions() && state.teams.some(({ id, free }) => id === player.team && !!free),
       climb,
       podium: over ? standings.slice(0, 3) : null,
+      recap: this.recap(standings)?.players.get(id) ?? null,
     }
   }
 
@@ -2085,6 +2132,7 @@ export class Game {
             done: last.flagged,
           }
         : null,
+      recap: this.recap(standings)?.game ?? null,
     }
   }
 

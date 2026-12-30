@@ -16,7 +16,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
 | Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, team actions |
 | Round ranking | 15 s | Full ranking, next theme being chosen | Own rank; theme choice and free action for the last |
-| Podium | Admin closes | First three, then full ranking | Own rank and score |
+| Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
 - **[D]** A question ends as soon as everybody has answered, without waiting for the timer.
   **[P]** "Everybody" means the connected players: a phone disconnected for 5 seconds is not
@@ -110,6 +110,64 @@ question, its possible answers in a small size, the running timer and the admin 
 - **[P]** The phones of a team offer the actions for the next question, with their price and what
   they do; attacks ask for the target. Buttons that have just appeared cannot be tapped for half a
   second, so that a double tap buys nothing. Once one is bought, they show it, up to that question.
+
+### Summary of the game
+
+**[D]** Shown with the podium: a synthesis on the main screen, the details on the phones. The rest of
+this part is **[P]**. It stays until the screens leave, the game once closed included. A game without
+any question that counts only has its podium.
+
+**What counts.** A question cancelled, or that no phone answered at all, does not count. A passed or
+missing answer is a silence. A *sure* round is one where an answer is right or wrong: all of them but
+*estimate*, *timeline* and *sudoku*, where each answer scores a part. The shares of right answers, the
+streaks, the hardest and the easiest question only look at the sure rounds. A close answer is right; a
+song of which only the artist or the title is right is not. The *rising ladder* is a sure round like
+the others, for its candidates, advisers and audience alike, but its times count nowhere, since one
+takes the time to think, and its points only count in those of the round, since they come when a side
+leaves. A player removed from the game is named nowhere; their answers stay in the figures of the
+game. A player who arrived late counts from their first question.
+
+**Main screen**, all of it visible without scrolling on a screen of 1920 × 1080:
+
+- the first three and the full ranking, as before; a long ranking scrolls in its own frame;
+- the number of questions, of answers given, and the share of right ones among these;
+- the scores after each round, as a line for each of the first six, with its name and score at its
+  end, from two rounds played. Someone who arrived late starts from zero when they arrived;
+- the awards, each only when it means something. Equal results share it, up to three; beyond, nobody
+  stands out and it is not given. The first three need two players in the game, and at least half as
+  many right answers, or answers for the second one, as the player who has the most:
+
+  | Award | For | From |
+  | --- | --- | --- |
+  | Fastest | The shortest average time of right answers, to a tenth of a second | 3 right answers |
+  | Most accurate | The highest share of right answers among those given, to one percent; when equal, the most answers | 5 answers |
+  | Longest streak | Right answers one after the other; a wrong one or a silence ends it | 3 in a row |
+  | Comeback | The side that climbed the most places from the ranking of a round to that of a later one; when equal, the one that finished the climb the highest. At the start of the climb, equal scores share the best place. Whoever was removed since takes none | 2 places |
+  | Best action | The action that moved the most points; when equal, the cheapest, then the first | 1 point |
+  | Best of each team | The best performing member of each of the first four teams, below | |
+
+- the hardest and the easiest question, with the right answer and how many found it, out of the phones
+  that were there: from three questions, and when these two shares differ. When equal: the question
+  asked to the most phones, then the first. For *four hints*, its last hint tells which one it was.
+
+**Best performing member**: the most right answers, then the most answers that counted for the team,
+then the shortest average time. None when all the members are equal, or when nobody scored. The answer
+that *counts* is the one whose points the team took; on the *rising ladder*, a right answer decided by
+the candidate. Nobody is ever shown as the worst.
+
+**Phones**: own rank and score, the first three, then
+
+- own answers: right, partly right, wrong, silences; average time of the right ones, longest streak;
+  best kind of round, from three questions of it, a partly right answer counting for half; best
+  question, the one where their own answer brought the most points;
+- the points of each round, what the actions and the admin changed included: their sum is the score;
+- in a team: for each member, right answers, average time and how many times their answer counted, the
+  best one highlighted; then the actions that the team bought and suffered, with their stake and the
+  points moved. Only the phones of that team receive these details.
+
+The scores are saved at each ranking, since the points of the questions do not tell everything: the
+admin corrects scores, and a ladder interrupted pays without a question. In a game saved before this
+summary existed, the rounds already played are missing from the scores by round; the rest is there.
 
 ### Absent players
 

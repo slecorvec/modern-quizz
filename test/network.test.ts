@@ -934,6 +934,64 @@ describe.concurrent('coming back', () => {
   })
 })
 
+describe.concurrent('the summary of the game', () => {
+  it('[RECAP-15] each phone only receives what concerns it, the game once closed too', async ({
+    expect,
+  }) => {
+    const nicks = ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve', 'Fay'] as const
+    // The time to buy, before the next question.
+    const rules = mergeRules({ phases: { reveal: 3 } }, quick)
+    const over: Partial<Settings> = { teams: true, actions: true, kinds: ['risk'] }
+    const { host, phones } = await gather(nicks, over, rules)
+    const [ana, bob, cleo, dan, eve, fay] = phones
+    await team('Reds', ana, bob)
+    await team('Blues', cleo, dan)
+    host.admin({ do: 'start' })
+    const answer = async (right: Screen[]) => {
+      await Promise.all(phones.map((phone) => phone.opened()))
+      for (const phone of phones) {
+        const given: Answer = right.includes(phone) ? good(phone.player!) : { mode: 'pass' }
+        phone.client.answer(given)
+      }
+      await host.phase('reveal')
+    }
+    await answer([ana, bob, cleo, eve])
+    await until(() => ana.player!.offer !== null, 'the offer')
+    ana.client.send({ type: 'action', do: 'double', price: ana.player!.offer!.price })
+    await until(() => bob.player!.bought !== null, 'bought')
+    await answer([bob, cleo, eve])
+    await Promise.all(phones.map((phone) => phone.phase('podium')))
+
+    const reds = ana.player!.recap!.team!
+    expect(bob.player!.recap!.team).toEqual(reds)
+    expect(reds.mates.map(({ nick, right }) => [nick, right])).toEqual([['Ana', 1], ['Bob', 2]])
+    expect(reds.actions).toMatchObject([{ do: 'double', team: { name: 'Reds' } }])
+    const blues = cleo.player!.recap!.team!
+    expect(dan.player!.recap!.team).toEqual(blues)
+    expect(blues.mates.map(({ nick }) => nick)).toEqual(['Cleo', 'Dan'])
+    expect(blues.actions).toEqual([])
+    for (const alone of [eve, fay]) expect(alone.player!.recap!.team).toBeNull()
+
+    host.admin({ do: 'close' })
+    await Promise.all(phones.map((phone) => phone.phase('closed')))
+    await host.phase('closed')
+    expect(host.host!.recap).toMatchObject({ questions: 2, answers: 7 })
+    expect(ana.player!.recap!.team).toEqual(reds)
+    // Every message, and not only the last one.
+    for (const phone of phones) {
+      for (const message of phone.messages()) {
+        if (message.type !== 'view' || message.view.role !== 'player') continue
+        const { phase, recap, me } = message.view
+        if (phase !== 'podium' && phase !== 'closed') expect(recap).toBeNull()
+        else {
+          const mates = recap!.team?.mates.map(({ nick }) => nick)
+          expect(mates).toEqual(me.team?.members)
+        }
+      }
+    }
+  })
+})
+
 describe.concurrent('bad network', () => {
   it('[NET-01] [SEC-01] plays a full game with 20 players, some of them on a bad network', async ({
     expect,

@@ -12,6 +12,7 @@
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
+  import MyRecap from '../lib/MyRecap.svelte'
   import Order from '../lib/Order.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
@@ -518,6 +519,7 @@
       <p class="number">{t('points', { n: view.me.score })}</p>
       {#if view.podium}<Standings list={view.podium} me={view.me.side} />{/if}
       <p class="soft">{view.phase === 'closed' ? t('gameClosed') : t('thanks')}</p>
+      {#if view.recap}<MyRecap recap={view.recap} me={view.me} />{/if}
     </section>
   {:else if view.paused && !view.paused.resumeAt && view.phase !== 'reveal' && view.phase !== 'ranking'}
     <section class="center">

@@ -66,6 +66,9 @@ with them.
   [game-flow.md](game-flow.md#4-admin-controls).
 - **[D]** A player whose typed answer was refused can tap "I was right". It does not contest the
   score, which never changes: it leaves a trace in the same file, to improve the questions later.
+- **[D]** The game ends with a [summary](game-flow.md#summary-of-the-game), not only a podium: the main
+  screen shows a synthesis, and each phone the details of its player and team, the best performing
+  member included.
 - **[D]** The [rules](game-flow.md#rules-on-the-phones) that a player could not guess are on the page
   where they join, then behind a button of their screen during the whole game.
 - **[P]** The player screen shows the question too, so a player who cannot see the main

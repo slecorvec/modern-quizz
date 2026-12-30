@@ -173,6 +173,68 @@ export interface ClimbView {
 /** What the rules shown to the players depend on. */
 export type Options = Pick<Settings, 'kinds' | 'teams' | 'actions' | 'lastDouble'>
 
+/** Somebody named in the summary of the game: a player, or a side. */
+export interface Named {
+  name: string
+  /** Of their team, or of the side itself. */
+  badge: number | null
+}
+
+export type Award =
+  | { for: 'fastest'; who: Named[]; seconds: number }
+  | { for: 'accurate'; who: Named[]; share: number; answers: number }
+  | { for: 'streak'; who: Named[]; count: number }
+  | { for: 'comeback'; who: Named[]; from: number; to: number }
+  | { for: 'action'; action: ActionView }
+
+/** The hardest or the easiest question: how many found it, out of the phones that were there. */
+export interface Remarkable {
+  text: string
+  answer: string | boolean
+  found: number
+  asked: number
+}
+
+/** The summary of the game, on the main screen. */
+export interface Recap {
+  questions: number
+  answers: number
+  /** Of right answers; null when no round tells right from wrong. */
+  share: number | null
+  awards: Award[]
+  /** The best performing member of the first teams. */
+  best: { team: Named; nicks: string[]; right: number }[]
+  hardest: Remarkable | null
+  easiest: Remarkable | null
+  /** The scores of the first sides after each round; `rounds` starts at 0, before the first one. */
+  curve: { rounds: number[]; lines: (Named & { id: string; scores: (number | null)[] })[] } | null
+}
+
+export interface Mate {
+  nick: string
+  right: number
+  average: number | null
+  /** How many times their answer was the one that counted for the team. */
+  counted: number
+  best: boolean
+}
+
+/** The summary of the game, on a phone: what concerns its player and its side. */
+export interface PlayerRecap {
+  right: number
+  partial: number
+  missed: number
+  silent: number
+  /** Time of the right answers, in seconds. */
+  average: number | null
+  streak: number
+  bestKind: Kind | null
+  bestQuestion: { text: string; points: number } | null
+  rounds: { index: number; kind: Kind; theme: string | null; points: number }[]
+  /** Null for a player alone. */
+  team: { mates: Mate[]; actions: ActionView[] } | null
+}
+
 export interface CommonView {
   code: string
   lang: Lang
@@ -239,6 +301,7 @@ export interface PlayerView extends CommonView {
   freeAction: boolean
   climb: ClimbView | null
   podium: Standing[] | null
+  recap: PlayerRecap | null
 }
 
 export interface Spread {
@@ -269,6 +332,7 @@ export interface HostView extends CommonView {
   startable: boolean
   /** Text of the question that "Flag previous" targets, and whether it is done. */
   flag: { text: string; done: boolean } | null
+  recap: Recap | null
 }
 
 export type View = PlayerView | HostView

@@ -4,6 +4,7 @@
   import { readTrack } from '../../../shared/tracks.ts'
   import Actions from '../lib/Actions.svelte'
   import Badge from '../lib/Badge.svelte'
+  import Curve from '../lib/Curve.svelte'
   import { beatAt } from '../lib/countdown.ts'
   import Flag from '../lib/Flag.svelte'
   import Grid from '../lib/Grid.svelte'
@@ -12,6 +13,7 @@
   import LangSwitch from '../lib/LangSwitch.svelte'
   import Mark from '../lib/Mark.svelte'
   import Qr from '../lib/Qr.svelte'
+  import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
   import { adminKey, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { music } from '../lib/music.svelte.ts'
@@ -238,7 +240,7 @@
 {:else if !view}
   <section class="alone"><p class="soft">{t('connecting')}</p></section>
 {:else}
-  <div class={['stage', { lobby: phase === 'lobby' }]}>
+  <div class={['stage', { lobby: phase === 'lobby', over: view.recap }]}>
     <header>
       {#if view.round && playing}
         <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
@@ -456,20 +458,27 @@
         </div>
         <div class="columns"><Standings list={view.standings} /></div>
       {:else if phase === 'podium' || phase === 'closed'}
-        <ol class="podium">
-          {#each view.standings.slice(0, 3) as { id, name, team, score, rank, here } (id)}
-            <li class="place{rank} pop">
-              <span class={{ away: !here }}>
-                {#if team}<Badge badge={team.badge} />{/if}
-                {name}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
-              </span>
-              {#if team}<small>{team.members.join(', ')}</small>{/if}
-              <b class="number">{score}</b>
-              <i>{rank}</i>
-            </li>
-          {/each}
-        </ol>
-        <div class="columns"><Standings list={view.standings.slice(3)} /></div>
+        <div class="ends">
+          <ol class="podium">
+            {#each view.standings.slice(0, 3) as { id, name, team, score, rank, here } (id)}
+              <li class="place{rank} pop">
+                <span class={{ away: !here }}>
+                  {#if team}<Badge badge={team.badge} />{/if}
+                  {name}{#if !here}{' '}<small><i>({t('away')})</i></small>{/if}
+                </span>
+                {#if team}<small>{team.members.join(', ')}</small>{/if}
+                <b class="number">{score}</b>
+                <i>{rank}</i>
+              </li>
+            {/each}
+          </ol>
+          {#if view.recap?.curve}<Curve curve={view.recap.curve} />{/if}
+        </div>
+        {#if view.recap}
+          <Recap recap={view.recap} />
+        {:else}
+          <div class="columns"><Standings list={view.standings.slice(3)} /></div>
+        {/if}
       {/if}
     </main>
 
@@ -483,6 +492,12 @@
       </p>
       {#if playing && phase !== 'ranking'}
         <div class="top"><Standings list={view.standings.slice(0, 5)} /></div>
+      {:else if view.recap && view.standings.length > 3}
+        <!-- Scrolls, and so takes the focus of the keyboard. -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="top columns rest" tabindex="0" role="region" aria-label={t('ranking')}>
+          <Standings list={view.standings.slice(3)} />
+        </div>
       {/if}
     </aside>
 
@@ -708,6 +723,13 @@
   }
   .lobby {
     grid-template-columns: minmax(0, 1fr) min(42vw, 60vh);
+  }
+  /* No timer any more: its place is for the summary. */
+  .over {
+    grid-template:
+      'head head' auto
+      'main side' 1fr
+      'nav nav' auto / minmax(0, 1fr) clamp(9rem, 20vw, 30rem);
   }
   header {
     grid-area: head;
@@ -1001,6 +1023,33 @@
   .columns :global(ol) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
   }
+  .ends {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 0.7em 1.5em;
+  }
+  .ends > .podium {
+    flex: 1 1 20em;
+  }
+  .over .timer {
+    display: none;
+  }
+  .over main {
+    padding: 0.7em 1em;
+    gap: 0.55em;
+  }
+  .over .podium li {
+    font-size: 1.05em;
+  }
+  .rest {
+    flex: 1 1 0;
+    min-height: 6em;
+    overflow-y: auto;
+    /* Room for the outline of the focus. */
+    padding: 3px;
+  }
   .podium {
     display: flex;
     justify-content: center;
@@ -1047,6 +1096,16 @@
   }
   .podium .place2 > i {
     height: 2.4em;
+  }
+  /* Lower steps leave room for the summary. */
+  .over .podium li > i {
+    height: 1.2em;
+  }
+  .over .podium .place1 > i {
+    height: 2.2em;
+  }
+  .over .podium .place2 > i {
+    height: 1.7em;
   }
   button[aria-pressed='true'] {
     border-color: var(--lamp);
@@ -1123,6 +1182,13 @@
         'side' auto
         'nav' auto / minmax(0, 1fr);
     }
+    .over {
+      grid-template:
+        'head' auto
+        'main' 1fr
+        'side' auto
+        'nav' auto / minmax(0, 1fr);
+    }
     aside {
       flex-flow: row wrap;
       align-items: center;
@@ -1141,6 +1207,10 @@
     }
     .top {
       flex-basis: 100%;
+    }
+    .rest {
+      flex-grow: 0;
+      overflow: visible;
     }
   }
 </style>
