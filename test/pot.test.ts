@@ -244,9 +244,10 @@ it('[POT-08] skipped, restarted, and absent from an older game', () => {
 })
 
 it('[POT-09] announced at the intro; the number of sides right only at the reveal', () => {
-  const own = table({ settings: { games: true } })
+  // The pot is in the first round, since the last one is doubled.
+  const own = table({ settings: { games: true, rounds: 2, lastDouble: true, questions: { truefalse: 2 } } })
   own.state.interludes = [
-    { kind: 'mini', game: 'odd', keys: [miniKey('odd', 'normal', 1)], round: 0, after: 1 },
+    { kind: 'mini', game: 'odd', keys: [miniKey('odd', 'normal', 1)], round: 1 },
   ]
   const screens = () => [host(own), view(own, 0), view(own, 2)]
   for (const wanted of ['intro', 'reading', 'question']) {
@@ -259,6 +260,9 @@ it('[POT-09] announced at the intro; the number of sides right only at the revea
   }
   ask(own, [2, wrong, 1])
   for (const screen of screens()) expect(screen.shared).toEqual({ sides: 2, points: 150 })
+  ask(own)
+  for (const screen of screens()) expect(screen.shared).toEqual({ sides: 0, points: 0 })
+  next(own)
   next(own)
   expect(host(own).interlude).not.toBeNull()
   until(own, 'question')
@@ -268,8 +272,6 @@ it('[POT-09] announced at the intro; the number of sides right only at the revea
   expect(gain(own, 0)).toBe(150)
   expect(view(own, 0).result!.bonus).toBe(50)
   for (const screen of screens()) expect(screen.shared).toBeNull()
-  ask(own)
-  for (const screen of screens()) expect(screen.shared).toEqual({ sides: 0, points: 0 })
 })
 
 it('[POT-10] in the journal, and in the summary', () => {
@@ -314,6 +316,11 @@ it('[POT-14] the rules speak of a pot only when the game has one', () => {
     expect([host(own).options.pot, view(own, 0).options.pot]).toEqual([has, has])
     seen.add(has)
     own.game.dispose()
+
+    const pair = lobby({ nicks: names.slice(0, 2), settings: { kinds, pot: true, rounds: 2, lastDouble: true } })
+    pair.game.admin({ do: 'start' })
+    expect([host(pair).options.pot, view(pair, 0).options.pot]).toEqual([false, false])
+    pair.game.dispose()
   }
   expect(seen.size).toBe(2)
 })

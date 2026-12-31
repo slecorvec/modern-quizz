@@ -334,6 +334,21 @@ describe('phones that come and go', () => {
     pass(table, 31)
     expect(table.state.paused).toMatchObject({ auto: true })
   })
+
+  it('[BACK-05] a break goes on while every page is hidden, and the game waits after it', () => {
+    const table = started({ nicks: duo, settings: { breaks: { reveal: 60, ranking: 120 } } })
+    until(table, 'reveal')
+    for (const id of table.ids) table.game.seen(id, false)
+    table.away.add(0).add(1)
+    for (let i = 0; i < 59; i++) {
+      pass(table, 1)
+      for (const id of table.ids) table.game.seen(id, false)
+      expect([phase(table), table.state.paused]).toEqual(['reveal', null])
+    }
+    pass(table, 2)
+    expect(phase(table)).not.toBe('reveal')
+    expect(table.state.paused).toMatchObject({ auto: true })
+  })
 })
 
 describe('server restart', () => {

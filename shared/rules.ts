@@ -1,5 +1,5 @@
 import defaults from './rules.json' with { type: 'json' }
-import type { Difficulty, Interlude, Kind } from './types.ts'
+import type { Difficulty, Interlude, Kind, Settings } from './types.ts'
 
 /** What a pack gives for each chain of memory. */
 export const longestChain = 7
@@ -10,6 +10,15 @@ export const defaultRules: Rules = defaults
 /** Seconds between the start of a question and that of the answers: the excerpt of a witness. */
 export const readingOf = (rules: Rules, kind: Kind | Interlude): number =>
   kind === 'witness' ? rules.kinds.witness.excerpt : rules.phases.reading
+
+/** What the setup offers for the two breaks, in seconds. */
+export const breakSteps = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300]
+
+/** Seconds to look at an answer before the next question, and at a ranking before the next game. */
+export const breaksOf = (rules: Rules, { breaks }: Pick<Settings, 'breaks'>) => ({
+  reveal: breaks?.reveal ?? rules.phases.reveal,
+  ranking: breaks?.ranking ?? rules.phases.ranking,
+})
 
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {

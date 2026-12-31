@@ -172,6 +172,15 @@ it('[ADMIN-16] *Next* lifts the pause', () => {
   expect(host(t).paused).toBeNull()
 })
 
+it('[ADMIN-16] *Skip* at the reveal lifts the pause', () => {
+  const t = started({ nicks: duo })
+  until(t, 'reveal')
+  t.game.admin({ do: 'pause' })
+  t.game.admin({ do: 'skip' })
+  expect(host(t).paused).toBeNull()
+  until(t, 'question')
+})
+
 it('[ADMIN-16] *Stop* lifts the pause', () => {
   const t = started({ nicks: duo })
   t.game.admin({ do: 'pause' })
@@ -311,6 +320,15 @@ it('[BACK-12] the last side can still choose a theme, and keeps the one it has c
   current.game.admin({ do: 'resume' })
   until(current, 'intro')
   expect(current.state.round!.theme).toBe(options[1])
+})
+
+it('[BACK-12] the theme drawn when nobody chooses', () => {
+  const t = started({ nicks: duo, settings: { kinds: ['truefalse'], mixed: false, breaks: { ranking: 60 } } })
+  toRanking(t)
+  t.events.save.mockClear()
+  while (!t.state.themeChoice!.chosen) pass(t, 0.25)
+  expect(phase(t)).toBe('ranking')
+  expect(t.events.save).toHaveBeenCalled()
 })
 
 it('[BACK-12] during the podium', () => {

@@ -379,7 +379,7 @@ export interface CommonView {
   progress: { index: number; total: number } | null
   /** What is being played in the place of a question of the round. */
   interlude: InterludeView | null
-  /** What comes before the next round, or before the next question. */
+  /** What comes before the next round. */
   nextInterlude: InterludeView | null
   /** Asked for, at the ranking, then being played in the place of a question. */
   duel: DuelView | null

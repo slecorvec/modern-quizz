@@ -654,13 +654,13 @@ it('[VOTE-09] the votes of a team and what it answers', () => {
 it('[MINI-26] the mini-games', () => {
   const table = written({
     nicks: ['Ana'],
-    settings: { kinds: ['truefalse'], rounds: 2, games: true, questions: { truefalse: 3 } },
+    settings: { kinds: ['truefalse'], rounds: 3, games: true, questions: { truefalse: 3 } },
   })
   table.game.admin({ do: 'start' })
   const planned = table.state.interludes!
-  expect(planned.map(({ round, after }) => [round, after === 0])).toEqual([[0, false], [1, true]])
+  expect(planned.map(({ round }) => round)).toEqual([1, 2])
   expect(table.of('started')[0].games).toEqual(
-    planned.map(({ game, round, after }) => ({ game, round: round + 1, after })),
+    planned.map(({ game, round }) => ({ game, round: round + 1 })),
   )
   const drawn: Record<string, unknown>[] = []
   // Those drawn may be the sudoku, which has its own answers.
@@ -680,13 +680,13 @@ it('[MINI-26] the mini-games', () => {
   }
   expect(drawn).toHaveLength(2)
   expect(table.of('interlude')).toMatchObject([
-    { kind: 'mini', name: 'odd', round: 1, keys: [drawn[0]!['key']] },
-    { kind: 'mini', name: 'sums', round: 2, after: 0, keys: [drawn[1]!['key']] },
+    { kind: 'mini', name: 'odd', round: 2, keys: [drawn[0]!['key']] },
+    { kind: 'mini', name: 'sums', round: 3, keys: [drawn[1]!['key']] },
   ])
   const told = timeline(table.folder, table.state.code)
-  expect(told).toMatch(/mini-games: \w+ in round 1, after question \d, \w+ before round 2/)
-  expect(told).toMatch(/MINI-GAME odd, in round 1, after question \d/)
-  expect(told).toContain('MINI-GAME sums, before round 2')
+  expect(told).toMatch(/mini-games: \w+ before round 2, \w+ before round 3/)
+  expect(told).toContain('MINI-GAME odd, before round 2')
+  expect(told).toContain('MINI-GAME sums, before round 3')
   for (const { play } of drawn) expect(told).toContain(`right: ${(play as number[]).join(', ')}`)
   // In the review file: the key, which draws it again, and no success rate.
   const flagged = table.events.flagged.mock.calls.map((call) => JSON.stringify(call)).join()
@@ -732,8 +732,8 @@ it('[DUEL-20] the duels', () => {
     { player: 'Ana', target: 'Bob' },
   ])
   expect(table.of('interlude')).toMatchObject([
-    { kind: 'duel', round: 2, after: 0, challenger: 'Ana', opponent: 'Bob' },
-    { kind: 'duel', round: 3, after: 0 },
+    { kind: 'duel', round: 2, challenger: 'Ana', opponent: 'Bob' },
+    { kind: 'duel', round: 3 },
   ])
   expect(table.of('duel-theme')[0]).toMatchObject({ player: 'Ana', theme, drawn: false, keys: [key] })
   const reveal = table.of('reveal').find((line) => line.key === key)
@@ -955,6 +955,8 @@ describe('old journals', () => {
   })
 
   it('[LOG-11] a journal stops at its limit, and the oldest ones make room', () => {
+    const megabyte = 1024 * 1024
+    expect(new Journal(temporary(), 'info')['limits']).toEqual({ file: 80 * megabyte, all: 500 * megabyte })
     // The dates of the files are those of the computer.
     vi.useRealTimers()
     const folder = temporary()

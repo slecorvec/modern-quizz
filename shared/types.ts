@@ -24,7 +24,7 @@ export const kinds = [
 export type Kind = (typeof kinds)[number]
 /** What the setup offers. The sudoku has become a mini-game: older games and settings still have it. */
 export const offeredKinds = kinds.filter((kind) => kind !== 'sudoku')
-/** What comes between two rounds, or between two questions of one, and is not a round. */
+/** What comes between two rounds, and is not one. */
 export type Interlude = 'mini' | 'duel'
 export type Engine =
   | 'choice'
@@ -319,7 +319,9 @@ export interface Settings {
   mixed?: boolean
   /** The difficulty follows the players. */
   adaptive?: boolean
-  /** Mini-games between the rounds, and inside them. Absent: none, as in older games. */
+  /** Seconds after each question and after each round, when they are not those of the rules. */
+  breaks?: { reveal?: number; ranking?: number }
+  /** Mini-games between the rounds. Absent: none, as in older games. */
   games?: boolean
   /** The last side of a ranking can ask for a duel. Absent: no, as in older games. */
   duels?: boolean

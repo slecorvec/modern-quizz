@@ -10,9 +10,8 @@ export interface Duel {
 /** What a duel adds to the interlude that it is, while it is played. */
 export interface DuelPlayed extends Duel {
   kind: 'duel'
-  /** Always just after a ranking: before that round. */
+  /** Just after a ranking: before that round. */
   round: number
-  after: 0
   /** The themes among which the challenger chooses. */
   options: string[]
   theme: string | null

@@ -552,9 +552,16 @@ describe('a game with every kind', () => {
       new Set(library.packs.flatMap((pack) => pack.questions[lang] ?? []).map(({ text }) => text))
     for (const lang of ['fr', 'en'] as const) {
       const [own, other] = [texts(lang), texts(lang === 'fr' ? 'en' : 'fr')]
-      for (let i = 0; i < 5; i++) {
+      const offered = kinds.filter((kind) => {
+        const { game } = lobby({ library, settings: { ...over, lang, kinds: [kind] } })
+        return game.hostView().startable
+      })
+      expect(offered.length).toBeGreaterThan(lang === 'fr' ? 16 : 5)
+      const came = new Set<Kind>()
+      for (let i = 0; i < 40 && (i < 3 || came.size < offered.length); i++) {
         const table = lobby({ library, settings: { ...over, lang } })
         browse(table, () => {
+          came.add(table.state.round!.kind as Kind)
           const { question } = table.game.hostView()
           if (!question || question.kind === 'sudoku') return
           if (question.kind === 'letters') {
@@ -571,6 +578,7 @@ describe('a game with every kind', () => {
         })
         table.game.dispose()
       }
+      expect([...came].sort()).toEqual(offered.sort())
     }
   })
 })

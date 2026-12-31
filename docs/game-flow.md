@@ -2,8 +2,8 @@
 
 What each screen shows and when, and what happens when something goes wrong. The rules are in
 the [specification](spec.md), the numbers of each round type in
-[round-types.md](round-types.md). **[D]** and **[P]** have the same meaning as there. Every
-duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
+[round-types.md](round-types.md). **[D]** and **[P]** have the same meaning as there. The duration
+of every phase is a setting, not a constant: see [Tuning](spec.md#tuning).
 
 ## 1. From setup to podium
 
@@ -15,9 +15,9 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
 | Vote | 20 s, in *categories* only, when a word is unknown | The words being judged, without a name | Words of the others: valid or not |
-| Reveal | 10 s | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
-| [Interlude](#interludes) | 8 s, then as a question | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
-| Round ranking | 15 s | Full ranking, next theme being chosen in rounds of one theme, duel asked for | Own rank; theme choice, free actions and duel for the last |
+| Reveal | [Set](#2-setup-and-lobby), 1 min | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
+| [Interlude](#interludes) | 8 s, then as a question; its reveal lasts as long as a ranking | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
+| Round ranking | [Set](#2-setup-and-lobby), 2 min, and 10 s more while the [star](#mystery-star) is there | Full ranking, next game and its rule, next theme being chosen in rounds of one theme, duel asked for | Own rank, next game and its rule; theme choice, free actions and duel for the last |
 | [Duel](#duel), when asked for | 8 to 13 s, then as a question | Who against whom, the theme, then the question | The same; the side that asked for it chooses the theme |
 | [Star](#mystery-star), when found, else at the end | 10 s | The whole picture, who it is, who has found it | The name, own points |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
@@ -46,8 +46,7 @@ duration below is a setting, not a constant: see [Tuning](spec.md#tuning).
 
 ### Interludes
 
-A [mini-game](spec.md#mini-games) comes between the ranking of a round and the intro of the next one, or
-between two questions of a round. **[P]**
+A [mini-game](spec.md#mini-games) comes between the ranking of a round and the intro of the next one. **[P]**
 
 1. *Intro*, 8 s, like that of a round: both screens say its name and its rule in one sentence. The main
    screen shows an example, with its right answer.
@@ -61,15 +60,13 @@ between two questions of a round. **[P]**
 
 - The main screen shows all of it without scrolling, on a screen of 1920 × 1080.
 - Its screens say *Mini-game* in the place of the number of the round and of the question.
-- The ranking of a round says when a mini-game comes before the next round.
-- **[P]** A *chain of memory* is one question for the whole round: no mini-game comes between its questions
-  and its answers, only before the round or after it.
+- The ranking of a round, and the reveal of an interlude, say what comes next, mini-game or round, with its rule.
 - **[P]** No video plays under a mini-game or a duel. When a clip comes next, the main screen loads it once
   the interlude is over, and its question waits for it as usual.
 - The vote of *categories* belongs to its question: a mini-game or a duel only comes after the reveal of
   the words.
 - *Pause*, *Next*, *Skip* and *Flag* work as on a question. After *Skip* or a restart of the server, the game
-  goes on after the interlude: with the next question of the round, or with the next round.
+  goes on after the interlude, with the next round.
 
 ### Duel
 
@@ -136,10 +133,11 @@ With the [mystery star](spec.md#mystery-star) switched on. **[P]**
 - **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at
   each change. **[P]** For each round:
   intro + ranking + number of questions × (reading + 75 % of the limit + reveal); 75 % because
-  questions end early. *Categories* adds 75 % of the vote. Eight rounds take about half an hour, and seven minutes more
-  with the mini-games. The number of questions is the one set for each kind. Each mini-game adds intro + reading + 75 % of the
-  average of their limits + reveal. The mystery star adds its 10 seconds per ranking and one reveal. The duels are not in it, since nobody knows whether they will be asked
-  for; the setup says that each one adds about 40 seconds.
+  questions end early. *Categories* adds 75 % of the vote. The number of questions is the one set for each kind. Each mini-game adds intro + reading + 75 % of the
+  average of their limits + ranking. The mystery star adds its 10 seconds per ranking and one reveal. The duels are not in it, since nobody knows whether they will be asked
+  for.
+- **[D]** The setup has a line for each of the two [breaks](spec.md#8-content-and-settings), with a button to shorten
+  it and one to lengthen it, **[P]** by steps between 5 seconds and 5 minutes.
 - **[D]** Next to each kind of round switched on, the setup has its number of questions, with a button to
   take one away and one to add one; three buttons set them all: *short*, *medium*, *long*. Each of
   the three shows the number of questions of the whole game with it, for the current settings.
@@ -430,7 +428,7 @@ switched on, with the values of the rules file:
 | Button | Effect |
 | --- | --- |
 | Pause / Resume | See below. **[P]** The space bar does the same |
-| Next | Ends the current phase now |
+| Next | Ends the current phase now. **[P]** During a question, only the answers already received count |
 | Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
 | Flag | Marks the last revealed question for review |
 | Sound | Mutes or unmutes this main screen |
@@ -440,7 +438,7 @@ switched on, with the values of the rules file:
 - **[D]** Pause works on any question: the timer freezes and the game does not go further until
   *Resume*, and the main screen lists the [players](#absent-players). **[P]** The question is hidden and
   answers are locked meanwhile, so nobody uses the pause to think; answers already sent are kept.
-  Resuming gives a 3-second countdown, and paused time is not counted. During the reveal,
+  Resuming gives a 3-second countdown, during which it can be paused again, and paused time is not counted. During the reveal,
   pausing keeps the reveal on screen.
 - **[P]** The main screen can be open in several tabs of the browser that created the game: an admin
   who plays on the same phone keeps it in another tab. Each tab has its own [sound](#sounds) button. Any
@@ -485,7 +483,7 @@ switched on, with the values of the rules file:
 | Same player in several tabs | **[P]** Here as long as one of them is on screen |
 | Phone asleep in general | **[P]** The page asks to keep the screen on, where allowed |
 | Whole team disconnected | **[P]** Scores zero; keeps its place in the ranking |
-| Main screen closed | **[P]** The game goes on; reopening shows the current phase |
+| Main screen closed | **[P]** The game goes on; reopening shows the current phase. A question whose sound, video or picture it plays waits for it: the game pauses |
 | **[D]** Server restart, as simple as possible | See below |
 | **[P]** Member of a team disconnected or removed while the team [votes](spec.md#one-answer-for-the-team) | Not waited for. The vote already given by who is disconnected counts, not that of who is removed |
 | **[P]** Player joins during a rising ladder | In the audience until the end of the round |
@@ -494,7 +492,7 @@ switched on, with the values of the rules file:
 | Not enough questions left for a round | **[P]** The round is shortened, never repeats a question |
 | None left for a kind of round | **[P]** Another kind switched on takes its place, those that need no question last; without any, the game goes to the podium early |
 | Connection lost | **[P]** The phone or the main screen says so within 10 seconds, even when the network vanishes without a word, and reconnects alone |
-| Nobody connected | **[P]** The game pauses by itself after 30 seconds |
+| Nobody connected, or every page hidden | **[P]** The game pauses by itself after 30 seconds; during a break, only once it is over |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team
 changes, an action is bought, a theme is chosen, a lifeline is used or the admin corrects a score, lobby included. When

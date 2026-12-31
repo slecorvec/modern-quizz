@@ -211,9 +211,8 @@ export class Session {
     this.error = null
     this.client.send({ type: 'admin', action })
   }
-  /** Seconds left of a phase, never more than its length: this clock can be a little late. */
-  until(at: number | null, phase: keyof Rules['phases'], length?: number): number {
-    const total = length ?? info?.rules.phases[phase] ?? Infinity
+  /** Seconds left of a phase, never more than its length, `total`: this clock can be a little late. */
+  until(at: number | null, total: number): number {
     return at === null ? 0 : Math.min(total, Math.max(0, (at - this.now) / 1000))
   }
   close() {

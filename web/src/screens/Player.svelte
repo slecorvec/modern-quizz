@@ -22,6 +22,7 @@
   import LettersVote from '../lib/LettersVote.svelte'
   import Look from '../lib/Look.svelte'
   import Mark from '../lib/Mark.svelte'
+  import Next from '../lib/Next.svelte'
   import Item from '../lib/mini/Item.svelte'
   import Play from '../lib/mini/Play.svelte'
   import MyRecap from '../lib/MyRecap.svelte'
@@ -34,6 +35,7 @@
   import Standings from '../lib/Standings.svelte'
   import Steps from '../lib/Steps.svelte'
   import StarName from '../lib/StarName.svelte'
+  import Source from '../lib/Source.svelte'
   import Token from '../lib/Token.svelte'
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
@@ -101,7 +103,7 @@
   const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
   /** "Categories": words of the others are still to judge. */
   const voting = $derived(view?.vote?.words.some(({ said }) => said === null) ?? false)
-  const voteLeft = $derived(view?.phase === 'vote' ? session.until(view.endsAt, 'vote') : 0)
+  const voteLeft = $derived(view?.phase === 'vote' ? session.until(view.endsAt, rules.phases.vote) : 0)
 
   /** During a duel; at the ranking, it is only asked for. */
   const duel = $derived(view?.phase === 'ranking' ? null : (view?.duel ?? null))
@@ -690,6 +692,7 @@
       </button>
       <LangSwitch />
       {#if !recovering}<div class="card"><Rules options={session.welcome.options} /></div>{/if}
+      <Source />
     </form>
   {:else if !view}
     <section class="center"><p class="soft">{t('connecting')}</p></section>
@@ -719,7 +722,7 @@
     </section>
   {:else if view.paused?.resumeAt}
     <section class="center">
-      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt, 'resume')) })}</h1>
+      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt, rules.phases.resume)) })}</h1>
     </section>
   {:else if view.phase === 'lobby'}
     <section class="center">
@@ -1142,6 +1145,7 @@
           <div class="card"><Actions list={mine} /></div>
         {/if}
       {/if}
+      {#if view.interlude || duel}<Next {view} />{/if}
       {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
       <p class="soft">{game?.name ?? question.text}</p>
       <div class="card stack solution">
@@ -1281,9 +1285,7 @@
       {/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
-      {#if view.nextInterlude}
-        <p class="soft">{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
-      {/if}
+      <Next {view} />
       {#if view.token}
         <p class="soft">
           {#if view.token.back}<b>{t('tokenReturned')}</b>{/if}

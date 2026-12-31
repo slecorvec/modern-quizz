@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
-  import { defaultRules } from '../../../shared/rules.ts'
+  import { breaksOf, defaultRules } from '../../../shared/rules.ts'
   import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
   import { isClip, isPlayed } from '../../../shared/types.ts'
@@ -26,6 +26,7 @@
   import type { MiniGame } from '../../../shared/minigames.ts'
   import Race from '../lib/mini/Race.svelte'
   import Mark from '../lib/Mark.svelte'
+  import Next from '../lib/Next.svelte'
   import { setMood } from '../lib/mood.ts'
   import { choiceName } from '../lib/pair.ts'
   import Star from '../lib/Star.svelte'
@@ -331,12 +332,20 @@
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
     if (phase !== 'vote' && phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star') return null
-    const { phases, duel: times, star: { time } } = publicInfo()?.rules ?? defaultRules
-    // The star is shown for as long as an answer.
-    const like = phase === 'star' ? 'reveal' : phase
-    const more = phase === 'ranking' && view.star ? time : 0
-    const total = duel && !duel.theme ? times.choice : phases[like] + more
-    return { left: session.until(view.endsAt, like, total), total }
+    const rules = publicInfo()?.rules ?? defaultRules
+    const { reveal, ranking } = breaksOf(rules, view.settings)
+    const total =
+      duel && !duel.theme
+        ? rules.duel.choice
+        : phase === 'star'
+          ? rules.star.shown
+          : phase === 'ranking'
+            ? ranking + (view.star ? rules.star.time : 0)
+            : phase === 'reveal'
+              ? // As the server: another game comes next.
+                view.interlude || duel ? ranking : reveal
+              : rules.phases[phase]
+    return { left: session.until(view.endsAt, total), total }
   })
   const beat = $derived(countdown && beatAt(countdown.left))
   $effect(() => {
@@ -354,11 +363,14 @@
     if (session.error === 'no-game' || phase === 'closed') remember(adminKey(code), null)
   })
 
+  // Once it is about to resume, it can be paused again.
+  const held = $derived(!!view?.paused && view.paused.resumeAt === null)
+
   function keys(event: KeyboardEvent) {
     if (event.key !== ' ' || !playing || (event.target as HTMLElement).closest('button,input'))
       return
     event.preventDefault()
-    act({ do: view?.paused ? 'resume' : 'pause' })
+    act({ do: held ? 'resume' : 'pause' })
   }
 
   /** Clicked with the mouse, a button must not take the space bar, now or after its dialog. */
@@ -452,7 +464,7 @@
         <div class="big" bind:offsetHeight={above}>
           <h1>{t('paused')}</h1>
           {#if view.paused.resumeAt}
-            <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, 'resume'))}</p>
+            <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, (publicInfo()?.rules ?? defaultRules).phases.resume))}</p>
           {:else if view.paused.music}
             <p>{t(view.round?.kind === 'picture' ? 'pictureWait' : musicProblem)}</p>
             {#if lacksFolder}{@render folder()}{/if}
@@ -552,6 +564,7 @@
             <div>
               {#if view.race}<Race race={view.race} />{/if}
               <Actions list={view.actions ?? []} most={mostLines} />
+              <Next {view} />
             </div>
           </div>
         {:else}
@@ -566,6 +579,7 @@
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
         {#if duel}<Duel {duel} large />{/if}
         {#if duel?.winner === null}<p class="wait"><b>{t('duelNobody')}</b></p>{/if}
+        {#if duel && phase === 'reveal'}<Next {view} />{/if}
         <h1
           class={['question', { small: phase === 'reveal' || phase === 'vote' || question.steps }]}
           bind:offsetHeight={above}
@@ -827,12 +841,7 @@
               {t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}
             </h2>
           {/if}
-          {#if view.nextInterlude}
-            <p>{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
-          {/if}
-          {#if view.nextKind}
-            <p class="soft">{t('nextRound')} : {i18n.names.kinds[view.nextKind].name}</p>
-          {/if}
+          <Next {view} />
           {#if view.themeChoice?.chosen}
             <h1 class="pop">{themeName(view.themeChoice.chosen)}</h1>
           {:else if view.themeChoice}
@@ -912,8 +921,8 @@
           {t('start')}
         </button>
       {:else if playing}
-        <button class="main" onclick={() => act({ do: view.paused ? 'resume' : 'pause' })}>
-          {view.paused ? t('resume') : t('pause')}
+        <button class="main" onclick={() => act({ do: held ? 'resume' : 'pause' })}>
+          {held ? t('resume') : t('pause')}
         </button>
         <button onclick={() => act({ do: 'next' })}>{t('next')}</button>
         {#if phase !== 'intro' && phase !== 'ranking' && phase !== 'star'}

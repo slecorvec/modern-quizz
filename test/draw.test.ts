@@ -306,12 +306,25 @@ describe('number of questions', () => {
       }
     }
     expect(played(3, ['truefalse']).truefalse).toEqual([3])
+
+    const library = withQuestions(testLibrary(60), (questions) => [
+      ...questions.filter(({ type }) => type !== 'truefalse'),
+      ...many(3, 'few'),
+    ])
+    for (let i = 0; i < 20; i++) {
+      const list = rounds(library, {
+        ...{ kinds: ['truefalse', 'risk', 'estimate'] as Kind[], rounds: 10, mixed },
+        ...{ themes: ['one', 'two', 'three'] },
+      }).map(({ kind }) => kind)
+      expect(list.filter((kind) => kind === 'truefalse')).toHaveLength(1)
+      expect(list.filter((kind, n) => kind === list[n - 1])).toEqual([])
+    }
   })
 
   it('[SETUP-19] changes the duration', () => {
     const settings = { questions: { truefalse: 5 } }
-    expect(estimateSeconds(rules, ['truefalse'], settings)).toBe(125.5)
-    expect(estimateSeconds(rules, ['hints'], settings)).toBe(180)
+    expect(estimateSeconds(rules, ['truefalse'], settings)).toBe(480.5)
+    expect(estimateSeconds(rules, ['hints'], settings)).toBe(485)
     const ladder = estimateSeconds(rules, ['ladder'], { questions: { ladder: 3 } })
     expect(ladder).toBe(estimateSeconds(rules, ['ladder']))
   })

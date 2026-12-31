@@ -287,9 +287,13 @@ describe('what the screens receive', () => {
 })
 
 describe('phases', () => {
-  it('[FLOW-03] a game goes to its podium by itself', () => {
+  it.each([
+    ['[FLOW-03] a game goes to its podium by itself', undefined, 60, 120],
+    ['[FLOW-20] with the breaks set by the admin', { reveal: 5, ranking: 300 }, 5, 300],
+    ['[FLOW-20] with one of them set', { ranking: 30 }, 60, 30],
+  ])('%s', (_, breaks, revealed, ranked) => {
     const kinds: Kind[] = ['risk', 'truefalse', 'hints']
-    const table = lobby({ nicks: duo, settings: { rounds: 3, kinds } })
+    const table = lobby({ nicks: duo, settings: { rounds: 3, kinds, breaks } })
     // What the phones do alone: say they are ready, and report at the limit.
     table.events.prepare.mockImplementation(() => setTimeout(() => readyAll(table)))
     const steps: { phase: string; at: number; themes: number }[] = []
@@ -299,7 +303,7 @@ describe('phases', () => {
       steps.push({ phase: phase(table), at: Date.now(), themes })
     })
     table.game.admin({ do: 'start' })
-    for (let i = 0; i < 8000 && phase(table) !== 'podium'; i++) {
+    for (let i = 0; i < 16_000 && phase(table) !== 'podium'; i++) {
       pass(table, 0.25)
       if (phase(table) === 'holding') table.ids.forEach((_, j) => give(table, j, nothing, 25))
     }
@@ -314,8 +318,8 @@ describe('phases', () => {
     }
     const expected = table.state.plan.flatMap((kind, i) => {
       const [questions, limit] = content[kind]!
-      const question = [['reading', 3], ['question', limit], ['reveal', 10]]
-      const ranking = i < 2 ? [['ranking', 15]] : []
+      const question = [['reading', 3], ['question', limit], ['reveal', revealed]]
+      const ranking = i < 2 ? [['ranking', ranked]] : []
       return [['intro', 8], ...Array.from({ length: questions }, () => question).flat(), ...ranking]
     })
     expect(lasted).toEqual([...expected, ['podium', Infinity]])

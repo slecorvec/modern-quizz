@@ -518,44 +518,43 @@ describe('witness', () => {
 describe('clips among the rest of a game', () => {
   const next = ({ game }: Table) => game.admin({ do: 'next' })
   const track = ({ game }: Table) => game.hostView().track
-  const kindOf = ({ game }: Table) => game.hostView().question?.kind
   const rightIn = (kind: (typeof clipKinds)[number]) => (kind === 'year' ? guess(1984) : right)
 
-  /** Two rounds of three clips, with a mini-game: in the first one, or before the second one. */
-  const withMini = (kind: (typeof clipKinds)[number], round: number, after: number) => {
+  /** Two rounds of three clips, with a mini-game between them. */
+  const withMini = (kind: (typeof clipKinds)[number]) => {
     const table = started({
       nicks: ['Ana', 'Bob'],
       library: libraryOf(times<Question>(8, make[kind])),
       rules: mergeRules({ kinds: { [kind]: { questions: 3 } } }),
       settings: only(kind, { rounds: 2, games: true }),
     })
-    table.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round, after }]
+    table.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1 }]
+    for (let n = 0; n < 3; n++) ask(table, [0, rightIn(kind), 2])
+    next(table)
+    expect(phase(table)).toBe('ranking')
     return table
   }
 
-  it.each(clipKinds)('[CLIP-15] a mini-game inside a round of %s: no video under it, then the wait', (kind) => {
-    const table = withMini(kind, 0, 1)
-    ask(table, [0, rightIn(kind), 2])
-    expect(track(table)).toBeNull()
+  it.each(clipKinds)('[CLIP-15] a mini-game between two rounds of %s: no video under it, then the wait', (kind) => {
+    const table = withMini(kind)
     next(table)
     const seen = new Set<string>()
-    while (phase(table) !== 'reveal') {
+    while (table.state.interlude) {
       expect(table.game.hostView().interlude?.game).toBe('sums')
       expect(track(table)).toBeNull()
       // What the main screen says of the video that is over changes nothing.
-      table.game.markTrack(table.state.current!.id, false)
+      if (table.state.current) table.game.markTrack(table.state.current.id, false)
       expect(table.state.paused).toBeNull()
       seen.add(phase(table))
       pass(table, 0.25)
     }
-    expect([...seen]).toEqual(expect.arrayContaining(['intro', 'reading', 'question']))
-    // The next one can be loaded, and is found out of order, while the solution is on screen.
+    expect([...seen]).toEqual(expect.arrayContaining(['intro', 'reading', 'question', 'reveal']))
+    // The next one can be loaded, and is found out of order, at the intro of the round.
     const before = track(table)!
     expect(before).toMatchObject({ from: 'youtube', id: table.state.current!.id })
-    expect(kindOf(table)).toBe('mini')
     table.playsMusic = false
     table.game.markTrack(before.id, false)
-    expect(phase(table)).toBe('reveal')
+    expect(phase(table)).toBe('intro')
     const scores = everyone(table, score)
     next(table)
     expect(phase(table)).toBe('loading')
@@ -568,41 +567,24 @@ describe('clips among the rest of a game', () => {
     expect(table.state.paused).toMatchObject({ auto: true, music: true })
     table.game.markTrack(after.id, true)
     until(table, 'question')
-    expect(table.game.hostView().progress).toEqual({ index: 1, total: 3 })
+    expect(table.game.hostView().progress).toMatchObject({ index: 0 })
     expect(everyone(table, score)).toEqual(scores)
   })
 
   it.each(clipKinds)('[CLIP-15] three failures in a round of %s after a mini-game end it', (kind) => {
-    const table = withMini(kind, 0, 1)
-    ask(table)
+    const table = withMini(kind)
     next(table)
     until(table, 'reveal')
     table.playsMusic = false
+    next(table)
+    expect([phase(table), table.state.roundIndex]).toEqual(['intro', 1])
     next(table)
     for (let n = 0; n < 3; n++) {
       expect(phase(table)).toBe('loading')
       table.game.markTrack(table.state.current!.id, false)
     }
-    expect(phase(table)).toBe('ranking')
-    // The next round is a whole game of its own, and the mini-game does not come back.
-    table.playsMusic = true
-    until(table, 'question')
-    expect([table.state.roundIndex, kindOf(table)]).toEqual([1, kind])
-  })
-
-  it('[CLIP-15] a mini-game that has no place left, since the round has ended, does not come', () => {
-    const table = withMini('film', 0, 2)
-    ask(table)
-    table.playsMusic = false
-    until(table, 'loading')
-    for (let n = 0; n < 3; n++) table.game.markTrack(table.state.current!.id, false)
-    expect(phase(table)).toBe('ranking')
-    table.playsMusic = true
-    while (phase(table) !== 'podium') {
-      expect(table.state.interlude ?? null).toBeNull()
-      next(table)
-      pass(table, 0.25)
-    }
+    // It was the last round.
+    expect(phase(table)).toBe('podium')
   })
 
   it.each(clipKinds)('[CLIP-15] a duel, then a mini-game, before a round of %s', (kind) => {
@@ -613,7 +595,7 @@ describe('clips among the rest of a game', () => {
       rules: mergeRules({ kinds: { [kind]: { questions: 2 } } }),
       settings: { kinds: [kind], rounds: 2, duels: true, games: true },
     })
-    table.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1, after: 0 }]
+    table.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1 }]
     until(table, 'ranking')
     // Nobody has scored: the last one is whoever comes second.
     const last = everyone(table, (own, i) => view(own, i).rivals !== null).indexOf(true)

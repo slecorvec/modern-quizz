@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Game, type GameState } from '../server/game.ts'
 import { drawInterludes } from '../server/interlude.ts'
-import { countPlaces, gamesFor, type Planned } from '../shared/interludes.ts'
+import { countGames, gamesFor, type Planned } from '../shared/interludes.ts'
 import {
   cut,
   makePuzzle,
@@ -19,7 +19,6 @@ import {
 import { estimateSeconds } from '../shared/plan.ts'
 import { defaultRules, mergeRules } from '../shared/rules.ts'
 import {
-  fixedSize,
   kinds as everyKind,
   offeredKinds,
   type Answer,
@@ -65,12 +64,12 @@ const half = play((right, table) => {
 
 const quiz = { settings: { kinds: ['truefalse'], games: true } satisfies Partial<Settings> }
 type Options = NonNullable<Parameters<typeof started>[0]>
-const four4 = (over: object = {}) => mergeRules({ kinds: { truefalse: { questions: 4 } }, ...over })
+const sized = (questions: number) => mergeRules({ kinds: { truefalse: { questions } } })
 
-/** A game with these mini-games only, instead of those that it has drawn. */
+/** Rounds of one question, with these mini-games only instead of those that the game has drawn. */
 function table(options: Options, ...games: Partial<Planned & { game: Drawn }>[]): Table {
   const made = started({
-    rules: four4(),
+    rules: sized(1),
     ...options,
     settings: { ...quiz.settings, ...options.settings },
   })
@@ -78,8 +77,8 @@ function table(options: Options, ...games: Partial<Planned & { game: Drawn }>[])
   return made
 }
 function plant({ state }: Table, ...games: Partial<Planned & { game: Drawn }>[]) {
-  state.interludes = games.map(({ game = 'sums', round = 0, after = 2 }, i) => {
-    return { kind: 'mini', game, keys: [miniKey(game, 'normal', 100 + i)], round, after }
+  state.interludes = games.map(({ game = 'sums', round = 1 }, i) => {
+    return { kind: 'mini', game, keys: [miniKey(game, 'normal', 100 + i)], round }
   })
 }
 const next = ({ game }: Table) => game.admin({ do: 'next' })
@@ -103,39 +102,19 @@ function reopen(table: Table): Table {
 }
 
 describe('where they come', () => {
-  it('[MINI-01] each type once at most, in every round that can have one', () => {
-    let choices = 0
-    for (let i = 0; i < 4000; i++) {
+  it('[MINI-01] each type once at most, one before each round but the first', { timeout: 30_000 }, () => {
+    const first = new Set<MiniGame>()
+    for (let i = 0; i < 2000; i++) {
       const own = settings({ kinds: [...offeredKinds], games: true })
       const plan = Array.from({ length: 1 + random(20) }, () => pick(offeredKinds))
-      own.questions = Object.fromEntries(offeredKinds.map((kind) => [kind, 1 + random(20)]))
-      const size = (kind: Kind) =>
-        fixedSize(kind) ? defaultRules.kinds[kind].questions : own.questions![kind]!
       const games = drawInterludes(defaultRules, own, plan)
-
       expect(new Set(games.map(({ game }) => game)).size).toBe(games.length)
-      const inside = (round: number) => plan[round] !== 'ladder' && size(plan[round]!) > 1
-      const able = [...plan.keys()].filter((round) => round > 0 || inside(round))
+      const able = [...plan.keys()].slice(1)
       expect(games.map(({ round }) => round)).toEqual(able.slice(0, miniGames.length))
-      expect(countPlaces(plan.map((kind) => ({ kind, size: size(kind) })), miniGames.length)).toBe(games.length)
-      for (const { round, after } of games) {
-        if (after === 0) {
-          expect(round).toBeGreaterThan(0)
-          continue
-        }
-        expect(inside(round)).toBe(true)
-        const share = after / size(plan[round]!)
-        expect(share).toBeGreaterThanOrEqual(1 / 3)
-        expect(share).toBeLessThanOrEqual(2 / 3)
-        expect(after).toBeLessThan(size(plan[round]!))
-      }
-      if (games.length > 1 && games.every(({ round }) => inside(round))) {
-        choices++
-        const before = games.filter(({ after }) => after === 0).length
-        expect(Math.abs(games.length - 2 * before)).toBeLessThanOrEqual(1)
-      }
+      expect(countGames(plan.length, miniGames.length)).toBe(games.length)
+      if (games[0]) first.add(games[0].game)
     }
-    expect(choices).toBeGreaterThan(100)
+    expect(first.size).toBe(miniGames.length)
   })
 
   it('[MINI-01] [MINI-20] off, or left out by the rules file', () => {
@@ -269,7 +248,7 @@ describe('playing', () => {
 
   /** The points of one mini-game, played like that. */
   function won(game: Drawn, choose: Choose, seconds = 2) {
-    const own = table({}, { game, after: 1 })
+    const own = table({}, { game })
     toMini(own)
     ask(own, [0, choose, seconds])
     return gain(own, 0)
@@ -289,8 +268,8 @@ describe('playing', () => {
   })
 
   it('[MINI-20] the limit is that of the rules file', () => {
-    const rules = mergeRules({ minigames: { limits: { simon: 7 } } })
-    const own = table({ rules }, { game: 'simon', after: 1 })
+    const rules = mergeRules({ minigames: { limits: { simon: 7 } } }, sized(1))
+    const own = table({ rules }, { game: 'simon' })
     toMini(own)
     until(own, 'question')
     expect(view(own, 0).question!.limit).toBe(7)
@@ -302,7 +281,7 @@ describe('playing', () => {
 
   it('[MINI-05] nobody lowers the score of a team, nor their own', () => {
     const zero = play((right) => right.map((value) => (value + 1) % 4))
-    const own = table({ nicks: ['Ana', 'Abe', 'Alf', 'Bob'], teams: { Reds: [0, 1, 2] } }, { after: 1 })
+    const own = table({ nicks: ['Ana', 'Abe', 'Alf', 'Bob'], teams: { Reds: [0, 1, 2] } }, {})
     toMini(own)
     setScore(own, 0, 40)
     setScore(own, 3, 0)
@@ -310,7 +289,7 @@ describe('playing', () => {
     expect(everyone(own, gain)).toEqual([150, 150, 150, 0])
     expect(everyone(own, score)).toEqual([190, 190, 190, 0])
 
-    const alone = table({}, { after: 1 })
+    const alone = table({}, {})
     toMini(alone)
     setScore(alone, 0, 40)
     ask(alone, [0, zero, 1])
@@ -318,7 +297,7 @@ describe('playing', () => {
   })
 
   it('[MINI-06] an answer that makes no sense is refused', () => {
-    const own = table({}, { game: 'positions', after: 1 })
+    const own = table({}, { game: 'positions' })
     toMini(own)
     until(own, 'question')
     const { items, right } = readMini(own.state.current!.key)!
@@ -346,7 +325,7 @@ describe('playing', () => {
   })
 
   it('[MINI-18] the main screen says how much is done, not how much is right', () => {
-    const own = table({ nicks: ['Ana', 'Bob'] }, { after: 1 })
+    const own = table({ nicks: ['Ana', 'Bob'] }, {})
     toMini(own)
     until(own, 'question')
     give(own, 0, half, 1)
@@ -356,11 +335,11 @@ describe('playing', () => {
     expect(host(own).race!.sides).toMatchObject([{ name: 'Ana', done: 5, points: 50 }, { done: 0, points: 0 }])
   })
 
-  it('[MINI-07] inside a round, which goes on where it was', () => {
+  it('[MINI-07] between two rounds, never inside one', () => {
     const own = table(
-      { settings: { rounds: 2, lastDouble: true } },
-      { game: 'odd', round: 0, after: 2 },
-      { game: 'simon', round: 1, after: 1 },
+      { rules: sized(3), settings: { rounds: 3, lastDouble: true } },
+      { game: 'odd', round: 1 },
+      { game: 'simon', round: 2 },
     )
     const steps: string[] = []
     const gains: number[] = []
@@ -369,30 +348,56 @@ describe('playing', () => {
       if (phase(own) === 'intro' && interlude) {
         for (const phone of [view(own, 0), host(own)]) {
           expect(phone).toMatchObject({ interlude: { kind: 'mini' }, progress: null })
-          expect(own.state.round!.theme).toBeNull()
         }
-        steps.push(`${interlude.game} in ${round!.index}`)
+        steps.push(`${interlude.game} after ${round!.index}`)
       }
+      if (phase(own) === 'ranking') steps.push('ranking')
       if (phase(own) === 'question') {
         steps.push(interlude ? 'play' : `${round!.index}.${progress!.index} of ${progress!.total}`)
         expect(question!.kind).toBe(interlude ? 'mini' : 'truefalse')
         if (interlude) expect(question!.theme ?? null).toBeNull()
-        expect(round!.double).toBe(!interlude && round!.index === 1)
+        expect(round!.double).toBe(!interlude && round!.index === 2)
         ask(own, [0, interlude ? perfect : bool(true), 1])
         gains.push(gain(own, 0))
       }
       next(own)
     }
     expect(steps).toEqual([
-      '0.0 of 4', '0.1 of 4', 'odd in 0', 'play', '0.2 of 4', '0.3 of 4',
-      '1.0 of 4', 'simon in 1', 'play', '1.1 of 4', '1.2 of 4', '1.3 of 4',
+      '0.0 of 3', '0.1 of 3', '0.2 of 3', 'ranking', 'odd after 0', 'play',
+      '1.0 of 3', '1.1 of 3', '1.2 of 3', 'ranking', 'simon after 1', 'play',
+      '2.0 of 3', '2.1 of 3', '2.2 of 3',
     ])
-    expect(gains).toEqual([75, 75, 150, 75, 75, 150, 150, 150, 150, 150])
-    expect(new Set(own.state.history.map(({ key }) => key)).size).toBe(10)
+    expect(gains).toEqual([75, 75, 75, 150, 75, 75, 75, 150, 150, 150, 150])
+    expect(new Set(own.state.history.map(({ key }) => key)).size).toBe(11)
+  })
+
+  it('[MINI-31] the break before another game names it', () => {
+    const own = table({ rules: sized(2), settings: { rounds: 3 } }, { game: 'odd', round: 1 })
+    const told: string[][] = [[], []]
+    while (phase(own) !== 'podium') {
+      if (phase(own) === 'reveal' || phase(own) === 'ranking') {
+        for (const [i, { nextInterlude, nextKind }] of [host(own), view(own, 0)].entries()) {
+          told[i]!.push([phase(own), mini(own) ?? 'round', nextInterlude?.game, nextKind].join(' ').trim())
+        }
+      }
+      next(own)
+    }
+    expect(told[0]).toEqual([
+      'reveal round',
+      'reveal round odd',
+      'ranking round odd truefalse',
+      'reveal odd  truefalse',
+      'reveal round',
+      'reveal round',
+      'ranking round  truefalse',
+      'reveal round',
+      'reveal round',
+    ])
+    expect(told[1]).toEqual(told[0])
   })
 
   it('[MINI-08] before a round, whose theme is chosen first', () => {
-    const own = table({ nicks: ['Ana', 'Bob'] }, { game: 'count', round: 1, after: 0 })
+    const own = table({ nicks: ['Ana', 'Bob'] }, { game: 'count' })
     until(own, 'question')
     ask(own, [0, bool(true), 1])
     while (phase(own) !== 'ranking') next(own)
@@ -409,16 +414,16 @@ describe('playing', () => {
     expect(gain(own, 1)).toBe(150)
     next(own)
     expect(host(own)).toMatchObject({ phase: 'intro', interlude: null, round: { index: 1, theme } })
-    expect(place(own)).toEqual([1, 0, 4])
+    expect(place(own)).toEqual([1, 0, 1])
     // Counted with the round that it comes before.
     expect(own.state.history.at(-1)).toMatchObject({ kind: 'mini', round: 1 })
   })
 
   it('[MINI-09] says nothing of the level of the players', () => {
     const levels = (games: boolean) => {
-      const own = table({ settings: { adaptive: true } }, ...(games ? [{ after: 2 }] : []))
+      const own = table({ rules: sized(3), settings: { adaptive: true } }, ...(games ? [{}] : []))
       const seen: (number | null | undefined)[] = []
-      while (host(own).round!.index === 0 && phase(own) !== 'ranking') {
+      while (phase(own) !== 'podium') {
         if (phase(own) === 'question') {
           const { interlude } = host(own)
           const before = own.state.level
@@ -436,77 +441,67 @@ describe('playing', () => {
     expect(new Set(levels(true)).size).toBeGreaterThan(1)
   })
 
-  for (const after of [0, 2]) {
-    const where = after ? 'inside a round' : 'before a round'
-    const round = after ? 0 : 1
-    const follows = after ? [0, 2, 4] : [1, 0, 4]
-
-    it(`[MINI-10] cancelled, ${where}`, () => {
-      for (const when of ['reading', 'question', 'reveal'] as const) {
-        const own = table({}, { round, after })
-        toMini(own)
-        const before = score(own, 0)
-        until(own, when === 'reading' ? 'reading' : 'question')
-        if (when === 'reveal') {
-          ask(own, [0, perfect, 1])
-          expect(score(own, 0)).toBe(before + 150)
-        }
-        const ready = own.state.current?.key
-        own.game.admin({ do: 'skip' })
-        if (when === 'reveal') {
-          expect(score(own, 0)).toBe(before)
-          if (after) expect(own.state.current!.key).toBe(ready)
-        }
-        expect(mini(own), when).toBeNull()
-        until(own, 'question')
-        expect(place(own), when).toEqual(follows)
-        while (phase(own) !== 'podium') {
-          expect(mini(own)).toBeNull()
-          next(own)
-        }
+  it('[MINI-10] cancelled', () => {
+    for (const when of ['reading', 'question', 'reveal'] as const) {
+      const own = table({}, {})
+      toMini(own)
+      const before = score(own, 0)
+      until(own, when === 'reading' ? 'reading' : 'question')
+      if (when === 'reveal') {
+        ask(own, [0, perfect, 1])
+        expect(score(own, 0)).toBe(before + 150)
       }
-    })
-
-    it(`[MINI-11] the server restarts, ${where}`, () => {
-      for (const when of ['intro', 'reading', 'question', 'reveal'] as const) {
-        let own = table({ nicks: ['Ana', 'Bob'] }, { round, after })
-        while (!mini(own)) {
-          if (phase(own) === 'ranking' && view(own, 1).themeChoice) {
-            own.game.chooseTheme(own.ids[1]!, view(own, 1).themeChoice!.options[0]!)
-          }
-          next(own)
-        }
-        const theme = own.state.themeChoice?.chosen ?? own.state.interlude!.aside.theme
-        setScore(own, 0, 30)
-        until(own, when === 'reveal' ? 'question' : when)
-        if (when === 'reveal') ask(own, [0, perfect, 1])
-        own = reopen(own)
-        expect(score(own, 0)).toBe(when === 'reveal' ? 180 : 30)
-        const kept = when === 'intro' || when === 'reveal'
-        expect(mini(own), when).toBe(kept || own.state.interlude ? 'sums' : null)
-        own.game.admin({ do: 'resume' })
-        let played = false
-        for (let i = 0; i < 400 && !(phase(own) === 'question' && !mini(own)); i++) {
-          if (mini(own) && phase(own) === 'question') played = true
-          pass(own, 0.5)
-        }
-        expect(played, when).toBe(when === 'intro')
-        expect(place(own), when).toEqual(follows)
-        expect(host(own).round!.theme).toBe(theme)
-        // And once more in the question after it.
-        own = reopen(own)
-        own.game.admin({ do: 'resume' })
-        while (phase(own) !== 'podium') {
-          expect(mini(own)).toBeNull()
-          next(own)
-        }
+      own.game.admin({ do: 'skip' })
+      if (when === 'reveal') expect(score(own, 0)).toBe(before)
+      expect(mini(own), when).toBeNull()
+      until(own, 'question')
+      expect(place(own), when).toEqual([1, 0, 1])
+      while (phase(own) !== 'podium') {
+        expect(mini(own)).toBeNull()
+        next(own)
       }
-    })
-  }
+    }
+  })
+
+  it('[MINI-11] the server restarts', () => {
+    for (const when of ['intro', 'reading', 'question', 'reveal'] as const) {
+      let own = table({ nicks: ['Ana', 'Bob'] }, {})
+      while (!mini(own)) {
+        if (phase(own) === 'ranking' && view(own, 1).themeChoice) {
+          own.game.chooseTheme(own.ids[1]!, view(own, 1).themeChoice!.options[0]!)
+        }
+        next(own)
+      }
+      const theme = own.state.themeChoice?.chosen ?? own.state.interlude!.aside.theme
+      setScore(own, 0, 30)
+      until(own, when === 'reveal' ? 'question' : when)
+      if (when === 'reveal') ask(own, [0, perfect, 1])
+      own = reopen(own)
+      expect(score(own, 0)).toBe(when === 'reveal' ? 180 : 30)
+      const kept = when === 'intro' || when === 'reveal'
+      expect(mini(own), when).toBe(kept || own.state.interlude ? 'sums' : null)
+      own.game.admin({ do: 'resume' })
+      let played = false
+      for (let i = 0; i < 400 && !(phase(own) === 'question' && !mini(own)); i++) {
+        if (mini(own) && phase(own) === 'question') played = true
+        pass(own, 0.5)
+      }
+      expect(played, when).toBe(when === 'intro')
+      expect(place(own), when).toEqual([1, 0, 1])
+      expect(host(own).round!.theme).toBe(theme)
+      // And once more in the question after it.
+      own = reopen(own)
+      own.game.admin({ do: 'resume' })
+      while (phase(own) !== 'podium') {
+        expect(mini(own)).toBeNull()
+        next(own)
+      }
+    }
+  })
 
   /** Three players at the last reveal before a mini-game: the last one is the furthest behind. */
   function beforeMini() {
-    const own = table({ nicks: ['Cid', 'Bob', 'Ana'], settings: { actions: true } }, { after: 1 })
+    const own = table({ nicks: ['Cid', 'Bob', 'Ana'], settings: { actions: true } }, {})
     ask(own)
     setScore(own, 0, 1000)
     setScore(own, 1, 900)
@@ -526,7 +521,7 @@ describe('playing', () => {
     const { own, buy } = beforeMini()
     buy(1, 'steal')
     buy(2, 'double')
-    next(own)
+    toMini(own)
     expect(mini(own)).toBe('sums')
     ask(own, [0, perfect, 1], [1, perfect, 1], [2, perfect, 1])
     expect(host(own).actions!.map((one) => [one.do, one.paid])).toEqual(
@@ -536,12 +531,13 @@ describe('playing', () => {
     expect(everyone(own, gain)).toEqual([75, 150 + 75 - 40, 300 - 25])
     expect(view(own, 1).nextInterlude).toBeNull()
     expect(view(own, 1).offer!.actions).toMatchObject({ steal: { why: 'used' }, double: { why: null } })
-    expect(view(own, 2).offer!.actions).toMatchObject({ double: { why: 'used' }, steal: { why: null } })
+    // The last one has free actions since the ranking: the one paid for is used up all the same.
+    expect(view(own, 2).offer!.actions).toMatchObject({ double: { free: true }, steal: { free: true } })
   })
   it('[MINI-12] block', () => {
     const { own, buy } = beforeMini()
     buy(2, 'block')
-    next(own)
+    toMini(own)
     ask(own, [0, perfect, 1], [2, perfect, 1])
     expect(gain(own, 0)).toBe(0)
     expect(gain(own, 2)).toBe(150 - 25)
@@ -550,7 +546,7 @@ describe('playing', () => {
     const { own, buy } = beforeMini()
     buy(1, 'steal')
     buy(2, 'double')
-    next(own)
+    toMini(own)
     until(own, 'question')
     own.game.admin({ do: 'skip' })
     expect(everyone(own, score)).toEqual([1000, 900, 800])
@@ -560,7 +556,7 @@ describe('playing', () => {
   })
 
   it('[SCORE-07] the time of a mini-game separates nobody', () => {
-    const own = table({ nicks: ['Ana', 'Bob'] }, { after: 1 })
+    const own = table({ nicks: ['Ana', 'Bob'] }, {})
     ask(own, [0, bool(true), 5], [1, bool(true), 1])
     toMini(own)
     ask(own, [0, perfect, 1], [1, perfect, 30])
@@ -573,7 +569,7 @@ describe('playing', () => {
     const rules = mergeRules({ kinds: { truefalse: { questions: 2 } } })
     const own = table(
       { nicks: ['Ana', 'Bob'], rules, settings: { actions: true, rounds: 2 } },
-      { round: 1, after: 0 },
+      {},
     )
     own.state.plan[1] = 'ladder'
     ask(own)
@@ -629,9 +625,9 @@ describe('playing', () => {
 
   it('[MINI-15] left out of the summary, its points and its actions aside', () => {
     const own = table(
-      { nicks: ['Ana', 'Bob'], settings: { actions: true } },
-      { game: 'odd', after: 1 },
-      { game: 'sums', round: 1, after: 0 },
+      { nicks: ['Ana', 'Bob'], rules: sized(4), settings: { actions: true, rounds: 3 } },
+      { game: 'odd', round: 1 },
+      { game: 'sums', round: 2 },
     )
     let won = 0
     while (phase(own) !== 'podium') {
@@ -654,8 +650,8 @@ describe('playing', () => {
     expect(told).toContain('double')
     const answered = view(own, 0).recap!
     expect(JSON.stringify(answered)).not.toMatch(/mini/i)
-    // Eight questions, all wrong for one and right for the other.
-    const same = table({ nicks: ['Ana', 'Bob'] })
+    // Twelve questions, all wrong for one and right for the other.
+    const same = table({ nicks: ['Ana', 'Bob'], rules: sized(4), settings: { rounds: 3 } })
     while (phase(same) !== 'podium') {
       if (phase(same) === 'question') ask(same, [0, bool(false), 1], [1, bool(true), 1])
       next(same)
@@ -667,13 +663,15 @@ describe('playing', () => {
     const { questions, answers, share, hardest, easiest } = host(same).recap!
     expect(recap).toMatchObject({ questions, answers, share })
     expect([recap.hardest === null, recap.easiest === null]).toEqual([hardest === null, easiest === null])
-    // Those of the second one are in the second round, before which it came.
-    const [first, second] = view(own, 0).recap!.rounds
-    expect([first!.points > 0, second!.points]).toEqual([true, 150 - 4 * 25])
+    // Those of each one are in the round before which it came.
+    const [first, second, third] = view(own, 0).recap!.rounds
+    expect(first!.points).toBe(500)
+    expect(second!.points).toBeGreaterThan(150 - 4 * 25)
+    expect(third!.points).toBe(150 - 4 * 25)
   })
 
   it('[MINI-15] no summary after mini-games only', () => {
-    const own = table({}, { after: 1 })
+    const own = table({}, {})
     until(own, 'question')
     own.game.admin({ do: 'skip' })
     own.state.interludes = [{ ...own.state.interludes![0]! }]
@@ -685,49 +683,29 @@ describe('playing', () => {
     expect(view(own, 0).recap).toBeNull()
   })
 
-  it('[MINI-16] in a round of music, the next excerpt is ready at its reveal', () => {
-    const rules = mergeRules({ kinds: { music: { questions: 3 } } })
-    const own = table({ rules, settings: { kinds: ['music'] } }, { after: 1 })
+  it.each(['music', 'picture'] as const)('[MINI-16] before a round of %s: nothing to load under it', (kind) => {
+    const own = table({ rules: mergeRules({ kinds: { [kind]: { questions: 1 } } }), settings: { kinds: [kind] } }, {})
+    const loaded = () => (kind === 'music' ? host(own).track : host(own).picture)
     ask(own)
-    expect(host(own).track).toBeNull()
-    next(own)
-    expect(host(own).track).toBeNull()
+    toMini(own)
     ask(own, [0, perfect, 1])
-    const { track } = host(own)
-    expect(track).toMatchObject({ from: 'deezer' })
+    for (const wanted of ['reveal', 'intro']) {
+      expect(phase(own)).toBe(wanted)
+      if (wanted === 'reveal') expect(loaded()).toBeNull()
+      next(own)
+    }
+    const { id } = own.state.current!
+    expect(loaded()).toMatchObject({ id })
     own.playsMusic = false
-    next(own)
     pass(own, 5)
     expect(phase(own)).toBe('loading')
-    own.game.markTrack(track!.id, true)
+    own.game.markTrack(id, true)
     until(own, 'question')
-    expect(place(own)).toEqual([0, 1, 3])
-  })
-
-  it('[MINI-16] in a round of hidden pictures, so is the next one', () => {
-    const rules = mergeRules({ kinds: { picture: { questions: 3 } } })
-    const own = table({ rules, settings: { kinds: ['picture'] } }, { after: 1 })
-    ask(own)
-    expect(host(own).revealed).toMatchObject({ id: own.state.history.at(-1)!.id })
-    expect(host(own).picture).toBeNull()
-    next(own)
-    expect(host(own).picture).toBeNull()
-    ask(own, [0, perfect, 1])
-    expect(host(own).revealed).toBeNull()
-    const { picture } = host(own)
-    expect(picture).toMatchObject({ id: own.state.current!.id })
-    own.playsMusic = false
-    next(own)
-    pass(own, 5)
-    expect(phase(own)).toBe('loading')
-    own.game.markTrack(picture!.id, true)
-    until(own, 'question')
-    expect(place(own)).toEqual([0, 1, 3])
-    expect(host(own).picture).toEqual(picture)
+    expect(place(own)).toEqual([1, 0, 1])
   })
 
   it('[MINI-17] a game saved before the mini-games', () => {
-    let own = started({ settings: { kinds: ['sudoku'], rounds: 2 }, rules: four4() })
+    let own = started({ settings: { kinds: ['sudoku'], rounds: 2 }, rules: sized(4) })
     ask(own, [0, solved, 5])
     delete own.state.interludes
     delete own.state.interlude
@@ -751,30 +729,22 @@ describe('playing', () => {
     expect(rounds).toBe(1)
   })
 
-  it('[MINI-27] a round shorter than planned', () => {
-    const three = table({ rules: mergeRules({ kinds: { truefalse: { questions: 3 } } }) })
-    plant(three, { round: 1, after: 3 })
+  it('[MINI-30] a game saved when mini-games could come inside a round', () => {
+    const old = table({ rules: sized(3) }, { game: 'odd' }, { game: 'count' })
+    ;(old.state.interludes![1] as Planned & { after: number }).after = 2
+    const own = reopen(old)
+    own.game.admin({ do: 'resume' })
     const steps: string[] = []
-    while (phase(three) !== 'podium') {
-      if (phase(three) === 'question') steps.push(mini(three) ?? place(three).slice(0, 2).join('.'))
-      next(three)
+    while (phase(own) !== 'podium') {
+      if (phase(own) === 'question') steps.push(mini(own) ?? place(own).slice(0, 2).join('.'))
+      next(own)
     }
-    expect(steps).toEqual(['0.0', '0.1', '0.2', '1.0', '1.1', 'sums', '1.2'])
-
-    // Four statements for the first round, one is left for the second.
-    const one = table({ library: testLibrary(5, ['one']), settings: { themes: ['one'] } })
-    plant(one, { round: 1, after: 3 })
-    const asked: string[] = []
-    while (phase(one) !== 'podium') {
-      if (phase(one) === 'question') asked.push(mini(one) ?? String(host(one).round!.index))
-      next(one)
-    }
-    expect(asked).toEqual(['0', '0', '0', '0', '1'])
+    expect(steps).toEqual(['0.0', '0.1', '0.2', 'odd', '1.0', '1.1', '1.2'])
   })
 
   it('[MINI-28] eight sides at most', () => {
     const nicks = Array.from({ length: 10 }, (_, i) => `P${i}`)
-    const own = table({ nicks }, { after: 1 })
+    const own = table({ nicks }, {})
     toMini(own)
     until(own, 'question')
     const { id } = own.state.current!
@@ -795,10 +765,10 @@ describe('playing', () => {
     }
     const more = (rounds: number, rules = defaultRules) =>
       seconds(rounds, { games: true }, rules) - seconds(rounds, { games: false }, rules)
-    expect(more(4)).toBeCloseTo(4 * 54)
-    expect(more(1)).toBeCloseTo(54)
-    expect(more(20)).toBeCloseTo(10 * 54)
+    expect(more(4)).toBeCloseTo(3 * 164)
+    expect(more(1)).toBe(0)
+    expect(more(20)).toBeCloseTo(10 * 164)
     const limits = Object.fromEntries(miniGames.map((game) => [game, game === 'odd' ? 30 : 0]))
-    expect(more(4, mergeRules({ minigames: { limits } }))).toBeCloseTo(21 + 22.5)
+    expect(more(4, mergeRules({ minigames: { limits } }))).toBeCloseTo(11 + 22.5 + 120)
   })
 })
