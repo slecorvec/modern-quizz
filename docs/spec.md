@@ -706,6 +706,7 @@ its criteria.
   | `nature-science` | fr | 0BSD | 867 on animals, nature, biology, astronomy and science, in 21 sub-themes: every kind without media |
   | `conspiracy` | fr | 0BSD | 230 in six sub-themes, astrology among them, always with the true facts: the same kinds |
   | `warhammer` | fr | 0BSD | 155 in three sub-themes: the same kinds |
+  | `le-tunnel` | fr | 0BSD | 682 from the games of the show *Le Tunnel*: 652 on *Warhammer*, 30 on *Warcraft*; choice, true or false, four hints, estimate, this one, that one or both |
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
@@ -719,7 +720,7 @@ its criteria.
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate* and
   *timeline*. In French, the last two also come from `pop-culture`, `decades`, `nature-science`, `conspiracy`
-  and `warhammer`.
+  and `warhammer`, and a few estimates from `le-tunnel`.
 - **[D]** *Pokémon* is a theme of its own, made of riddles: the clue plays on the French name of a Pokémon,
   which is the answer. **[P]** One riddle per Pokémon, and a full round of *choose your risk* in every
   difficulty. In French only, since the puns do not translate.
@@ -730,7 +731,16 @@ its criteria.
   and *timeline*, and each theme has a full round of each of them in every difficulty. *Logos* also has *hidden
   pictures*, from Wikimedia Commons. The adverts are only asked about in words: their sound still comes
   [from a folder](#9-question-packs). In French only, since slogans do not translate.
-- The *rising ladder* uses the `choice` questions: in French, of every level, 181 at level 5; in English, of
+- **[D]** The statements of *Filon ou foutaise ?*, a game of the YouTube show *Le Tunnel*, are questions of our
+  packs. Those on Warcraft are in *Warcraft*, a sub-theme of *video games*. **[P]** The others are in
+  *Warhammer*. They are *true or false*, one question per statement kept, and the explanation gives the anecdote;
+  the direct questions of *Le Maître du Tunnel* are `choice`, `estimate` for a number, or a statement, and the
+  riddles are *four hints*. The show has two false statements for a true one:
+  some are turned round, so that about half are true, at each level too. The wording is ours. Each question links
+  to the moment of the video it comes from, even when its facts were corrected or completed. It stays
+  `unverified` when only the show says so. The 12 items of *Warcraft, Warhammer or both* are a group of *this
+  one, that one or both*, which has no sub-theme: they are in *the rest*.
+- The *rising ladder* uses the `choice` questions: in French, of every level, 190 at level 5; in English, of
   levels 2 to 4 only.
 - **[D]** *Geography* has a varied *true or false*, 250 statements at least, half of them true. **[P]** They
   are made from Wikidata, from 10 templates at least: capitals, cities, islands, areas, rivers, coasts,

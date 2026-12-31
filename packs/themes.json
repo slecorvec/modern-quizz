@@ -158,7 +158,15 @@
         "fr": "Blizzard",
         "en": "Blizzard",
         "from": [
-          "Blizzard",
+          "Blizzard"
+        ]
+      },
+      {
+        "id": "warcraft",
+        "fr": "Warcraft",
+        "en": "Warcraft",
+        "from": [
+          "Warcraft",
           "« World of Warcraft »",
           "WOW pour les pros"
         ]
