@@ -70,7 +70,8 @@ describe('which video game', () => {
     for (let i = 0; i < 300 && phase(table) !== 'reveal'; i++) {
       const [phone, main] = [view(table, 0), table.game.hostView()]
       const told = JSON.stringify([phone, table.events.prepare.mock.lastCall])
-      expect(told).not.toMatch(/https:|steam|700\d|"track"|Ada|t\/(logo|music|sound|screenshot|artwork)/)
+      // Alone: the time of day, in milliseconds, can hold the same four digits.
+      expect(told).not.toMatch(/https:|steam|(?<!\d)700\d(?!\d)|"track"|Ada|t\/(logo|music|sound|screenshot|artwork)/)
       expect([phone.solution, main.solution, main.spread]).toEqual([null, null, null])
       expect(main.question?.choices).toBeUndefined()
       expect(JSON.stringify(main)).not.toContain('Ada')

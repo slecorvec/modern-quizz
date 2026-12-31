@@ -990,6 +990,7 @@ otherwise, and everybody answers in time.
 | PACK-21 | List the *true or false* of each theme made from Wikidata | At least two templates for science, history, books, films, music, geek culture and technology; at least one for video games, myths, celebrities and sport | S9, S13 | unit |
 | PACK-22 | Count our *film clips*, *year of a song* and *witness* questions, in each language, in easy, normal and hard | At least a full round of each | S9, S13 | unit |
 | PACK-23 | Keep one theme alone in French among animals, nature, biology, astronomy, science, conspiracy theories and Warhammer; count the questions of *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline*, *avoid the intruder*, *this one, that one or both* and *chain of memory* | At least a full round of the first four in normal difficulty, one question of each other kind, three sub-themes per theme. No statement of these themes is asked twice in the packs | S9 | unit |
+| PACK-24 | With our packs, in French, keep the theme *Années 1990* alone, then *Années 2000*, and count the questions of *choose your risk*, *true or false*, *four hints*, *estimate*, *timeline* and *hidden picture* in easy, normal and hard. Then count the questions of each of their sub-themes, all levels together | Both offer series, films, adverts, brands, logos, games, toys and video games. A full round at least of each kind in each difficulty. Each sub-theme has 20 questions at least, some of each kind; only *logos* has hidden pictures | S8, S13 | unit |
 
 ## Interface
 

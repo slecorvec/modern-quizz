@@ -208,8 +208,8 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 
 The first themes are: general knowledge, video games, films and series, geek culture, music,
 history, geography, science and mathematics, animals, nature, biology, astronomy, food, literature and
-comics, technology, myths and legends, conspiracy theories, celebrities, sport, Pokémon, Warhammer, adverts. They are a data file with a French and an English label; adding
-a theme needs no code.
+comics, technology, myths and legends, conspiracy theories, celebrities, sport, Pokémon, Warhammer, the 1990s,
+the 2000s, adverts. They are a data file with a French and an English label; adding a theme needs no code.
 
 A theme can declare `subthemes`, which the setup offers from 20 questions on
 ([rules](spec.md#sub-themes)):

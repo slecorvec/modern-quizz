@@ -343,7 +343,7 @@ answer. Then the phones ask for all the answers, in the same order.
 
 **[D]** The main screen shows a blurred picture that gets clearer; everybody types what it is on their phone.
 The subjects: personalities, films (their posters), video games, paintings, monuments, animals, dishes, and
-Pokémon.
+Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades`.
 
 - **[P]** The phones only say to look at the main screen. The picture gets clearer without a jump, from the
   opening of the answers to the limit, or in four steps, when the value falls, on a screen that asks for less

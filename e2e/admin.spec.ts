@@ -594,6 +594,8 @@ for (const focus of ['nothing', 'the button Next, just clicked', 'a dialog, just
     await expect(ana.getByRole('heading', { name: /Reprise/ })).toBeVisible()
     await expect(button(host, 'Pause')).toBeVisible()
     await host.keyboard.press('Space')
+    // The title is the same during the countdown, not the button.
+    await expect(button(host, 'Reprendre')).toBeVisible()
     for (const page of [host, ana]) await expect(paused(page)).toBeVisible()
     await host.keyboard.press('Space')
     for (const page of [host, ana]) await expect(asked(page)).toHaveText(text)

@@ -556,7 +556,8 @@ status, are in [pack-format.md](pack-format.md).
      the list of titles, as a pack that is switched off at setup like any other.
 - **[P]** For the first two, the app builds the questions from the
   [names of the files](pack-format.md#a-folder-of-music), `Artist - Title.mp3`. **[D]** Adverts come from
-  these folders only: the repository holds neither their sound nor a list of them.
+  these folders only: the repository holds neither their sound nor a list of them. **[P]** That is for the
+  blind test: a pack can ask about an advert in words, as `decades` does.
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which shows the
   title. The blind test departs from them, on the owner's decision, and so does **[P]** *which video game*;
   to respect them, switch their packs off, or delete `packs/deezer` and `packs/which-game`.
@@ -701,6 +702,7 @@ its criteria.
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
   | `pokemon` | fr | 0BSD | 168: choice, all wordplay, in nine sub-themes: the generations |
   | `pop-culture` | fr | 0BSD | 494 in twelve sub-themes, from Harry Potter to board games: choice, true or false, four hints, estimate, timeline |
+  | `decades` | fr | 0BSD | 495 on the 1990s and the 2000s, in eight sub-themes each: choice, true or false, four hints, estimate, timeline, hidden picture |
   | `nature-science` | fr | 0BSD | 867 on animals, nature, biology, astronomy and science, in 21 sub-themes: every kind without media |
   | `conspiracy` | fr | 0BSD | 230 in six sub-themes, astrology among them, always with the true facts: the same kinds |
   | `warhammer` | fr | 0BSD | 155 in three sub-themes: the same kinds |
@@ -716,11 +718,19 @@ its criteria.
   `youtube-witness`.
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate* and
-  *timeline*. In French, the last two also come from `pop-culture`.
+  *timeline*. In French, the last two also come from `pop-culture`, `decades`, `nature-science`, `conspiracy`
+  and `warhammer`.
 - **[D]** *Pokémon* is a theme of its own, made of riddles: the clue plays on the French name of a Pokémon,
   which is the answer. **[P]** One riddle per Pokémon, and a full round of *choose your risk* in every
   difficulty. In French only, since the puns do not translate.
-- The *rising ladder* uses the `choice` questions: in French, of every level, 134 at level 5; in English, of
+- **[D]** *The 1990s* and *the 2000s* are two themes of their own, with the same eight
+  [sub-themes](#sub-themes) each: series, films, adverts, brands, logos, games, toys and video games. **[P]**
+  They ask about what people in France watched, bought and played in these years. Each sub-theme has 20
+  questions at least, so that all are offered, in *choose your risk*, *true or false*, *four hints*, *estimate*
+  and *timeline*, and each theme has a full round of each of them in every difficulty. *Logos* also has *hidden
+  pictures*, from Wikimedia Commons. The adverts are only asked about in words: their sound still comes
+  [from a folder](#9-question-packs). In French only, since slogans do not translate.
+- The *rising ladder* uses the `choice` questions: in French, of every level, 181 at level 5; in English, of
   levels 2 to 4 only.
 - **[D]** *Geography* has a varied *true or false*, 250 statements at least, half of them true. **[P]** They
   are made from Wikidata, from 10 templates at least: capitals, cities, islands, areas, rivers, coasts,
