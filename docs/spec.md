@@ -1,6 +1,6 @@
 # Specification
 
-**Status: 1.10, 2026-12-30**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
+**Status: 1.11, 2026-12-31**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
 since. [Stages](#12-delivery-steps) 1 and 2 are implemented. **V1** is the Live use, without music, pictures
 or clips. Two marks keep the origin of each rule:
 
@@ -28,7 +28,7 @@ link with them.
   included. Players could read them there: accepted risk.
 - **[D]** The app is in French and English. The first packs are in French.
 
-## 2. The two uses
+## 2. The uses
 
 | | **Live** | **Open** |
 | --- | --- | --- |
@@ -40,10 +40,38 @@ link with them.
 
 - **[D]** The browser that created a game is its only admin: no password, name or account. **[P]** It keeps a
   random key given by the server. A new tab of that browser can take the game over, another device cannot.
-- **[P]** Both uses share questions, scoring and player screens. Only the *conductor* differs: the session
+- **[P]** Live and Open share questions, scoring and player screens. Only the *conductor* differs: the session
   moves everybody together (Live), or each player has their own progress (Open).
 - **[D]** Open: about 20 questions per player, drawn from a larger pack, and a high score. Nothing really
   prevents playing twice; without a prize, it does not matter.
+
+### Debate
+
+**[D]** A third use, beside the quiz: characters of films, series, comics, novels and games to rank
+together, as a support to talk. Only the main screen is used, nothing on the phones. **[P]** No
+code, no point, no timer.
+
+- **[D]** The admin leads the debate and the votes, aloud: the app has no vote, and does not try to
+  replace the people in the room.
+- **[D]** Banned: characters whose power is essentially absolute, meta-narrative, without a ceiling on
+  purpose, or so abstract that a 1v1 across universes cannot reasonably be argued. For example: Zeno,
+  Aurelion Sol, the Living Tribunal, the One Above All, Saitama, the Presence, Sargeras and the Chaos
+  Gods. Being a god is not enough: Thor, Loki, Sauron and Wonder Woman are in the list.
+- **[P]** *Set aside* takes away a character that the room would ban too, or that nobody knows.
+- **[D]** The whole character counts, not its strength alone. **[P]** The rules say so; they open by
+  themselves the first time, then with a button.
+- **[D]** Each card has a picture and a name. **[P]** The pictures are those of Wikipedia: the
+  character, else its actor, else the cover or the poster of the work. The repository only holds their
+  address ([packs](#9-question-packs)), the browser loads them from Wikimedia, and each card on
+  show links to the page of its file: author and licence. Without a picture, its initials.
+- **[P]** Three ways to rank: a *tier list*, from S to D, where everything can still move; *blind*, ten
+  places to fill without knowing who comes next, with two swaps; *duel*, where the winner meets the
+  next one.
+- **[P]** The question can be changed at any time: fifteen are proposed, any other can be typed.
+- **[P]** One can switch off kinds of works, and add characters of one's own, without a picture. All
+  of it, and the ranking under way, stays in the browser: the server knows nothing of a debate.
+- **[P]** It is reached from the setup of a game, since the home page has [two choices](#1-purpose)
+  only, or by its address, `/debate`.
 
 ## 3. Roles and screens
 
@@ -511,9 +539,9 @@ status, are in [pack-format.md](pack-format.md).
 - **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted if public online, but
   never in the repository nor on the server. A pack only holds their address; the browser of the main screen
   loads them during the game, like the excerpts of Deezer, but for the [mystery star](#mystery-star), with
-  free pictures only. **[P]** Three hosts are allowed, in the code: Wikimedia Commons, credited at the reveal,
-  the files of GitHub, for the pictures of PokéAPI, and the public pictures of Steam; that of TMDB too, once
-  the host has its key.
+  free pictures only. **[P]** Four hosts are allowed, in the code: the two of Wikimedia (whole files, reduced
+  copies), credited at the reveal, the files of GitHub, for the pictures of PokéAPI, and the public pictures
+  of Steam; that of TMDB too, once the host has its key.
 - **[P]** The posters come from [TMDB](https://www.themoviedb.org), whose official service gives their address
   to the server. It takes a free key from the host ([how](install.md#film-posters)): without one, no poster.
   The key is never written in a journal nor sent to a screen. With it, the page shows the sentence that TMDB
@@ -545,6 +573,7 @@ status, are in [pack-format.md](pack-format.md).
   third-party request from the pages. **[D]** Exceptions, for the main screen only, never the phones: Deezer
   when the online blind test or *which video game* is on, YouTube, which may then use its cookies, when a
   round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures.
+  **[P]** The page of a [debate](#debate) asks Wikimedia for its pictures, whatever opens it.
 - **[P]** YouTube, which asks for it, and Deezer learn the domain of the site, never the address of the game;
   the sites of the pictures learn neither. The player is a script of YouTube in the page of the main screen,
   and in no other: the host trusts it with the games that this browser administers. The server itself asks for

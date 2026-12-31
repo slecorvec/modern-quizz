@@ -2004,7 +2004,7 @@ describe.concurrent('access', () => {
       const { headers } = await from.http.inject('/')
       return /img-src ([^;]*);/.exec(String(headers['content-security-policy']))![1]!.trim().split(' ')
     }
-    const usual = ["'self'", 'data:', 'blob:', 'https://upload.wikimedia.org']
+    const usual = ["'self'", 'data:', 'blob:', 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org']
     usual.push('https://raw.githubusercontent.com', 'https://shared.akamai.steamstatic.com')
     expect(await images(app)).toEqual(usual)
     const withKey = await serve(quick, undefined, undefined, { tmdb: { key: 'k', service: 'http://127.0.0.1:1' } })

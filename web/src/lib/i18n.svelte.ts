@@ -1,3 +1,4 @@
+import type { CharacterKind, DebateMode } from '../../../shared/debate.ts'
 import type { ErrorCode } from '../../../shared/messages.ts'
 import type { MiniGame, Shape, stroopColours } from '../../../shared/minigames.ts'
 import type { Difficulty, Kind, Lang } from '../../../shared/types.ts'
@@ -6,6 +7,37 @@ const fr = {
   tagline: 'Le quiz qui se joue ensemble, chacun sur son téléphone.',
   gameCode: 'Code de la partie',
   createGame: 'Créer une partie',
+  debateLink: 'Plutôt un débat ? Classer des personnages',
+  debateMode: 'Façon de classer',
+  debateRules: 'Règles',
+  debateCards: 'Personnages',
+  debateRestart: 'Recommencer',
+  debateQuestion: 'Question du débat',
+  debateOther: 'Autre question',
+  debateNow: 'Personnage à classer',
+  debatePut: 'Touchez un rang pour y poser la carte, ou faites-la glisser. Tout reste déplaçable.',
+  debateMove: 'Touchez son nouveau rang.',
+  debateBlind: 'Choisissez une place, sans savoir qui arrive ensuite.',
+  debateSwap: 'Touchez la place avec laquelle échanger.',
+  debateSwaps: 'Échanges restants : {n}',
+  debateFull: 'Le top 10 est complet. Qui le défend ?',
+  debateEmpty: 'Plus de personnages.',
+  debateOr: 'ou',
+  debateDuel: 'Touchez le gagnant : il affronte le personnage suivant.',
+  debateWins: 'Victoires de suite à gauche : {n}.',
+  debateChampion: 'Le champion ! Victoires de suite : {n}.',
+  debateAside: 'Écarter',
+  debateAsidePicked: 'Écarter la carte choisie',
+  debateAsideNew: 'Écarter celui de droite',
+  debateUndo: 'Annuler',
+  debateTier: 'Mettre en {tier}',
+  debatePlace: 'Place {n}',
+  debateGo: 'C’est parti',
+  debateOwn: 'Ajouter les vôtres, un par ligne : Nom | Œuvre',
+  debateOwnHelp: 'Ils restent dans ce navigateur. Un changement relance le classement ; « Annuler » ramène l’ancien.',
+  debateApply: 'Appliquer',
+  debateCancel: 'Fermer',
+  debateSource: 'Image : Wikipédia',
   joinGame: 'Rejoindre une partie',
   join: 'Rejoindre',
   backTo: 'Revenir à ma partie {code}',
@@ -520,6 +552,37 @@ const en: Record<Key, string> = {
   tagline: 'The quiz you play together, each on your own phone.',
   gameCode: 'Game code',
   createGame: 'Create a game',
+  debateLink: 'Rather a debate? Rank characters',
+  debateMode: 'Way to rank',
+  debateRules: 'Rules',
+  debateCards: 'Characters',
+  debateRestart: 'Start again',
+  debateQuestion: 'Question of the debate',
+  debateOther: 'Another question',
+  debateNow: 'Character to rank',
+  debatePut: 'Tap a tier to put the card there, or drag it. Everything can still move.',
+  debateMove: 'Tap its new tier.',
+  debateBlind: 'Choose a place, without knowing who comes next.',
+  debateSwap: 'Tap the place to swap with.',
+  debateSwaps: 'Swaps left: {n}',
+  debateFull: 'The top 10 is full. Who defends it?',
+  debateEmpty: 'No character left.',
+  debateOr: 'or',
+  debateDuel: 'Tap the winner, who meets the next character.',
+  debateWins: 'Wins in a row on the left: {n}.',
+  debateChampion: 'The champion! Wins in a row: {n}.',
+  debateAside: 'Set aside',
+  debateAsidePicked: 'Set the chosen card aside',
+  debateAsideNew: 'Set the one on the right aside',
+  debateUndo: 'Undo',
+  debateTier: 'Put in {tier}',
+  debatePlace: 'Place {n}',
+  debateGo: 'Let’s go',
+  debateOwn: 'Add your own, one per line: Name | Work',
+  debateOwnHelp: 'They stay in this browser. A change starts the ranking again; “Undo” brings the old one back.',
+  debateApply: 'Apply',
+  debateCancel: 'Close',
+  debateSource: 'Picture: Wikipedia',
   joinGame: 'Join a game',
   join: 'Join',
   backTo: 'Back to my game {code}',
@@ -1027,6 +1090,12 @@ const en: Record<Key, string> = {
 }
 
 interface Named {
+  debate: {
+    modes: Record<DebateMode, string>
+    kinds: Record<CharacterKind, string>
+    rules: string[]
+    questions: string[]
+  }
   kinds: Record<Kind, { name: string; rule: string }>
   games: Record<MiniGame, { name: string; rule: string }>
   colours: Record<(typeof stroopColours)[number], string>
@@ -1038,6 +1107,34 @@ interface Named {
 
 const named: Record<Lang, Named> = {
   fr: {
+    debate: {
+      modes: { tiers: 'Tier list', blind: 'À l’aveugle', duel: 'Duel' },
+      kinds: { film: 'Films', series: 'Séries', manga: 'Mangas', comic: 'BD et comics', book: 'Romans', game: 'Jeux vidéo' },
+      rules: [
+        'L’admin anime : il lit la question, donne la parole, fait voter la salle comme il veut et pose la carte.',
+        'On juge le personnage entier : force, intelligence, pouvoirs, équipement, alliés, influence, volonté…',
+        'Sont bannis les personnages dont la puissance est essentiellement absolue, métanarrative, volontairement sans plafond, ou tellement abstraite qu’un 1v1 inter-univers ne peut pas être raisonnablement argumenté. Par exemple : Zeno, Aurelion Sol, Living Tribunal, One Above All, Saitama, The Presence, Sargeras et les dieux du Chaos.',
+        'Personne ne le connaît ? Quelqu’un le résume en une phrase, ou « Écarter ».',
+        'Aucun point, aucun chrono : le but est d’en discuter.',
+      ],
+      questions: [
+        'Le plus puissant',
+        'Le meilleur colocataire',
+        'Qui survit à une apocalypse zombie ?',
+        'À qui confier ses clés pendant les vacances ?',
+        'Le plus surcoté',
+        'Le meilleur invité de réveillon',
+        'Le pire patron',
+        'Qui gagne Koh-Lanta ?',
+        'Le mieux écrit',
+        'Le plus drôle sans le vouloir',
+        'Avec qui rester coincé dans un ascenseur ?',
+        'Qui ferait le meilleur président ?',
+        'Le plus insupportable',
+        'Qui cuisine le mieux ?',
+        'Le meilleur méchant (ou presque)',
+      ],
+    },
     kinds: {
       risk: {
         name: 'Tout le monde veut prendre sa place',
@@ -1173,6 +1270,34 @@ const named: Record<Lang, Named> = {
     },
   },
   en: {
+    debate: {
+      modes: { tiers: 'Tier list', blind: 'Blind', duel: 'Duel' },
+      kinds: { film: 'Films', series: 'Series', manga: 'Manga', comic: 'Comics', book: 'Novels', game: 'Video games' },
+      rules: [
+        'The admin leads: they read the question, give the floor, have the room vote as they like and place the card.',
+        'The whole character counts: strength, intelligence, powers, equipment, allies, influence, will…',
+        'Banned: characters whose power is essentially absolute, meta-narrative, without a ceiling on purpose, or so abstract that a 1v1 across universes cannot reasonably be argued. For example: Zeno, Aurelion Sol, the Living Tribunal, the One Above All, Saitama, the Presence, Sargeras and the Chaos Gods.',
+        'Nobody knows them? Someone sums them up in one sentence, or “Set aside”.',
+        'No points, no timer: the aim is to talk about it.',
+      ],
+      questions: [
+        'The most powerful',
+        'The best flatmate',
+        'Who survives a zombie apocalypse?',
+        'Who would you leave your keys with?',
+        'The most overrated',
+        'The best guest on New Year’s Eve',
+        'The worst boss',
+        'Who wins Survivor?',
+        'The best written',
+        'The funniest without meaning to',
+        'Who to be stuck in a lift with?',
+        'Who would make the best president?',
+        'The most unbearable',
+        'Who cooks best?',
+        'The best villain (or almost)',
+      ],
+    },
     kinds: {
       risk: {
         name: 'Choose your risk',

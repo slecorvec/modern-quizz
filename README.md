@@ -11,6 +11,9 @@ A quiz web app to play on a phone, with no account and no installation: scan the
 the main screen and join. Rounds are inspired by TV game shows, with questions, music, film
 clips, pictures and mini-games. Self-hosted, in French and English.
 
+Without any phone, the main screen also hosts a [debate](docs/spec.md#debate): fictional characters to
+rank together, as a tier list, blindly or in duels.
+
 - [Installing](docs/install.md)
 - [Specification](docs/spec.md)
 - [Round types](docs/round-types.md)
@@ -71,6 +74,9 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 | `youtube-films`, `youtube-years` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) for the facts of [Wikidata](https://www.wikidata.org) and the list of videos; the videos stay on [YouTube](https://www.youtube.com), whose [terms](docs/spec.md#9-question-packs) apply |
 | `youtube-witness` | 0BSD for the questions; the films of the [Blender](https://studio.blender.org) studio stay on YouTube, under CC BY, and are credited in its `pack.json` |
 | `wwtbm` | None stated by its authors, who call it "an open-source resource": the [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm), [article](https://arxiv.org/abs/2506.05991) |
+
+The pictures of the characters of the debate are not in this repository: each one stays at Wikipedia,
+and many are under copyright: the page of its file, one tap away from the card, says so.
 
 The drawings of the flags are in the public domain, from
 [country-flags](https://github.com/hampusborgos/country-flags).
