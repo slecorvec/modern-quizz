@@ -464,9 +464,6 @@
               </label>
             {/if}
           </div>
-          {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0)}
-            <small>{t('fromYoutube')}</small>
-          {/if}
         </div>
         <div class="stack content">
           <fieldset>
@@ -579,6 +576,9 @@
         </div>
         <div class="stack bottom">
           <div class="line end">
+            {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0)}
+              <small>{t('fromYoutube')}</small>
+            {/if}
             {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}
             {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
             <button
