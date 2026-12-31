@@ -382,8 +382,8 @@ rules file:
 - **[P]** Five seconds before the end of a question not answered, or of a vote not finished: one long pulse.
   Not in a question of ten seconds or less.
 - **[P]** At the reveal, when somebody has attacked the player's side, even in vain: three short pulses.
-- **[D]** The whole screen also flashes, twice at an opening and once for the reminder, since many phones do
-  not vibrate, **[P]** unless the system asks for less motion.
+- **[P]** The whole screen also flashes, twice at an opening and once for the reminder, since many phones do
+  not vibrate, unless the system asks for less motion.
 - **[P]** A *Vibrations* switch, in the lobby and in the menu of the phone, is on by default and kept on the
   phone. Switched on, it vibrates at once, as a check.
 - Read on 2026-12-30 in the

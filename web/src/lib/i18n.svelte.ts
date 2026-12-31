@@ -234,7 +234,7 @@ const fr = {
     'ceux qui trouvent se partagent {n} points par question, {most} au plus chacun. La vitesse ne compte pas.',
   ruleTokens1: '1 jeton bonus',
   ruleTokensMore:
-    'pour la partie, un seul par manche, à poser avant la première question : tes gains sont × {gain}, pas tes pertes.',
+    'pour la partie, un seul par manche, à poser avant la première question : tes gains sont × {gain}, pas tes pertes. Jamais dans un duel, un mini-jeu ou une manche à paliers.',
   ruleTeams: 'En équipe',
   ruleBest: 'Un seul score :',
   ruleBestMore: 'la meilleure réponse de l’équipe compte pour tous.',
@@ -748,7 +748,7 @@ const en: Record<Key, string> = {
     'those who are right share {n} points per question, {most} at most each. Speed does not count.',
   ruleTokens1: '1 bonus token',
   ruleTokensMore:
-    'for the game, one per round, to place before the first question: your gains are × {gain}, not your losses.',
+    'for the game, one per round, to place before the first question: your gains are × {gain}, not your losses. Never in a duel, a mini-game or a rising ladder.',
   ruleTeams: 'In a team',
   ruleBest: 'A single score:',
   ruleBestMore: 'the best answer of the team counts for all.',

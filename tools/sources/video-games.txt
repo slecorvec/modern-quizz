@@ -142,7 +142,6 @@
 1172470 | Apex Legends | = | Apex |  | 2 | 2
 1172620 | Sea of Thieves | = |  | 2 ss_ec623c77d75dfa098c622b547b1ab21ad4cae0a8.1920x1080.jpg |  |
 1174180 | Red Dead Redemption 2 | = | Red Dead Redemption; RDR2 | 1 ss_4ce07ae360b166f0f650e9a895a3b4b7bf15e34f.1920x1080.jpg |  | 1
-1190460 | Death Stranding | = |  | 2 ss_4370916476e44c78b50bfee175f1d82285f6bfd7.1920x1080.jpg |  |
 1196590 | Resident Evil : Village | Resident Evil Village | Resident Evil; Resident Evil 8 | 4 ss_d25704b01be292d1337df4fea0fba2aab322b58a.1920x1080.jpg |  |
 1222140 | Detroit : Become Human | Detroit: Become Human | Detroit | 3 ss_b1e2a185bea13cccfc662e1286912bcd6f4ee798.1920x1080.jpg |  |
 1238820 | Battlefield 3 | = | Battlefield |  | 2 |

@@ -526,8 +526,8 @@
       },
       {
         "id": "births",
-        "fr": "Âge des chanteurs",
-        "en": "Ages of singers",
+        "fr": "Stars : qui est né avant ?",
+        "en": "Stars: who was born first?",
         "from": [
           "wd-singers",
           "wd-singer"
@@ -1163,8 +1163,8 @@
       },
       {
         "id": "births",
-        "fr": "Âge des écrivains",
-        "en": "Ages of writers",
+        "fr": "Écrivains : qui est né avant ?",
+        "en": "Writers: who was born first?",
         "from": [
           "wd-writers"
         ]
