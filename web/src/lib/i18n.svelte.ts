@@ -217,7 +217,7 @@ const fr = {
   ruleDouble: 'Dernière manche :',
   ruleDoubleMore: 'gains et pertes doublés.',
   ruleGames: 'Des mini-jeux surprises',
-  ruleGamesMore: 'entre deux manches ou deux questions. Tu ne peux rien y perdre.',
+  ruleGamesMore: 'entre deux manches. Tu ne peux rien y perdre.',
   ruleDuel: 'Un duel pour le dernier',
   ruleDuelMore:
     'du classement, s’il le demande, après chaque manche : une question contre quelqu’un devant lui, sur un thème qu’il choisit. Le premier des deux qui trouve gagne {n} points. Les autres jouent pour les points normaux. Personne ne peut rien perdre.',
@@ -231,7 +231,7 @@ const fr = {
     'à chaque question, ceux qui trouvent se partagent {n} points, {most} au plus chacun. La vitesse ne compte pas.',
   ruleTokens1: '1 jeton bonus',
   ruleTokensMore:
-    'pour toute la partie. Pose-en un au début d’une manche, avant la première question : tes gains sont × {gain}, pas tes pertes. Un seul par manche, et aucun dans un duel, un mini-jeu ou une manche à paliers.',
+    'pour toute la partie. Pose-en un au début d’une manche, avant la première question : tes gains sont × {gain}, pas tes pertes. Un seul par manche.',
   ruleTeams: 'En équipe',
   ruleBest: 'Un seul score :',
   ruleBestMore: 'la meilleure réponse de l’équipe compte pour tous.',
@@ -318,6 +318,7 @@ const fr = {
   pausedAuto: 'Pause : plus personne n’est connecté.',
   pausedMusic: 'L’écran principal n’a pas la musique.',
   pausedPicture: 'L’écran principal n’a pas l’image.',
+  pausedGame: 'L’écran principal n’a pas la question.',
   pictureWait: 'L’image ne se charge pas. Réessaie avec Reprendre, ou passe avec Suivant.',
   musicOff: 'Le son est coupé : rétablis-le pour continuer.',
   musicBlocked: 'Clique n’importe où pour lancer la musique.',
@@ -336,7 +337,7 @@ const fr = {
   folderIgnored: '{n} fichiers ignorés.',
   listen: 'Écoute…',
   thePicture: 'L’image à deviner',
-  pictureThere: 'L’image est sur l’écran principal',
+  found: 'J’ai trouvé !',
   pictureComing: 'L’image arrive…',
   typeOnPhones: 'Écris ta réponse sur ton téléphone',
   credit: 'Image : {credit}',
@@ -484,8 +485,8 @@ const fr = {
   tipAdaptive: 'Si presque tout le monde répond juste et vite, les questions suivantes sont plus dures. Si presque personne ne trouve, elles sont plus faciles.',
   tipOneTheme: 'Décoché : chaque manche pioche dans tous les thèmes choisis. Coché : chaque manche a un seul thème, et le dernier au classement choisit le suivant.',
   tipTeams: 'Les joueurs peuvent former des équipes de 2 à {n} avant le départ. On peut toujours jouer seul.',
-  tipGames: 'Un petit jeu de moins d’une minute, sans connaissances, entre deux manches. Chacun vient une fois au plus par partie.',
-  tipDuels: 'Après chaque manche, le dernier du classement peut défier quelqu’un devant lui, sur une question. Chaque duel ajoute environ 40 secondes, non comptées dans la durée.',
+  tipGames: 'Un petit jeu d’une minute au plus, sans connaissances, entre deux manches. Chacun vient une fois au plus par partie.',
+  tipDuels: 'Après chaque manche, le dernier du classement peut défier quelqu’un devant lui, sur une question. Les duels ne sont pas comptés dans la durée.',
   tipTokens: 'Chacun a {n} jetons pour la partie. Posé au début d’une manche, un jeton multiplie les gains par {gain}, jamais les pertes.',
   tipPot: 'Dans une manche tirée au sort, {n} points sont partagés à chaque question entre ceux qui trouvent. Il faut au moins trois joueurs ou équipes.',
   tipStar: 'Une personne, un tableau ou un lieu célèbre se découvre peu à peu, à chaque classement. Plus on trouve tôt, plus on gagne de points.',
@@ -726,7 +727,7 @@ const en: Record<Key, string> = {
   ruleDouble: 'Last round:',
   ruleDoubleMore: 'gains and losses are doubled.',
   ruleGames: 'Surprise mini-games',
-  ruleGamesMore: 'between two rounds or two questions. You cannot lose anything in them.',
+  ruleGamesMore: 'between two rounds. You cannot lose anything in them.',
   ruleDuel: 'A duel for the last',
   ruleDuelMore:
     'in the ranking, who can ask for one after each round: a question against somebody ahead, on a theme that they choose. The first of the two who is right wins {n} points. The others play for normal points. Nobody can lose anything.',
@@ -740,7 +741,7 @@ const en: Record<Key, string> = {
     'at each question, those who are right share {n} points, {most} at most each. Speed does not count.',
   ruleTokens1: '1 bonus token',
   ruleTokensMore:
-    'for the whole game. Place one at the start of a round, before the first question: your gains are × {gain}, not your losses. Only one per round, but not in a duel, a mini-game or a rising ladder.',
+    'for the whole game. Place one at the start of a round, before the first question: your gains are × {gain}, not your losses. Only one per round.',
   ruleTeams: 'In a team',
   ruleBest: 'A single score:',
   ruleBestMore: 'the best answer of the team counts for all.',
@@ -827,6 +828,7 @@ const en: Record<Key, string> = {
   pausedAuto: 'Paused: nobody is connected any more.',
   pausedMusic: 'The main screen does not have the music.',
   pausedPicture: 'The main screen does not have the picture.',
+  pausedGame: 'The main screen does not have the question.',
   pictureWait: 'The picture does not load. Try again with Resume, or move on with Next.',
   musicOff: 'The sound is off: switch it on to go on.',
   musicBlocked: 'Click anywhere to start the music.',
@@ -845,7 +847,7 @@ const en: Record<Key, string> = {
   folderIgnored: '{n} files ignored.',
   listen: 'Listen…',
   thePicture: 'The picture to guess',
-  pictureThere: 'The picture is on the main screen',
+  found: 'I know it!',
   pictureComing: 'The picture is coming…',
   typeOnPhones: 'Type your answer on your phone',
   credit: 'Picture: {credit}',
@@ -991,8 +993,8 @@ const en: Record<Key, string> = {
   tipAdaptive: 'If nearly everybody is right, and quickly, the next questions are harder. If hardly anybody is, they are easier.',
   tipOneTheme: 'Off: each round draws from all the themes chosen. On: each round has a single theme, and the last in the ranking chooses the next one.',
   tipTeams: 'Players can form teams of 2 to {n} before the start. Playing alone is always possible.',
-  tipGames: 'Small games of less than a minute, without any knowledge, between two rounds or two questions. Each one comes once per game at most.',
-  tipDuels: 'After each round, the last in the ranking can challenge somebody ahead, on one question. Each duel adds about 40 seconds, not counted in the duration.',
+  tipGames: 'One small game of a minute at most, without any knowledge, between two rounds. Each one comes once per game at most.',
+  tipDuels: 'After each round, the last in the ranking can challenge somebody ahead, on one question. Duels are not counted in the duration.',
   tipTokens: 'Everybody has {n} tokens for the game. Placed at the start of a round, a token multiplies the gains by {gain}, never the losses.',
   tipPot: 'In one round drawn at random, {n} points are shared at each question between those who are right. It needs at least three players or teams.',
   tipStar: 'A famous person, painting or place is uncovered little by little, at each ranking. The sooner it is found, the more it is worth.',
@@ -1078,6 +1080,10 @@ const named: Record<Lang, Named> = {
       picture: {
         name: 'Image mystère',
         rule: 'Une image floue, ou une ombre, qui se dévoile peu à peu. Un seul essai : plus tu réponds tôt, plus tu gagnes.',
+      },
+      videogame: {
+        name: 'Retrouve le jeu vidéo',
+        rule: 'Une image, un logo ou une musique : de quel jeu vidéo ? 4 choix, ou réponse libre pour gagner plus.',
       },
       flags: {
         name: 'Drapeaux',
@@ -1209,6 +1215,10 @@ const named: Record<Lang, Named> = {
       picture: {
         name: 'Mystery picture',
         rule: 'A blurred picture, or a shadow, that shows itself little by little. A single try: the sooner you answer, the more you win.',
+      },
+      videogame: {
+        name: 'Name that game',
+        rule: 'A picture, a logo or some music: which video game? 4 choices, or a free answer to win more.',
       },
       flags: {
         name: 'Fun with Flags',

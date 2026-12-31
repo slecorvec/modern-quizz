@@ -676,7 +676,7 @@ describe('sounds', () => {
 })
 
 describe('vibrations of a phone', () => {
-  const asleep: Moment = { question: null, called: false, left: 0, limit: 0, attacked: false }
+  const asleep: Moment = { question: null, called: false, left: 0, limit: 0, choosing: false, attacked: false }
   /** What a phone feels second by second, from the opening to the end, with the seconds left. */
   function felt(watch: ReturnType<typeof pulseWatch>, limit: number, answered = -1, from = limit, id = 1) {
     const list: [number, string][] = []
@@ -713,6 +713,12 @@ describe('vibrations of a phone', () => {
       null,
       null,
     ])
+  })
+
+  it('[UI-15] a theme or an opponent to choose is felt once', () => {
+    const watch = pulseWatch()
+    const seen = [false, true, true, false, true].map((choosing) => watch({ ...asleep, choosing }))
+    expect(seen).toEqual([null, 'open', null, null, 'open'])
   })
 
   it('[UI-15] an attack is felt once, and every pulse is long enough', () => {

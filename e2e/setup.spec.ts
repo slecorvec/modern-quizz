@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { offeredKinds, questionless } from '../shared/types.ts'
 import {
+  choose,
   join,
   kindNames,
   offeredNames,
@@ -260,9 +261,77 @@ usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) =
   await page.getByLabel(w.star).uncheck()
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
-  expect(Math.abs((await minutes()) - 30)).toBeLessThanOrEqual(1)
+  expect(Math.abs((await minutes()) - 111)).toBeLessThanOrEqual(1)
   for (let n = 8; n > 4; n--) await page.getByRole('button', { name: w.rounds }).click()
-  expect(Math.abs((await minutes()) - 15)).toBeLessThanOrEqual(1)
+  expect(Math.abs((await minutes()) - 56)).toBeLessThanOrEqual(1)
+})
+
+const time = (page: Page, name: string) => page.locator('.break', { hasText: name })
+usual('[SETUP-02] the breaks, a minute then two', async ({ page }) => {
+  await openSetup(page)
+  await expect(time(page, 'Après chaque question').locator('output')).toHaveText('1 min')
+  await expect(time(page, 'Entre deux jeux').locator('output')).toHaveText('2 min')
+})
+
+withServer({ rules: { kinds: { truefalse: { questions: 2 } } } })(
+  '[SETUP-25] the breaks follow what is chosen',
+  async ({ page, browser }) => {
+    await openSetup(page)
+    await choose(page, 'fr', ['truefalse'])
+    const minutes = async () =>
+      Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
+    const question = time(page, 'Après chaque question')
+    const round = time(page, 'Entre deux jeux')
+    const shorter = question.getByRole('button', { name: 'Plus court' })
+    const longer = round.getByRole('button', { name: 'Plus long' })
+    let before = await minutes()
+    for (const said of ['45 s', '30 s', '20 s', '15 s', '10 s', '5 s']) {
+      await shorter.click()
+      await expect(question.locator('output')).toHaveText(said)
+    }
+    await expect(shorter).toBeDisabled()
+    expect(await minutes()).toBeLessThan(before)
+    before = await minutes()
+    for (const said of ['3 min', '4 min', '5 min']) {
+      await longer.click()
+      await expect(round.locator('output')).toHaveText(said)
+    }
+    await expect(longer).toBeDisabled()
+    expect(await minutes()).toBeGreaterThan(before)
+
+    await page.getByRole('button', { name: w.create }).click()
+    await page.waitForURL(/\/host\/[A-Z]{4}$/)
+    const ana = await join(browser, 'fr', page.url().slice(-4), 'Ana')
+    const next = page.getByRole('button', { name: w.next, exact: true })
+    await page.getByRole('button', { name: w.start }).click()
+    await expect(page.locator('.big h1')).toBeVisible()
+    await next.click()
+    await expect(page.locator('h1.question')).toBeVisible()
+    await next.click()
+    await ana.getByRole('button', { name: w.pass, exact: true }).click()
+    await expect(page.locator('.solution')).toBeVisible()
+    const start = Date.now()
+    await expect(page.getByText('Question 2/2')).toBeVisible({ timeout: 15_000 })
+    const lasted = (Date.now() - start) / 1000
+    expect(lasted).toBeGreaterThan(3.5)
+    expect(lasted).toBeLessThan(8)
+  },
+)
+
+test('[UI-20] the source code can be found from the first pages', async ({ page, browser }) => {
+  const link = (page: Page) => page.getByRole('link', { name: 'Code source sur GitHub' })
+  const { code } = await openGame(browser, 'fr', 1)
+  for (const address of ['/', '/new', `/${code}`]) {
+    await page.goto(address)
+    await expect(link(page)).toHaveAttribute('href', 'https://github.com/slecorvec/modern-quizz')
+    await expect(link(page)).toHaveAttribute('rel', /noopener/)
+    // At the bottom of the page: nothing below it.
+    const under = await link(page).evaluate((a) => {
+      const { bottom } = a.getBoundingClientRect()
+      return [...document.querySelectorAll('button, input, h1, h2')].filter((e) => e.getBoundingClientRect().top > bottom).length
+    })
+    expect(under, address).toBe(0)
+  }
 })
 
 usual('[SETUP-16] the number of questions of each kind', async ({ page, browser }) => {

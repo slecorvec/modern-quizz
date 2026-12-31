@@ -766,6 +766,9 @@ where noted, by hand.
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
   | `pokemon` | fr | 0BSD | 168: choice, all wordplay, in nine sub-themes: the generations |
   | `pop-culture` | fr | 0BSD | 494 in twelve sub-themes, from Harry Potter to board games: choice, true or false, four hints, estimate, timeline |
+  | `nature-science` | fr | 0BSD | 868 on animals, nature, biology, astronomy and science, in 21 sub-themes: every kind without media |
+  | `conspiracy` | fr | 0BSD | 230 in six sub-themes, astrology among them, always with the true facts: the same kinds |
+  | `warhammer` | fr | 0BSD | 155 in three sub-themes: the same kinds |
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |

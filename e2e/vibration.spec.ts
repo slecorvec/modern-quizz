@@ -25,6 +25,18 @@ const felt = (page: Page) =>
   page.evaluate(() => (window as unknown as { felt: number[][] }).felt.splice(0))
 const counts = async (page: Page) => (await felt(page)).map(({ length }) => (length + 1) / 2)
 
+/** How many flashes the page has shown, without waiting for their end. */
+const flashes = (page: Page) =>
+  page.addInitScript(() => {
+    const flashed: number[] = []
+    Object.assign(window, { flashed })
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      if (this.className === 'flash') flashed.push((options as KeyframeAnimationOptions).iterations!)
+      return animate.call(this, frames, options)
+    }
+  })
+
 /** From the intro or a reveal to answers that can be given. */
 async function opened(host: Page, phones: Page[]) {
   await next(host)
@@ -149,4 +161,26 @@ test('[UI-19] a reminder near the end for who has not answered', async ({ browse
   expect(hurry![0]).toBeGreaterThan(open![0]!)
   expect(more).toEqual([])
   expect(await counts(bob)).toEqual([2])
+})
+
+test('[UI-21] the screen flashes too, on a phone that does not vibrate', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, [], ['risk'])
+  const without = async (page: Page) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'vibrate', { value: undefined }))
+    await flashes(page)
+  }
+  const ana = await join(browser, 'fr', code, 'Ana', without)
+  const bob = await join(browser, 'fr', code, 'Bob', without)
+  await bob.emulateMedia({ reducedMotion: 'reduce' })
+  const seen = (page: Page) => page.evaluate(() => (window as unknown as { flashed: number[] }).flashed.splice(0))
+  await button(host, w.start).click()
+  await expect(host.locator('.big h1')).toBeVisible()
+  expect(await seen(ana)).toEqual([])
+  await opened(host, [ana, bob])
+  expect(await seen(ana)).toEqual([2])
+  await expect(ana.locator('.flash')).toHaveCount(0)
+  // The time runs out by itself.
+  await expect(ana.locator('.solution')).toBeVisible({ timeout: 30_000 })
+  expect(await seen(ana)).toEqual([1])
+  expect(await seen(bob)).toEqual([])
 })

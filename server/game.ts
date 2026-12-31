@@ -41,6 +41,7 @@ import { labelOf, readTrack, trackQuestion } from '../shared/tracks.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
 import {
   isClip,
+  isSound,
   isPlayed,
   everyLevel,
   questionless,
@@ -62,6 +63,7 @@ import {
   type Question,
   type Settings,
   type TitledQuestion,
+  titled,
   type Use,
   type Verdict,
 } from '../shared/types.ts'
@@ -350,7 +352,7 @@ export interface GameEvents {
 type Titles = Map<string, Map<string, TitledQuestion>>
 
 const played = (question: Playable | undefined): question is PlayedQuestion =>
-  !!question && (question.type === 'audio' || 'youtube' in question)
+  !!question && (question.type === 'audio' || question.type === 'game' || 'youtube' in question)
 
 interface Presence {
   lastSeen: number
@@ -906,14 +908,14 @@ export class Game {
     )
     // One track or one clip per title, from a file rather than online.
     const online = (one: PlayedQuestion) => Number(one.type === 'audio' && one.deezer !== undefined)
-    // Of several questions on the same video, any may be the one that is kept.
-    const theirs = kind === 'year' || kind === 'witness' ? shuffle(questions) : questions
+    // Of several questions on the same video or the same game, any may be the one that is kept.
+    const theirs = ['year', 'witness', 'videogame'].includes(kind) ? shuffle(questions) : questions
     const all = [...own, ...(theirs as PlayedQuestion[])].sort((a, b) => online(a) - online(b))
     const titles = this.titlesOf(used)
     return all.filter((question) => {
       const title = this.titleOf(question)
       if (titles.has(title)) return false
-      if (question.type === 'audio' || question.type === 'clip') {
+      if (titled(question)) {
         const { size } = this.titles(kind).own.get(question.theme)!
         if (!question.wrong && size < leastTracks) return false
       }
@@ -1699,7 +1701,7 @@ export class Game {
       deal = { choices, two: [] }
     } else if (question.type === 'witness') {
       deal = { choices: shuffle([question.answer, ...question.wrong]), two: [] }
-    } else if (question.type === 'audio' || question.type === 'clip') {
+    } else if (titled(question)) {
       deal = { choices: this.trackChoices(question), two: [] }
     } else if (question.type === 'list') {
       deal = { choices: shuffle([...question.fits, question.intruder]), two: [] }
@@ -1815,7 +1817,7 @@ export class Game {
     const { state } = this
     const kind = this.state.round?.kind
     if (!waits(kind) || state.current?.id !== id) return
-    this.log(kind === 'picture' ? 'picture' : 'excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
+    this.log(this.pictureView() ? 'picture' : 'excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
       // Reloaded or stuck in the middle of the question: nobody hears or sees it any more.
       if (!ok && !state.paused) this.pauseForMusic()
@@ -1834,7 +1836,7 @@ export class Game {
   }
 
   private pauseForMusic() {
-    this.log(this.state.round?.kind === 'picture' ? 'no-picture' : 'no-excerpt', { question: this.state.current?.id })
+    this.log(this.pictureView() ? 'no-picture' : 'no-excerpt', { question: this.state.current?.id })
     this.pause(true)
     this.state.paused!.music = true
   }
@@ -1881,8 +1883,9 @@ export class Game {
     const question = this.question() as PlayedQuestion
     const { start = null } = question
     const { id } = current
-    if (question.type !== 'audio') return { id, from: 'youtube', ref: question.youtube, start }
-    const { deezer, local } = question
+    if ('youtube' in question) return { id, from: 'youtube', ref: question.youtube, start }
+    if (question.type === 'game' && !isSound(question.shows)) return null
+    const { deezer, local } = question as AudioQuestion
     if (deezer !== undefined) return { id, from: 'deezer', ref: String(deezer), start }
     if (local !== undefined) return { id, from: 'local', ref: local, start }
     return { id, from: 'server', ref: null, start }
@@ -1894,6 +1897,9 @@ export class Game {
     if (!running.includes(phase)) return null
     const from = revealed ? (phase === 'reveal' ? history.at(-1) : null) : current
     const question = from && this.find(from.key)
+    if (question?.type === 'game' && !isSound(question.shows)) {
+      return { id: from!.id!, url: question.url ?? null, effect: question.shows === 'logo' ? 'blur' : 'none' }
+    }
     if (question?.type !== 'picture') return null
     return { id: from!.id!, url: question.url ?? null, effect: question.effect ?? 'blur' }
   }
@@ -1909,6 +1915,7 @@ export class Game {
     const { lang } = this.state.settings
     const key = this.keyOf(id)
     const question = key && this.find(key)
+    if (question && question.type === 'game' && !isSound(question.shows)) return { file: this.library.file(lang, question.key), lang }
     if (!question || question.type !== 'picture') return null
     const { tmdb } = question
     return { file: this.library.file(lang, question.key), lang, ...(tmdb !== undefined && { tmdb }) }
@@ -2054,7 +2061,7 @@ export class Game {
       case 'typed':
         if (!answer.text.trim()) return false
         if (question.type === 'audio') return !question.artist
-        if (['hints', 'picture', 'clip'].includes(question.type)) return true
+        if (['hints', 'picture', 'clip', 'game'].includes(question.type)) return true
         return question.type === 'choice' && question.typed !== false
       case 'song':
         return (
@@ -3359,6 +3366,8 @@ export class Game {
       case 'clip':
       case 'witness':
         return { choices: deal!.choices }
+      case 'game':
+        return { choices: deal!.choices, shows: question.shows }
       default:
         return {}
     }
@@ -3384,7 +3393,7 @@ export class Game {
                         .map(({ text, answer }) => ({ text, answer })),
                     }
                   : { answer: rightLabel(question) }
-    const credit = question.type === 'picture' && question.credit
+    const credit = (question.type === 'picture' || question.type === 'game') && question.credit
     return { ...right, ...(explanation && { explanation }), ...(credit && { credit }) }
   }
 
@@ -3553,7 +3562,7 @@ export class Game {
   hostView(common = this.common(), standings = this.standings()): HostView {
     const { state } = this
     let { question } = common
-    if (['risk', 'music', 'film'].includes(question?.kind ?? '') && !state.round?.pot && state.phase !== 'reveal') {
+    if (['risk', 'music', 'film', 'videogame'].includes(question?.kind ?? '') && !state.round?.pot && state.phase !== 'reveal') {
       // Shown on the television, the choices would give the free answer away.
       question = { ...question! }
       delete question.choices
@@ -3672,8 +3681,7 @@ export class Game {
       }))
     } else if (
       question.type === 'choice' ||
-      question.type === 'audio' ||
-      question.type === 'clip' ||
+      titled(question) ||
       question.type === 'witness' ||
       question.type === 'pair' ||
       question.type === 'flag'

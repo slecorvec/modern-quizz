@@ -129,6 +129,8 @@ With the [mystery star](spec.md#mystery-star) switched on. **[P]**
   code of the game. **[P]** A browser that is the admin of a game also finds the way back to it
   there, until it sees that the game is over or gone. A browser that refuses to keep data is told
   that it cannot create a game.
+- **[D]** A discreet link to the source code is at the bottom of the home page, of the setup and of the page to
+  join a game.
 - **[D]** The admin is the browser that created the game. Nothing is asked: no password, no name.
 - **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at
   each change. **[P]** For each round:
@@ -211,10 +213,13 @@ round that draws from every theme, each question shows its own, here and on the 
   your phone. Burgundy: look at the main screen. **[P]** The vote of *categories* has the first one, except
   on a phone that has nothing left to vote on. The lobby and the podium keep the colours of the
   site.
-- **[D]** During a clip, the mood of the main screen stays until the end of the excerpt, although the
-  answers are open: **[P]** the colour and the vibration of the phones wait for it too.
-- **[D]** In the second mood, the phone says "Look at the big screen", **[P]** except to who must
-  choose a theme on it, and while the game is about to resume: it is time to take the phone. A player who arrived during the question has that mood until the next one.
+- **[D]** One look at each screen per question, without going back and forth. While a clip plays, or a hidden
+  picture is unclear, the answers are open but the phone only has one large button, *I know it!*, that can be
+  tapped without looking down, and *Pass*. **[P]** The answers take its place once it is tapped, or at the end of the excerpt, for a picture
+  after two thirds of the time. Only then does the phone change mood, vibrate and flash; the main screen waits
+  for the end. The time that counts is still the one of the answer.
+- **[D]** In the second mood, the phone says "Look at the big screen", **[P]** except to who can
+  choose a theme or an opponent on it, and while the game is about to resume: it is time to take the phone. A player who arrived during the question has that mood until the next one.
 - The [sounds](#sounds) and the [vibrations](#vibrations) follow the same rule.
 
 ### What the team has answered
@@ -349,10 +354,10 @@ switched on, with the values of the rules file:
   instead;
 - a wrong answer costs 25 points, in which rounds; passing costs nothing;
 - the last round counts double, losses included, when there are several;
-- **[P]** mini-games may come at any time, and nothing can be lost in them;
+- **[P]** mini-games come between two rounds, and nothing can be lost in them;
 - the duel: who can ask for one and when, what the first of the two wins, what the others play for, and that
   actions do not apply to it;
-- **[P]** the bonus tokens: how many, what one does, when it is placed, and on what it cannot be;
+- **[P]** the bonus tokens: how many, what one does, when it is placed, and only one per round;
 - **[P]** the mystery star: one name per ranking, and that a wrong one costs nothing;
 - **[P]** the shared pot: how the points are shared, and that speed does not count;
 - **[D]** in teams: the best answer of the team counts; each wrong answer of a member lowers it by a
@@ -400,6 +405,10 @@ switched on, with the values of the rules file:
   has nothing to vote on.
 - **[P]** Once more, one long pulse, five seconds before the end of a question that this player has not
   answered, or of a vote not finished. Not in a question of ten seconds or less.
+- **[D]** Whenever something else waits on that phone alone: a theme or an opponent to choose. **[P]** Like
+  an opening.
+- **[D]** The whole screen also flashes, twice at an opening and once for the reminder, since many phones do not
+  vibrate. **[P]** Not when the system asks for less motion.
 - **[P]** Three short pulses at the reveal, when somebody has attacked the player's side, even in vain.
 - **[P]** A *Vibrations* switch, in the lobby and in the menu of the phone: on by default, kept on the
   phone. Switched on, it vibrates at once, so that everybody can check their own phone.

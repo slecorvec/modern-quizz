@@ -205,8 +205,8 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 ## Themes
 
 The first themes are: general knowledge, video games, films and series, geek culture, music,
-history, geography, science and mathematics, food, literature and comics, technology, myths and
-legends, celebrities, sport, Pokémon, adverts. They are a data file with a French and an English label; adding
+history, geography, science and mathematics, animals, nature, biology, astronomy, food, literature and
+comics, technology, myths and legends, conspiracy theories, celebrities, sport, Pokémon, Warhammer, adverts. They are a data file with a French and an English label; adding
 a theme needs no code.
 
 A theme can declare `subthemes`, which the setup offers from 20 questions on

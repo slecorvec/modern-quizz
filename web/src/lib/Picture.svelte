@@ -17,10 +17,10 @@
 
   const steps = $derived(prefersReducedMotion.current ? at : undefined)
   const blur = $derived(
-    seconds === null || effect === 'silhouette' ? 0 : blurOf(hiddenShare(seconds, limit, steps)),
+    seconds === null || effect !== 'blur' ? 0 : blurOf(hiddenShare(seconds, limit, steps)),
   )
   const light = $derived.by(() => {
-    if (seconds === null || effect === 'blur') return 1
+    if (seconds === null || effect !== 'silhouette') return 1
     return steps ? Number(seconds >= steps.at(-1)!) : lightOf(seconds, limit)
   })
 

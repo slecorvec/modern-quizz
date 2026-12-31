@@ -205,7 +205,7 @@ const tables: Record<string, Table> = {
     from: 3,
   },
   moons: {
-    theme: 'science',
+    theme: 'astronomy',
     where: `?item wdt:P31/wdt:P279* wd:Q2537; wdt:P397 ?value`,
     links: 50,
     text: say((v) => `Quelles lunes tournent autour de cette planète : ${v} ?`, (v) => `Which moons orbit this planet: ${v}?`),

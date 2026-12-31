@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
-  import { breaksOf, defaultRules } from '../../../shared/rules.ts'
+  import { breaksOf, defaultRules, watchTime } from '../../../shared/rules.ts'
   import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
   import { isClip, isPlayed } from '../../../shared/types.ts'
@@ -99,7 +99,7 @@
   }
 
   // --- Blind test and clips
-  const asked = $derived(phase !== 'reveal' && isPlayed(question?.kind) ? question : null)
+  const asked = $derived(phase !== 'reveal' && isPlayed(question?.kind) && !view?.picture ? question : null)
   /** A question with a video, not with a sound; a mini-game or a duel during the round has none. */
   const filmed = $derived(isClip(view?.round?.kind) && !view?.interlude && !duel)
   const excerpt = $derived.by(() => {
@@ -287,9 +287,13 @@
 
   // svelte-ignore state_referenced_locally
   sound.join(code)
+  /** A hidden picture is still to be looked at. */
+  const unclear = $derived(
+    !!question && !asked && phase === 'question' && question.limit - left < watchTime(publicInfo()?.rules ?? defaultRules, question),
+  )
   /** People answer on their phones, with nothing left to watch here. */
   const open = $derived(
-    (phase === 'question' || phase === 'holding' || phase === 'vote') && !view?.paused && !watching,
+    (phase === 'question' || phase === 'holding' || phase === 'vote') && !view?.paused && !watching && !unclear,
   )
   $effect(() => setMood(!playing ? null : open ? 'question' : 'between'))
   $effect(() => () => setMood(null))
@@ -305,7 +309,7 @@
     const calls = open && !opened
     opened = open
     // Also after a pause: people have looked up.
-    if (known && calls && ((phase === 'question' && asked?.kind !== 'music') || phase === 'vote')) sound.phones()
+    if (known && calls && ((phase === 'question' && !(asked && !filmed)) || phase === 'vote')) sound.phones()
     if (now === heard) {
       if (phase === 'question') deadline = timeUp()
       return
@@ -466,7 +470,7 @@
           {#if view.paused.resumeAt}
             <p class="huge number">{Math.ceil(session.until(view.paused.resumeAt, (publicInfo()?.rules ?? defaultRules).phases.resume))}</p>
           {:else if view.paused.music}
-            <p>{t(view.round?.kind === 'picture' ? 'pictureWait' : musicProblem)}</p>
+            <p>{t(view.picture ? 'pictureWait' : musicProblem)}</p>
             {#if lacksFolder}{@render folder()}{/if}
           {:else if view.paused.auto}
             <p class="soft">{t('pausedAuto')}</p>
@@ -587,7 +591,7 @@
           {question.text}
         </h1>
         {#if question.clue}<p class="where">{question.clue}</p>{/if}
-        {#if question.kind === 'picture' && drawn && (phase === 'reveal' || seconds > 0)}
+        {#if (question.kind === 'picture' || question.kind === 'videogame') && drawn && (phase === 'reveal' || seconds > 0)}
           {#if image}
             <Picture
               {image}
@@ -760,7 +764,7 @@
               <li class="label"><Mark index={i} />{choice}</li>
             {/each}
           </ul>
-        {:else if question.kind === 'music'}
+        {:else if question.kind === 'music' || (asked && question.kind === 'videogame')}
           <p class={['listen', { playing: music.playing }]} aria-hidden="true">
             {#each { length: 7 }, i (i)}<span style:--i={i}></span>{/each}
           </p>
@@ -769,7 +773,7 @@
           </p>
           {#if lacksFolder}{@render folder()}{/if}
           <p class="where">{t('four')} · {t('typed')} — {t('onPhones')}</p>
-        {:else if question.kind === 'film'}
+        {:else if question.kind === 'film' || question.kind === 'videogame'}
           <p class="where">{t('four')} · {t('typed')} — {t('onPhones')}</p>
         {:else if question.kind === 'year'}
           <p class="where">{t('aYear')}</p>

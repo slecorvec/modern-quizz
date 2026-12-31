@@ -300,7 +300,7 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   expect(await tones(host)).toBe(0)
   expect([await mood(host), await mood(ana), await felt(ana)]).toEqual(['between', 'between', []])
   await expect(ana.getByText('Regarde l’écran')).toBeVisible()
-  await expect(ana.getByRole('button', { name: /^4 choix/ })).toBeEnabled()
+  await expect(ana.getByRole('main').getByRole('button')).toHaveText(['J’ai trouvé !', 'Passer'])
 
   await stops(host)
   const { time, calls } = await player(host)
@@ -876,7 +876,7 @@ brief('[WITNESS-03] the question comes after the excerpt', async ({ browser }) =
 })
 
 long('[CLIP-26] a mini-game between two clips', async ({ browser }) => {
-  const { host, ana } = await open(browser, 'film', { games: true })
+  const { host, ana } = await open(browser, 'film', { rounds: 2, games: true })
   const gone = async () => {
     await expect(host.locator('header')).toContainText('Mini-jeu')
     await expect(frame(host)).toHaveCount(0)
@@ -890,6 +890,9 @@ long('[CLIP-26] a mini-game between two clips', async ({ browser }) => {
   await next(host)
   await expect(host.locator('.solution')).toBeVisible()
   await expect(frame(host)).toBeVisible()
+  // The second question of the round, then the ranking.
+  for (let n = 0; n < 4; n++) await next(host)
+  await expect(host.getByText('D’abord, un mini-jeu')).toBeVisible()
   await next(host)
   await gone()
   await next(host)
@@ -904,7 +907,8 @@ long('[CLIP-26] a mini-game between two clips', async ({ browser }) => {
   await host.waitForTimeout(1000)
   await gone()
   await next(host)
-  await expect(host.getByText('Question 2/2')).toBeVisible()
+  await next(host)
+  await expect(host.getByText('Question 1/2')).toBeVisible()
   await expect(heading(host)).toHaveText(asked)
   await expect(frame(host)).toBeVisible()
   await next(host)

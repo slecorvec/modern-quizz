@@ -2,6 +2,7 @@ import type { MiniGame, MiniItem } from './minigames.ts'
 import type {
   Action,
   Answer,
+  Clue,
   Interlude,
   Kind,
   Lang,
@@ -59,6 +60,8 @@ export interface QuestionView {
   puzzle?: MiniItem[]
   /** Blind test: the artist is asked too. */
   song?: boolean
+  /** Which video game: what the main screen has. */
+  shows?: Clue
   /** Flags: the address of the one that the question shows, and those of the choices. */
   flag?: string
   flags?: string[]
@@ -72,7 +75,7 @@ export interface PictureView {
   id: number
   /** Null: the server must be asked for it, with the key of the game. */
   url: string | null
-  effect: 'blur' | 'silhouette'
+  effect: 'blur' | 'silhouette' | 'none'
 }
 
 /** Blind test and clips: where the main screen finds the next excerpt. It gives the answer away. */

@@ -478,6 +478,37 @@
     ]
   },
   {
+    "id": "warhammer",
+    "fr": "Warhammer",
+    "en": "Warhammer",
+    "subthemes": [
+      {
+        "id": "40k",
+        "fr": "Warhammer 40,000",
+        "en": "Warhammer 40,000",
+        "from": [
+          "Warhammer 40,000"
+        ]
+      },
+      {
+        "id": "fantasy",
+        "fr": "Warhammer Fantasy",
+        "en": "Warhammer Fantasy",
+        "from": [
+          "Warhammer Fantasy"
+        ]
+      },
+      {
+        "id": "games",
+        "fr": "Jeux et univers Warhammer",
+        "en": "Warhammer games and worlds",
+        "from": [
+          "Jeux et univers Warhammer"
+        ]
+      }
+    ]
+  },
+  {
     "id": "music",
     "fr": "Musique",
     "en": "Music",
@@ -495,8 +526,8 @@
       },
       {
         "id": "births",
-        "fr": "Dates de naissance",
-        "en": "Dates of birth",
+        "fr": "Âge des chanteurs",
+        "en": "Ages of singers",
         "from": [
           "wd-singers",
           "wd-singer"
@@ -748,69 +779,9 @@
   },
   {
     "id": "science",
-    "fr": "Sciences et mathématiques",
-    "en": "Science and mathematics",
+    "fr": "Sciences et maths",
+    "en": "Science and maths",
     "subthemes": [
-      {
-        "id": "animals",
-        "fr": "Animaux",
-        "en": "Animals",
-        "from": [
-          "Animaux et insectes",
-          "Animaux de la savane",
-          "Animaux en chiffres",
-          "Animaux et habitats",
-          "Abeilles du rucher",
-          "Secrets de la ruche",
-          "Autres noms des chiens",
-          "Races de chien",
-          "Chasse aux insectes",
-          "Chevaux",
-          "Chevaux au quotidien",
-          "Des milliards de fourmis",
-          "Girafe au long cou",
-          "Langue fourchue",
-          "Nos amis les chats",
-          "Oiseaux",
-          "Petits animaux",
-          "Petits mammifères",
-          "Requins des Océans",
-          "Rusé comme un renard"
-        ]
-      },
-      {
-        "id": "nature",
-        "fr": "Nature et plantes",
-        "en": "Nature and plants",
-        "from": [
-          "Nature et environnement",
-          "Abracadabricot",
-          "Alerte climat",
-          "Arbres fruitiers",
-          "Croquer dans la pomme",
-          "Exploration de l'amandier",
-          "Fleurs de nos jardins",
-          "Forêt de Chambord",
-          "Forêt équatoriale",
-          "Forêts de France",
-          "Jardin japonais",
-          "Pomme de terre",
-          "Vertus médicinales",
-          "Volcans en activité",
-          "Voyage en eaux souterraines"
-        ]
-      },
-      {
-        "id": "body",
-        "fr": "Corps humain et santé",
-        "en": "Human body and health",
-        "from": [
-          "Corps humain",
-          "Santé et bien-être",
-          "Transit intestinal",
-          "Magnésium et santé"
-        ]
-      },
       {
         "id": "physics",
         "fr": "Physique et chimie",
@@ -828,12 +799,249 @@
         ]
       },
       {
+        "id": "maths",
+        "fr": "Mathématiques",
+        "en": "Mathematics",
+        "from": [
+          "Mathématiques",
+          "Calcul et logique",
+          "Nombreux nombres",
+          "Géométrie"
+        ]
+      },
+      {
+        "id": "inventions",
+        "fr": "Inventions et découvertes",
+        "en": "Inventions and discoveries",
+        "from": [
+          "Inventions et découvertes",
+          "Inventions",
+          "Idées brillantes"
+        ]
+      },
+      {
+        "id": "myths",
+        "fr": "Idées reçues",
+        "en": "Common misconceptions",
+        "from": [
+          "Idées reçues"
+        ]
+      },
+      {
         "id": "scientists",
         "fr": "Grands physiciens",
         "en": "Great physicists",
         "from": [
           "wd-physicists",
           "wd-physicist"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "animals",
+    "fr": "Animaux",
+    "en": "Animals",
+    "subthemes": [
+      {
+        "id": "mammals",
+        "fr": "Mammifères",
+        "en": "Mammals",
+        "from": [
+          "Mammifères",
+          "Animaux de la savane",
+          "Girafe au long cou",
+          "Petits mammifères",
+          "Rusé comme un renard",
+          "Les géants de la Terre"
+        ]
+      },
+      {
+        "id": "birds",
+        "fr": "Oiseaux",
+        "en": "Birds",
+        "from": [
+          "Oiseaux"
+        ]
+      },
+      {
+        "id": "sea",
+        "fr": "Animaux marins",
+        "en": "Sea animals",
+        "from": [
+          "Animaux marins",
+          "Requins des Océans"
+        ]
+      },
+      {
+        "id": "insects",
+        "fr": "Insectes, reptiles et amphibiens",
+        "en": "Insects, reptiles and amphibians",
+        "from": [
+          "Insectes, reptiles et amphibiens",
+          "Abeilles du rucher",
+          "Secrets de la ruche",
+          "Chasse aux insectes",
+          "Des milliards de fourmis",
+          "Langue fourchue"
+        ]
+      },
+      {
+        "id": "pets",
+        "fr": "Chiens, chats et animaux de compagnie",
+        "en": "Dogs, cats and pets",
+        "from": [
+          "Chiens, chats et animaux de compagnie",
+          "Autres noms des chiens",
+          "Races de chien",
+          "Chevaux",
+          "Chevaux au quotidien",
+          "Nos amis les chats"
+        ]
+      },
+      {
+        "id": "names",
+        "fr": "Cris, petits et noms d’animaux",
+        "en": "Cries, young and names of animals",
+        "from": [
+          "Cris, petits et noms d'animaux"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nature",
+    "fr": "Nature",
+    "en": "Nature",
+    "subthemes": [
+      {
+        "id": "plants",
+        "fr": "Arbres, fleurs et plantes",
+        "en": "Trees, flowers and plants",
+        "from": [
+          "Arbres, fleurs et plantes",
+          "Fleurs de nos jardins",
+          "Forêt de Chambord",
+          "Forêt équatoriale",
+          "Forêts de France",
+          "Jardin japonais",
+          "Vertus médicinales",
+          "Ça pique ou ça passe"
+        ]
+      },
+      {
+        "id": "garden",
+        "fr": "Champignons, fruits et potager",
+        "en": "Mushrooms, fruit and vegetables",
+        "from": [
+          "Champignons, fruits et potager",
+          "Abracadabricot",
+          "Arbres fruitiers",
+          "Croquer dans la pomme",
+          "Exploration de l'amandier",
+          "Pomme de terre"
+        ]
+      },
+      {
+        "id": "weather",
+        "fr": "Météo et climat",
+        "en": "Weather and climate",
+        "from": [
+          "Météo et climat",
+          "Alerte climat"
+        ]
+      },
+      {
+        "id": "rocks",
+        "fr": "Volcans, roches et séismes",
+        "en": "Volcanoes, rocks and earthquakes",
+        "from": [
+          "Volcans, roches et séismes",
+          "Volcans en activité",
+          "Voyage en eaux souterraines"
+        ]
+      },
+      {
+        "id": "environment",
+        "fr": "Environnement et écologie",
+        "en": "Environment and ecology",
+        "from": [
+          "Environnement et écologie",
+          "Nature et environnement"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "biology",
+    "fr": "Biologie",
+    "en": "Biology",
+    "subthemes": [
+      {
+        "id": "body",
+        "fr": "Corps humain",
+        "en": "Human body",
+        "from": [
+          "Corps humain",
+          "Transit intestinal"
+        ]
+      },
+      {
+        "id": "cells",
+        "fr": "Cellules, gènes et microbes",
+        "en": "Cells, genes and microbes",
+        "from": [
+          "Cellules, gènes et microbes"
+        ]
+      },
+      {
+        "id": "evolution",
+        "fr": "Évolution et préhistoire",
+        "en": "Evolution and prehistory",
+        "from": [
+          "Évolution et préhistoire"
+        ]
+      },
+      {
+        "id": "health",
+        "fr": "Santé et médecine",
+        "en": "Health and medicine",
+        "from": [
+          "Santé et médecine",
+          "Santé et bien-être",
+          "Magnésium et santé"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "astronomy",
+    "fr": "Astronomie",
+    "en": "Astronomy",
+    "subthemes": [
+      {
+        "id": "solar-system",
+        "fr": "Système solaire",
+        "en": "Solar system",
+        "from": [
+          "Système solaire",
+          "wd-moons"
+        ]
+      },
+      {
+        "id": "stars",
+        "fr": "Étoiles et galaxies",
+        "en": "Stars and galaxies",
+        "from": [
+          "Étoiles et galaxies"
+        ]
+      },
+      {
+        "id": "space",
+        "fr": "Conquête spatiale",
+        "en": "Space exploration",
+        "from": [
+          "Conquête spatiale"
         ]
       }
     ]
@@ -955,8 +1163,8 @@
       },
       {
         "id": "births",
-        "fr": "Dates de naissance",
-        "en": "Dates of birth",
+        "fr": "Âge des écrivains",
+        "en": "Ages of writers",
         "from": [
           "wd-writers"
         ]
@@ -1036,6 +1244,61 @@
           "Mythologie grecque",
           "Mythologie romaine",
           "Mythologies asiatiques"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "conspiracy",
+    "fr": "Théories du complot",
+    "en": "Conspiracy theories",
+    "subthemes": [
+      {
+        "id": "astrology",
+        "fr": "Astrologie",
+        "en": "Astrology",
+        "from": [
+          "Astrologie"
+        ]
+      },
+      {
+        "id": "moon-earth",
+        "fr": "Lune, Terre et espace",
+        "en": "Moon, Earth and space",
+        "from": [
+          "Lune, Terre et espace"
+        ]
+      },
+      {
+        "id": "ufos",
+        "fr": "Ovnis et extraterrestres",
+        "en": "UFOs and aliens",
+        "from": [
+          "Ovnis et extraterrestres"
+        ]
+      },
+      {
+        "id": "secret-societies",
+        "fr": "Sociétés secrètes",
+        "en": "Secret societies",
+        "from": [
+          "Sociétés secrètes"
+        ]
+      },
+      {
+        "id": "celebrities",
+        "fr": "Célébrités et histoire",
+        "en": "Celebrities and history",
+        "from": [
+          "Célébrités et histoire"
+        ]
+      },
+      {
+        "id": "creatures",
+        "fr": "Créatures et lieux mystérieux",
+        "en": "Mysterious creatures and places",
+        "from": [
+          "Créatures et lieux mystérieux"
         ]
       }
     ]

@@ -221,7 +221,13 @@ describe('timeline', () => {
         list.flatMap((question) => (question.type === 'order' ? [question.direction] : [])),
       ),
     )
-    expect(Object.fromEntries([...new Set(sentences)].map((text) => [text, endsOf(text)]))).toEqual({
+    const ends = [...new Set(sentences)].map((text) => [text, endsOf(text)] as const)
+    for (const [text, two] of ends) {
+      expect(new Set(two), text).toHaveLength(2)
+      // Cut at the right place.
+      expect(two!.join(), text).not.toMatch(/ (au|à la|to the) |plus$/)
+    }
+    expect(Object.fromEntries(ends)).toMatchObject({
       'Du plus ancien au plus récent': ['Le plus ancien', 'Le plus récent'],
       'Du plus court au plus long': ['Le plus court', 'Le plus long'],
       'De la plus courte à la plus longue': ['La plus courte', 'La plus longue'],

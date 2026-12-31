@@ -1,4 +1,5 @@
 import { recall, remember } from './i18n.svelte.ts'
+import { flash } from './flash.ts'
 import { pulses, pulseWatch, type Moment, type Pulse } from './pulses.ts'
 
 const name = 'quiz.vibration'
@@ -20,12 +21,14 @@ class Vibration {
   private play(pulse: Pulse) {
     if (this.able && this.on) navigator.vibrate([...pulses[pulse]])
   }
-  /** To be called while a component is created: follows the game as long as it is on screen. */
+  /** To be called while a component is created: follows the game as long as it is on screen, and flashes too. */
   follow(moment: () => Moment) {
     const watch = pulseWatch()
     $effect(() => {
       const pulse = watch(moment())
-      if (pulse) this.play(pulse)
+      if (!pulse) return
+      this.play(pulse)
+      if (pulse !== 'attacked') flash(pulse === 'open' ? 2 : 1)
     })
   }
 }

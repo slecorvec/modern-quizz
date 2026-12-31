@@ -26,6 +26,14 @@
   -webkit-text-size-adjust: 100%;
 }
 /* Look at the phones. */
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  background: #fff;
+}
 :root[data-mood='question'] {
   --bg: light-dark(#cfe0ff, #0a2358);
   --sunken: light-dark(#dce7fb, #0b1f4d);

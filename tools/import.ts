@@ -7,6 +7,7 @@ import { deezer } from './sources/deezer.ts'
 import { openQuizzDb } from './sources/openquizzdb.ts'
 import { pictures } from './sources/pictures.ts'
 import { triviaApi } from './sources/trivia-api.ts'
+import { videoGames } from './sources/video-games.ts'
 import { wikidata } from './sources/wikidata.ts'
 import { wikidataLists } from './sources/wikidata-lists.ts'
 import { wwtbm } from './sources/wwtbm.ts'
@@ -17,6 +18,7 @@ const sources: Record<string, Source> = {
   openquizzdb: openQuizzDb,
   pictures,
   'trivia-api': triviaApi,
+  'video-games': videoGames,
   wikidata,
   'wikidata-lists': wikidataLists,
   wwtbm,

@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Lang } from '../shared/types.ts'
+import type { Clue, Lang } from '../shared/types.ts'
 
 /** A question as written in a pack, before the schema has checked it. */
 export interface Draft {
   id: string
-  type: 'choice' | 'truefalse' | 'estimate' | 'order' | 'audio' | 'clip' | 'year' | 'picture' | 'list'
+  type: 'choice' | 'truefalse' | 'estimate' | 'order' | 'audio' | 'clip' | 'year' | 'picture' | 'game' | 'list'
   theme: string
   subtheme?: string
   difficulty: number
@@ -26,6 +26,8 @@ export interface Draft {
   tmdb?: number
   effect?: 'blur' | 'silhouette'
   credit?: string
+  /** Which video game. */
+  shows?: Clue
   typed?: boolean
   unit?: string
   tolerance?: number

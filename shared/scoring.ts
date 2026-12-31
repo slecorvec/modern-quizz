@@ -115,7 +115,7 @@ const songParts = (question: AudioQuestion, answer: { artist: string; title: str
 export function rightLabel(
   question: Exclude<Playable, { type: 'order' | 'list' | 'chain' | 'sudoku' | 'letters' | 'mini' }>,
 ): string | boolean | number {
-  if (question.type === 'audio') return labelOf(question)
+  if (question.type === 'audio' || question.type === 'game') return labelOf(question)
   return question.type === 'pair' ? pairAnswer(question) : question.answer
 }
 
@@ -151,6 +151,7 @@ export function judge(rules: Rules, question: Playable, answer: Answer, deal?: D
       if (answer.mode !== 'four') return 'wrong'
       return deal?.choices[answer.choice] === question.answer ? 'right' : 'wrong'
     case 'clip':
+    case 'game':
     case 'audio': {
       if (answer.mode === 'four') {
         return deal?.choices[answer.choice] === labelOf(question) ? 'right' : 'wrong'
@@ -205,8 +206,9 @@ function exactPoints(
   if (question.type === 'truefalse') {
     value = rules.kinds.truefalse.points
     limit = rules.kinds.truefalse.limit
-  } else if (question.type === 'audio' || question.type === 'clip') {
-    const { points, limit: most } = rules.kinds[question.type === 'clip' ? 'film' : 'music']
+  } else if (question.type === 'audio' || question.type === 'clip' || question.type === 'game') {
+    const kind = ({ audio: 'music', clip: 'film', game: 'videogame' } as const)[question.type]
+    const { points, limit: most } = rules.kinds[kind]
     value = answer.mode === 'four' ? points.four : points.typed
     limit = most
   } else if (question.type === 'witness') {

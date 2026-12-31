@@ -615,7 +615,7 @@ describe('in a game', () => {
       const list: string[] = []
       for (const [question, limit, called] of [[1, 75, true], [-1, 20, judging]] as const) {
         for (let left = limit; left > 0; left--) {
-          const pulse = watch({ question, called, left, limit, attacked: false })
+          const pulse = watch({ question, called, left, limit, choosing: false, attacked: false })
           if (pulse) list.push(`${pulse} ${left}`)
         }
       }

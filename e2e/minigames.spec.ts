@@ -40,15 +40,14 @@ function library() {
   )
 }
 /**
- * A server where that mini-game is the only one, in a round of two questions: it comes between them.
- * In rounds of one question, it comes before the second round.
+ * A server where that mini-game is the only one, in rounds of one question: it comes before the second round.
  */
-const only = (game: MiniGame, limit = 600, questions = 2) =>
+const only = (game: MiniGame, limit = 600) =>
   withServer({
     library: library(),
     rules: {
       phases: stillPhases,
-      kinds: { truefalse: { questions, limit: 600 } },
+      kinds: { truefalse: { questions: 1, limit: 600 } },
       minigames: {
         limits: Object.fromEntries(miniGames.map((other) => [other, other === game ? limit : 0])),
       },
@@ -76,11 +75,11 @@ function watch(shown: Shown) {
   }
 }
 
-/** Up to the intro of the mini-game, after the first question. */
+/** Up to the intro of the mini-game, after the first round. */
 async function begin(browser: Browser, nicks: string[], difficulty = 'Normale') {
   const shown: Shown = {}
   const without = ['Jouer en équipes']
-  const { host, code } = await openGame(browser, 'fr', 1, without, ['truefalse'], difficulty, true, true)
+  const { host, code } = await openGame(browser, 'fr', 2, without, ['truefalse'], difficulty, true, true)
   // Nothing is looked at while it moves.
   await host.emulateMedia({ reducedMotion: 'reduce' })
   const phones: Page[] = []
@@ -92,6 +91,8 @@ async function begin(browser: Browser, nicks: string[], difficulty = 'Normale') 
   await next(host)
   for (const phone of phones) await button(phone, 'Vrai').click()
   await expect(host.locator('.solution')).toBeVisible()
+  await next(host)
+  await expect(host.getByText('D’abord, un mini-jeu')).toBeVisible()
   await next(host)
   await expect(phones[0]!.locator('header')).toContainText('Mini-jeu')
   return { host, phones, shown, code }
@@ -213,7 +214,8 @@ for (const game of miniGames) {
     await whole(ana, `mini-${game}-reveal`)
     await readable(host, ana, bob)
     await next(host)
-    await expect(ana.locator('header')).toContainText('2/2')
+    await expect(ana.getByText('Manche 2/2')).toBeVisible()
+    await expect(ana.getByText('Mini-jeu')).toHaveCount(0)
   })
 }
 
@@ -225,7 +227,7 @@ only('odd')('[MINI-22] on the setup page, then in the rules', async ({ browser, 
   const box = page.getByLabel(w.games)
   await expect(box).toBeChecked()
   await box.hover()
-  await expect(page.getByRole('tooltip')).toHaveText(/petits jeux de moins d’une minute.*une fois au plus/)
+  await expect(page.getByRole('tooltip')).toHaveText(/petit jeu d’une minute au plus.*entre deux manches.*une fois au plus/)
   await page.mouse.move(0, 0)
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
@@ -301,7 +303,7 @@ only('sums')('[MINI-24] a double tap answers one item only', async ({ browser })
   }
 })
 
-only('odd', 600, 1)('[MINI-29] announced in the ranking, and to who buys an action', async ({ browser }) => {
+only('odd')('[MINI-29] announced in the ranking, and to who buys an action', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 2, ['Jouer en équipes'], ['truefalse'], undefined, true, true)
   const [ana, bob] = [await join(browser, 'fr', code, 'Ana'), await join(browser, 'fr', code, 'Bob')]
   await button(host, w.start).click()

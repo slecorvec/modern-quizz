@@ -5,7 +5,7 @@
   import { readNumber } from '../../../shared/number.ts'
   import { countRight, cut, totalOf } from '../../../shared/minigames.ts'
   import { hintsAt, hintValue, pictureValue, placed } from '../../../shared/scoring.ts'
-  import { defaultRules } from '../../../shared/rules.ts'
+  import { defaultRules, watchTime } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
@@ -94,7 +94,7 @@
   const started = $derived(session.open || view?.phase === 'question' || view?.phase === 'holding')
   /** Of the choice of risk. */
   const risky = $derived(
-    question?.kind === 'music' || question?.kind === 'film' ? question.kind : 'risk',
+    question?.kind === 'music' || question?.kind === 'film' || question?.kind === 'videogame' ? question.kind : 'risk',
   )
   const worth = $derived(rules.kinds[risky].points)
   /** Before the answers: a chain of memory shows its questions. */
@@ -134,10 +134,29 @@
 
   /** Witness: the question comes after the excerpt. */
   const secret = $derived(question?.kind === 'witness' && !started)
-  /** The excerpt plays on the main screen, although the answers are already open. */
+  /** The question that this player has found before the end of what is to be watched. */
+  let found = $state(0)
+  /** Something is still to be watched on the main screen, although the answers are already open. */
   const watching = $derived(
-    (question?.kind === 'film' || question?.kind === 'year') &&
-      seconds < rules.kinds[question.kind].excerpt,
+    !!question && found !== question.id && seconds < watchTime(rules, question),
+  )
+  /** A finger about to tap the large button must not answer instead: the answers have just taken its place. */
+  let landing = $state(false)
+  let watched = false
+  $effect(() => {
+    const ends = watched && !watching
+    watched = watching
+    if (!ends) return
+    landing = true
+    const timer = setTimeout(() => (landing = false), 500)
+    return () => {
+      clearTimeout(timer)
+      landing = false
+    }
+  })
+  /** Nobody else can do it. */
+  const pickingTheme = $derived(
+    !!view?.themeChoice && !view.themeChoice.chosen && view.themeChoice.chooser === view.me.side,
   )
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
@@ -161,6 +180,7 @@
           left,
           limit: question?.limit ?? 0,
         }),
+    choosing: choosing || (view?.phase === 'ranking' && (pickingTheme || !!view.rivals)),
     attacked: view?.phase === 'reveal' && mine.some(({ target }) => target?.id === view.me.side),
   }))
 
@@ -713,6 +733,8 @@
         {const lacks = $derived(
           view.round?.kind === 'picture'
             ? 'pausedPicture'
+            : view.round?.kind === 'videogame'
+              ? 'pausedGame'
             : isClip(view.round?.kind)
               ? 'pausedClip'
               : 'pausedMusic',
@@ -845,6 +867,7 @@
         },
       ]}
       aria-label={game?.name ?? (secret ? t('watchClip') : question.text)}
+      inert={landing}
     >
       {#if mood === 'between'}<Look />{/if}
       {#if started}
@@ -901,6 +924,9 @@
             <p class="soft">{t('waitOthers')}</p>
           {/if}
         </div>
+      {:else if started && watching}
+        <!-- Large enough to be found without looking down. -->
+        <button class="main found" disabled={!session.open} onclick={() => (found = question.id)}>{t('found')}</button>
       {:else if view.climb}
         {@render climbing(view.climb)}
       {:else if question.kind === 'truefalse'}
@@ -965,7 +991,6 @@
         {/if}
       {:else if question.kind === 'picture'}
         {#if started}
-          <p class="soft">{t('pictureThere')}</p>
           {@render field(pictureValue(rules, seconds))}
         {/if}
       {:else if question.kind === 'flags'}
@@ -1280,9 +1305,7 @@
     </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
-      {#if !view.rivals && (view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side)}
-        <Look />
-      {/if}
+      {#if !view.rivals && !pickingTheme}<Look />{/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
       <Next {view} />
@@ -1305,13 +1328,13 @@
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
         <h1>{themeName(view.themeChoice.chosen)}</h1>
-      {:else if view.themeChoice?.chooser === view.me.side}
+      {:else if pickingTheme}
         <!-- The first only chooses when it is alone in the game. -->
         <h1>
           {t(view.me.rank === 1 ? 'chooseThemeAlone' : view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}
         </h1>
         <div class="risks">
-          {#each view.themeChoice.options as theme (theme)}
+          {#each view.themeChoice!.options as theme (theme)}
             <button class="main" onclick={() => session.chooseTheme(theme)}>
               {themeName(theme)}
             </button>
@@ -1643,6 +1666,12 @@
   .played {
     display: grid;
     gap: 0.7rem;
+  }
+  .found {
+    flex: 1;
+    min-height: 40vh;
+    width: 100%;
+    font-size: 2rem;
   }
   .choices,
   .risks {

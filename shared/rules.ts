@@ -1,5 +1,5 @@
 import defaults from './rules.json' with { type: 'json' }
-import type { Difficulty, Interlude, Kind, Settings } from './types.ts'
+import { isSound, type Clue, type Difficulty, type Interlude, type Kind, type Settings } from './types.ts'
 
 /** What a pack gives for each chain of memory. */
 export const longestChain = 7
@@ -119,4 +119,14 @@ function merge(base: unknown, custom: unknown, path: string): unknown {
   return Object.fromEntries(
     Object.keys(known).map((key) => [key, merge(known[key], given[key], `${path}.${key}`)]),
   )
+}
+
+/**
+ * Seconds during which there is something to watch on the main screen, the answers being already open: an
+ * excerpt, a picture, or one that is hidden until it is nearly clear.
+ */
+export function watchTime(rules: Rules, { kind, shows, limit }: { kind: Kind | Interlude; shows?: Clue; limit: number }) {
+  if (kind === 'film' || kind === 'year') return rules.kinds[kind].excerpt
+  if (kind === 'picture' || shows === 'logo') return (limit * 2) / 3
+  return shows && !isSound(shows) ? Math.min(rules.kinds.videogame.look, limit) : 0
 }
