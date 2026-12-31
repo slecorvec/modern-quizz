@@ -134,11 +134,11 @@ step 4, or read the next question or hint ahead. Accepted, since there is no pri
 
 The points of each round type are in [round-types.md](round-types.md#numbers-for-each-round).
 
-- **[D]** A correct answer is worth 100 points, plus a speed bonus of up to 50. **[P]** The
+- **[D]** A correct answer to four choices is worth 100 points, plus a speed bonus of up to 50. **[P]** The
   bonus is full during the first two seconds, then decreases steadily until the limit.
-  **[D]** No speed bonus in four hints, whose value already falls with time, nor in the rising
-  ladder, where one takes the time to think. **[P]** Nor in [categories](round-types.md#categories),
-  where writing fast is already what one does.
+  **[D]** No speed bonus in *four hints*, whose value already falls with time, nor in the *rising
+  ladder*, where one takes the time to think. **[P]** Nor in *hidden picture*, whose value falls too, in
+  *chain of memory*, where only memory counts, nor in *categories*, where writing fast is already what one does.
 - **[P]** *Choose your risk*: 50 points with two choices, 100 with four, 150 for a free
   answer; the speed bonus adds up to half of the points earned.
 - **[D]** A wrong answer costs a few points. **[P]** 25 points; not answering costs nothing;
@@ -155,6 +155,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
   is within a round.
 - **[D]** The last round counts double: on or off, chosen by the admin. **[P]** On by default. Gains
   and losses are doubled, the price of actions is not. In a game of one round, nothing is doubled.
+  The last round is the last one planned: a game that ends before it, for want of questions, doubles nothing.
 
 ### Tuning
 
@@ -184,7 +185,7 @@ The points of each round type are in [round-types.md](round-types.md#numbers-for
 
 #### One answer for the team
 
-- **[D]** In *true or false* and in the *rising ladder*, each member votes and the majority decides.
+- **[D]** In *true or false* and in the *rising ladder*, each member votes and the most voted answer wins.
   *Pass* is a blank vote: it leaves the choice to the others. When votes are equal, the first one given
   decides. Why: with the best answer, two members who tapped *true* and *false* won about 47 points at
   every question without knowing anything.

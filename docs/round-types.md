@@ -83,9 +83,8 @@ one game, at setup, the *rising ladder* and the *chain of memory* aside.
 | Year of a song | 5 | 25 s | 100, 75, 50, 25 up to a gap of 2, 4, 8, 16 years |
 | Witness | 5 | 15 s, after the excerpt | 100 |
 
-- *Speed bonus*: up to half of the points earned, in every round except four hints and hidden
-  picture, where time already lowers the points, the chain of memory, where only memory counts, and
-  [categories](#categories).
+- *Speed bonus*: up to half of the points earned, but for the rounds
+  [without it](spec.md#6-scoring).
 - *Rounding*: the result of a question is rounded once, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** never in four
   hints, estimate, year of a song, timeline, chain of memory, categories, mini-games and hidden picture.
@@ -211,7 +210,7 @@ one before it.
 - **[P]** One word is enough to send. The words are final once sent. At the limit, the phone sends what
   is written, without the words that do not fit.
 - **[D]** The server looks each word up in its [word lists](#word-lists). A word found there is accepted
-  without a vote. **[P]** Tolerated: the plural, one error from six letters, digits aside, the surname
+  without a vote. **[P]** Tolerated: the plural, one error when both words have six letters or more, digits aside, the surname
   alone of a famous person, the title without what follows a colon or a dash.
 - **[D]** Identical answers, with the same tolerance, are one word.
 
@@ -358,8 +357,8 @@ or both? Three large buttons, 50 points like *true or false*.
   round, else the round is shorter. In rounds of one theme, a theme is offered when it has such a group.
 - **[P]** The difficulty of the game does not choose the questions: a group is short, and mixes the easy and
   the odd on purpose. The answers still move the adaptive level.
-- **[P]** The penalty and the speed bonus are those of *true or false*, and so is the engine: the two never
-  follow each other.
+- **[P]** The penalty and the speed bonus are those of *true or false*, and so is the engine: from four
+  kinds of rounds, the two never follow each other.
 - **[P]** A team gives [one answer](spec.md#one-answer-for-the-team), by majority, as in *true or false*.
 
 ### Chain of memory
@@ -445,7 +444,7 @@ member answers alone: the team scores its best answer, lowered by the wrong ones
 - **[P]** The flags are on the main screen and on the phones, and the choices too: nothing is asked
   without them. At the reveal, each country has its flag next to its name.
 - **[P]** The difficulty is that of the country, from 1 (known by everybody) to 5, one more without the
-  colours. It follows that of the game, and the players when the game adapts.
+  colours. It follows that of the game, and the players when the game adapts: so do the wrong choices.
 - **[P]** The wrong choices mislead more when the game is harder: in easy, countries as well known as
   the right one; in normal, flags of the same part of the world or that look alike; in hard, those that
   look most alike. Two flags that cannot be told apart, such as those of Chad and Romania, are never in
@@ -569,8 +568,7 @@ map from their phone. **[P]** To settle with its first version:
    with its neighbour: none allowed up to 3 letters, one from 4 to 6, two from 7. Digits must be
    exact: "Rocky 2" is not "Rocky 3".
 4. *Wrong choices win*: a typed answer nearer to one of the question's wrong choices than to the
-   right one, or as near, is wrong. Needed: in about 60 of the 4,145 choice questions, a wrong
-   choice is within that tolerance of the right one.
+   right one, or as near, is wrong. Needed: some wrong choices are within that tolerance of the right one.
 5. *Refused by mistake*: the player taps ["I was right"](game-flow.md#5-questions-to-review), for the
    packs to be corrected.
 

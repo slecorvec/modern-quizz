@@ -885,7 +885,7 @@ long('[CLIP-26] a mini-game between two clips', async ({ browser }) => {
     await expect(host.locator('header')).toContainText('Mini-jeu')
     await expect(frame(host)).toHaveCount(0)
     await expect(host.locator('.filmed')).toHaveCount(0)
-    expect(await player(host)).toMatchObject({ count: 1, playing: false })
+    expect(await player(host)).toMatchObject({ count: 2, playing: false })
   }
   await begin(host)
   await expect(heading(host)).toBeVisible()
@@ -898,13 +898,14 @@ long('[CLIP-26] a mini-game between two clips', async ({ browser }) => {
   await next(host)
   await expect(host.getByText('Question 2/2')).toBeVisible()
   await expect(host.locator('.solution')).toHaveCount(0)
-  await expect(frame(host)).toBeVisible()
-  // While the video loads, *Next* would give it up for another one.
-  await host.waitForTimeout(1000)
+  // The phone has the question once the video is loaded: before that, *Next* would give it up for another one.
+  await expect(ana.getByRole('button', { name: /^4 choix/ })).toBeVisible()
   await next(host)
   await answering(ana)
+  await plays(host)
   await next(host)
   await expect(host.locator('.solution')).toBeVisible()
+  await stops(host)
   await next(host)
   await expect(host.getByText('D’abord, un mini-jeu')).toBeVisible()
   await next(host)
@@ -927,7 +928,7 @@ long('[CLIP-26] a mini-game between two clips', async ({ browser }) => {
   await expect(frame(host)).toBeVisible()
   await next(host)
   await plays(host)
-  expect((await player(host)).count).toBe(2)
+  expect((await player(host)).count).toBe(3)
 })
 
 long('[CLIP-26] a duel between two rounds of clips', async ({ browser }) => {

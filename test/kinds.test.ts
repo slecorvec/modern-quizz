@@ -259,8 +259,9 @@ describe('timeline', () => {
   })
 
   it('[LINE-07] a team scores its best member', () => {
-    const table = played('timeline', 2, { teams: { Reds: [0, 1] } })
-    ask(table, ...all(45, [inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder(...right)]))
+    const table = played('timeline', 3, { teams: { Reds: [0, 1, 2] } })
+    const none = inOrder('Bee', 'Cat', 'Dog', 'Elk', 'Ant')
+    ask(table, ...all(45, [none, inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder(...right)]))
     expect(gain(table, 0)).toBe(100)
   })
 })

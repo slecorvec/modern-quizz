@@ -170,6 +170,9 @@ describe('letters and words', () => {
     // An error is only forgiven from six letters, and never on a digit.
     expect(sameWord('Lorumpi', 'les Lorumpys', 'fr')).toBe(true)
     expect(sameWord('lorp', 'lort', 'fr')).toBe(false)
+    // Six letters in both words.
+    expect(sameWord('lorum', 'lorump', 'fr')).toBe(false)
+    expect(sameWord('lorump', 'lorumpi', 'fr')).toBe(true)
     expect(sameWord('Lorumpi 2', 'Lorumpi 3', 'fr')).toBe(false)
   })
 
@@ -268,6 +271,17 @@ describe('answers and points', () => {
     until(table, 'reveal')
     // The best of 10 and 20, not their sum.
     expect([0, 2].map((i) => gain(table, i))).toEqual([20, 10])
+  })
+
+  it('[BAC-27] with a block', () => {
+    const table = played({ nicks: four4.slice(0, 3), settings: { actions: true, rounds: 2 } })
+    write(table, ['Lion'], [], [])
+    until(table, 'reveal')
+    ;[300, 300, 300].forEach((from, i) => setScore(table, i, from))
+    expect(table.game.buy(table.ids[2]!, { do: 'block', price: 1000, target: table.ids[1]! } as never)).toBeNull()
+    force(table, 'L', 'animal,city,firstname,object,food')
+    ask(table, [0, words('Loup'), 1], [1, words('Lapin', 'Lyon'), 1], [2, words('', '', '', 'Lampe'), 1])
+    expect([0, 1, 2].map((i) => gain(table, i))).toEqual([20, 0, 20])
   })
 
   it('[BAC-27] with the actions, and doubled', () => {

@@ -14,6 +14,7 @@ import {
   phase,
   score,
   setScore,
+  side,
   started,
   teamId,
   until,
@@ -75,6 +76,13 @@ describe('what a team answers', () => {
     give(table, 1, yes, 3)
     until(table, 'reveal')
     expect(gain(table, 0)).toBe(72)
+  })
+
+  it('[VOTE-03] the most voted answer, without a majority', () => {
+    const table = team({ nicks, teams: { Reds: [0, 1, 2, 3] }, settings: { kinds: ['pair'] } })
+    setScore(table, 0, 100)
+    ask(table, [0, side(1), 1], [1, side(2), 1], [2, side(), 2], [3, side(), 2])
+    expect(gain(table, 0)).toBe(75)
   })
 
   it('[VOTE-04] a blank vote leaves the choice to the others', () => {

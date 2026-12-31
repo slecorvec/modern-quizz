@@ -1135,13 +1135,13 @@ describe.concurrent('bad network', () => {
     }
     const { stats } = review(folder)
     // Without the sudoku nor the letters.
-    expect(stats).toHaveLength(18)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 18)
+    expect(stats).toHaveLength(19)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 19)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
-    known.push('unit', 'clue', 'items', 'direction', 'givens', 'letter', 'categories', 'song', 'steps', 'each')
+    known.push('unit', 'clue', 'items', 'direction', 'givens', 'letter', 'categories', 'song', 'steps', 'each', 'shows')
     const harmless = (question: QuestionView | null) => {
       for (const key of Object.keys(question ?? {})) expect(known).toContain(key)
       if (question?.items) expect(question.items).not.toEqual(question.items.toSorted())

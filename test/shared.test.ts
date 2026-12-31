@@ -244,6 +244,17 @@ describe('points', () => {
     expect(table.game.hostView().round).toMatchObject({ total: 1, double: false })
   })
 
+  it('[SCORE-10] a game that ends early doubles nothing', () => {
+    const table = started({ settings: { rounds: 3, lastDouble: true } })
+    toRound(table, 1)
+    const all = testLibrary().packs[0]!.questions['fr']!.map(({ key }) => key)
+    table.state.used = [...new Set([...table.state.used, ...all])]
+    const double: boolean[] = []
+    browse(table, ({ game }) => double.push(game.hostView().round!.double))
+    expect(table.state.roundIndex).toBe(1)
+    expect(new Set(double)).toEqual(new Set([false]))
+  })
+
   it('[SCORE-08] the phone gets its time and the part of speed in the points', () => {
     const told = (table: Table, i: number) => {
       const { points, bonus, seconds } = view(table, i).result!

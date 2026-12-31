@@ -148,6 +148,14 @@ describe('the questions', () => {
     expect(hard).toBeLessThan(4)
     expect(normal).toBeLessThan(easy)
     expect(normal).toBeGreaterThan(hard + 2)
+    // In an adaptive game, its level decides, not its difficulty.
+    const at = (level: number) => {
+      const keys = Array.from({ length: 200 }, () => drawFlags({ count: 8, levels: [1, 2, 3, 4, 5], level, reach: 2, difficulty: 'normal' })).flat()
+      const drawn = keys.filter((key) => ['name', 'pick'].includes(formOf(key))).map(inKey) as [Country, ...Country[]][]
+      return average(drawn.flatMap(([first, ...others]) => others.map((one) => place(first, one))))
+    }
+    expect(at(4.5)).toBeLessThan(4)
+    expect(at(1.5)).toBeGreaterThan(at(3))
     // Nobody can tell these two apart.
     expect(country('td').twins).toEqual(['ro'])
     expect(country('ro').twins).toEqual(['td'])
@@ -325,11 +333,21 @@ describe('in a game', () => {
     }
     until(table, 'question')
     const start = level()
-    for (let i = 0; i < 5; i++) ask(table, [0, right, 1])
+    const varied = () => {
+      const forms = table.state.round!.keys.map(formOf)
+      expect(forms.filter((form, i) => form === forms[i - 1])).toEqual([])
+    }
+    for (let i = 0; i < 5; i++) {
+      ask(table, [0, right, 1])
+      varied()
+    }
     const high = level()
     expect(table.state.level).toBe(4.5)
     expect(high).toBeGreaterThan(start + 1)
-    for (let i = 0; i < 6; i++) ask(table, [0, wrong, 1])
+    for (let i = 0; i < 6; i++) {
+      ask(table, [0, wrong, 1])
+      varied()
+    }
     expect(table.state.level).toBe(1.5)
     expect(level()).toBeLessThan(high - 1)
     pass(table, 1)
