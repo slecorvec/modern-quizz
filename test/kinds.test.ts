@@ -225,7 +225,10 @@ describe('timeline', () => {
     for (const [text, two] of ends) {
       expect(new Set(two), text).toHaveLength(2)
       // Cut at the right place.
-      expect(two!.join(), text).not.toMatch(/ (au|à la|to the) |plus$/)
+      for (const end of two!) {
+        expect(end, text).not.toMatch(/ (au|à la|to the) /)
+        expect(end.endsWith(' plus'), text).toBe(false)
+      }
     }
     expect(Object.fromEntries(ends)).toMatchObject({
       'Du plus ancien au plus récent': ['Le plus ancien', 'Le plus récent'],
@@ -459,7 +462,8 @@ describe('a game with every kind', () => {
     const table = lobby({ library, settings: { ...over, kinds: all, rounds } })
     const stock = all.map((kind) => ({ kind, themes: table.game['stockOf'](kind) }))
     table.game.dispose()
-    const games = 3000
+    // The flags come in 11 % of the games of three rounds: with fewer games, chance alone goes under 10 %.
+    const games = 20_000
     const times = new Map<Kind, number>(all.map((kind) => [kind, 0]))
     for (let i = 0; i < games; i++) {
       const plan = planKinds(rounds, stock)
@@ -477,7 +481,7 @@ describe('a game with every kind', () => {
         expect(times.get(kind), kind).toBeGreaterThan(least / 2)
       }
     }
-  })
+  }, 30_000)
 
   it.each([4, 5])('[FLOW-16] with %d kinds of unequal stocks', (count) => {
     const some = kinds.slice(0, count)
