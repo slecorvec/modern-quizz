@@ -70,6 +70,13 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
   await expect(back.locator('main > a')).toHaveText([w.newGame])
 })
 
+/** Not "Gastronomie" for "Astronomie". */
+const starts = (name: string) => new RegExp(`^\\s*${RegExp.escape(name)}`)
+/** A pack can have the name of a kind or of a theme. */
+const kindBox = (page: Page, name: string) => page.getByRole('group', { name: 'Types de manches' }).getByLabel(name)
+const packBox = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Packs de questions', includeHidden: true }).getByLabel(name)
+
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
   const options: [name: string, on: boolean][] = [
@@ -88,7 +95,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
 
   const { themes, packs } = realLibrary()
   const line = page.getByText(`Packs de questions : ${packs.length} sur ${packs.length}`)
-  await expect(page.getByLabel(packs[0]!.title)).toBeHidden()
+  await expect(packBox(page, packs[0]!.title)).toBeHidden()
   await line.click()
   const offered = {
     'Types de manches': kinds,
@@ -97,16 +104,16 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     'Packs de questions': packs.map(({ title }) => title),
   }
   for (const kind of kinds) {
-    await expect(page.getByLabel(kind)).toBeChecked({ checked: kind !== kindNames.fr.ladder })
+    await expect(kindBox(page, kind)).toBeChecked({ checked: kind !== kindNames.fr.ladder })
   }
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
-    names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
+    names.map((name) => page.getByRole('group', { name: title }).getByLabel(starts(name))),
   )
   boxes.push(...options.map(([name]) => page.getByLabel(name)))
   await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
     kinds.length,
   )
-  await expect(page.getByLabel(kindNames.fr.sudoku)).toHaveCount(0)
+  await expect(kindBox(page, kindNames.fr.sudoku)).toHaveCount(0)
   for (const kind of offeredKinds.filter(questionless)) {
     await expect(page.locator('label', { hasText: kindNames.fr[kind] })).toContainText('sans thème')
   }
@@ -116,7 +123,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     await box.setChecked(before)
   }
 
-  await page.getByLabel(packs[0]!.title).uncheck()
+  await packBox(page, packs[0]!.title).uncheck()
   await expect(page.locator('summary')).toHaveText(
     `Packs de questions : ${packs.length - 1} sur ${packs.length}, sources et licences`,
   )
@@ -173,14 +180,14 @@ test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ p
 
 test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }) => {
   await openSetup(page)
-  for (const kind of kinds) await page.getByLabel(kind).uncheck()
+  for (const kind of kinds) await kindBox(page, kind).uncheck()
   await refused(page)
-  for (const kind of kinds) await page.getByLabel(kind).check()
+  for (const kind of kinds) await kindBox(page, kind).check()
   await expect(page.getByRole('button', { name: w.create })).toBeEnabled()
   const themes = page.getByRole('group', { name: 'Thèmes' })
   for (const { id, fr } of realLibrary().themes) {
     // The adverts only come from a folder: [AD-05].
-    if (id !== 'adverts') await themes.getByLabel(fr).uncheck()
+    if (id !== 'adverts') await themes.getByLabel(starts(fr)).uncheck()
   }
   await refused(page)
 })
@@ -256,7 +263,7 @@ test('[SETUP-13] sudoku alone, from an older setup page', async ({ page, browser
 const usual = withServer({})
 usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) => {
   await openSetup(page)
-  for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await page.getByLabel(kind).uncheck()
+  for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await kindBox(page, kind).uncheck()
   await page.getByLabel(w.games).uncheck()
   await page.getByLabel(w.star).uncheck()
   const minutes = async () =>
@@ -341,13 +348,13 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
   const line = (name: string) => page.locator('.kind', { has: page.getByLabel(name) })
   const count = (name: string) => line(name).locator('output')
   const { truefalse, ladder, chain } = kindNames.fr
-  await page.getByLabel(ladder).check()
+  await kindBox(page, ladder).check()
   for (const kind of kinds) await expect(count(kind)).toHaveCount([ladder, chain].includes(kind) ? 0 : 1)
   await expect(count(truefalse)).toHaveText('10')
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
 
-  for (const kind of kinds) if (kind !== truefalse) await page.getByLabel(kind).uncheck()
+  for (const kind of kinds) if (kind !== truefalse) await kindBox(page, kind).uncheck()
   const usual = await minutes()
   await line(truefalse).getByRole('button', { name: 'Une question de plus' }).click()
   await expect(count(truefalse)).toHaveText('11')
@@ -357,9 +364,9 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
     await expect(count(truefalse)).toHaveText(left)
   }
   expect(await minutes()).toBeLessThan(usual)
-  await page.getByLabel(truefalse).uncheck()
+  await kindBox(page, truefalse).uncheck()
   await expect(count(truefalse)).toHaveCount(0)
-  await page.getByLabel(truefalse).check()
+  await kindBox(page, truefalse).check()
   await expect(count(truefalse)).toHaveText('9')
 
   for (const [name, wanted] of [['Court', '5'], ['Long', '15'], ['Moyen', '10']] as const) {
@@ -389,7 +396,7 @@ test('[SETUP-17] each element explains itself', async ({ page }) => {
   const cases: [Locator, RegExp][] = [
     [page.getByLabel(w.oneTheme), /un seul thème/],
     [page.getByRole('radio', { name: 'Difficile' }), /niveau 3-5 sur 5/],
-    [page.getByLabel(kindNames.fr.hints), /Quatre indices, un seul essai/],
+    [kindBox(page, kindNames.fr.hints), /Quatre indices, un seul essai/],
     [group('Thèmes').getByLabel('Géographie'), /questions avec ces réglages.*Vrai ou faux/],
     [group('Packs').getByLabel('OpenQuizzDB'), /questions dans la langue choisie/],
   ]

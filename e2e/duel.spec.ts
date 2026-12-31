@@ -107,7 +107,7 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await whole(ana, 'duel-offer-phone')
   await button(ana, 'Lancer un duel').click()
   const list = ana.getByRole('dialog', { name: 'Contre qui ?' })
-  await expect(list).toContainText('Le premier de vous deux à trouver gagne 200 points')
+  await expect(list).toContainText('le premier de vous deux qui trouve gagne 200 points')
   await expect(list.getByRole('button')).toHaveCount(3)
   await whole(ana, 'duel-list-phone')
   await readable(ana)
@@ -221,7 +221,7 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
   await next()
   await button(abe, 'Ask for a duel').click()
   const list = abe.getByRole('dialog', { name: 'Against whom?' })
-  await expect(list).toContainText('The first team that is right wins 200 points')
+  await expect(list).toContainText('the first team that is right wins 200 points')
   await list.getByRole('button', { name: blues }).click()
   for (const page of [host, ...phones]) {
     await expect(page.getByText(`${reds} challenges ${blues} to a duel`)).toBeVisible()
@@ -244,7 +244,7 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
   await expect(ana.locator('.choice').first()).toBeEnabled()
   await expect(ana.getByText('Your team plays the duel: 200 points')).toBeVisible()
   for (const phone of phones) {
-    await expect(phone.getByText('One answer for the team: the majority wins')).toBeVisible()
+    await expect(phone.getByText('One answer for the team: the most voted one')).toBeVisible()
   }
   await reachable(ana)
   await button(ana, 'Danube').click()
@@ -278,7 +278,7 @@ long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ bro
   const { host, code } = await open(browser, 'fr')
   const visitor = await browser.newPage({ locale: 'fr-FR', viewport: small })
   await visitor.goto(`/${code}`)
-  const told = 'un duel que ton équipe joue : la majorité gagne'
+  const told = 'un duel que ton équipe joue : la plus votée'
   await expect(visitor.locator('.rules')).toContainText(told)
   await whole(visitor, 'duel-vote-rules-phone')
   const [reds, blues] = ['Les Rouges', 'Les Bleus']
@@ -315,7 +315,7 @@ long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ bro
   await expect(host.locator('h1.question')).toBeVisible()
   await next()
 
-  const once = 'Une réponse pour l’équipe : la majorité gagne, le premier vote départage.'
+  const once = 'Une réponse pour l’équipe : la plus votée, le premier vote départage.'
   for (const phone of phones) await expect(phone.locator('.choice').first()).toBeEnabled()
   for (const phone of team) await expect(phone.getByText(once)).toBeVisible()
   for (const phone of [bob, cleo, cid]) await expect(phone.getByText(once)).toHaveCount(0)
@@ -369,9 +369,9 @@ test('[DUEL-25] the setting, and the rules that the players read', async ({ brow
     const rules = visitor.locator('.rules')
     await expect(rules).toContainText('Le dernier du classement')
     if (on) {
-      await expect(rules).toContainText('Un duel pour le dernier du classement, s’il le demande')
+      await expect(rules).toContainText('Un duel pour le dernier : après chaque manche, il peut défier quelqu’un devant lui')
       await expect(rules).toContainText('gagne 200 points')
-      await expect(rules).toContainText('Une action ne sert pas pendant un duel')
+      await expect(rules).toContainText('Pendant un duel, une action attend la question d’après')
       await whole(visitor, 'duel-rules-phone')
     } else await expect(rules).not.toContainText(/duel/i)
   }

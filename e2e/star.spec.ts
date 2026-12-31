@@ -144,7 +144,7 @@ test('[STAR-17] the setting, the rules, and a star that nobody finds, in English
   const chip = page.locator('label', { has: box })
   const minutes = async () => Number(/\d+/.exec(await page.getByText(/About \d+ min/).innerText())![0])
   await expect(box).toBeChecked()
-  await expect(chip).toHaveAttribute('data-tip', /uncovered little by little/)
+  await expect(chip).toHaveAttribute('data-tip', /uncovered at each ranking/)
   const longer = await minutes()
   await box.uncheck()
   expect(await minutes()).toBeLessThan(longer)
