@@ -116,6 +116,30 @@ it('[PACK-22] have a full round of each kind of video in every difficulty', () =
       }
 })
 
+it('[PACK-23] have two decades, with eight sub-themes and full rounds in every difficulty', () => {
+  const { library } = loadLibrary([own])
+  const packs = library.packs.map(({ name }) => name)
+  const subs = ['adverts', 'brands', 'films', 'games', 'logos', 'series', 'toys', 'video-games']
+  const written = ['risk', 'truefalse', 'hints', 'estimate', 'timeline'] as const
+  for (const theme of ['nineties', 'two-thousands']) {
+    for (const difficulty of ['easy', 'normal', 'hard']) {
+      const settings = { lang: 'fr', difficulty, packs, themes: [theme] } as Settings
+      for (const kind of [...written, 'picture'] as const) {
+        const { length } = library.available(settings, kind, new Set())
+        expect(length, `${theme} ${difficulty} ${kind}`).toBeGreaterThanOrEqual(rules.kinds[kind].questions)
+      }
+    }
+    const questions = library.packs.flatMap((pack) => pack.questions['fr'] ?? []).filter((one) => one.theme === theme)
+    const bySub = Map.groupBy(questions, (one) => library.subOf('fr', one))
+    expect([...bySub.keys()].toSorted(), theme).toEqual(subs)
+    for (const [sub, list] of bySub) {
+      expect(list.length, `${theme}/${sub}`).toBeGreaterThanOrEqual(20)
+      const types = ['choice', 'estimate', 'hints', 'order', 'truefalse', ...(sub === 'logos' ? ['picture'] : [])]
+      expect([...new Set(list.map(({ type }) => type))].toSorted(), `${theme}/${sub}`).toEqual(types.toSorted())
+    }
+  }
+})
+
 describe('the questions made from Wikidata', () => {
   const { library } = loadLibrary([own])
   const pack = library.packs.find(({ name }) => name === 'wikidata')!

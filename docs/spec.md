@@ -621,6 +621,7 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[P]** Shortcut for the first two: files named `Artist - Title.mp3` in a folder, and the app
   builds the questions: see [pack-format.md](pack-format.md#a-folder-of-music).
 - **[D]** Adverts come from these folders only: the repository holds neither their sound nor a list of them.
+  **[P]** That is for the blind test: a pack can ask about an advert in words, as `decades` does.
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which
   shows the title. Playing them in the blind test departs from them, on the owner's decision. To
   respect them, switch the pack off or delete the folder `packs/deezer`.
@@ -771,6 +772,7 @@ where noted, by hand.
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
   | `pokemon` | fr | 0BSD | 168: choice, all wordplay, in nine sub-themes: the generations |
   | `pop-culture` | fr | 0BSD | 494 in twelve sub-themes, from Harry Potter to board games: choice, true or false, four hints, estimate, timeline |
+  | `decades` | fr | 0BSD | 495 on the 1990s and the 2000s, in eight sub-themes each: choice, true or false, four hints, estimate, timeline, hidden picture |
   | `openquizzdb` | fr | CC BY-SA 4.0 | 2,404: choice |
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
@@ -782,11 +784,19 @@ where noted, by hand.
   `youtube-witness`.
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate*
-  and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture`.
+  and *timeline*. In French, *estimate* and *timeline* also come from `pop-culture` and `decades`.
 - **[D]** *Pokémon* is a theme of its own, made of riddles: the clue plays on the French name of a
   Pokémon, which is the answer. **[P]** One riddle per Pokémon, and a full round of *choose your
   risk* in every difficulty. They are in French, since the puns do not translate.
-- The *rising ladder* uses the `choice` questions. In French, every level has some, 134 at level 5; in
+- **[D]** *The 1990s* and *the 2000s* are two themes of their own, with the same eight
+  [sub-themes](#sub-themes) each: series, films, adverts, brands, logos, games, toys and video
+  games. **[P]** They ask about what people in France watched, bought and played in these years.
+  Each sub-theme has 20 questions at least, so that all are offered, in *choose your risk*, *true or
+  false*, *four hints*, *estimate* and *timeline*, and each theme has a full round of each of them
+  in every difficulty. *Logos* also has *hidden pictures*, from Wikimedia Commons. The adverts are
+  only asked about in words: their sound still comes [from a folder](#9-question-packs). They are in
+  French, since slogans do not translate.
+- The *rising ladder* uses the `choice` questions. In French, every level has some, 150 at level 5; in
   English, only levels 2 to 4.
 - **[D]** *Geography* has a varied *true or false*, 250 statements at least, half of them true.
   **[P]** They are made from Wikidata, from 10 templates at least: capitals, cities, islands, areas,

@@ -385,7 +385,7 @@ phones ask for all the answers, in the same order.
 
 **[D]** The main screen shows a blurred picture that gets clearer; everybody types what it is on their
 phone. The subjects: personalities, films (their posters), video games, paintings, monuments, animals,
-dishes, and Pokémon.
+dishes, and Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades`.
 
 - **[P]** The picture is on the main screen only: the phones say to look at it. It starts to show when
   the answers open, and gets clearer without a jump until the limit. A screen that asks for less motion
