@@ -590,6 +590,12 @@ for (const focus of ['nothing', 'the button Next, just clicked', 'a dialog, just
       await expect(page.getByText(text)).toBeHidden()
     }
     await host.keyboard.press('Space')
+    // A third press while it is about to resume.
+    await expect(ana.getByRole('heading', { name: /Reprise/ })).toBeVisible()
+    await expect(button(host, 'Pause')).toBeVisible()
+    await host.keyboard.press('Space')
+    for (const page of [host, ana]) await expect(paused(page)).toBeVisible()
+    await host.keyboard.press('Space')
     for (const page of [host, ana]) await expect(asked(page)).toHaveText(text)
     await expect(button(ana, 'Passer')).toBeEnabled()
   })
@@ -729,7 +735,7 @@ test.describe(() => {
     const file = review(folder)
     const { flags, claims, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
-    expect(first.key).toMatch(/^(decades|general-knowledge|openquizzdb|pop-culture|video-games|wikidata)\/./)
+    expect(library.packs.map(({ name }) => name)).toContain(first.key.split('/')[0])
     expect(flags).toEqual([{ question: first.key, reason: null, ...dated }])
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())

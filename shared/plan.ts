@@ -1,6 +1,6 @@
 import { chainLength, chainTimes } from './chain.ts'
-import { countPlaces, gamesFor } from './interludes.ts'
-import { readingOf, type Rules } from './rules.ts'
+import { countGames, gamesFor } from './interludes.ts'
+import { breaksOf, readingOf, type Rules } from './rules.ts'
 import { hasRankings } from './star.ts'
 import {
   difficulties,
@@ -110,18 +110,18 @@ function planOthers(
 export function estimateSeconds(
   rules: Rules,
   plan: Kind[],
-  settings: Pick<Settings, 'questions' | 'games' | 'star'> &
+  settings: Pick<Settings, 'questions' | 'games' | 'star' | 'breaks'> &
     Partial<Pick<Settings, 'kinds' | 'difficulty'>> = {},
 ): number {
-  const { intro, vote, reveal, ranking } = rules.phases
+  const { intro, vote } = rules.phases
+  const { reveal, ranking } = breaksOf(rules, settings)
   const { difficulty = 'normal' } = settings
   const games = gamesFor(rules, { kinds: plan, ...settings })
-  const places = plan.map((kind) => ({ kind, size: sizeOf(rules, settings, kind) }))
   // Which ones come is only drawn at the start.
   const usual = games.reduce((sum, game) => sum + rules.minigames.limits[game], 0) / games.length
-  const once = intro + rules.phases.reading + rules.earlyEndShare * usual + reveal
-  const minis = games.length > 0 ? countPlaces(places, games.length) * once : 0
-  const star = settings.star && hasRankings(rules, plan.length) ? (plan.length - 1) * rules.star.time + reveal : 0
+  const once = intro + rules.phases.reading + rules.earlyEndShare * usual + ranking
+  const minis = games.length > 0 ? countGames(plan.length, games.length) * once : 0
+  const star = settings.star && hasRankings(rules, plan.length) ? (plan.length - 1) * rules.star.time + rules.star.shown : 0
   return plan.reduce((total, kind) => {
     const { reading, limit } =
       kind === 'chain'

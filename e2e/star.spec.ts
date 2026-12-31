@@ -144,7 +144,7 @@ test('[STAR-17] the setting, the rules, and a star that nobody finds, in English
   const chip = page.locator('label', { has: box })
   const minutes = async () => Number(/\d+/.exec(await page.getByText(/About \d+ min/).innerText())![0])
   await expect(box).toBeChecked()
-  await expect(chip).toHaveAttribute('data-tip', /uncovered little by little/)
+  await expect(chip).toHaveAttribute('data-tip', /uncovered at each ranking/)
   const longer = await minutes()
   await box.uncheck()
   expect(await minutes()).toBeLessThan(longer)
@@ -171,7 +171,7 @@ test('[STAR-17] the setting, the rules, and a star that nobody finds, in English
       await expect(rulesShown).not.toContainText('Mystery star')
       continue
     }
-    await expect(rulesShown).toContainText('Mystery star: a picture is uncovered at each ranking.')
+    await expect(rulesShown).toContainText('Mystery star: a picture is uncovered at each ranking. One name each time')
     const ana = await join(browser, 'en', code, 'Ana')
     await button(host, words.en.start).click()
     await button(host, words.en.next).click()

@@ -88,7 +88,8 @@ export function mergePack(
 /** The day of the newest download: the answers of a site may be kept from an earlier import. */
 export function extractedOn(cache: string): string {
   const times = readdirSync(cache).map((file) => statSync(join(cache, file)).mtimeMs)
-  return new Date(Math.max(...times)).toISOString().slice(0, 10)
+  // A list that is ours is downloaded from nowhere.
+  return new Date(times.length > 0 ? Math.max(...times) : Date.now()).toISOString().slice(0, 10)
 }
 
 /** Which fields do not fit the format: nearly always a text or a choice that is too long. */

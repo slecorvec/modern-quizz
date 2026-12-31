@@ -1,5 +1,5 @@
 import { longestWord, perLetter } from '../shared/letters.ts'
-import { longestChain } from '../shared/rules.ts'
+import { breakSteps, longestChain } from '../shared/rules.ts'
 import { attacks, difficulties, fixedSize, kinds, langs, mostOf } from '../shared/types.ts'
 
 /** JSON Schemas of everything that comes from outside: a message that does not fit is refused. */
@@ -105,6 +105,8 @@ const questions = object(
   sized,
 )
 
+const pause = { type: 'integer', minimum: breakSteps[0], maximum: breakSteps.at(-1) }
+
 export const gameSettings = object({
   lang: { enum: langs },
   difficulty: { enum: Object.keys(difficulties) },
@@ -120,13 +122,14 @@ export const gameSettings = object({
   ownMusic: { type: 'boolean' },
   mixed: { type: 'boolean' },
   adaptive: { type: 'boolean' },
+  breaks: object({ reveal: pause, ranking: pause }, ['reveal', 'ranking']),
   games: { type: 'boolean' },
   duels: { type: 'boolean' },
   tokens: { type: 'boolean' },
   pot: { type: 'boolean' },
   star: { type: 'boolean' },
   questions,
-}, ['without', 'ownMusic', 'mixed', 'adaptive', 'games', 'duels', 'tokens', 'pot', 'star', 'questions'])
+}, ['without', 'ownMusic', 'mixed', 'adaptive', 'breaks', 'games', 'duels', 'tokens', 'pot', 'star', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

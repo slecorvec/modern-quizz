@@ -1,0 +1,255 @@
+# The pictures of "which video game", one game per line. Each one was looked at: no title on it, and for
+# the screenshots, nothing of the interface of the game. They stay at Steam.
+#
+# number at Steam | name in French | name in English (= when the same) | other names | level: screenshot | level: artwork | level of the logo
+#
+# Level: 1 (everybody knows it) to 5. A screenshot is an address under "apps/<number>/".
+
+[pictures]
+10 | Counter-Strike | = |  |  | 1 |
+70 | Half-Life | = | Half-Life 1; HL1 | 4 0000002345.1920x1080.jpg |  |
+220 | Half-Life 2 | = | Half-Life; HL2 | 3 ss_ed5532325f508728f8481f0109d662352a519e0a.1920x1080.jpg |  |
+400 | Portal | = |  | 1 0000002586.1920x1080.jpg |  | 1
+440 | Team Fortress 2 | = | Team Fortress; TF2 | 1 0000002576.1920x1080.jpg |  | 2
+500 | Left 4 Dead | = |  | 3 0000006031.1920x1080.jpg |  |
+550 | Left 4 Dead 2 | = | Left 4 Dead; L4D2 | 3 ss_6d2a44e590caa0cc2946d8397d4dd160cbd3f6ed.1920x1080.jpg |  | 2
+570 | Dota 2 | = | Dota |  | 2 | 2
+620 | Portal 2 | = | Portal | 2 ss_0cdd90fafc160b52d08b303d205f9fd4e83cf164.1920x1080.jpg |  | 2
+2620 | Call of Duty | = | CoD |  | 3 |
+3590 | Plantes contre Zombies | Plants vs. Zombies | PvZ |  |  | 1
+4000 | Garry’s Mod | = | Gmod | 2 ss_12741a4344b5cfee33726ae219476c8634517f7d.1920x1080.jpg |  |
+7670 | BioShock | = |  | 2 0000002514.1920x1080.jpg |  | 2
+8870 | BioShock Infinite | = | BioShock | 2 ss_26e2d983948edfb911db3e0d2c3679900b4ef9fa.1920x1080.jpg |  | 2
+8930 | Civilization V | = | Civilization; Civ 5; Civilization 5 | 3 ss_e6f9ef54f06ffebc9445d8b29d8d2054fa3185d4.1920x1080.jpg |  |
+9050 | Doom 3 | = | Doom |  | 3 | 2
+10180 | Call of Duty: Modern Warfare 2 | = | Call of Duty; Modern Warfare; Modern Warfare 2; CoD; MW2 | 2 ss_f27706757c00d3a138e3741d2e145fd64704c3a6.1920x1080.jpg |  |
+12100 | Grand Theft Auto III | = | GTA III; GTA 3; GTA; Grand Theft Auto; Grand Theft Auto 3 | 2 0000003296.1920x1080.jpg |  |
+12110 | Grand Theft Auto: Vice City | = | GTA Vice City; Vice City; GTA; Grand Theft Auto | 2 0000003321.1920x1080.jpg |  | 1
+12120 | Grand Theft Auto: San Andreas | = | GTA San Andreas; San Andreas; GTA; Grand Theft Auto | 1 0000003311.1920x1080.jpg |  | 1
+12140 | Max Payne | = |  | 4 0000003267.1920x1080.jpg |  |
+12210 | Grand Theft Auto IV | = | GTA IV; GTA 4; GTA; Grand Theft Auto; Grand Theft Auto 4 | 2 0000006363.1920x1080.jpg |  |
+17390 | Spore | = |  |  | 2 | 3
+17410 | Mirror’s Edge | = |  | 3 0000006708.1920x1080.jpg |  | 4
+17460 | Mass Effect | = |  |  | 2 |
+17470 | Dead Space | = |  |  | 4 |
+22100 | Mount and Blade | Mount & Blade |  | 5 0000006050.1920x1080.jpg |  |
+22320 | The Elder Scrolls III: Morrowind | = | Morrowind; The Elder Scrolls; Elder Scrolls | 4 0000009069.1920x1080.jpg |  |
+22330 | The Elder Scrolls IV: Oblivion | = | Oblivion; The Elder Scrolls; Elder Scrolls | 3 0000009047.1920x1080.jpg |  |
+22380 | Fallout: New Vegas | = | Fallout; New Vegas | 3 ss_e05e3697347c076d3382188bcf883339cf6144d5.1920x1080.jpg |  | 2
+26800 | Braid | = |  | 5 0000007894.1920x1080.jpg |  |
+33230 | Assassin’s Creed 2 | Assassin’s Creed II | Assassin’s Creed; AC2 | 2 ss_d3967a58038cc5e59332bb0043ab1ca343112bc6.1920x1080.jpg |  |
+35140 | Batman: Arkham Asylum | = | Batman; Arkham Asylum | 2 ss_c3242ba730bfced2414a90bc694de3d22d7e5716.1920x1080.jpg |  | 1
+38400 | Fallout | = |  |  | 2 |
+40800 | Super Meat Boy | = |  | 3 ss_2482dad154fa38c32195a5301891ec7d9cefa7da.1920x1080.jpg |  | 3
+40990 | Mafia | = |  | 3 ss_b4fd4ae97faf7ee09f7d542fa933a371858dec69.1920x1080.jpg |  |
+43110 | Metro 2033 | = | Metro | 3 ss_e964c9101bb5e519c067533651ff64f99ae40028.1920x1080.jpg |  |
+48000 | Limbo | = |  | 2 ss_d33513ed37acf1073ea92f182b76e165101bfdac.1920x1080.jpg |  | 3
+50130 | Mafia II | = | Mafia; Mafia 2 | 3 ss_f05e85cedaffeec168168863f36290851e6432ae.1920x1080.jpg |  | 2
+72850 | The Elder Scrolls V: Skyrim | = | Skyrim; The Elder Scrolls; Elder Scrolls | 1 ss_b3c5c70421af0c6a48dab2fbac88814a8827c057.1920x1080.jpg |  |
+105450 | Age of Empires III | = | Age of Empires; Age of Empires 3; AoE 3 | 3 ss_e85ffc1283998a62345290868e33fce7dd612e8f.1920x1080.jpg |  | 2
+105600 | Terraria | = |  | 2 ss_a1dbbda90ea1669da35cf277e65b5191565bcb12.1920x1080.jpg |  | 2
+107100 | Bastion | = |  |  | 4 |
+108710 | Alan Wake | = |  | 3 ss_959a9a23bba22c366f3addac83689a958c600082.1920x1080.jpg |  |
+110800 | L.A. Noire | = |  | 3 ss_155cd1693d8c033395d388b83693b6100caecedc.1920x1080.jpg |  | 4
+201810 | Wolfenstein: The New Order | = | Wolfenstein | 4 ss_7ca56142f1670fd1381d6fb66f22504fb376e671.1920x1080.jpg |  |
+205100 | Dishonored | = |  | 3 ss_e6f960fda9132baa23aca305359064dbc1b6f507.1920x1080.jpg |  |
+207610 | The Walking Dead | The Walking Dead: Season One | Walking Dead |  | 2 |
+208650 | Batman : Arkham Knight | Batman: Arkham Knight | Batman; Arkham Knight |  | 2 | 2
+211420 | Dark Souls | = | Dark Souls 1 | 3 ss_5efe46f2e2c65040f529a0d0e7069d6b8bb8e175.1920x1080.jpg |  |
+214490 | Alien: Isolation | = | Alien | 3 ss_90419f0e549d54138abfeb3c7b78e4b5427afdb0.1920x1080.jpg |  |
+217200 | Worms Armageddon | = | Worms |  | 2 |
+219150 | Hotline Miami | = |  |  | 3 | 3
+220200 | Kerbal Space Program | = | KSP; Kerbal | 3 ss_395fa5eeac33f83a3f80cfabfe221899d41e21d0.1920x1080.jpg |  |
+224960 | Tomb Raider | = | Lara Croft | 2 ss_0ef43def4b26b4a22bb92a5a82bd7b84b1fd94a7.1920x1080.jpg |  |
+227300 | Euro Truck Simulator 2 | = | Euro Truck Simulator; Euro Truck; ETS2 | 2 e040f74641ac21f15e3ec7c2415fc8b4de0b6bf9/ss_e040f74641ac21f15e3ec7c2415fc8b4de0b6bf9.1920x1080.jpg |  | 2
+236390 | War Thunder | = |  |  | 3 |
+239030 | Papers, Please | = |  |  | 3 | 4
+239140 | Dying Light | = |  |  | 3 |
+242050 | Assassin’s Creed IV Black Flag | Assassin’s Creed IV: Black Flag | Assassin’s Creed; Black Flag; Assassin’s Creed 4; AC4 | 2 ss_a7b90773770ff884387199491885c12a57bdfc5d.1920x1080.jpg |  |
+242550 | Rayman Legends | = | Rayman | 2 e6f1e7509c43da9dc58dece0a2eb801ca260c01e/ss_e6f1e7509c43da9dc58dece0a2eb801ca260c01e.1920x1080.jpg |  |
+252490 | Rust | = |  | 4 ss_271feae67943bdc141c1249aba116349397e9ba9.1920x1080.jpg |  | 3
+252950 | Rocket League | = |  | 1 94c1a6af68435a14550fa4e40e6f98c3e44d29a4/ss_94c1a6af68435a14550fa4e40e6f98c3e44d29a4.1920x1080.jpg |  | 2
+254700 | Resident Evil 4 | = | Resident Evil; RE4 | 2 ss_82e7509b972bd648bce288c714973a5c3c02ce0b.1920x1080.jpg |  | 2
+255710 | Cities: Skylines | = | Cities | 4 ss_0754001c88ad4dbfff92faf9a97e8d87cf3f8840.1920x1080.jpg |  |
+261570 | Ori and the Blind Forest | = | Ori | 3 ss_c617379b9d195eed0342f3ecf86898513e702b96.1920x1080.jpg |  | 3
+262060 | Darkest Dungeon | = |  |  | 4 | 4
+264710 | Subnautica | = |  |  | 3 |
+265930 | Goat Simulator | = |  |  | 1 |
+268910 | Cuphead | = |  | 1 ss_380296effbf1073bbedfd480e50cf246eb542b66.1920x1080.jpg |  | 2
+270880 | American Truck Simulator | = | American Truck; ATS |  | 3 |
+271590 | Grand Theft Auto V | = | GTA V; GTA 5; GTA; Grand Theft Auto; Grand Theft Auto 5 |  | 1 | 1
+275850 | No Man’s Sky | = |  | 3 6c2ddcffe192b0e155a69aa2a1dd3f33b863033d/ss_6c2ddcffe192b0e155a69aa2a1dd3f33b863033d.1920x1080.jpg |  |
+289070 | Civilization VI | = | Civilization; Civ 6; Civilization 6 | 2 ss_36c63ebeb006b246cb740fdafeb41bb20e3b330d.1920x1080.jpg |  |
+292030 | The Witcher 3 : Wild Hunt | The Witcher 3: Wild Hunt | The Witcher; The Witcher 3 | 1 f7f564ecedd09b3e503b071a637aeefdedbeedd8/ss_f7f564ecedd09b3e503b071a637aeefdedbeedd8.1920x1080.jpg |  |
+294100 | RimWorld | = |  |  | 4 |
+298110 | Far Cry 4 | = | Far Cry |  | 2 |
+304430 | Inside | = |  | 4 ss_82584c66b8ff7d935481e753596ab36d9b5e9fb7.1920x1080.jpg |  |
+307780 | Mortal Kombat X | = | Mortal Kombat; Mortal Kombat 10 | 3 ss_1f002ef5eb037c81e92bcbc29306fc91d4b6d26f.1920x1080.jpg |  | 2
+319630 | Life Is Strange | = |  | 3 ss_351f0026c4ca89eef429a095750814aaf6b5ebc0.1920x1080.jpg |  |
+322170 | Geometry Dash | = |  | 2 ss_05cb182b93131a5faf0516232a7ad27c83f2c0e8.1920x1080.jpg |  | 2
+323190 | Frostpunk | = |  |  | 4 | 4
+359550 | Tom Clancy’s Rainbow Six Siege | = | Rainbow Six; Rainbow Six Siege |  | 2 |
+367520 | Hollow Knight | = |  |  | 1 |
+377160 | Fallout 4 | = | Fallout | 1 ss_f7861bd71e6c0c218d8ff69fb1c626aec0d187cf.1920x1080.jpg |  | 1
+379430 | Kingdom Come: Deliverance | = | Kingdom Come |  | 3 |
+379720 | Doom | = | Doom 2016 | 2 ss_4c0b80e027b1095db40cd49bf889c39ca03ec02f.1920x1080.jpg |  | 1
+381210 | Dead by Daylight | = |  | 2 7a898338890f6e0aabf1c8c424a4f33c56c4e1e1/ss_7a898338890f6e0aabf1c8c424a4f33c56c4e1e1.1920x1080.jpg |  | 2
+383870 | Firewatch | = |  | 3 ss_c7e16bc8d5a6d40ab1f7c339395d26d8f6eb57ff.1920x1080.jpg |  |
+389730 | Tekken 7 | = | Tekken | 2 ss_40faa5ba39563cb899f1ab2ddd2afbf8b451d52f.1920x1080.jpg |  |
+391540 | Undertale | = |  | 3 ss_b9018c41cea2bdfb150609bedfca99b16a5af02a.1920x1080.jpg |  |
+412020 | Metro Exodus | = | Metro |  | 3 |
+413150 | Stardew Valley | = | Stardew | 1 ss_b887651a93b0525739049eb4194f633de2df75be.1920x1080.jpg |  | 2
+418370 | Resident Evil 7: Biohazard | = | Resident Evil; Resident Evil 7 | 3 ss_d07fd9fca3644350782356667ce78d436c574680.1920x1080.jpg |  |
+424840 | Little Nightmares | = |  | 3 351e2a93274cadae4952a1d05847c9a4ea723129/ss_351e2a93274cadae4952a1d05847c9a4ea723129.1920x1080.jpg |  | 3
+427520 | Factorio | = |  | 3 ss_192864c00fc38b5ef97b97ca7fa655a9aed7c0da.1920x1080.jpg |  | 3
+447040 | Watch Dogs 2 | = | Watch Dogs |  | 3 |
+460790 | Bayonetta | = |  |  | 3 |
+477160 | Human: Fall Flat | = |  | 2 777d3ec5b37dc1f3eea73a794d9308db3f381cf8/ss_777d3ec5b37dc1f3eea73a794d9308db3f381cf8.1920x1080.jpg |  | 3
+504230 | Celeste | = |  | 3 ss_832ef0f27c3d6efdaa4b5d1cc896dce0999bc9e8.1920x1080.jpg |  | 3
+524220 | NieR: Automata | = | NieR | 2 ss_8b29f7e1ce9a8b9313dc3eb50dbe76a4cf94eef9.1920x1080.jpg |  |
+526870 | Satisfactory | = |  |  | 3 |
+546560 | Half-Life: Alyx | = | Half-Life; Alyx | 3 ss_5d228b092e93ff148e6a998c33e751fb968cc956.1920x1080.jpg |  |
+548430 | Deep Rock Galactic | = |  |  | 3 |
+552520 | Far Cry 5 | = | Far Cry |  | 2 |
+553850 | Helldivers 2 | = | Helldivers | 3 71ef7c65fcf63ff974ce42150190c0420c66c72b/ss_71ef7c65fcf63ff974ce42150190c0420c66c72b.1920x1080.jpg |  |
+578080 | PlayerUnknown’s Battlegrounds | PUBG: Battlegrounds | PUBG; Battlegrounds | 2 faa4f9f6caa9613f07fd1193a143f66e0fac489c/ss_faa4f9f6caa9613f07fd1193a143f66e0fac489c.1920x1080.jpg |  |
+582010 | Monster Hunter: World | = | Monster Hunter | 3 ss_a262c53b8629de7c6547933dc0b49d31f4e1b1f1.1920x1080.jpg |  |
+582160 | Assassin’s Creed Origins | = | Assassin’s Creed; Origins |  | 2 |
+584400 | Sonic Mania | = | Sonic |  | 1 | 1
+632470 | Disco Elysium | = |  |  | 4 |
+638230 | Journey | = |  | 3 ss_90dde9d4701385c7c7ffe22569ed1855b118ea4c.1920x1080.jpg |  |
+646570 | Slay the Spire | = |  |  |  | 4
+728880 | Overcooked! 2 | = | Overcooked | 2 ss_1ed2b6e65220555ab81f376b7a65424083c4cbb0.1920x1080.jpg |  | 2
+752590 | A Plague Tale: Innocence | = | A Plague Tale; Plague Tale | 3 ss_8433438bf03b7f524e6cf3ac81e99e96be2188c8.1920x1080.jpg |  |
+753640 | Outer Wilds | = |  | 4 ss_c624a6b8edca0d451605592edd927dbcc14917a8.1920x1080.jpg |  |
+782330 | Doom Eternal | = | Doom | 1 ss_4f93a7c5003d49cb32f6c0c6e547452b284580a0.1920x1080.jpg |  | 2
+812140 | Assassin’s Creed Odyssey | = | Assassin’s Creed; Odyssey |  | 4 |
+813780 | Age of Empires II | = | Age of Empires | 2 ss_ea0429a12f9d65f3e6b5384e0117fceef2109e45.1920x1080.jpg |  | 2
+814380 | Sekiro : Shadows Die Twice | Sekiro: Shadows Die Twice | Sekiro | 3 ss_0f7b0f8ed9ffc49aba26f9328caa9a1d59ad60f0.1920x1080.jpg |  |
+837470 | Untitled Goose Game | = | Goose Game | 2 ss_f85be4e268c984bcdec7c35138830fe1a7e50484.1920x1080.jpg |  | 3
+870780 | Control | = |  |  | 4 |
+892970 | Valheim | = |  | 3 ss_a600a7d4ca954543e22f571a9629521a13f82143.1920x1080.jpg |  |
+945360 | Among Us | = |  |  | 1 | 2
+960910 | Heavy Rain | = |  | 4 ss_d7ed4a5e3d155e23331902909f56f90c752c3643.1920x1080.jpg |  |
+976310 | Mortal Kombat 11 | = | Mortal Kombat |  | 1 |
+990080 | Hogwarts Legacy : L’Héritage de Poudlard | Hogwarts Legacy | L’Héritage de Poudlard | 1 ss_725bf58485beb4aa37a3a69c1e2baa69bf3e4653.1920x1080.jpg |  |
+1030300 | Hollow Knight: Silksong | = | Hollow Knight; Silksong |  | 2 |
+1086940 | Baldur’s Gate 3 | = | Baldur’s Gate | 3 ss_73d93bea842b93914d966622104dcb8c0f42972b.1920x1080.jpg |  | 3
+1091500 | Cyberpunk 2077 | = | Cyberpunk | 1 f678ed77c2fe7060ac9c64e32e1472e3ec3ab7dc/ss_f678ed77c2fe7060ac9c64e32e1472e3ec3ab7dc.1920x1080.jpg |  | 1
+1097150 | Fall Guys | = |  | 1 ss_9cf27581d536cb4f6dd11f32a107260d9d52c59b.1920x1080.jpg |  | 1
+1145360 | Hades | = |  | 3 ss_bcb499a0dd001f4101823f99ec5094d2872ba6ee.1920x1080.jpg |  | 3
+1172380 | Star Wars Jedi: Fallen Order | = | Star Wars Jedi; Fallen Order; Jedi: Fallen Order | 2 ss_763dcc7434f072d6fdbb9037b4d37f4474e29d9b.1920x1080.jpg |  |
+1172470 | Apex Legends | = | Apex |  | 2 | 2
+1172620 | Sea of Thieves | = |  | 2 ss_ec623c77d75dfa098c622b547b1ab21ad4cae0a8.1920x1080.jpg |  |
+1174180 | Red Dead Redemption 2 | = | Red Dead Redemption; RDR2 | 1 ss_4ce07ae360b166f0f650e9a895a3b4b7bf15e34f.1920x1080.jpg |  | 1
+1196590 | Resident Evil : Village | Resident Evil Village | Resident Evil; Resident Evil 8 | 4 ss_d25704b01be292d1337df4fea0fba2aab322b58a.1920x1080.jpg |  |
+1222140 | Detroit : Become Human | Detroit: Become Human | Detroit | 3 ss_b1e2a185bea13cccfc662e1286912bcd6f4ee798.1920x1080.jpg |  |
+1238820 | Battlefield 3 | = | Battlefield |  | 2 |
+1238840 | Battlefield 1 | = | Battlefield |  | 2 |
+1245620 | Elden Ring | = |  | 2 ss_943bf6fe62352757d9070c1d33e50b92fe8539f1.1920x1080.jpg |  |
+1262560 | Need for Speed: Most Wanted | = | Need for Speed; NFS; Most Wanted |  | 4 |
+1332010 | Stray | = |  | 1 ss_3fdd04a5418293864bf82d33c75f833121e63804.1920x1080.jpg |  | 3
+1364780 | Street Fighter 6 | = | Street Fighter | 2 ss_ed46aaa9ed94dd6f35a703070f8df16cee5aef61.1920x1080.jpg |  |
+1426210 | It Takes Two | = |  | 2 ss_a15164ddd357ab3c0b2aff575a6b215b2d91b406.1920x1080.jpg |  | 3
+1462040 | Final Fantasy VII Remake | = | Final Fantasy VII; Final Fantasy 7; FF7 | 1 ss_20a352a2c20dd4bfb08fa131dc4c2e763510f584.1920x1080.jpg |  |
+1466860 | Age of Empires IV | = | Age of Empires |  | 3 |
+1551360 | Forza Horizon 5 | = | Forza Horizon; Forza | 3 ss_b65236b365315ebb6da6114ce42cd74b59cab3c8.1920x1080.jpg |  | 3
+1562430 | Dredge | = |  | 5 ss_70f88014423ed93eaa111c0d0daca2c500f76908.1920x1080.jpg |  |
+1593500 | God of War | = |  |  | 1 | 2
+1623730 | Palworld | = |  | 2 ss_f81b7c4f20be3b99f76a1415c4cdb9b444c99b97.1920x1080.jpg |  |
+1659420 | Uncharted 4: A Thief’s End | = | Uncharted; Uncharted 4 | 2 2bf8a52b2f2e9915e5042182f7c389d2d1ceff8e/ss_2bf8a52b2f2e9915e5042182f7c389d2d1ceff8e.1920x1080.jpg |  |
+1672970 | Minecraft: Dungeons | Minecraft Dungeons | Minecraft | 3 ss_46ee31494b5d144d5ef6670cb5a1564abbc26fab.1920x1080.jpg |  | 2
+1687950 | Persona 5 | = | Persona | 3 ss_a3258aba84ae2f2ff13a02a160f7495bfc152adb.1920x1080.jpg |  | 3
+1794680 | Vampire Survivors | = |  |  | 3 |
+1811260 | FIFA 23 | = | FIFA |  |  | 1
+1817070 | Marvel’s Spider-Man | = | Spider-Man | 1 ss_427677cf78195df94702f0a963cd9eaeb9d8935a.1920x1080.jpg |  |
+1868140 | Dave the Diver | = |  | 4 ss_bc9150385c6fcd41ac7195be36597469f54a792c.1920x1080.jpg |  | 4
+1888930 | The Last of Us | = |  | 2 ss_8cd55ab975b2e47f4d4d9a0da4ae6948040ef807.1920x1080.jpg |  |
+1903340 | Clair Obscur: Expedition 33 | = | Clair Obscur; Expedition 33 | 2 ss_483a27df5072beb3a4650634a764bda750fbcb82.1920x1080.jpg |  |
+1931770 | Chants of Sennaar | = |  | 4 ss_0c7b55a542bab74ccb3bbab18346c0f68296ebf4.1920x1080.jpg |  |
+1966720 | Lethal Company | = |  |  | 3 |
+2138710 | Sifu | = |  |  | 4 |
+2183900 | Warhammer 40,000: Space Marine 2 | = | Space Marine; Space Marine 2; Warhammer 40000 | 2 ss_712fe9d84a853d1d2fc1faee8cd8efb36e2278d0.1920x1080.jpg |  | 3
+2208920 | Assassin’s Creed Valhalla | = | Assassin’s Creed; Valhalla |  | 2 |
+2215430 | Ghost of Tsushima | = |  | 3 ss_d60e16422fc1605181e0fedee3e2cfc1e02c750e.1920x1080.jpg |  |
+2225070 | Trackmania | = |  | 2 408190ffc2160a8e0786ac5118ddc1f94b5b9b6a/ss_408190ffc2160a8e0786ac5118ddc1f94b5b9b6a.1920x1080.jpg |  | 2
+2322010 | God of War Ragnarök | = | God of War |  | 2 |
+2358720 | Black Myth: Wukong | = | Black Myth; Wukong | 4 ss_524a39da392ee83dde091033562bc719d46b5838.1920x1080.jpg |  |
+2379780 | Balatro | = |  | 2 ss_e32ac94d7d1d6be7dd015d78f2b52aeb4cc282ed.1920x1080.jpg |  | 3
+2420110 | Horizon Forbidden West | = | Horizon |  | 3 | 3
+2668510 | Red Dead Redemption | = | RDR | 3 ss_8d45239f5f6ed57bcf7a3b6bf7f5b23fa7d76a57.1920x1080.jpg |  |
+3314060 | Les Sims | The Sims | Sims |  | 2 | 1
+
+# The sounds: excerpts of Deezer, other than those of the blind test.
+# number at Deezer | level | name in French | name in English | other names | what is heard
+
+[music]
+2023250297 | 2 | Grand Theft Auto IV | = | GTA IV; GTA 4; GTA; Grand Theft Auto | Soviet Connection, Michael Hunter
+688442482 | 3 | Red Dead Redemption 2 | = | Red Dead Redemption; RDR2 | Unshaken, D’Angelo
+448311922 | 2 | The Witcher 3: Wild Hunt | = | The Witcher; The Witcher 3 | Silver for Monsters, Percival Schuttenbach
+3947009911 | 2 | Portal 2 | = | Portal | Want You Gone, Aperture Science Psychoacoustic Laboratories
+820650172 | 2 | Plantes contre Zombies | Plants vs. Zombies | Plants vs Zombies; PvZ | Zombies on Your Lawn, Laura Shigihara
+1899511177 | 1 | Angry Birds | = |  | Angry Birds Theme, Ari Pulkkinen
+1078756472 | 4 | Hades | = |  | Good Riddance, Darren Korb
+3495446631 | 3 | Hollow Knight | = |  | City of Tears, Christopher Larkin
+621146202 | 4 | Metal Gear Rising: Revengeance | = | Metal Gear Rising; Metal Gear | Rules of Nature, Jason Charles Miller
+3677946842 | 3 | Life Is Strange | = |  | Obstacles, Syd Matters
+621145402 | 3 | Silent Hill 2 | = | Silent Hill | Theme of Laura, Akira Yamaoka
+1248334362 | 2 | Persona 5 | = | Persona | Last Surprise, Lyn Inaizumi
+2435633395 | 3 | Baldur’s Gate 3 | = | Baldur’s Gate | Down by the River, Borislav Slavov
+139165785 | 3 | Civilization VI | = | Civilization; Civilization 6 | Sogno di Volare, Christopher Tin
+3338140571 | 1 | World of Warcraft | = | WoW; Warcraft | Legends of Azeroth, Jason Hayes
+3345010901 | 2 | Diablo | = |  | Tristram, Matt Uelmen
+3637805102 | 2 | Fallout 4 | = | Fallout | Main theme, Inon Zur
+1930578607 | 2 | Tomb Raider | = |  | Tomb Raider Theme, Nathan McCree
+3343584791 | 2 | Helldivers 2 | = | Helldivers | A Cup of Liber-Tea, Wilbert Roget, II
+862981962 | 4 | Death Stranding | = |  | Don’t Be So Serious, Low Roar
+1166095762 | 2 | Cyberpunk 2077 | = | Cyberpunk | The Rebel Path, P.T. Adamczyk
+95629060 | 4 | Ori and the Blind Forest | = | Ori | Ori, Lost in the Storm, Gareth Coker
+2972772651 | 5 | Fez | = |  | Adventure, Disasterpeace
+3947009061 | 3 | Team Fortress 2 | = | Team Fortress; TF2 | Rocket Jump Waltz, Valve Studio Orchestra
+2444515405 | 3 | Monkey Island | = | Return to Monkey Island; The Secret of Monkey Island | Monkey Island Theme, Michael Land
+1007535192 | 4 | Ghost of Tsushima | = |  | The Way of the Ghost, Ilan Eshkeri
+555639792 | 3 | Marvel’s Spider-Man | = | Spider-Man | City of Hope, John Paesano
+1240959992 | 3 | Uncharted 4: A Thief’s End | = | Uncharted; Uncharted 4 | A Thief’s End, Henry Jackman
+3208189441 | 2 | Balatro | = |  | Main Theme, LouisF
+699355632 | 4 | Metro Exodus | = | Metro | Race Against Fate, Alexey Omelchuk
+2204149167 | 4 | Detroit : Become Human | Detroit: Become Human | Detroit | Kara Main Theme, Philip Sheppard
+2119680937 | 2 | Hogwarts Legacy : L’Héritage de Poudlard | Hogwarts Legacy | Hogwarts Legacy; L’Héritage de Poudlard | Overture to the Unwritten
+2601591372 | 4 | Tekken 3 | = | Tekken | Opening movie, TEKKEN Project
+3765726702 | 1 | Minecraft | = |  | Wet Hands, C418
+3627500492 | 2 | The Elder Scrolls V: Skyrim | = | Skyrim | Secunda, Jeremy Soule
+413935112 | 3 | Undertale | = |  | Hopes and Dreams, Toby Fox
+3315246861 | 2 | Clair Obscur: Expedition 33 | = | Clair Obscur; Expedition 33 | Une vie à t’aimer, Lorien Testard
+2705690442 | 3 | Mega Man 2 | = | Mega Man | Dr. Wily Stage 1, Capcom Sound Team
+132826066 | 3 | Stardew Valley | = |  | Winter (Nocturne of Ice), ConcernedApe
+1497605332 | 4 | Deltarune | = |  | Attack of the Killer Queen, Toby Fox
+1402032692 | 1 | Sonic the Hedgehog | = | Sonic | Green Hill Zone, Masato Nakamura
+1402032872 | 3 | Sonic the Hedgehog 2 | = | Sonic; Sonic 2; Sonic the Hedgehog | Chemical Plant Zone, Masato Nakamura
+2192588837 | 2 | Final Fantasy X | = | Final Fantasy; Final Fantasy 10; FFX | Zanarkand, Nobuo Uematsu
+2705728142 | 3 | Resident Evil 4 | = | Resident Evil | Save Theme, Capcom Sound Team
+3069067941 | 3 | Dark Souls | = |  | Gwyn, Lord of Cinder, Motoi Sakuraba
+1240321562 | 4 | Bloodborne | = |  | Cleric Beast, SIE Sound Team
+71704885 | 2 | Assassin’s Creed IV Black Flag | Assassin’s Creed IV: Black Flag | Assassin’s Creed; Black Flag; Assassin’s Creed 4 | Leave Her Johnny, Seán Dagher
+25746431 | 3 | Far Cry 3 | = | Far Cry | Make It Bun Dem, Skrillex and Damian Marley
+561626942 | 3 | Borderlands | = |  | Ain’t No Rest for the Wicked, Cage the Elephant
+850955 | 2 | Fallout: New Vegas | = | Fallout; New Vegas | Big Iron, Marty Robbins
+538691532 | 2 | Fallout 3 | = | Fallout | I Don’t Want to Set the World on Fire, The Ink Spots
+3497475851 | 1 | League of Legends | = | LoL | Legends Never Die
+3338070511 | 3 | Hearthstone | = |  | Pull Up a Chair, Peter McConnell
+995694672 | 2 | Genshin Impact | = | Genshin | Main Theme, Yu-Peng Chen
+1159495792 | 3 | Call of Duty: Modern Warfare 2 | = | Call of Duty; Modern Warfare; Modern Warfare 2; CoD | Extraction Point, Hans Zimmer
+534876692 | 3 | Battlefield 3 | = | Battlefield | Main Theme, Johan Skugge
+117921488 | 2 | Battlefield 1942 | = | Battlefield | Battlefield 1942 Theme, Joel Eriksson
+977459372 | 2 | Les Sims 3 | The Sims 3 | Les Sims; The Sims; Sims | The Sims Theme, Steve Jablonsky
+2766333351 | 4 | Control | = |  | Take Control, Old Gods of Asgard
+3074203131 | 3 | Donkey Kong 64 | = | Donkey Kong; DK64 | Jungle Japes, Grant Kirkhope
+1535306112 | 4 | Banjo-Kazooie | = | Banjo | Mumbo’s Mountain, Grant Kirkhope
+959754382 | 3 | Streets of Rage | = |  | The Street of Rage, Yuzo Koshiro
+740380332 | 3 | Mass Effect | = |  | Mass Effect Theme, Jack Wall
+71249019 | 3 | Assassin’s Creed III | = | Assassin’s Creed; Assassin’s Creed 3 | Main Theme, Lorne Balfe
+1981127617 | 4 | God of War Ragnarök | = | God of War | Blood Upon the Snow, Hozier and Bear McCreary
+
+[sounds]
+2801697692 | 1 | Pac-Man | = | Pacman | La mélodie du départ/The tune of the start
+1402032782 | 3 | Sonic the Hedgehog | = | Sonic | La vie supplémentaire/The extra life

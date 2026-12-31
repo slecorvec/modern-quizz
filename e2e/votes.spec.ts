@@ -19,7 +19,7 @@ const test = withServer({ library: smallLibrary(), rules })
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
 const choice = (page: Page, label: string) => page.locator('.choice', { hasText: label })
-const once = 'Une réponse pour l’équipe : la majorité gagne, le premier vote départage.'
+const once = 'Une réponse pour l’équipe : la plus votée, le premier vote départage.'
 
 /** Ana, Bob and Cleo in a team, Dan alone, on small phones, at the first question of a round. */
 async function begin(browser: Browser, kind: Kind) {

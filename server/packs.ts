@@ -6,8 +6,10 @@ import { allowedPicture } from '../shared/pictures.ts'
 import { readTrack, trackQuestion } from '../shared/tracks.ts'
 import { normalise } from '../shared/typed.ts'
 import {
+  isSound,
   langs,
   type AudioQuestion,
+  type GameQuestion,
   type ListQuestion,
   type OrderQuestion,
   type PairQuestion,
@@ -50,6 +52,15 @@ export function questionFault(question: unknown): string | undefined {
   if (type === 'audio') {
     const { media, deezer } = question as Partial<AudioQuestion>
     if ((media === undefined) === (deezer === undefined)) return '/ needs either media or deezer'
+  }
+  if (type === 'game') {
+    const { shows, media, deezer, file, url, credit } = question as GameQuestion
+    const [own, others] = isSound(shows) ? [[media, deezer], [file, url]] : [[file, url], [media, deezer]]
+    if (own.filter((source) => source !== undefined).length !== 1 || others.some((source) => source !== undefined)) {
+      return `/ needs one of ${isSound(shows) ? 'media and deezer' : 'file and url'}`
+    }
+    if (file !== undefined && !credit) return '/ needs the credit of its file'
+    if (url !== undefined && !allowedPicture(url)) return '/url is not on an allowed site'
   }
   if ((question as { type: string }).type === 'picture') {
     const { file, url, tmdb, credit } = question as Partial<PictureQuestion>

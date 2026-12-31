@@ -156,22 +156,11 @@ it('[TOKEN-05] never on a mini-game, a duel or a rising ladder', () => {
   const keys = [miniKey('odd', 'normal', 1)]
   const planned = { kind: 'mini', game: 'odd', keys } as const
   own.state.interludes = [
-    { ...planned, round: 0, after: 1 },
-    { ...planned, round: 1, after: 0 },
+    { ...planned, round: 1 },
   ]
   place(own, 0)
   ask(own, [0, right, 2])
   expect(gain(own, 0)).toBe(113)
-  next(own)
-  expect(host(own)).toMatchObject({ phase: 'intro', interlude: { game: 'odd' } })
-  expect(place(own, 1)).toBe('token-refused')
-  expect(place(own, 0, false)).toBe('token-refused')
-  expect(view(own, 0).token).toMatchObject({ open: false, by: null })
-  until(own, 'question')
-  const { right: play } = own.game['question']() as { right: number[][] }
-  own.game.answer(own.ids[0]!, own.state.current!.id, { mode: 'mini', play: play.flat() }, 0)
-  until(own, 'reveal')
-  expect(gain(own, 0)).toBe(150)
   ask(own, [0, right, 2])
   expect(gain(own, 0)).toBe(113)
 
@@ -241,7 +230,7 @@ it('[TOKEN-07] the main screen names them at the first reveal, not before', () =
 
 it('[TOKEN-07] named at the first reveal of the round, after a mini-game and a duel', () => {
   const own = table({ settings: { duels: true } })
-  own.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1, after: 0 }]
+  own.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1 }]
   until(own, 'reveal')
   setScore(own, 0, 100)
   until(own, 'ranking')
@@ -300,6 +289,12 @@ it('[TOKEN-08] given back when the round is cancelled or cut short', () => {
   ask(whole, [0, right, 2])
   ask(whole, [0, nothing, 2])
   expect(ranking(whole)).toMatchObject({ left: 2, back: false })
+
+  const silent = table()
+  place(silent, 0)
+  ask(silent)
+  ask(silent)
+  expect(ranking(silent)).toMatchObject({ left: 3, back: true })
 })
 
 it('[TOKEN-09] actions apply to the gain as multiplied', () => {

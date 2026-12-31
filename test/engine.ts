@@ -18,7 +18,9 @@ interface Options {
 export function lobby(options: Options = {}) {
   const { nicks = ['Ana'], teams = {}, library = testLibrary(), rules = defaultRules } = options
   const withTeams = options.teams !== undefined
-  const state = Game.create('ABCD', settings({ teams: withTeams, ...options.settings }))
+  // Shorter than those of the rules, which FLOW-03 checks.
+  const breaks = { reveal: 10, ranking: 15 }
+  const state = Game.create('ABCD', settings({ teams: withTeams, breaks, ...options.settings }))
   const events = {
     changed: vi.fn(),
     progressed: vi.fn(),

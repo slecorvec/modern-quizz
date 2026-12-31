@@ -267,6 +267,39 @@
     },
     {
       "additionalProperties": false,
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "shows", "answer"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "const": "game" },
+        "theme": { "$ref": "#/definitions/label" },
+        "subtheme": { "$ref": "#/definitions/label" },
+        "difficulty": { "$ref": "#/definitions/difficulty" },
+        "text": { "$ref": "#/definitions/text" },
+        "explanation": { "$ref": "#/definitions/explanation" },
+        "source": { "type": "string" },
+        "origin": { "type": "string" },
+        "licence": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "answer": { "$ref": "#/definitions/label" },
+        "accept": { "$ref": "#/definitions/labels" },
+        "file": { "type": "string", "pattern": "^[^/\\\\.][^/\\\\]{0,199}$" },
+        "url": { "type": "string", "maxLength": 1000 },
+        "shows": { "enum": ["screenshot", "artwork", "logo", "music", "sound"] },
+        "media": { "type": "string", "pattern": "^[^/\\\\.][^/\\\\]{0,199}$" },
+        "deezer": { "type": "integer", "minimum": 1 },
+        "start": { "type": "number", "minimum": 0 },
+        "wrong": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/label" },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "credit": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    {
+      "additionalProperties": false,
       "required": ["id", "type", "theme", "difficulty", "text", "status", "answer", "youtube"],
       "properties": {
         "id": { "$ref": "#/definitions/id" },

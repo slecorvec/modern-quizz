@@ -124,6 +124,7 @@ const quick = mergeRules({
     timeline: { questions: 1, limit: 4 },
     music: { questions: 1, limit: 4 },
     film: { questions: 1, limit: 4 },
+    videogame: { questions: 1, limit: 4 },
     year: { questions: 1, limit: 4 },
     witness: { questions: 1, limit: 4, excerpt: 1 },
     list: { questions: 1, limit: 4 },
@@ -316,6 +317,10 @@ const good = (view: PlayerView, play?: (view: PlayerView) => number[]): Answer =
   if (question?.kind === 'film') {
     const [theme, n] = question.text.replace('?', '').split(' ')
     return { mode: 'typed', text: `Film ${n} ${theme}` }
+  }
+  if (question?.kind === 'videogame') {
+    const [theme, n] = question.text.replace('?', '').split(' ')
+    return { mode: 'typed', text: `Game ${n} ${theme}` }
   }
   if (question?.kind === 'year') return { mode: 'number', value: 1984 }
   const right = question?.kind === 'witness' ? 'Red' : 'Danube'
@@ -560,6 +565,15 @@ describe.concurrent('setup', () => {
     const { app } = await serve()
     expect((await ask(app, { over: { rounds: 20 } })).status).toBe(200)
     expect((await ask(app, { over: { rounds: 21 } })).status).toBe(400)
+  })
+
+  it('[SETUP-24] a break lasts from 5 seconds to 5 minutes', async ({ expect }) => {
+    const { app } = await serve()
+    const status = async (breaks?: object) => (await ask(app, { over: { breaks } })).status
+    for (const reveal of [5, 300]) expect(await status({ reveal })).toBe(200)
+    expect(await status({ reveal: 10, ranking: 45 })).toBe(200)
+    for (const ranking of [4, 301, 7.5, '60']) expect(await status({ ranking })).toBe(400)
+    expect(await status()).toBe(200)
   })
 
   it('[SETUP-18] a round has 1 to 20 questions, and a ladder its own', async ({ expect }) => {
@@ -1090,7 +1104,7 @@ describe.concurrent('bad network', () => {
       if (waited && phase === 'loading') host.client.send({ type: 'track', question: waited.id, ok: true })
     }
     host.admin({ do: 'start' })
-    // Seventeen questions: about 57 s when nothing is late.
+    // Twenty-one questions: about 65 s when nothing is late.
     await host.phase('podium', 120_000)
     await Promise.all(players.map((player) => player.phase('podium')))
 
@@ -1113,7 +1127,7 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(20)
+      expect(acknowledged.size).toBe(21)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)
@@ -1121,13 +1135,13 @@ describe.concurrent('bad network', () => {
     }
     const { stats } = review(folder)
     // Without the sudoku nor the letters.
-    expect(stats).toHaveLength(18)
-    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 18)
+    expect(stats).toHaveLength(19)
+    expect(total(stats.map(({ right }) => Number(right)))).toBe(16 * 19)
 
     // What the phones and the main screen were told before each reveal. "Why" is the explanation, whole:
     // three letters alone are sometimes found in the random key of a player.
     const known = ['id', 'kind', 'theme', 'text', 'limit', 'choices', 'two', 'typed', 'hints']
-    known.push('unit', 'clue', 'items', 'direction', 'givens', 'letter', 'categories', 'song', 'steps', 'each')
+    known.push('unit', 'clue', 'items', 'direction', 'givens', 'letter', 'categories', 'song', 'steps', 'each', 'shows')
     const harmless = (question: QuestionView | null) => {
       for (const key of Object.keys(question ?? {})) expect(known).toContain(key)
       if (question?.items) expect(question.items).not.toEqual(question.items.toSorted())
@@ -1190,7 +1204,7 @@ describe.concurrent('bad network', () => {
       },
       quick,
     )
-    const over = { rounds: 10, kinds: ['truefalse'], games: true, teams: true } satisfies Partial<Settings>
+    const over = { rounds: 11, kinds: ['truefalse'], games: true, teams: true } satisfies Partial<Settings>
     const { host, phones } = await gather(['Ana', 'Abe', 'Bob'], over, rules)
     const [ana, abe, bob] = phones
     await team('Reds', ana, abe)
@@ -2175,7 +2189,7 @@ describe.concurrent('access', () => {
   it('[SEC-07] connections are counted, and the useless ones are closed', async ({ expect }) => {
     // The same rule with small numbers, and the real ones.
     const { limits } = mergeRules({})
-    expect(limits).toMatchObject({ connections: 1000, connectionsPerAddress: 200, hello: 10 })
+    expect(limits).toMatchObject({ connections: 1000, connectionsPerAddress: 400, hello: 10 })
     const small = { limits: { connections: 8, connectionsPerAddress: 5, hello: 1.5 } }
     const { host, port, code } = await gather([], {}, mergeRules(small, quick))
     const from = (address: string, options = {}) =>

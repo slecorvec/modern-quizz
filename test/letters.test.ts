@@ -170,6 +170,9 @@ describe('letters and words', () => {
     // An error is only forgiven from six letters, and never on a digit.
     expect(sameWord('Lorumpi', 'les Lorumpys', 'fr')).toBe(true)
     expect(sameWord('lorp', 'lort', 'fr')).toBe(false)
+    // Six letters in both words.
+    expect(sameWord('lorum', 'lorump', 'fr')).toBe(false)
+    expect(sameWord('lorump', 'lorumpi', 'fr')).toBe(true)
     expect(sameWord('Lorumpi 2', 'Lorumpi 3', 'fr')).toBe(false)
   })
 
@@ -268,6 +271,18 @@ describe('answers and points', () => {
     until(table, 'reveal')
     // The best of 10 and 20, not their sum.
     expect([0, 2].map((i) => gain(table, i))).toEqual([20, 10])
+  })
+
+  it('[BAC-27] with a block', () => {
+    const table = played({ nicks: four4.slice(0, 3), settings: { actions: true, rounds: 2 } })
+    write(table, ['Lion'], [], [])
+    until(table, 'reveal')
+    ;[300, 300, 300].forEach((from, i) => setScore(table, i, from))
+    expect(table.game.buy(table.ids[2]!, { do: 'block', price: 1000, target: table.ids[1]! } as never)).toBeNull()
+    force(table, 'L', 'animal,city,firstname,object,food')
+    ask(table, [0, words('Loup'), 1], [1, words('Lapin', 'Lyon'), 1], [2, words('', '', '', 'Lampe'), 1])
+    // Cleo has won 20, and a block costs 25.
+    expect([0, 1, 2].map((i) => gain(table, i))).toEqual([20, 0, -5])
   })
 
   it('[BAC-27] with the actions, and doubled', () => {
@@ -543,8 +558,8 @@ describe('the vote', () => {
 
 describe('in a game', () => {
   it('[BAC-18] duration, shortcuts and a game without questions', () => {
-    expect(estimateSeconds(rules, ['letters'])).toBe(191.5)
-    expect(estimateSeconds(rules, ['letters'], { questions: { letters: 3 } })).toBe(275.75)
+    expect(estimateSeconds(rules, ['letters'])).toBe(396.5)
+    expect(estimateSeconds(rules, ['letters'], { questions: { letters: 3 } })).toBe(530.75)
     const sizes = (['short', 'normal', 'long'] as const).map((it) => sizesFor(rules, it).letters)
     expect(sizes).toEqual([1, 2, 3])
     const start = (kinds: Kind[]) => {
@@ -615,7 +630,7 @@ describe('in a game', () => {
       const list: string[] = []
       for (const [question, limit, called] of [[1, 75, true], [-1, 20, judging]] as const) {
         for (let left = limit; left > 0; left--) {
-          const pulse = watch({ question, called, left, limit, attacked: false })
+          const pulse = watch({ question, called, left, limit, choosing: false, attacked: false })
           if (pulse) list.push(`${pulse} ${left}`)
         }
       }
@@ -636,13 +651,10 @@ describe('in a game', () => {
     expect(total(4, 'fr', ['letters', 'truefalse'])).toEqual({ count: 16, exact: false })
   })
 
-  it('[BAC-30] a vote before, between and after mini-games', () => {
+  it('[BAC-30] a vote before and after a mini-game', () => {
     const begin = () => {
-      const table = played({ nicks: ['Ana', 'Bob'], settings: { rounds: 2 } })
-      table.state.interludes = [[0, 1], [1, 0]].map(([round, after], i) => {
-        const key = miniKey('sums', 'normal', i)
-        return { kind: 'mini' as const, game: 'sums' as const, keys: [key], round: round!, after: after! }
-      })
+      const table = played({ nicks: ['Ana', 'Bob'], settings: { rounds: 2, questions: { letters: 1 } } })
+      table.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1 }]
       write(table, ['Laaaa'], ['', 'Lbbbb'])
       expect(phase(table)).toBe('vote')
       return table
@@ -656,13 +668,16 @@ describe('in a game', () => {
       expect([0, 1].map((i) => gain(table, i))).toEqual([20, 0])
       expect(mini(table)).toBeNull()
     }
-    const secondLetter = (table: Table) => {
+    const secondRound = (table: Table) => {
+      expect([table.state.roundIndex, table.state.round!.kind]).toEqual([1, 'letters'])
       force(table, 'M')
       write(table, ['Maaaa'], ['', 'Mbbbb'])
-      expect([phase(table), mini(table), table.state.round!.index]).toEqual(['vote', null, 1])
+      expect([phase(table), mini(table), table.state.round!.index]).toEqual(['vote', null, 0])
       reveals(table, ['Maaaa'], ['', 'Mbbbb'])
     }
-    const skipMini = (table: Table) => {
+    const playMini = (table: Table) => {
+      expect(phase(table)).toBe('ranking')
+      table.game.admin({ do: 'next' })
       expect([phase(table), mini(table)]).toEqual(['intro', 'sums'])
       until(table, 'question')
       expect(view(table, 0).vote).toBeNull()
@@ -676,19 +691,15 @@ describe('in a game', () => {
     const table = begin()
     reveals(table, ['Laaaa'], ['', 'Lbbbb'])
     table.game.admin({ do: 'next' })
-    skipMini(table)
-    secondLetter(table)
-    table.game.admin({ do: 'next' })
-    expect(phase(table)).toBe('ranking')
-    table.game.admin({ do: 'next' })
-    skipMini(table)
-    expect([phase(table), table.state.roundIndex, table.state.round!.kind]).toEqual(['intro', 1, 'letters'])
+    playMini(table)
+    expect(phase(table)).toBe('intro')
+    secondRound(table)
 
     const skipped = begin()
     skipped.game.admin({ do: 'skip' })
     expect(skipped.state.history).toEqual([])
-    skipMini(skipped)
-    secondLetter(skipped)
+    playMini(skipped)
+    secondRound(skipped)
 
     let restarted = begin()
     vote(restarted, 0, 'Lbbbb', true)
@@ -698,18 +709,19 @@ describe('in a game', () => {
     pass(restarted, 3)
     reveals(restarted, ['Laaaa'], ['', 'Lbbbb'])
     restarted.game.admin({ do: 'next' })
+    restarted.game.admin({ do: 'next' })
     until(restarted, 'question')
     expect(mini(restarted)).toBe('sums')
     restarted = reopen(restarted, JSON.stringify(restarted.state))
     restarted.game.admin({ do: 'resume' })
     expect(mini(restarted)).toBeNull()
-    secondLetter(restarted)
+    secondRound(restarted)
   })
 
   it('[BAC-32] a duel before a round, and none during its vote', () => {
     let table = played({ nicks: ['Ana', 'Bob', 'Cleo'], settings: { rounds: 2, duels: true } })
     const mini = { kind: 'mini' as const, game: 'sums' as const, keys: [miniKey('sums', 'normal', 1)] }
-    table.state.interludes = [{ ...mini, round: 1, after: 0 }]
+    table.state.interludes = [{ ...mini, round: 1 }]
     setScore(table, 0, 300)
     setScore(table, 1, 200)
     until(table, 'ranking')

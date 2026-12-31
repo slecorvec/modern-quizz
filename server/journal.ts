@@ -28,7 +28,7 @@ const printed: Record<string, string[]> = {
   restarted: ['phase'],
   started: ['plan'],
   round: ['round', 'kind', 'theme'],
-  interlude: ['name', 'round', 'after'],
+  interlude: ['name', 'round'],
   question: ['question', 'difficulty'],
   reveal: ['question'],
   cancelled: ['question'],

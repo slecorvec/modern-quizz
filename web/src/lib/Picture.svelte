@@ -1,7 +1,7 @@
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion'
   import type { PictureView } from '../../../shared/messages.ts'
-  import { blurOf, hiddenShare, lightOf } from '../../../shared/pictures.ts'
+  import { blurOf, hiddenShare, lightOf, logoBlurOf } from '../../../shared/pictures.ts'
   import { t } from './i18n.svelte.ts'
 
   interface Props {
@@ -16,11 +16,12 @@
   let { image, effect, seconds, limit, at }: Props = $props()
 
   const steps = $derived(prefersReducedMotion.current ? at : undefined)
-  const blur = $derived(
-    seconds === null || effect === 'silhouette' ? 0 : blurOf(hiddenShare(seconds, limit, steps)),
-  )
+  const blur = $derived.by(() => {
+    if (seconds === null || (effect !== 'blur' && effect !== 'logo')) return 0
+    return (effect === 'logo' ? logoBlurOf : blurOf)(hiddenShare(seconds, limit, steps))
+  })
   const light = $derived.by(() => {
-    if (seconds === null || effect === 'blur') return 1
+    if (seconds === null || effect !== 'silhouette') return 1
     return steps ? Number(seconds >= steps.at(-1)!) : lightOf(seconds, limit)
   })
 
@@ -39,8 +40,8 @@
 <div
   role="img"
   aria-label={t('thePicture')}
-  class={['frame', { clear: seconds === null, shape: effect === 'silhouette' }]}
-  style:--ratio={image.naturalWidth / image.naturalHeight}
+  class={['frame', { clear: seconds === null, shape: effect === 'silhouette', logo: effect === 'logo' }]}
+  style:--ratio={effect === 'logo' ? 16 / 9 : image.naturalWidth / image.naturalHeight}
   style:--blur={blur}
   style:--light={light}
 >
@@ -72,5 +73,13 @@
   }
   .shape canvas {
     padding: 4%;
+  }
+  /* Drawn for a dark page, without a background. */
+  .logo {
+    background: #33415c;
+  }
+  .logo canvas {
+    padding: 7%;
+    object-fit: contain;
   }
 </style>

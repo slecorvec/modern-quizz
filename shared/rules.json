@@ -3,8 +3,8 @@
     "intro": 8,
     "reading": 3,
     "vote": 20,
-    "reveal": 10,
-    "ranking": 15,
+    "reveal": 60,
+    "ranking": 120,
     "themeChoice": 10,
     "resume": 3
   },
@@ -21,7 +21,7 @@
     "gamesPerHour": 10,
     "gamesPerAddress": 10,
     "connections": 1000,
-    "connectionsPerAddress": 200,
+    "connectionsPerAddress": 400,
     "filesPerMinute": 60,
     "hello": 10
   },
@@ -59,7 +59,7 @@
   },
   "tokens": { "count": 3, "gain": 1.5 },
   "pot": { "points": 300, "most": 150 },
-  "star": { "tiles": 12, "columns": 4, "share": 0.8, "points": 50, "time": 10, "rounds": 3 },
+  "star": { "tiles": 12, "columns": 4, "share": 0.8, "points": 50, "time": 10, "shown": 10, "rounds": 3 },
   "duel": { "points": 200, "choice": 10, "shown": 3 },
   "kinds": {
     "risk": { "questions": 8, "limit": 25, "points": { "two": 50, "four": 100, "typed": 150 } },
@@ -117,6 +117,13 @@
       "limit": 30,
       "points": [100, 70, 40, 10],
       "at": [0, 10, 20, 25]
+    },
+    "videogame": {
+      "questions": 8,
+      "limit": 30,
+      "points": { "four": 100, "typed": 150 },
+      "excerpt": 15,
+      "look": 8
     },
     "flags": { "questions": 8, "limit": 15, "points": 100 },
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },

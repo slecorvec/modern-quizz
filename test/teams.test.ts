@@ -363,6 +363,7 @@ describe('what the team has answered', () => {
     flags: [() => ({ mode: 'four', choice: 1 }), () => ({ mode: 'four', choice: 2 })],
     music: [song('Someone', ''), () => ({ mode: 'four', choice: 2 })],
     film: [typed('Someone'), () => ({ mode: 'four', choice: 2 })],
+    videogame: [typed('Someone'), () => ({ mode: 'four', choice: 2 })],
     year: [guess(1990), guess(1984)],
     witness: [four('Blue'), four('Red')],
     ladder: [four('Rhin'), four('Danube')],

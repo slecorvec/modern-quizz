@@ -1,7 +1,6 @@
-import { drawPlaces, gamesFor, type Planned } from '../shared/interludes.ts'
+import { countGames, gamesFor, type Planned } from '../shared/interludes.ts'
 import type { InterludeView, Race } from '../shared/messages.ts'
 import { countRight, miniKey, totalOf, type MiniGame } from '../shared/minigames.ts'
-import { sizeOf } from '../shared/plan.ts'
 import type { Rules } from '../shared/rules.ts'
 import { makeSudoku, sudokuKey } from '../shared/sudoku.ts'
 import type { Answer, Kind, MiniQuestion, Playable, Settings, SudokuQuestion } from '../shared/types.ts'
@@ -10,14 +9,12 @@ import { makeSeed, shuffle } from './random.ts'
 /** The most sides that the main screen shows during a mini-game. */
 const mostSides = 8
 
-/** Which mini-games come in this game, and where: decided once, at the start. */
+/** Which mini-game comes before each round but the first: decided once, at the start. */
 export function drawInterludes(rules: Rules, settings: Settings, plan: Kind[]): Planned[] {
   const games = shuffle(gamesFor(rules, settings))
-  const rounds = plan.map((kind) => ({ kind, size: sizeOf(rules, settings, kind) }))
-  return drawPlaces(rounds, games.length).map((place, i) => {
-    const game = games[i]!
-    return { kind: 'mini', game, keys: [keyFor(game, settings)], ...place }
-  })
+  return games
+    .slice(0, countGames(plan.length, games.length))
+    .map((game, i) => ({ kind: 'mini', game, keys: [keyFor(game, settings)], round: i + 1 }))
 }
 
 const keyFor = (game: MiniGame, { difficulty }: Settings) =>

@@ -178,7 +178,7 @@ brief('[MUSIC-14] the music of the folder chosen by the admin', async ({ browser
   await expect(button(host, w.start)).toBeDisabled()
   await whole(host, 'music-host-lobby')
   await picker(host).setInputFiles(folderOf({ 'Lisez-moi.txt': 'x', 'seul.wav': wave(1) }))
-  await expect(host.getByText('Aucune musique utilisable dans ce dossier')).toBeVisible()
+  await expect(host.getByText('Aucune musique utilisable')).toBeVisible()
   await expect(button(host, w.start)).toBeDisabled()
   await picker(host).setInputFiles(cinema())
   await expect(host.getByText('Musiques trouvées : Films et séries (6).')).toBeVisible()

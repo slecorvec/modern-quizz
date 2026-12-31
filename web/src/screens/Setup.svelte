@@ -7,7 +7,7 @@
     sizeOf,
     sizesFor,
   } from '../../../shared/plan.ts'
-  import { defaultRules } from '../../../shared/rules.ts'
+  import { breaksOf, defaultRules } from '../../../shared/rules.ts'
   import {
     difficulties,
     everyLevel,
@@ -28,7 +28,9 @@
   import { groupKey, totalOf } from '../../../shared/total.ts'
   import { hasRankings } from '../../../shared/star.ts'
   import { folderThemes } from '../../../shared/tracks.ts'
+  import Break from '../lib/Break.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Source from '../lib/Source.svelte'
   import Subthemes from '../lib/Subthemes.svelte'
   import Tips from '../lib/Tips.svelte'
   import { adminKey, day, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
@@ -114,6 +116,7 @@
   onMount(() => void load())
 
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
+  const breaks = $derived(breaksOf(rules, settings))
   const lengths = ['short', 'normal', 'long'] as const
   const size = (kind: Kind) => sizeOf(rules, settings, kind)
   function resize(kind: Kind, by: number) {
@@ -348,6 +351,21 @@
             {#if minutes > 0}<strong class="number">{t('duration', { n: minutes })}</strong>{/if}
           </div>
 
+          <Break
+            id="break-question"
+            label={t('breakQuestion')}
+            tip={t('tipBreakQuestion')}
+            value={breaks.reveal}
+            onset={(reveal) => (settings.breaks = { ...settings.breaks, reveal })}
+          />
+          <Break
+            id="break-round"
+            label={t('breakRound')}
+            tip={t('tipBreakRound')}
+            value={breaks.ranking}
+            onset={(ranking) => (settings.breaks = { ...settings.breaks, ranking })}
+          />
+
           {#if languages.length > 1}
             <fieldset>
               <legend>{t('questionLang')}</legend>
@@ -446,9 +464,6 @@
               </label>
             {/if}
           </div>
-          {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0)}
-            <small>{t('fromYoutube')}</small>
-          {/if}
         </div>
         <div class="stack content">
           <fieldset>
@@ -561,6 +576,9 @@
         </div>
         <div class="stack bottom">
           <div class="line end">
+            {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0)}
+              <small>{t('fromYoutube')}</small>
+            {/if}
             {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}
             {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
             <button
@@ -600,6 +618,7 @@
       {#if publicInfo()?.posters}
         <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       {/if}
+      <Source />
     </footer>
   {:else}
     <p class="soft">{problem || t('connecting')}</p>
@@ -794,7 +813,14 @@
     }
     /* One source after the other, and not one per line. */
     footer {
+      position: relative;
       display: block;
+    }
+    /* Beside the line of the packs. */
+    footer > :global(a) {
+      position: absolute;
+      top: 0.75rem;
+      right: 0;
     }
     footer p {
       display: inline;
@@ -810,6 +836,12 @@
       footer fieldset,
       .options {
         gap: 0.4rem;
+      }
+      summary {
+        padding-block: 0.35rem;
+      }
+      footer > :global(a) {
+        top: 0.35rem;
       }
       .kind,
       .theme {

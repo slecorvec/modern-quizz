@@ -25,6 +25,15 @@
   line-height: 1.35;
   -webkit-text-size-adjust: 100%;
 }
+/* Over everything, for the blink of an eye: see flash.ts. */
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  background: #fff;
+}
 /* Look at the phones. */
 :root[data-mood='question'] {
   --bg: light-dark(#cfe0ff, #0a2358);

@@ -4,7 +4,7 @@ const site = 'https://www.openquizzdb.org'
 
 /** Theme of each category of the site. The categories left out are letter games or adult content. */
 const themes: Record<string, string> = {
-  ANIMAUX: 'science',
+  ANIMAUX: 'animals',
   ARCHEOLOGIE: 'history',
   ARTS: 'general',
   BD: 'books',
@@ -23,7 +23,7 @@ const themes: Record<string, string> = {
   LOISIRS: 'general',
   MONDE: 'geography',
   MUSIQUE: 'music',
-  NATURE: 'science',
+  NATURE: 'nature',
   QUOTIDIEN: 'general',
   SCIENCES: 'science',
   SPORTS: 'sport',
@@ -36,7 +36,10 @@ const exceptions: Record<string, number[]> = {
   screen: [452, 446, 412],
   general: [555],
   geography: [440, 574, 631, 376, 626],
-  science: [548, 97, 465, 534],
+  science: [465],
+  animals: [548],
+  nature: [97],
+  biology: [534, 557, 573, 668],
   history: [249, 255, 414],
   myths: [291, 455, 489, 501],
   books: [566],

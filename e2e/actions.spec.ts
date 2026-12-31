@@ -466,6 +466,8 @@ test('[ACTION-44] thirty targets, and more actions than lines', async ({ browser
   test.slow()
   const { host, code } = await openGame(browser, 'fr', 1, otherKinds)
   const last = await join(browser, 'fr', code, 'Dernier')
+  // The one that has stopped answering.
+  let silent: object | null = null
   // Not from a page: a browser delays the connections opened in a burst.
   const crowd = Array.from({ length: 39 }, (_, i) => {
     const socket = new WebSocket(`${new URL(host.url()).origin.replace('http', 'ws')}/ws`)
@@ -480,9 +482,11 @@ test('[ACTION-44] thirty targets, and more actions than lines', async ({ browser
       const { view } = JSON.parse(String(data)) as { view?: PlayerView }
       if (view?.phase !== 'question' || view.question!.id === answered) return
       answered = view.question!.id
+      if (silent === one) return
       say({ type: 'answer', question: answered, answer: { mode: 'bool', value: true }, seconds: 0 })
     }
-    return { say, close: () => socket.close() }
+    const one = { say, close: () => socket.close() }
+    return one
   })
   await expect(host.getByText('40 joueurs')).toBeVisible()
   await button(host, w.start).click()
@@ -507,10 +511,13 @@ test('[ACTION-44] thirty targets, and more actions than lines', async ({ browser
   }
 
   for (const { say } of crowd.slice(0, 9)) say({ type: 'action', do: 'double', price: 50 })
+  silent = crowd[8]!
   await passed(host, [last])
   await expect(done(host)).toHaveCount(9)
   await expect(done(host).filter({ hasText: 'double son gain' })).toHaveCount(8)
   await expect(done(host).last()).toHaveText('et 1 autre')
+  // Its double was worth nothing: that is the one left out.
+  await expect(done(host).filter({ hasText: /JoueurFormidab9\b/ })).toHaveCount(0)
   await whole(host, 'host-many-actions')
   for (const { close } of crowd) close()
 })

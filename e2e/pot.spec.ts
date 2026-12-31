@@ -83,7 +83,7 @@ test('[POT-13] four hints in English, the setting and the rules', async ({ brows
     await page.goto('/new')
     const box = page.getByLabel(words.en.pot, { exact: true })
     await expect(box).toBeChecked()
-    await expect(page.locator('label', { has: box })).toHaveAttribute('data-tip', /300 points are shared.*at least three/)
+    await expect(page.locator('label', { has: box })).toHaveAttribute('data-tip', /share 300 points per question.*At least three/)
     const duration = () => page.getByText(/About \d+ min/).innerText()
     const before = await duration()
     await box.setChecked(on)
@@ -94,7 +94,7 @@ test('[POT-13] four hints in English, the setting and the rules', async ({ brows
     await visitor.goto(`/${page.url().slice(-4)}`)
     const rules = visitor.locator('.rules')
     await expect(rules).toContainText('A wrong answer')
-    if (on) await expect(rules).toContainText('One pot round: at each question, those who are right share 300 points')
+    if (on) await expect(rules).toContainText('One pot round: those who are right share 300 points per question')
     else await expect(rules).not.toContainText('pot')
   }
 })

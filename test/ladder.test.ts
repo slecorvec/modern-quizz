@@ -89,7 +89,7 @@ describe('climbing', () => {
       expect([score(table, 0), score(table, 1)]).toEqual(n < 15 ? [0, 0] : [2000, 2000])
     }
     expect(climbOf(table, 0).left).toBe('top')
-    pass(table, rules.phases.reveal + 0.5)
+    pass(table, 10.5)
     expect(phase(table)).toBe('podium')
     expect(score(table, 0)).toBe(2000)
   })
@@ -153,7 +153,7 @@ describe('climbing', () => {
     expect(table.game.hostView().fallen).toMatchObject([{ name: 'Ana', left: 'stopped', points: 100 }])
     ask(table, [0, good, 2], [1, bad, 2])
     expect(table.game.hostView().fallen).toMatchObject([{ name: 'Bob', left: 'wrong', points: 0 }])
-    pass(table, rules.phases.reveal + 0.5)
+    pass(table, 10.5)
     expect(['ranking', 'podium']).toContain(phase(table))
   })
 

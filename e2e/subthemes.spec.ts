@@ -44,8 +44,8 @@ for (const [lang, locale, names] of [
   test(`[SETUP-23] the number of questions of a game, before choosing its length, in ${lang}`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ locale, baseURL: baseURL! })
     await openSetup(page, lang)
-    // Eight rounds, drawn among fifteen kinds, 45, 86 and 130 questions in all: a little more than half.
-    // In English the four hints have no question: 43, 82 and 124 in all for fourteen kinds.
+    // Eight rounds, drawn among sixteen kinds, 49, 94 and 142 questions in all: a little more than half.
+    // In English the four hints have no question: 47, 90 and 136 in all for fifteen kinds.
     for (const [i, [least, most]] of [[21, 28], [42, 54], [63, 81]].entries()) {
       const [, count] = /≈ (\d+) questions$/.exec((await numbers(page, names))[i]!)!
       expect(Number(count)).toBeGreaterThan(least!)
@@ -53,9 +53,9 @@ for (const [lang, locale, names] of [
     }
     const { truefalse, risk } = kindNames[lang]
     for (const name of offeredNames(lang)) {
-      await page.getByLabel(name).setChecked(name === truefalse || name === risk)
+      await page.getByRole('group', { name: lang === 'fr' ? 'Types de manches' : 'Kinds of rounds' }).getByLabel(name).setChecked(name === truefalse || name === risk)
     }
-    await page.getByRole('button', { name: names[2] }).click()
+    await page.getByRole('button', { name: new RegExp(`^${names[2]}\\b`) }).click()
     // Eight rounds of 8 or 10 questions, as many of each at most.
     for (let n = 8; n > 2; n--) await page.getByRole('button', { name: words[lang].rounds }).click()
     expect(await numbers(page, names)).toEqual([
@@ -70,7 +70,7 @@ for (const [lang, locale, names] of [
     for (const text of await numbers(page, names)) expect(text).toMatch(/ ≈ \d+ questions$/)
     await page.getByRole('button', { name: lang === 'fr' ? 'Aucun' : 'None', exact: true }).click()
     for (const name of names) {
-      await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveText(new RegExp(`^${name}\\s*$`))
+      await expect(page.getByRole('button', { name: new RegExp(`^${name}\\b`) })).toHaveText(new RegExp(`^${name}\\s*$`))
     }
   })
 }
