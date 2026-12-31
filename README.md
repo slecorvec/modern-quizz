@@ -66,6 +66,7 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 | --- | --- |
 | `general-knowledge`, `video-games`, `pokemon`, `pop-culture`, `decades`, `game-shows` | 0BSD |
 | `deezer` | 0BSD for the list of titles; the excerpts stay at [Deezer](https://www.deezer.com), whose [terms](docs/music.md) apply |
+| `le-tunnel` | 0BSD for the questions, written from two games of the YouTube show *Le Tunnel*, to which each one links |
 | `openquizzdb` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from [OpenQuizzDB](https://www.openquizzdb.org) |
 | `trivia-api` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), from [The Trivia API](https://the-trivia-api.com): **no commercial use** |
 | `pictures` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) for the questions, from the facts of [Wikidata](https://www.wikidata.org). The pictures are not in this repository: each one stays under its own licence, at Wikimedia Commons, Steam, TMDB or PokéAPI |

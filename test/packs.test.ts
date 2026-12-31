@@ -162,6 +162,43 @@ it('[PACK-24] have two decades, with eight sub-themes and full rounds in every d
   }
 })
 
+it('[PACK-25] have a Warcraft sub-theme, and statements of Le Tunnel about half true, each with its video', () => {
+  const { library } = loadLibrary([own])
+  const packs = library.packs.map(({ name }) => name)
+  const games = library.packs.flatMap((pack) => pack.questions['fr'] ?? []).filter((one) => one.theme === 'video-games')
+  const subs = [...new Set(games.map((one) => library.subOf('fr', one)!))]
+  expect(subs).toEqual(expect.arrayContaining(['blizzard', 'warcraft']))
+  const warcraft = games.filter((one) => library.subOf('fr', one) === 'warcraft')
+  expect(warcraft.length).toBeGreaterThanOrEqual(20)
+  const without = subs.filter((sub) => sub !== 'warcraft').map((sub) => `video-games/${sub}`)
+  const settings = { lang: 'fr', difficulty: 'normal', packs, themes: ['video-games'], without } as Settings
+  for (const kind of ['risk', 'truefalse'] as const) {
+    const { length } = library.available(settings, kind, new Set())
+    expect(length, kind).toBeGreaterThanOrEqual(rules.kinds[kind].questions)
+  }
+
+  const show = library.packs.find(({ name }) => name === 'le-tunnel')!.questions['fr']!
+  const { questions } = JSON.parse(readFileSync(join(own, 'le-tunnel/questions.fr.json'), 'utf8'))
+  expect(questions).toHaveLength(show.length)
+  for (const { id, source } of questions as { id: string; source?: string }[]) {
+    expect(source, id).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}&t=\d+s$/)
+    // The episode of the show about Warcraft.
+    if (!source!.includes('G-w5Zr0Lfks')) continue
+    const question = library.get('fr', `le-tunnel/${id}`)!
+    expect(question.theme, id).toBe('video-games')
+    if (question.type !== 'pair') expect(library.subOf('fr', question), id).toBe('warcraft')
+  }
+  const share = (list: Question[]) => list.filter((one) => one.type === 'truefalse' && one.answer).length / list.length
+  const statements = show.filter(({ type }) => type === 'truefalse')
+  expect(statements.filter(({ explanation }) => !explanation).map(({ key }) => key)).toEqual([])
+  expect(share(statements)).toBeGreaterThanOrEqual(0.45)
+  expect(share(statements)).toBeLessThanOrEqual(0.55)
+  for (const [level, list] of Map.groupBy(statements, ({ difficulty }) => difficulty)) {
+    expect(share(list), `level ${level}`).toBeGreaterThanOrEqual(0.35)
+    expect(share(list), `level ${level}`).toBeLessThanOrEqual(0.65)
+  }
+})
+
 describe('the questions made from Wikidata', () => {
   const { library } = loadLibrary([own])
   const pack = library.packs.find(({ name }) => name === 'wikidata')!
