@@ -26,7 +26,7 @@ phase is a [setting](spec.md#tuning), not a constant.
   question, one after the other on both screens.
 - **[D]** A question ends as soon as everybody has answered, **[P]** that is the connected players: a phone
   disconnected for 5 seconds is not waited for. If one dropped during the question, or at the limit, late
-  answers given in time are awaited 3 seconds
+  answers given in time are awaited 3 seconds at most
   ([grace period](spec.md#5-fair-response-time-on-an-uneven-network)).
 - **[P]** *Pass* counts as answered, for zero point: nobody waits for who prefers not to answer. An answer is
   final once sent. No trial question: the round intro gives the rule.
@@ -255,8 +255,8 @@ and a mini-game, it only says that they have answered: it would be too long.
 ### Summary of the game
 
 **[D]** Shown with the podium: a synthesis on the main screen, the details of its player and team on each
-phone. The rest of this part is **[P]**. It stays until the screens leave, even once the game is closed. A
-game without any question that counts only has its podium.
+phone, the best member included. The rest of this part is **[P]**. It stays until the screens leave, even once
+the game is closed. A game without any question that counts only has its podium.
 
 **What counts.** Not a question cancelled, or that no phone answered. A passed or missing answer is a silence.
 A close answer is right; a song with only the artist or the title right is not. The shares of right answers,
@@ -439,12 +439,12 @@ rules file:
   writes the question and what was typed in the review file, once per player and question; the phone says
   thank you, and the admin has nothing to do.
 - **[P]** Flags and these traces stay when the question is then skipped.
-- **[P]** There is one review file per server, the input for correcting the packs, which its owner gets with a
-  command: flags, answers that players thought right (candidate variants) and each question's success rate. In
-  estimate, timeline, avoid the intruder and chain of memory, a success is an answer worth all the points. A
-  question skipped at the reveal does not count, nor does *categories* or a mini-game, which have nothing to
-  correct; a mini-game that is flagged is written with its name, its difficulty and the number that draws it
-  again, a sudoku with its whole grid. The file holds no nickname.
+- **[P]** There is one review file per server, the input for correcting the packs, read outside the game,
+  which its owner gets with a command: flags, answers that players thought right (candidate variants) and each
+  question's success rate. In estimate, timeline, avoid the intruder and chain of memory, a success is an
+  answer worth all the points. A question skipped at the reveal does not count, nor does *categories* or a
+  mini-game, which have nothing to correct; a mini-game that is flagged is written with its name, its
+  difficulty and the number that draws it again, a sudoku with its whole grid. The file holds no nickname.
 
 ## 6. Edge cases
 

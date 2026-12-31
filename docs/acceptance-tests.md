@@ -324,7 +324,7 @@ These cases also hold for the sudoku as a kind of round, in the games and settin
 | MINI-24 | Tap twice, very quickly, on the same place of two successive items | Only one item is answered | G3 | e2e |
 | MINI-25 | A mini-game's screens in light and dark mode | An automatic check finds no contrast below AA | G3 | e2e |
 | MINI-26 | Print the timeline of a game with two mini-games; flag one | Where each is planned, then a line for each: its right answers, the players' answers. The review file has the key that draws it again, and no success rate for it | S8, S11 | unit |
-| MINI-28 | Ten players in a mini-game | The main screen shows eight: furthest ahead first, then most points | G1 | unit |
+| MINI-28 | Ten players in a mini-game | The main screen shows eight: during the question, those furthest ahead; at the reveal, those with the most points | G1 | unit |
 | MINI-29 | Two rounds of one question, with actions, in French: reveal and ranking before a mini-game | Both screens' ranking announces the mini-game with its rule, then the next round. The phones say that an action is for the coming mini-game | S7, G1 | e2e |
 | MINI-30 | Load a game saved when mini-games could come inside a round, with one planned there and one before a round | The first never comes, the second does, and the game reaches its podium | S8, S11 | unit |
 | MINI-31 | Three rounds, a mini-game before the second: every reveal and ranking | On both screens, the first round's last reveal and ranking name the mini-game; the mini-game's ranking and reveal name the next kind of round. No other announcement, nor before the podium | S8, G1 | unit |

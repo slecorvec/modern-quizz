@@ -59,7 +59,8 @@ link with them.
   a player: see [Admin controls](game-flow.md#4-admin-controls).
 - **[D]** Admin and players can [flag a question](game-flow.md#5-questions-to-review), and a player whose
   typed answer was refused can tap "I was right". No score changes: this serves to improve the questions.
-- **[D]** The game ends with a [summary](game-flow.md#summary-of-the-game), not only a podium.
+- **[D]** The game ends with a [summary](game-flow.md#summary-of-the-game), not only a podium: a synthesis
+  on the main screen, and on each phone the details of its player and team, the best member included.
 - **[D]** The phone shows the [rules](game-flow.md#rules-on-the-phones) that a player could not guess, from
   the page where they join to the end.
 - **[P]** The phone shows the question too, for who cannot see the main screen. Sound and video play on the
@@ -123,7 +124,7 @@ Points of each round: [round-types.md](round-types.md#numbers-for-each-round).
   points without penalty (near estimate or year of a song, partly ordered timeline, hints that lower the
   prize, each word of *categories*); themes never twice in a row (within a round, when it
   [draws from every theme](#draw-of-the-questions)), unless a single one is left.
-- **[D]** The *rising ladder* has [its own points](round-types.md#rising-ladder).
+- **[D]** The *rising ladder* has [its own points](round-types.md#rising-ladder), won when a side leaves it.
 - **[D]** The last round counts double: on or off, chosen by the admin, **[P]** on by default. Gains and
   losses are doubled, not the price of actions. Nothing is doubled in a game of one round, nor in one that
   ends, for want of questions, before the last round planned.
@@ -163,8 +164,9 @@ application.
 - **[P]** The team has decided once every connected member has voted, else at the limit. An absent member back
   in time can still vote. The vote of a member who has left the screen counts, not that of one removed from
   the game.
-- **[P]** Outside the ladder, the team scores its answer with the time of the first vote for it: value and
-  speed bonus, or the penalty once. The other votes change nothing. Only blank votes, or none: 0.
+- **[P]** In *true or false* and *this one, that one or both*, the team scores its answer with the time of the
+  first vote for it: value and speed bonus, or the penalty once. The other votes change nothing. Only blank
+  votes, or none: 0.
 - **[P]** In a [duel](#duels), the two sides that play it vote too; the other teams keep the usual rule.
 - **[P]** What is said of a player (right answers, streak, average time) and the
   [adaptive difficulty](#adaptive-difficulty) follow each one's vote, not the team's answer.
@@ -504,13 +506,14 @@ status, are in [pack-format.md](pack-format.md).
   back a removed one, nor happens during a game: only the rounds of music, clips and pictures need an external
   service.
 - **[D]** The app also reads the packs of a folder put next to it.
-- **[D]** Music and film clips are **never** in the repository, **[P]** nor any copyrighted picture; freely
-  licensed pictures can be, with their credit.
-- **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted if public online. A pack
-  only holds their address; the browser of the main screen loads them during the game, like the excerpts of
-  Deezer, but for the [mystery star](#mystery-star), with free pictures only. **[P]** Three hosts are allowed,
-  in the code: Wikimedia Commons, credited at the reveal, the files of GitHub, for the pictures of PokéAPI,
-  and the public pictures of Steam; that of TMDB too, once the host has its key.
+- **[D]** Music and film clips are **never** in the repository; **[P]** freely licensed pictures
+  can be, with their credit.
+- **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted if public online, but
+  never in the repository nor on the server. A pack only holds their address; the browser of the main screen
+  loads them during the game, like the excerpts of Deezer, but for the [mystery star](#mystery-star), with
+  free pictures only. **[P]** Three hosts are allowed, in the code: Wikimedia Commons, credited at the reveal,
+  the files of GitHub, for the pictures of PokéAPI, and the public pictures of Steam; that of TMDB too, once
+  the host has its key.
 - **[P]** The posters come from [TMDB](https://www.themoviedb.org), whose official service gives their address
   to the server. It takes a free key from the host ([how](install.md#film-posters)): without one, no poster.
   The key is never written in a journal nor sent to a screen. With it, the page shows the sentence that TMDB

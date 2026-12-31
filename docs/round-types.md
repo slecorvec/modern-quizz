@@ -111,14 +111,16 @@ time, each side (a team, or a player alone) on its own ladder.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Points | 50 | 100 | 150 | 200 | **300** | 380 | 460 | 550 | 650 | **800** | 950 | 1100 | 1300 | 1600 | 2000 |
 
+- **[D]** No speed bonus, and more time to think than in the other rounds, **[P]** those where one sorts, or
+  writes several answers, aside.
 - **[D]** Questions 5 and 10 are *safe levels*: once reached, their points cannot be lost.
 - **[D]** At any question, a side can **stop** and keep the points it has reached. **[P]** It decides after
   reading the question, with a button in the place of *Pass*, or beside it in a team. Not only at the safe
   levels, where nobody risks anything. Time running out counts as stopping.
 - **[D]** A wrong answer brings the side down to its last safe level, or to 0 before the first. **[P]** It has
   left the ladder, without another penalty.
-- **[P]** The points are added to the score when the side leaves the ladder: stop, mistake or top. The round
-  ends when nobody climbs any more. If the admin stops the game, those still climbing get what they have
+- **[D]** The points are added to the score when the side leaves the ladder: **[P]** stop, mistake or top. The
+  round ends when nobody climbs any more. If the admin stops the game, those still climbing get what they have
   reached.
 - **[P]** Whoever has left the ladder, or arrived during the round, is in **the audience**: they still answer,
   for 10 points per right answer, without a penalty nor a lifeline.
@@ -351,8 +353,9 @@ Pokémon.
 - **[P]** *Silhouette*: a Pokémon can be a black shape instead, which takes its colours during the last five
   seconds.
 - **[D]** A single try, the value falls with time as in *four hints*, and a wrong answer costs nothing.
-  **[P]** The instants follow the same rules as [those of the hints](#numbers-for-each-round), without a
-  margin after them: the picture does not change at once, as a hint does.
+  Spelling is [tolerated](#typed-answers). **[P]** The instants follow the same rules as [those of the
+  hints](#numbers-for-each-round), without a margin after them: the picture does not change at once, as a hint
+  does.
 - **[P]** The reveal shows the clear picture, the answer, and the credit of the picture when it has one.
 - **[P]** The question waits for its picture, replaces it, ends the round or pauses the game as a
   [blind test](#music-blind-test) does for its music.
