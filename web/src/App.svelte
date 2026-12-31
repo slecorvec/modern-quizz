@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { i18n } from './lib/i18n.svelte.ts'
+  import { i18n, t } from './lib/i18n.svelte.ts'
   import { loadInfo } from './lib/session.svelte.ts'
   import Home from './screens/Home.svelte'
   import Host from './screens/Host.svelte'
@@ -18,6 +18,9 @@
 
 {#if path === '/new'}
   <Setup />
+{:else if path === '/debate'}
+  <!-- Its list of characters is of no use to a phone. -->
+  {#await import('./screens/Debate.svelte') then { default: Debate }}<Debate />{:catch}<main><p>{t('failed')}</p></main>{/await}
 {:else if host}
   <Host code={host} />
 {:else if player}

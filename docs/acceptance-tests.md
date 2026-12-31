@@ -27,7 +27,7 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 *this one, that one or both*, *chain of memory*, *choose your risk*, *true or false*,
 *four hints*, *estimate*, *timeline*, *categories* and *rising ladder*,
 the mini-games, *small sudoku* among them, the duels, the bonus tokens, the shared pot, the mystery star,
-simple teams, and the actions.
+simple teams, and the actions. The [debate](#debate) too.
 
 **Out of scope:** the videos of games from Steam, Open mode.
 
@@ -65,6 +65,25 @@ follow the order of the situations.
 | SETUP-23 | See *short*, *medium* and *long* on the setup page, in French and English, before touching anything; then keep two kinds and two rounds; one round and one theme; no theme | Each button has its number of questions before any tap, approximate since there are more kinds than rounds. All three follow at once, with an "≈" when the draw of the kinds decides. Without a question to ask, no number is shown | S8, G2 | e2e |
 | SETUP-24 | Ask the server for breaks of 5, 45, 300 s; 4, 301, 7.5 s; none given | Created; refused; created | S8 | network |
 | SETUP-25 | On the setup page, shorten the break after each question, then lengthen the one between two games, up to the last step; play one question | Each tap moves one step and changes the duration; at a last step, the button is disabled. The reveal lasts the time chosen | S8, G2 | e2e |
+
+## Debate
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| DEBATE-01 | From the setup of a game, follow the link to the debate | The rules open first: the whole character counts, those whose power is absolute, without a ceiling or too abstract are banned. Then a character to rank. No game is created, no connection opened, no QR code shown. A button opens the rules again | S2 | e2e |
+| DEBATE-02 | Rank cards in a tier, move one to another tier, set aside one of the board, then the one of the pile; do the same without any card left | Each card is in one place only, at the end of its tier; the pile only moves when its card is used. Nothing happens without a card | S2 | unit |
+| DEBATE-03 | Blind: fill nine places, one of them twice; swap with the free place, then two others, then once more | A taken place refuses. Two swaps, not three. The last card fills the last place | S2 | unit |
+| DEBATE-04 | Duel: the champion wins twice, then loses; play with one character, and with none | The winner stays, with its wins in a row, one for a new champion. Nothing happens without an opponent | S2 | unit |
+| DEBATE-05 | Tier list: place by tapping, move by tapping then by dragging, drag the card on show, tap the empty part of a row, undo, set aside; change the question, then the way to rank, and undo; at the end of the pile, set aside a card of the board | Each action does what it says. Undo brings the board back, and leaves the question | S2 | e2e |
+| DEBATE-06 | Blind: with a swap, drop the card on a taken place, set it aside while another one is chosen, fill the ten places, reload the page, then play duels | The drop changes nothing; only the card on show leaves. The screen says that the top 10 is full, with nothing left to set aside. The board is found again, without the rules opening. The winner of a duel stays on the left | S2 | e2e |
+| DEBATE-07 | Add characters: with and without a work, an empty line, a name already in the list, the same name twice | One card for each new name | S2 | unit |
+| DEBATE-08 | Open a board kept by the browser: as it was, after two characters left the list, damaged | The same board; the same one without them; a new one | S2 | unit |
+| DEBATE-09 | Apply the choice of the characters without a change; then switch every kind off and add two characters, one of them written as HTML; undo, make the change again, rank both, then reload | Without a change, the board stays. Undo brings the old one back. Then only these two come, the second one as typed. Then the screen says that no character is left. The reload finds them again | S2, S10 | e2e |
+| DEBATE-10 | Read the list of characters | No name twice, ten characters of each kind or more, a picture for most of them, all on Wikimedia, whose address leads to the page of its file | S2, S9 | unit |
+| DEBATE-11 | Look at twelve characters with the site of the pictures, then without it | A picture and a link to its source, or initials; initials for all of them without the site | S2, S9 | e2e |
+| DEBATE-12 | The rules, the choice of the characters and the three ways to rank, with cards, at 320, 768, 1920 and 3840 px, light and dark, in French and in English | Nothing overflows sideways, no text is cut, no contrast below AA. A long question may end with an ellipsis | S2 | e2e |
+| DEBATE-13 | Add characters, two of them already in the list, one by its English name; start a duel, rename the champion, undo; change the language with a question of the app, then with one typed | Those two do not come twice. Undo brings back the duel, its champion and the list of that time. The question of the app follows the language, the one typed stays | S2 | e2e |
+| DEBATE-14 | Change of card while the site of the pictures does not answer; then open the page while its file cannot be loaded | Never the picture of the card before. A sentence says that the server does not answer | S2, S9 | e2e |
 
 ## Lobby
 
@@ -698,7 +717,7 @@ A *picture* is a file of a pack, an address, or a film poster. The main screen s
 | PICT-07 | Load a pack with pictures by address, by file with its credit, by film; with an address in `http`, on another host, or on an allowed host with a name and a port; a file missing, without credit, or out of its folder; two sources at once, none, an unknown effect | The first ones are played; each fault is reported and leaves out only its question | S9, K | unit |
 | PICT-08 | Load a pack with questions on posters, without a key; with one | Not counted at setup nor drawn, nothing reported; counted and drawn | S9, I | unit |
 | PICT-09 | With a simulated TMDB, ask the server for the picture of the running question with the game's key; with a wrong key, with another question's number; for the same film again; when TMDB refuses, does not answer, or gives something else than a poster | The poster's address, in the game's language; refusals; TMDB is asked once per film; "not found". The TMDB key is in no answer, journal or line printed by the server | S9, S10, I | network |
-| PICT-10 | Ask for a pack's file in the same way; read the pages' security header, with and without the TMDB key | The file, then refusals; pictures allowed only from the server and the three hosts, and from TMDB with a key only | S9, S10 | network |
+| PICT-10 | Ask for a pack's file in the same way; read the pages' security header, with and without the TMDB key | The file, then refusals; pictures allowed only from the server and the four hosts, and from TMDB with a key only | S9, S10 | network |
 | PICT-11 | Play a picture on a main screen 1920 px wide, then 768 px wide | Nothing before the answers open; then a blur of the same share of the width on both, at least 5 % at the start, which only goes down; at the reveal, the clear picture, the answer and its credit. The page never holds the address nor the file name. Phones say to look at the main screen, with only *I know it!*, which gives way to the answer, and *Pass*; they ask nothing to any other site | S10, G3, R | e2e |
 | PICT-12 | The same on a screen that asks for less motion | The blur goes down in four steps | R | e2e |
 | PICT-13 | Play a silhouette | A black shape until the last five seconds, then its colours, also at the reveal | R | e2e |

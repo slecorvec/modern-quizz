@@ -116,9 +116,9 @@ All statuses are played. A question found wrong is corrected or removed from the
 - A `picture` has one source, and one only:
   - `file`, the name of a file of the `media` folder of the pack, for a picture under a free licence. It
     needs a `credit`: author and licence, shown at the reveal;
-  - `url`, an address in `https` that the main screen loads during the game. The code allows three hosts
-    (`shared/pictures.ts`): `upload.wikimedia.org`, `raw.githubusercontent.com` and
-    `shared.akamai.steamstatic.com`. `credit` is optional, and expected for Wikimedia Commons;
+  - `url`, an address in `https` that the main screen loads during the game. The code allows four hosts
+    (`shared/pictures.ts`): `upload.wikimedia.org`, `thumb.wikimedia.org`, `raw.githubusercontent.com`
+    and `shared.akamai.steamstatic.com`. `credit` is optional, and expected for Wikimedia Commons;
   - `tmdb`, the number of a film at TMDB, for its poster. Without
     [a key](install.md#film-posters), the question does not exist.
 - `effect`: `silhouette` needs a picture with a transparent background.

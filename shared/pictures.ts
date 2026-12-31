@@ -1,6 +1,8 @@
 /** Hidden pictures: the only sites that the browser of the main screen may load one from. */
 export const pictureHosts = [
   'upload.wikimedia.org',
+  // Where Wikimedia serves its reduced copies from.
+  'thumb.wikimedia.org',
   'raw.githubusercontent.com',
   'shared.akamai.steamstatic.com',
 ]
