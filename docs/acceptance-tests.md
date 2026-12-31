@@ -449,7 +449,7 @@ Unless stated otherwise, every player is alone, the shared pot is on, and the ro
 | POT-11 | A rules file with other values for the pot | The points to share and the limit are those of the file | R, I | unit |
 | POT-12 | A pot round of *choose your risk* in French, phones of 320 px, main screen of 1920 × 1080 | Both screens announce "Cagnotte : 300 points à partager" and have the four choices, without scrolling. The reveal says between how many the points were shared. Nothing overflows at any size | G1, S12 | e2e |
 | POT-13 | A pot round of *four hints* in English; on the setup page, *Shared pot* untouched, then switched off; read the rules | On at first, explained in a box. No value next to *Send*. The rules mention the pot only when on. The duration does not change | S8, G2, G3 | e2e |
-| POT-14 | Start many games of two rounds of *true or false* and *estimate*, the last doubled, with three players, then two: the options that the rules on the phones follow, before and after the start | Before the start, the pot is announced. After it, only in the games that have one, never with two players | G3, S8 | unit |
+| POT-14 | Start many games of two rounds of *true or false* and *estimate*, the last doubled, with three players, then of two to five rounds with two: the options that the rules on the phones follow, before and after the start | Before the start, the pot is announced. After it, only in the games that have one, never with two players | G3, S8 | unit |
 
 ## Mystery star
 

@@ -317,7 +317,7 @@ it('[POT-14] the rules speak of a pot only when the game has one', () => {
     seen.add(has)
     own.game.dispose()
 
-    const pair = lobby({ nicks: names.slice(0, 2), settings: { kinds, pot: true, rounds: 2, lastDouble: true } })
+    const pair = lobby({ nicks: names.slice(0, 2), settings: { kinds, pot: true, rounds: 2 + (i % 4), lastDouble: true } })
     pair.game.admin({ do: 'start' })
     expect([host(pair).options.pot, view(pair, 0).options.pot]).toEqual([false, false])
     pair.game.dispose()
