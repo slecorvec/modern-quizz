@@ -813,7 +813,14 @@
     }
     /* One source after the other, and not one per line. */
     footer {
+      position: relative;
       display: block;
+    }
+    /* Beside the line of the packs. */
+    footer > :global(a) {
+      position: absolute;
+      top: 0.75rem;
+      right: 0;
     }
     footer p {
       display: inline;
@@ -829,6 +836,12 @@
       footer fieldset,
       .options {
         gap: 0.4rem;
+      }
+      summary {
+        padding-block: 0.35rem;
+      }
+      footer > :global(a) {
+        top: 0.35rem;
       }
       .kind,
       .theme {

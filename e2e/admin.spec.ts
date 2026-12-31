@@ -592,8 +592,9 @@ for (const focus of ['nothing', 'the button Next, just clicked', 'a dialog, just
     await host.keyboard.press('Space')
     // A third press while it is about to resume.
     await expect(ana.getByRole('heading', { name: /Reprise/ })).toBeVisible()
+    await expect(button(host, 'Pause')).toBeVisible()
     await host.keyboard.press('Space')
-    await expect(paused(ana)).toBeVisible()
+    for (const page of [host, ana]) await expect(paused(page)).toBeVisible()
     await host.keyboard.press('Space')
     for (const page of [host, ana]) await expect(asked(page)).toHaveText(text)
     await expect(button(ana, 'Passer')).toBeEnabled()

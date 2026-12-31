@@ -124,6 +124,7 @@ const quick = mergeRules({
     timeline: { questions: 1, limit: 4 },
     music: { questions: 1, limit: 4 },
     film: { questions: 1, limit: 4 },
+    videogame: { questions: 1, limit: 4 },
     year: { questions: 1, limit: 4 },
     witness: { questions: 1, limit: 4, excerpt: 1 },
     list: { questions: 1, limit: 4 },
@@ -1103,7 +1104,7 @@ describe.concurrent('bad network', () => {
       if (waited && phase === 'loading') host.client.send({ type: 'track', question: waited.id, ok: true })
     }
     host.admin({ do: 'start' })
-    // Seventeen questions: about 57 s when nothing is late.
+    // Twenty-one questions: about 65 s when nothing is late.
     await host.phase('podium', 120_000)
     await Promise.all(players.map((player) => player.phase('podium')))
 
@@ -1126,7 +1127,7 @@ describe.concurrent('bad network', () => {
         expect(result!.verdict).toBe(i % 5 === 4 ? 'none' : 'right')
       }
       // Two, two, three for the ladder, then one of each other kind: all counted, none twice.
-      expect(acknowledged.size).toBe(20)
+      expect(acknowledged.size).toBe(21)
       expect([...points.keys()].sort()).toEqual([...acknowledged].sort())
       expect(total([...points.values()])).toBe(score)
       if (i % 5 === 4) expect(score).toBe(0)

@@ -9,10 +9,10 @@
 </script>
 
 {#if mini}
-  <p>{t('miniBefore', { name: mini.name })}<br /><small>{mini.rule}</small></p>
+  <p>{t('miniBefore', { name: mini.name })} <small>{mini.rule}</small></p>
   {#if round}<p class="soft">{t('nextRound')} : {round.name}</p>{/if}
 {:else if round}
-  <p>{t('nextRound')} : <b>{round.name}</b><br /><small>{round.rule}</small></p>
+  <p>{t('nextRound')} : <b>{round.name}</b>. <small>{round.rule}</small></p>
 {/if}
 
 <style>

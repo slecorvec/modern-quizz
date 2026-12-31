@@ -34,7 +34,7 @@ async function refused(page: Page) {
 test('[SETUP-09] a newcomer has two choices only', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await page.goto('/')
-  await expect(page.getByRole('link')).toHaveText([w.newGame])
+  await expect(page.locator('main > a')).toHaveText([w.newGame])
   await expect(page.getByRole('textbox')).toHaveCount(1)
   await expect(page.getByLabel('Code de la partie')).toBeVisible()
   // The third button changes the language of the page.
@@ -67,7 +67,7 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
   await back.getByRole('link', { name: 'Nouvelle partie' }).click()
   await expect(back.getByRole('button', { name: w.create })).toBeEnabled()
   await back.goto('/')
-  await expect(back.getByRole('link')).toHaveText([w.newGame])
+  await expect(back.locator('main > a')).toHaveText([w.newGame])
 })
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
@@ -328,7 +328,7 @@ test('[UI-20] the source code can be found from the first pages', async ({ page,
     // At the bottom of the page: nothing below it.
     const under = await link(page).evaluate((a) => {
       const { bottom } = a.getBoundingClientRect()
-      return [...document.querySelectorAll('button, input, h1, h2')].filter((e) => e.getBoundingClientRect().top > bottom).length
+      return [...document.querySelectorAll('button, input, h1, h2')].filter((e) => e.checkVisibility({ contentVisibilityAuto: true }) && e.getBoundingClientRect().top > bottom).length
     })
     expect(under, address).toBe(0)
   }
@@ -413,7 +413,7 @@ test('[SETUP-17] each element explains itself', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(tip).toHaveText(/série de questions/)
   const difficult = page.getByRole('radio', { name: 'Normale' })
-  for (let i = 0; i < 6 && !(await difficult.evaluate((one) => one === document.activeElement)); i++) {
+  for (let i = 0; i < 10 && !(await difficult.evaluate((one) => one === document.activeElement)); i++) {
     await page.keyboard.press('Tab')
   }
   await expect(difficult).toHaveAccessibleDescription(/niveau 1-3/)

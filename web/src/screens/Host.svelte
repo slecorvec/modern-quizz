@@ -453,7 +453,7 @@
     </header>
 
     <main
-      class={{ filmed, beside: onScreen && phase === 'reveal', halted: view.paused }}
+      class={{ filmed, beside: (onScreen || (question?.kind === 'videogame' && image)) && phase === 'reveal', halted: view.paused }}
       style:--above="{above}px"
     >
       {#if filmed && phase && ['loading', 'reading', 'question', 'holding', 'reveal'].includes(phase)}
@@ -1694,6 +1694,12 @@
       top: var(--pad);
       right: var(--pad);
       width: var(--wide);
+    }
+    .beside > :global(.frame) {
+      position: absolute;
+      top: var(--pad);
+      right: var(--pad);
+      width: min(var(--wide), 45vh * var(--ratio));
     }
   }
   @media (max-width: 640px) {

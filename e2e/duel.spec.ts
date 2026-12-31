@@ -355,7 +355,7 @@ test('[DUEL-25] the setting, and the rules that the players read', async ({ brow
     await page.goto('/new')
     const box = page.getByLabel(w.duels, { exact: true })
     await expect(box).toBeChecked()
-    await expect(page.locator('label', { has: box })).toHaveAttribute('data-tip', /40 secondes, non comptées/)
+    await expect(page.locator('label', { has: box })).toHaveAttribute('data-tip', /pas comptés dans la durée/)
     const duration = () => page.getByText(/Environ \d+ min/).innerText()
     await page.getByLabel(w.games).uncheck()
     const before = await duration()
