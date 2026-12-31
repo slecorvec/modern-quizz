@@ -429,9 +429,9 @@ describe('a game with every kind', () => {
     }
     const offered = offeredKinds.filter((kind) => kind !== 'ladder')
     const cases = [
-      ...[15, 17, 26].map((rounds) => ({ rounds, all: offered })),
+      ...[16, 18, 28].map((rounds) => ({ rounds, all: offered })),
       // The settings of an older game.
-      ...[16, 18, 27].map((rounds) => ({ rounds, all: kinds.filter((kind) => kind !== 'ladder') })),
+      ...[17, 19, 29].map((rounds) => ({ rounds, all: kinds.filter((kind) => kind !== 'ladder') })),
     ]
     for (const { rounds, all } of cases) {
       for (let i = 0; i < 60; i++) {
@@ -451,7 +451,7 @@ describe('a game with every kind', () => {
     }
   })
 
-  it.each([3, 8, 10])('[FLOW-19] fifteen kinds for %d rounds: any of them can be left out', (rounds) => {
+  it.each([3, 8, 10])('[FLOW-19] sixteen kinds for %d rounds: any of them can be left out', (rounds) => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const all = offeredKinds.filter((kind) => kind !== 'ladder')
     const over = { themes: library.themes.map(({ id }) => id), packs: library.packs.map(({ name }) => name) }
@@ -525,6 +525,7 @@ describe('a game with every kind', () => {
     ['timeline', 4, 45],
     ['sudoku', 3, 60],
     ['film', 6, 30],
+    ['videogame', 8, 30],
     ['year', 5, 25],
     ['witness', 5, 15],
   ] as const)('[FLOW-17] %s: %d questions of %d s', (kind, count, limit) => {

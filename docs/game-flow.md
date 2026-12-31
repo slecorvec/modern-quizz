@@ -194,8 +194,8 @@ round that draws from every theme, each question shows its own, here and on the 
 +----------------------------------------------------------------+
 ```
 
-- **[D]** Exception: in *choose your risk*, *music blind test* and *film clips*, the choices are not
-  shown on the main screen before the reveal, otherwise the free answer is given away.
+- **[D]** Exception: in *choose your risk*, *music blind test*, *film clips* and *which video game*,
+  the choices are not shown on the main screen before the reveal, otherwise the free answer is given away.
 - **[P]** A hidden picture is on the main screen only, a flag on every screen.
 - **[P]** Estimate shows the unit, and the clue if there is one; timeline the five items, in the same
   shuffled order as the phones, between the two ends of the axis; sudoku the grid to solve; categories

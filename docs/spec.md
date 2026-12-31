@@ -2,7 +2,7 @@
 
 **Status: 1.10, 2026-12-30**, from version 1.0 validated by the owner on 2026-12-27 and their
 decisions since. Stage 1 of section 12 is implemented, and stage 2: the music blind test, the hidden
-picture, film clips, year of a song and *witness*. **V1**
+picture, *which video game*, film clips, year of a song and *witness*. **V1**
 is the Live use, without music, pictures or clips. Two marks keep the origin of each rule:
 
 - **[D]** asked by the owner: only the owner changes it;
@@ -297,7 +297,8 @@ real games.
 
 - **[D]** Kinds of rounds: classic questions, music blind test, film clips to recognise, songs
   whose year is to guess, questions on what an excerpt has just shown (*witness*), pictures from
-  films, series and comics to recognise. Very short
+  films, series and comics to recognise, **[D]** video games to recognise from a screenshot, an artwork,
+  a logo, a music or a sound. Very short
   [mini-games](#mini-games) come between them. **[D]** Since then, *categories*, a word game.
 - **[D]** Before starting, the admin switches on or off: teams, last round doubled, mini-games, duels, bonus
   tokens, shared pot, mystery star, each theme, each kind of round (video, blind test, pictures…).
@@ -513,7 +514,7 @@ The one of *Les 12 coups de midi*. Its numbers are in [round-types.md](round-typ
 - **[P]** A group of *this one, that one or both* is not a sub-theme, although its questions name it in
   `subtheme`: it is always in the rest.
 - **[P]** A question whose sub-theme is off is never asked, whatever the kind of round, nor is a title of
-  the blind test or of the film clips offered as a wrong choice. The music of a folder has no sub-theme: it is in the rest.
+  the blind test, of the film clips or of *which video game* offered as a wrong choice. The music of a folder has no sub-theme: it is in the rest.
   Hidden pictures follow it too, the one that replaces another included. *Fun with flags* has no theme,
   so no sub-theme either: it stays whole, whatever is off.
 - **[P]** The theme stays the unit of the draw: with a single sub-theme on, it comes as often as another
@@ -591,7 +592,7 @@ The fields are described in [pack-format.md](pack-format.md).
 - **[D]** Questions come from modules, one per source: a command downloads them and writes a pack,
   which the host can keep outside the repository. **[P]** An import never changes nor brings back a
   question corrected or removed in the pack, and never happens during a game: a game needs no
-  external service, the online blind test, the clips and the hidden pictures aside.
+  external service, the rounds of music, clips and pictures aside.
 - **[D]** The app also reads the packs of a folder put next to it.
 - **[D]** Music and film clips are **never** in the repository. **[P]** The same goes for any
   copyrighted picture; freely licensed pictures can be in the repository, with their credit.
@@ -650,7 +651,7 @@ The fields are described in [pack-format.md](pack-format.md).
   admin or of a player, a recovery code, or an address. What the server prints, which Docker keeps for
   as long as it likes, has no nickname, no team name and no answer.
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to
-  a phone before the question closes. In *choose your risk*, *music blind test*, *film clips* and
+  a phone before the question closes. In *choose your risk*, *music blind test*, *film clips*, *which video game* and
   *witness*, a phone gets the four choices with the question, without which one is right: asking the server for them after
   the choice of risk would cost time on a slow network. In *categories*, nothing says who wrote the words
   put to the vote.
@@ -747,10 +748,10 @@ where noted, by hand.
    6. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
 2. **Media rounds**, after a working V1: music blind test, hidden picture, **[D]** film clips, year
-   of a song and *witness* (done).
+   of a song, *witness* and *which video game* (done).
 3. **Open**: own pace, high scores, load test with 300 players
    on 4G conditions, automatic deletion.
-4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it) and clips of video games from
+4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it) and videos of games from
    Steam, then other round types.
 
 ## 13. To prepare
@@ -774,6 +775,7 @@ where noted, by hand.
   | `wwtbm` | fr | none stated | 930: choice |
   | `wikidata` | fr, en | CC0 | 2,224 in each language: choice, true or false, estimate, timeline, 368 lists for *avoid the intruder* |
   | `pictures` | fr, en | CC0, the pictures at their own sites | 1,024 in each language: hidden picture, from 94 paintings to 180 Pokémon by subject |
+  | `which-game` | fr, en | 0BSD, the pictures at Steam, the excerpts at Deezer | 307 in each language: 117 screenshots, 54 artworks, 69 logos, 65 musics and 2 sounds of 204 video games |
   | `game-shows` | fr, en | 0BSD | in French 86 lists, 29 groups of 12 items for *this one, that one or both* and 43 *chains of memory*; in English 10 groups and 17 chains |
 
   The videos of the rounds of clips are in three more packs: `youtube-films`, `youtube-years` and

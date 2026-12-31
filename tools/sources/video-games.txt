@@ -247,11 +247,10 @@
 3074203131 | 3 | Donkey Kong 64 | = | Donkey Kong; DK64 | Jungle Japes, Grant Kirkhope
 1535306112 | 4 | Banjo-Kazooie | = | Banjo | Mumbo’s Mountain, Grant Kirkhope
 959754382 | 3 | Streets of Rage | = |  | The Street of Rage, Yuzo Koshiro
-996956002 | 3 | Mass Effect 2 | = | Mass Effect | Suicide Mission, Jack Wall
+740380332 | 3 | Mass Effect | = |  | Mass Effect Theme, Jack Wall
 71249019 | 3 | Assassin’s Creed III | = | Assassin’s Creed; Assassin’s Creed 3 | Main Theme, Lorne Balfe
 1981127617 | 4 | God of War Ragnarök | = | God of War | Blood Upon the Snow, Hozier and Bear McCreary
 
 [sounds]
 2801697692 | 1 | Pac-Man | = | Pacman | La mélodie du départ/The tune of the start
-2801697842 | 2 | Pac-Man | = | Pacman | Une partie en cours/A game being played
 1402032782 | 3 | Sonic the Hedgehog | = | Sonic | La vie supplémentaire/The extra life

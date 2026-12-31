@@ -1898,7 +1898,7 @@ export class Game {
     const from = revealed ? (phase === 'reveal' ? history.at(-1) : null) : current
     const question = from && this.find(from.key)
     if (question?.type === 'game' && !isSound(question.shows)) {
-      return { id: from!.id!, url: question.url ?? null, effect: question.shows === 'logo' ? 'blur' : 'none' }
+      return { id: from!.id!, url: question.url ?? null, effect: question.shows === 'logo' ? 'logo' : 'none' }
     }
     if (question?.type !== 'picture') return null
     return { id: from!.id!, url: question.url ?? null, effect: question.effect ?? 'blur' }

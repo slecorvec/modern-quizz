@@ -338,6 +338,7 @@ describe('number of questions', () => {
       timeline: [2, 4, 6],
       music: [5, 10, 15],
       film: [3, 6, 9],
+      videogame: [4, 8, 12],
       year: [3, 5, 8],
       witness: [3, 5, 8],
       picture: [2, 4, 6],

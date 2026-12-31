@@ -28,10 +28,11 @@ the neutral names below, and so does the app where no show fits, or none in that
 | Chain of memory | Burger de la mort | Chain of Death |
 | Hidden picture | Image mystère | Mystery picture |
 | Fun with flags | Drapeaux | Fun with Flags |
+| Which video game | Retrouve le jeu vidéo | Name that game |
 
 | Engine | Round types | Inspiration |
 | --- | --- | --- |
-| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Rising ladder](#rising-ladder), [Fun with flags](#fun-with-flags), [This one, that one or both](#this-one-that-one-or-both), One truth among inventions, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
+| **Choice** (tap one answer) | Hidden choice (one of two answers is masked), True or false, Two or four choices or free answer, [Which video game](#which-video-game), [Rising ladder](#rising-ladder), [Fun with flags](#fun-with-flags), [This one, that one or both](#this-one-that-one-or-both), One truth among inventions, Common point, Missing link | Les 12 coups de midi, Tout le monde veut prendre sa place, Qui veut gagner des millions, Burger Quiz |
 | **Several choices** (tap all those that fit) | [Avoid the intruder](#avoid-the-intruder) | Les 12 coups de midi |
 | **Memory** (look first, answer later) | [Chain of memory](#chain-of-memory) | Burger Quiz |
 | **Typed answer** ([tolerates spelling](#typed-answers)) | Rapid fire in 60 s, Music blind test, Missing lyrics, Whose voice, What is this sound, Film line, Riddle | Les 12 coups de midi, N'oubliez pas les paroles |
@@ -78,6 +79,7 @@ one game, at setup, the *rising ladder* and the *chain of memory* aside.
 | Hidden picture | 4 | 30 s | 100, then 70 after 10 s, 40 after 20 s, 10 after 25 s |
 | Fun with flags | 8 | 15 s | 100 |
 | Film clips | 6 | 30 s | 100 with four choices, 150 typed |
+| Which video game | 8 | 30 s | 100 with four choices, 150 typed |
 | Year of a song | 5 | 25 s | 100, 75, 50, 25 up to a gap of 2, 4, 8, 16 years |
 | Witness | 5 | 15 s, after the excerpt | 100 |
 
@@ -87,7 +89,7 @@ one game, at setup, the *rising ladder* and the *chain of memory* aside.
 - *Rounding*: the result of a question is rounded once, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** never in four
   hints, estimate, year of a song, timeline, chain of memory, categories, mini-games and hidden picture.
-  **[P]** *Film clips* and *witness* count as choice and typed rounds.
+  **[P]** *Film clips*, *which video game* and *witness* count as choice and typed rounds.
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time. The notes
   gave 15 seconds, for answers said aloud; typing on a phone needs more, and the question ends
   early when everybody has answered.
@@ -112,8 +114,8 @@ one game, at setup, the *rising ladder* and the *chain of memory* aside.
   main screen, and at the reveal. **[P]** They are read in the `direction` sentence of the question; when it
   has another form, the sentence is shown instead.
 - *Categories*: see [below](#categories).
-- *Music blind test*, *avoid the intruder*, *this one, that one or both*, *chain of memory*, *hidden picture* and
-  *fun with flags*: see [below](#music-blind-test).
+- *Music blind test*, *avoid the intruder*, *this one, that one or both*, *chain of memory*, *hidden picture*,
+  *which video game* and *fun with flags*: see [below](#music-blind-test).
 - *Film clips*, *year of a song*, *witness*: see [Clips](#clips).
 - The difficulty rises within a round of *choose your risk* and of *rising ladder*, and is mixed in the
   others. It can also [follow the players](spec.md#adaptive-difficulty) during the game.
@@ -408,6 +410,21 @@ dishes, and Pokémon.
   give the answer to a curious eye.
 - **[D]** Pictures under copyright are accepted as long as they are public online. They are never in the
   repository nor on the server: see [the specification](spec.md#9-question-packs).
+
+### Which video game
+
+**[D]** Find the video game from one clue: a screenshot, an artwork, its logo, a music or a sound.
+
+- **[P]** Each player first chooses four choices or a free answer, as in the *film clips*. The choices follow
+  the rules of the [music blind test](#music-blind-test), and only the phones show them before the reveal.
+- **[D]** A screenshot never shows the interface of the game. **[P]** Neither does it show its title, nor does
+  an artwork: each one was looked at.
+- **[P]** A screenshot or an artwork is clear from the first second. A logo holds the name of the game: it is
+  blurred, less and less, but never enough to be read, and is clear at the reveal only.
+- **[P]** A music or a sound is an excerpt of 15 seconds, played by the main screen.
+- **[P]** The clues are mixed in a round, and a game to find comes once per game, whatever the clue.
+- **[P]** The question waits for its picture or its sound, and is replaced when it cannot be loaded, like a
+  hidden picture or a track of the blind test.
 
 ### Fun with flags
 

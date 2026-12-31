@@ -142,6 +142,15 @@ const samples: Record<Exclude<Kind, 'ladder'>, (table: Table) => [Choose, unknow
       [four(title), title],
     ]
   },
+  videogame: (table) => {
+    const { theme, number } = right(table)
+    const title = `Game ${number} ${theme}`
+    return [
+      [typed(title), title],
+      [typed('Nothing like it'), 'Nothing like it'],
+      [four(title), title],
+    ]
+  },
   year: () => [
     [guess(1984), 1984],
     [guess(1990), 1990],

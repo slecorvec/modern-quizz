@@ -317,6 +317,10 @@ const good = (view: PlayerView, play?: (view: PlayerView) => number[]): Answer =
     const [theme, n] = question.text.replace('?', '').split(' ')
     return { mode: 'typed', text: `Film ${n} ${theme}` }
   }
+  if (question?.kind === 'videogame') {
+    const [theme, n] = question.text.replace('?', '').split(' ')
+    return { mode: 'typed', text: `Game ${n} ${theme}` }
+  }
   if (question?.kind === 'year') return { mode: 'number', value: 1984 }
   const right = question?.kind === 'witness' ? 'Red' : 'Danube'
   return { mode: 'four', choice: question!.choices!.indexOf(right) }

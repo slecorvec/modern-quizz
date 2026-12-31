@@ -408,6 +408,7 @@ describe('plan', () => {
     expect(estimateSeconds(rules, ['ladder'])).toBe(1523)
     expect(estimateSeconds(rules, ['music'])).toBe(945.5)
     expect(estimateSeconds(rules, ['film'])).toBe(641)
+    expect(estimateSeconds(rules, ['videogame'])).toBe(812)
     expect(estimateSeconds(rules, ['year'])).toBe(536.75)
     // Its reading time is that of the excerpt.
     expect(estimateSeconds(rules, ['witness'])).toBe(559.25)

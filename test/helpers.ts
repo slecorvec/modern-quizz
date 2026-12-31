@@ -114,6 +114,19 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
           youtube: videoOf(`w${i}${theme}`),
           start: 12.5,
         },
+        // A picture, a logo and a music in turn.
+        {
+          ...base,
+          key: `t/${theme}-v${i}`,
+          type: 'game',
+          answer: `Game ${i} ${theme}`,
+          ...(i % 3 === 2
+            ? { shows: 'music', deezer: 2000 + i }
+            : {
+                shows: i % 3 ? 'logo' : 'screenshot',
+                url: `https://shared.akamai.steamstatic.com/${theme}/${i}.jpg`,
+              }),
+        },
       )
     }
   }
