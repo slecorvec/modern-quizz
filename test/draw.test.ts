@@ -321,6 +321,32 @@ describe('number of questions', () => {
     }
   })
 
+  it('[DRAW-16] a kind that takes the place of another one is not that of the round before or after', () => {
+    const library = withQuestions(testLibrary(60), (questions) => [
+      ...questions.filter(({ type }) => type !== 'truefalse'),
+      ...many(3, 'few'),
+    ])
+    const played = (plan: Kind[], kinds: Kind[]) => {
+      const table = lobby({ library, settings: { kinds, rounds: plan.length } })
+      table.game.admin({ do: 'start' })
+      table.state.plan = plan
+      const seen: Kind[] = []
+      browse(table, ({ state }) => {
+        if (state.phase === 'intro') seen[state.roundIndex] = state.round!.kind as Kind
+      })
+      table.game.dispose()
+      // The first round has begun with the plan of the start.
+      return seen.slice(1)
+    }
+    const three: Kind[] = ['truefalse', 'risk', 'estimate']
+    expect(played(['truefalse', 'risk', 'truefalse', 'risk'], three)).toEqual(['risk', 'estimate', 'risk'])
+    const four: Kind[] = ['truefalse', 'risk', 'estimate', 'timeline']
+    const last = played(['truefalse', 'risk', 'truefalse', 'estimate'], four)
+    expect(last).toEqual(['risk', 'timeline', 'estimate'])
+    // Nothing else is left.
+    expect(played(['truefalse', 'risk', 'truefalse'], ['truefalse', 'risk'])).toEqual(['risk', 'risk'])
+  })
+
   it('[SETUP-19] changes the duration', () => {
     const settings = { questions: { truefalse: 5 } }
     expect(estimateSeconds(rules, ['truefalse'], settings)).toBe(480.5)

@@ -104,6 +104,10 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
     await expect(phone.locator('.huge')).toBeVisible()
     await expect(button(phone, 'Lancer un duel')).toHaveCount(0)
   }
+  // [UI-13] Her phone matters, not the main screen.
+  for (const phone of phones) {
+    await expect(phone.getByText('Regarde l’écran')).toHaveCount(phone === ana ? 0 : 1)
+  }
   await whole(ana, 'duel-offer-phone')
   await button(ana, 'Lancer un duel').click()
   const list = ana.getByRole('dialog', { name: 'Contre qui ?' })

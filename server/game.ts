@@ -996,6 +996,7 @@ export class Game {
     const full = candidates.filter((kind) => !themeless(kind) && this.fillsRound(kind))
     const last = this.mainRound()?.kind
     return (
+      full.find((kind) => kind !== last && kind !== plan[index + 1]) ??
       full.find((kind) => kind !== last) ??
       full[0] ??
       candidates.find((kind) => this.stockOf(kind) > 0) ??

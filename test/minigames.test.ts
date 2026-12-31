@@ -396,6 +396,21 @@ describe('playing', () => {
     expect(told[1]).toEqual(told[0])
   })
 
+  it('[FLOW-21] the break after a mini-game is the long one, after a restart too', () => {
+    const own = table({ settings: { breaks: { reveal: 20, ranking: 90 } } }, { game: 'odd', round: 1 })
+    const left = ({ state }: Table) => (state.endsAt! - Date.now()) / 1000
+    until(own, 'reveal')
+    expect(left(own)).toBe(20)
+    until(own, 'ranking')
+    expect(left(own)).toBe(90)
+    until(own, 'reveal')
+    expect(mini(own)).toBe('odd')
+    expect(left(own)).toBe(90)
+    pass(own, 60)
+    // It begins anew.
+    expect(left(reopen(own))).toBe(90)
+  })
+
   it('[MINI-08] before a round, whose theme is chosen first', () => {
     const own = table({ nicks: ['Ana', 'Bob'] }, { game: 'count' })
     until(own, 'question')
