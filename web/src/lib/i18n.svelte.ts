@@ -229,7 +229,7 @@ const fr = {
   rulePot: 'Une manche cagnotte :',
   ruleStar: 'Étoile mystérieuse :',
   ruleStarMore:
-    'une image se découvre à chaque classement. Plus on trouve tôt, plus on gagne. Une erreur ne coûte rien.',
+    'une image se découvre à chaque classement. Un seul nom à chaque fois ; plus on trouve tôt, plus on gagne. Une erreur ne coûte rien.',
   rulePotMore:
     'ceux qui trouvent se partagent {n} points par question, {most} au plus chacun. La vitesse ne compte pas.',
   ruleTokens1: '1 jeton bonus',
@@ -743,7 +743,7 @@ const en: Record<Key, string> = {
   rulePot: 'One pot round:',
   ruleStar: 'Mystery star:',
   ruleStarMore:
-    'a picture is uncovered at each ranking. The sooner you find it, the more you win. A wrong name costs nothing.',
+    'a picture is uncovered at each ranking. One name each time; the sooner you find it, the more you win. A wrong name costs nothing.',
   rulePotMore:
     'those who are right share {n} points per question, {most} at most each. Speed does not count.',
   ruleTokens1: '1 bonus token',
@@ -1058,7 +1058,7 @@ const named: Record<Lang, Named> = {
       },
       music: {
         name: 'Blind test',
-        rule: 'Écoute l’extrait : 4 choix, ou réponse libre pour gagner plus. L’artiste ou le titre seul rapporte déjà.',
+        rule: 'Écoute l’extrait : 4 choix, ou réponse libre pour gagner plus. Pour une chanson, l’artiste ou le titre seul rapporte déjà.',
       },
       film: {
         name: 'Quel film ?',
@@ -1193,7 +1193,7 @@ const named: Record<Lang, Named> = {
       },
       music: {
         name: 'Blind test',
-        rule: 'Listen to the excerpt: 4 choices, or a free answer to win more. The artist or the title alone already scores.',
+        rule: 'Listen to the excerpt: 4 choices, or a free answer to win more. For a song, the artist or the title alone already scores.',
       },
       film: {
         name: 'Which film?',

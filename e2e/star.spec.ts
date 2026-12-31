@@ -171,7 +171,7 @@ test('[STAR-17] the setting, the rules, and a star that nobody finds, in English
       await expect(rulesShown).not.toContainText('Mystery star')
       continue
     }
-    await expect(rulesShown).toContainText('Mystery star: a picture is uncovered at each ranking.')
+    await expect(rulesShown).toContainText('Mystery star: a picture is uncovered at each ranking. One name each time')
     const ana = await join(browser, 'en', code, 'Ana')
     await button(host, words.en.start).click()
     await button(host, words.en.next).click()

@@ -518,6 +518,7 @@ their phone. **[P]** To settle with its first version:
 
 ## Rhythm
 
-With the default breaks, a round lasts about 8 to 15 minutes, a chain of memory about 4, a rising ladder about 25, less when everybody
-has left it. The same kind never comes twice in a row, unless no other kind switched on has a full round left.
+With the default breaks, a round lasts about 7 to 16 minutes, a chain of memory about 4, a rising ladder about
+25, less when everybody has left it. The same kind never comes twice in a row, unless no other kind switched
+on has a full round left.
 From four kinds, two consecutive rounds also use different engines.

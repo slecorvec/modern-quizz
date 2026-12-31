@@ -227,7 +227,7 @@ only('odd')('[MINI-22] on the setup page, then in the rules', async ({ browser, 
   const box = page.getByLabel(w.games)
   await expect(box).toBeChecked()
   await box.hover()
-  await expect(page.getByRole('tooltip')).toHaveText(/petit jeu d’une minute au plus.*entre deux manches.*une fois au plus/)
+  await expect(page.getByRole('tooltip')).toHaveText(/petit jeu d’une minute au plus.*entre deux manches.*Jamais deux fois le même/)
   await page.mouse.move(0, 0)
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])

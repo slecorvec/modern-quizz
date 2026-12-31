@@ -83,7 +83,7 @@ test('[TOKEN-15] the setting, and the rules in English', async ({ browser }) => 
     await page.goto('/new')
     const box = page.getByLabel(words.en.tokens, { exact: true })
     await expect(box).not.toBeChecked()
-    await expect(page.locator('label', { has: box })).toHaveAttribute('data-tip', /3 tokens for the game.*by 1.5/)
+    await expect(page.locator('label', { has: box })).toHaveAttribute('data-tip', /3 tokens each for the game.*by 1.5/)
     const duration = () => page.getByText(/About \d+ min/).innerText()
     const before = await duration()
     await box.setChecked(on)
@@ -95,7 +95,7 @@ test('[TOKEN-15] the setting, and the rules in English', async ({ browser }) => 
     const rules = visitor.locator('.rules')
     await expect(rules).toContainText('A wrong answer')
     if (on) {
-      await expect(rules).toContainText('3 bonus tokens for the whole game')
+      await expect(rules).toContainText('3 bonus tokens for the game, one per round')
       await expect(rules).toContainText('your gains are × 1.5')
       await whole(visitor, 'token-rules-phone')
     } else await expect(rules).not.toContainText('token')

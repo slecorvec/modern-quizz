@@ -262,8 +262,8 @@ adjust after real games.
   memory* is one chain, and a group of *this one, that one or both* has 12 at most.
 - **[D]** Three shortcuts set them all: **[P]** short (half), medium, long (half as many again), rounded, 20
   at most. **[D]** Each says beforehand how many questions the whole game will have, **[P]** with an "≈" when
-  the draw of the kinds or a lack of questions can change it, and with *witness*, where several questions can
-  be about one video, played once. A chain counts for one question.
+  the draw of the kinds or a lack of questions can change it, and with *witness* and *which video game*, where
+  several questions can be about one video or one game, which comes once. A chain counts for one question.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5). It can
   [follow the players](#adaptive-difficulty).
 - **[D]** A round draws from every theme switched on. An option, *one round = one theme*, off by default,
@@ -530,8 +530,8 @@ status, are in [pack-format.md](pack-format.md).
   [names of the files](pack-format.md#a-folder-of-music), `Artist - Title.mp3`. **[D]** Adverts come from
   these folders only: the repository holds neither their sound nor a list of them.
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which shows the
-  title. The blind test departs from them, on the owner's decision; to respect them, switch the pack off or
-  delete `packs/deezer`.
+  title. The blind test departs from them, on the owner's decision, and so does **[P]** *which video game*;
+  to respect them, switch their packs off, or delete `packs/deezer` and `packs/which-game`.
 - **[D]** Clips are played online, from YouTube, by the browser of the admin, whose settings apply (Premium,
   ad blocker). Nothing is downloaded: a pack only holds the identifiers of videos. The terms of YouTube forbid
   hiding any part of its player. *Film clips*, unlike the other rounds, crops it, because the title would give
@@ -543,8 +543,8 @@ status, are in [pack-format.md](pack-format.md).
 
 - **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the database, no tracker, no
   third-party request from the pages. **[D]** Exceptions, for the main screen only, never the phones: Deezer
-  when the online blind test is on, YouTube, which may then use its cookies, when a round of clips is on, and
-  the sites named in [section 9](#9-question-packs) for the hidden pictures.
+  when the online blind test or *which video game* is on, YouTube, which may then use its cookies, when a
+  round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures.
 - **[P]** YouTube, which asks for it, and Deezer learn the domain of the site, never the address of the game;
   the sites of the pictures learn neither. The player is a script of YouTube in the page of the main screen,
   and in no other: the host trusts it with the games that this browser administers. The server itself asks for

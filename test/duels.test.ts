@@ -127,6 +127,18 @@ it('[DUEL-01] the last one of the ranking, against somebody ahead, once', () => 
   expect(host(own)).toMatchObject({ phase: 'intro', duel: { opponent: { name: 'Cleo' } } })
 })
 
+it('[DUEL-29] the break after a duel is the long one, and names the next round', () => {
+  const own = table({ settings: { breaks: { reveal: 20, ranking: 90 } } })
+  const left = () => (own.state.endsAt! - Date.now()) / 1000
+  until(own, 'reveal')
+  expect(left()).toBe(20)
+  toQuestion(own)
+  until(own, 'reveal')
+  expect(playing(own)).toBe(true)
+  expect(left()).toBe(90)
+  for (const screen of [host(own), view(own, 0)]) expect(screen.nextKind).toBe('truefalse')
+})
+
 it('[DUEL-02] no duel', () => {
   for (const duels of [false, undefined]) {
     const off = table({ settings: { duels } })

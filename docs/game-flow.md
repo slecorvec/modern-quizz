@@ -124,7 +124,7 @@ With the [mystery star](spec.md#mystery-star) switched on. **[P]**
   change. **[P]** For each round: intro + ranking + number of questions × (reading + 75 % of the limit +
   reveal), since questions end early. *Categories* adds 75 % of the vote. Each mini-game adds its intro,
   reading and ranking, and 75 % of the average of their limits; the mystery star, its 10 seconds per ranking
-  and one reveal. Duels are left out: nobody knows whether they will be asked for.
+  and as many before the podium. Duels are left out: nobody knows whether they will be asked for.
 - **[D]** Each of the two [breaks](spec.md#8-content-and-settings) has a line with two buttons, shorter and
   longer, **[P]** by steps. **[D]** Each kind of round switched on has its number of questions, with a button
   to take one away and one to add one. *Short*, *medium* and *long* each show the number of questions of the
@@ -192,12 +192,13 @@ size, the running timer and the admin buttons.
   between (round intro, reading, reveal, round ranking, **[P]** a pause): look at the main screen. **[P]** The
   vote of *categories* is blue, except on a phone that has nothing left to vote on. The lobby and the podium
   keep the colours of the site. The [sounds](#sounds) and the [vibrations](#vibrations) follow the same rule.
-- **[D]** One look at each screen per question, without going back and forth. While a clip plays, or a hidden
-  picture is unclear, the answers are open but the phone only has *Pass* and one large button, *I know it!*,
-  to tap without looking down. **[P]** Once it is tapped, or at the end of the excerpt, for a picture after
-  two thirds of the time, the answers take its place, and the phone changes mood, vibrates and flashes; the
-  main screen waits for the end, **[D]** during a clip that of the excerpt. **[P]** The time that counts is
-  still the one of the answer.
+- **[D]** One look at each screen per question, without going back and forth. While a clip plays, or a picture is
+  to be looked at, the answers are open but the phone only has *Pass* and one large button, *I know it!*,
+  to tap without looking down. **[P]** Once it is tapped, or at the end of the excerpt, for a picture or a
+  logo that gets clearer after two thirds of the time, for a clear picture after 8 seconds, the answers take
+  its place, and the phone changes mood, vibrates and flashes; the main screen waits for the end, **[D]**
+  during a clip that of the excerpt. **[P]** The time that counts is still the one of the answer. With a sound,
+  there is nothing to look at: the answers come at once.
 - **[D]** In burgundy, the phone says "Look at the big screen", **[P]** except to who can choose a theme or an
   opponent on it, and when the game is about to resume. A player who arrived during the question has that mood
   until the next one.

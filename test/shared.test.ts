@@ -8,10 +8,10 @@ import { readConfig } from '../server/config.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { estimateSeconds, planKinds } from '../shared/plan.ts'
-import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
+import { defaultRules as rules, mergeRules, watchTime } from '../shared/rules.ts'
 import { hintsAt, hintValue, judge, pointsOf } from '../shared/scoring.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
-import type { ChoiceQuestion, Question } from '../shared/types.ts'
+import { clues, kinds, type ChoiceQuestion, type Question } from '../shared/types.ts'
 import { beatAt, rise } from '../web/src/lib/countdown.ts'
 import { betweenNotes, questionNotes, tunes, type Note } from '../web/src/lib/notes.ts'
 import { pulses, pulseWatch, type Moment } from '../web/src/lib/pulses.ts'
@@ -710,6 +710,15 @@ describe('vibrations of a phone', () => {
     const watch = pulseWatch()
     expect(felt(watch, 25)).toHaveLength(2)
     expect(felt(watch, 25, -1, 25, 2)).toHaveLength(2)
+  })
+
+  it('[UI-22] how long there is something to look at on the main screen', () => {
+    const of = (kind: (typeof kinds)[number]) => watchTime(rules, { kind, limit: rules.kinds[kind].limit })
+    const watched = kinds.map((kind) => [kind, of(kind)] as const).filter(([, seconds]) => seconds > 0)
+    const { film, year, picture } = rules.kinds
+    expect(watched).toEqual([['film', film.excerpt], ['year', year.excerpt], ['picture', (picture.limit * 2) / 3]])
+    const clear = clues.map((shows) => watchTime(rules, { kind: 'videogame', shows, limit: 30 }))
+    expect(clear).toEqual([8, 8, 20, 0, 0])
   })
 
   it('[UI-15] once per question, even after a pause', () => {
