@@ -48,7 +48,7 @@ export const starsOf = ({ questions, media }: Pack, lang: string): PictureQuesti
 const names = ({ answer, accept = [] }: PictureQuestion) => [answer, ...accept].map(normalise)
 
 /** The keys of every picture of the same subject. */
-function sameSubject(library: Library, lang: string, star: PictureQuestion): string[] {
+export function sameSubject(library: Library, lang: string, star: PictureQuestion): string[] {
   const known = new Set(names(star))
   return library.packs
     .flatMap(({ questions }) => questions[lang] ?? [])

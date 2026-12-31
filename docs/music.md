@@ -10,7 +10,8 @@ No sound file is in this repository. The app takes its music from three places, 
 
 ## Without Deezer
 
-Switch its pack off at setup for one game. To remove it for good, delete `packs/deezer` and build
+The pack *Retrouve le jeu vidéo* (`which-game`) also plays its excerpts: do the same with it. Switch the
+pack off at setup for one game. To remove it for good, delete `packs/deezer` and build
 the image again, or hide it from the image in `compose.yaml`:
 
 ```yaml

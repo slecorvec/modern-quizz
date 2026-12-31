@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { offeredKinds, questionless } from '../shared/types.ts'
 import {
+  choose,
   join,
   kindNames,
   offeredNames,
@@ -33,7 +34,7 @@ async function refused(page: Page) {
 test('[SETUP-09] a newcomer has two choices only', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await page.goto('/')
-  await expect(page.getByRole('link')).toHaveText([w.newGame])
+  await expect(page.locator('main > a')).toHaveText([w.newGame])
   await expect(page.getByRole('textbox')).toHaveCount(1)
   await expect(page.getByLabel('Code de la partie')).toBeVisible()
   // The third button changes the language of the page.
@@ -66,8 +67,15 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
   await back.getByRole('link', { name: 'Nouvelle partie' }).click()
   await expect(back.getByRole('button', { name: w.create })).toBeEnabled()
   await back.goto('/')
-  await expect(back.getByRole('link')).toHaveText([w.newGame])
+  await expect(back.locator('main > a')).toHaveText([w.newGame])
 })
+
+/** Not "Gastronomie" for "Astronomie". */
+const starts = (name: string) => new RegExp(`^\\s*${RegExp.escape(name)}`)
+/** A pack can have the name of a kind or of a theme. */
+const kindBox = (page: Page, name: string) => page.getByRole('group', { name: 'Types de manches' }).getByLabel(name)
+const packBox = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Packs de questions', includeHidden: true }).getByLabel(name)
 
 test('[SETUP-02] the settings offered, and their first values', async ({ page }) => {
   await openSetup(page)
@@ -87,7 +95,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
 
   const { themes, packs } = realLibrary()
   const line = page.getByText(`Packs de questions : ${packs.length} sur ${packs.length}`)
-  await expect(page.getByLabel(packs[0]!.title)).toBeHidden()
+  await expect(packBox(page, packs[0]!.title)).toBeHidden()
   await line.click()
   const offered = {
     'Types de manches': kinds,
@@ -96,16 +104,16 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     'Packs de questions': packs.map(({ title }) => title),
   }
   for (const kind of kinds) {
-    await expect(page.getByLabel(kind)).toBeChecked({ checked: kind !== kindNames.fr.ladder })
+    await expect(kindBox(page, kind)).toBeChecked({ checked: kind !== kindNames.fr.ladder })
   }
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
-    names.map((name) => page.getByRole('group', { name: title }).getByLabel(name)),
+    names.map((name) => page.getByRole('group', { name: title }).getByLabel(starts(name))),
   )
   boxes.push(...options.map(([name]) => page.getByLabel(name)))
   await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
     kinds.length,
   )
-  await expect(page.getByLabel(kindNames.fr.sudoku)).toHaveCount(0)
+  await expect(kindBox(page, kindNames.fr.sudoku)).toHaveCount(0)
   for (const kind of offeredKinds.filter(questionless)) {
     await expect(page.locator('label', { hasText: kindNames.fr[kind] })).toContainText('sans thème')
   }
@@ -115,7 +123,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     await box.setChecked(before)
   }
 
-  await page.getByLabel(packs[0]!.title).uncheck()
+  await packBox(page, packs[0]!.title).uncheck()
   await expect(page.locator('summary')).toHaveText(
     `Packs de questions : ${packs.length - 1} sur ${packs.length}, sources et licences`,
   )
@@ -172,14 +180,14 @@ test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ p
 
 test('[SETUP-07] no kind, then no theme: the game cannot start', async ({ page }) => {
   await openSetup(page)
-  for (const kind of kinds) await page.getByLabel(kind).uncheck()
+  for (const kind of kinds) await kindBox(page, kind).uncheck()
   await refused(page)
-  for (const kind of kinds) await page.getByLabel(kind).check()
+  for (const kind of kinds) await kindBox(page, kind).check()
   await expect(page.getByRole('button', { name: w.create })).toBeEnabled()
   const themes = page.getByRole('group', { name: 'Thèmes' })
   for (const { id, fr } of realLibrary().themes) {
     // The adverts only come from a folder: [AD-05].
-    if (id !== 'adverts') await themes.getByLabel(fr).uncheck()
+    if (id !== 'adverts') await themes.getByLabel(starts(fr)).uncheck()
   }
   await refused(page)
 })
@@ -255,14 +263,82 @@ test('[SETUP-13] sudoku alone, from an older setup page', async ({ page, browser
 const usual = withServer({})
 usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) => {
   await openSetup(page)
-  for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await page.getByLabel(kind).uncheck()
+  for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await kindBox(page, kind).uncheck()
   await page.getByLabel(w.games).uncheck()
   await page.getByLabel(w.star).uncheck()
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
-  expect(Math.abs((await minutes()) - 30)).toBeLessThanOrEqual(1)
+  expect(Math.abs((await minutes()) - 111)).toBeLessThanOrEqual(1)
   for (let n = 8; n > 4; n--) await page.getByRole('button', { name: w.rounds }).click()
-  expect(Math.abs((await minutes()) - 15)).toBeLessThanOrEqual(1)
+  expect(Math.abs((await minutes()) - 56)).toBeLessThanOrEqual(1)
+})
+
+const time = (page: Page, name: string) => page.locator('.break', { hasText: name })
+usual('[SETUP-02] the breaks, a minute then two', async ({ page }) => {
+  await openSetup(page)
+  await expect(time(page, 'Après chaque question').locator('output')).toHaveText('1 min')
+  await expect(time(page, 'Entre deux jeux').locator('output')).toHaveText('2 min')
+})
+
+withServer({ rules: { kinds: { truefalse: { questions: 2 } } } })(
+  '[SETUP-25] the breaks follow what is chosen',
+  async ({ page, browser }) => {
+    await openSetup(page)
+    await choose(page, 'fr', ['truefalse'])
+    const minutes = async () =>
+      Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
+    const question = time(page, 'Après chaque question')
+    const round = time(page, 'Entre deux jeux')
+    const shorter = question.getByRole('button', { name: 'Plus court' })
+    const longer = round.getByRole('button', { name: 'Plus long' })
+    let before = await minutes()
+    for (const said of ['45 s', '30 s', '20 s', '15 s', '10 s', '5 s']) {
+      await shorter.click()
+      await expect(question.locator('output')).toHaveText(said)
+    }
+    await expect(shorter).toBeDisabled()
+    expect(await minutes()).toBeLessThan(before)
+    before = await minutes()
+    for (const said of ['3 min', '4 min', '5 min']) {
+      await longer.click()
+      await expect(round.locator('output')).toHaveText(said)
+    }
+    await expect(longer).toBeDisabled()
+    expect(await minutes()).toBeGreaterThan(before)
+
+    await page.getByRole('button', { name: w.create }).click()
+    await page.waitForURL(/\/host\/[A-Z]{4}$/)
+    const ana = await join(browser, 'fr', page.url().slice(-4), 'Ana')
+    const next = page.getByRole('button', { name: w.next, exact: true })
+    await page.getByRole('button', { name: w.start }).click()
+    await expect(page.locator('.big h1')).toBeVisible()
+    await next.click()
+    await expect(page.locator('h1.question')).toBeVisible()
+    await next.click()
+    await ana.getByRole('button', { name: w.pass, exact: true }).click()
+    await expect(page.locator('.solution')).toBeVisible()
+    const start = Date.now()
+    await expect(page.getByText('Question 2/2')).toBeVisible({ timeout: 15_000 })
+    const lasted = (Date.now() - start) / 1000
+    expect(lasted).toBeGreaterThan(3.5)
+    expect(lasted).toBeLessThan(8)
+  },
+)
+
+test('[UI-20] the source code can be found from the first pages', async ({ page, browser }) => {
+  const link = (page: Page) => page.getByRole('link', { name: 'Code source sur GitHub' })
+  const { code } = await openGame(browser, 'fr', 1)
+  for (const address of ['/', '/new', `/${code}`]) {
+    await page.goto(address)
+    await expect(link(page)).toHaveAttribute('href', 'https://github.com/slecorvec/modern-quizz')
+    await expect(link(page)).toHaveAttribute('rel', /noopener/)
+    // At the bottom of the page: nothing below it.
+    const under = await link(page).evaluate((a) => {
+      const { bottom } = a.getBoundingClientRect()
+      return [...document.querySelectorAll('button, input, h1, h2')].filter((e) => e.checkVisibility({ contentVisibilityAuto: true }) && e.getBoundingClientRect().top > bottom).length
+    })
+    expect(under, address).toBe(0)
+  }
 })
 
 usual('[SETUP-16] the number of questions of each kind', async ({ page, browser }) => {
@@ -272,13 +348,13 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
   const line = (name: string) => page.locator('.kind', { has: page.getByLabel(name) })
   const count = (name: string) => line(name).locator('output')
   const { truefalse, ladder, chain } = kindNames.fr
-  await page.getByLabel(ladder).check()
+  await kindBox(page, ladder).check()
   for (const kind of kinds) await expect(count(kind)).toHaveCount([ladder, chain].includes(kind) ? 0 : 1)
   await expect(count(truefalse)).toHaveText('10')
   const minutes = async () =>
     Number(/Environ (\d+) min/.exec(await page.getByText(/Environ/).innerText())![1])
 
-  for (const kind of kinds) if (kind !== truefalse) await page.getByLabel(kind).uncheck()
+  for (const kind of kinds) if (kind !== truefalse) await kindBox(page, kind).uncheck()
   const usual = await minutes()
   await line(truefalse).getByRole('button', { name: 'Une question de plus' }).click()
   await expect(count(truefalse)).toHaveText('11')
@@ -288,9 +364,9 @@ usual('[SETUP-16] the number of questions of each kind', async ({ page, browser 
     await expect(count(truefalse)).toHaveText(left)
   }
   expect(await minutes()).toBeLessThan(usual)
-  await page.getByLabel(truefalse).uncheck()
+  await kindBox(page, truefalse).uncheck()
   await expect(count(truefalse)).toHaveCount(0)
-  await page.getByLabel(truefalse).check()
+  await kindBox(page, truefalse).check()
   await expect(count(truefalse)).toHaveText('9')
 
   for (const [name, wanted] of [['Court', '5'], ['Long', '15'], ['Moyen', '10']] as const) {
@@ -320,7 +396,7 @@ test('[SETUP-17] each element explains itself', async ({ page }) => {
   const cases: [Locator, RegExp][] = [
     [page.getByLabel(w.oneTheme), /un seul thème/],
     [page.getByRole('radio', { name: 'Difficile' }), /niveau 3-5 sur 5/],
-    [page.getByLabel(kindNames.fr.hints), /Quatre indices, un seul essai/],
+    [kindBox(page, kindNames.fr.hints), /Quatre indices, un seul essai/],
     [group('Thèmes').getByLabel('Géographie'), /questions avec ces réglages.*Vrai ou faux/],
     [group('Packs').getByLabel('OpenQuizzDB'), /questions dans la langue choisie/],
   ]
@@ -344,7 +420,7 @@ test('[SETUP-17] each element explains itself', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(tip).toHaveText(/série de questions/)
   const difficult = page.getByRole('radio', { name: 'Normale' })
-  for (let i = 0; i < 6 && !(await difficult.evaluate((one) => one === document.activeElement)); i++) {
+  for (let i = 0; i < 10 && !(await difficult.evaluate((one) => one === document.activeElement)); i++) {
     await page.keyboard.press('Tab')
   }
   await expect(difficult).toHaveAccessibleDescription(/niveau 1-3/)

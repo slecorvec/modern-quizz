@@ -221,7 +221,16 @@ describe('timeline', () => {
         list.flatMap((question) => (question.type === 'order' ? [question.direction] : [])),
       ),
     )
-    expect(Object.fromEntries([...new Set(sentences)].map((text) => [text, endsOf(text)]))).toEqual({
+    const ends = [...new Set(sentences)].map((text) => [text, endsOf(text)] as const)
+    for (const [text, two] of ends) {
+      expect(new Set(two), text).toHaveLength(2)
+      // Cut at the right place.
+      for (const end of two!) {
+        expect(end, text).not.toMatch(/ (au|à la|to the) /)
+        expect(end.endsWith(' plus'), text).toBe(false)
+      }
+    }
+    expect(Object.fromEntries(ends)).toMatchObject({
       'Du plus ancien au plus récent': ['Le plus ancien', 'Le plus récent'],
       'Du plus court au plus long': ['Le plus court', 'Le plus long'],
       'De la plus courte à la plus longue': ['La plus courte', 'La plus longue'],
@@ -253,8 +262,9 @@ describe('timeline', () => {
   })
 
   it('[LINE-07] a team scores its best member', () => {
-    const table = played('timeline', 2, { teams: { Reds: [0, 1] } })
-    ask(table, ...all(45, [inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder(...right)]))
+    const table = played('timeline', 3, { teams: { Reds: [0, 1, 2] } })
+    const none = inOrder('Bee', 'Cat', 'Dog', 'Elk', 'Ant')
+    ask(table, ...all(45, [none, inOrder('Bee', 'Ant', 'Cat', 'Dog', 'Elk'), inOrder(...right)]))
     expect(gain(table, 0)).toBe(100)
   })
 })
@@ -423,9 +433,9 @@ describe('a game with every kind', () => {
     }
     const offered = offeredKinds.filter((kind) => kind !== 'ladder')
     const cases = [
-      ...[15, 17, 26].map((rounds) => ({ rounds, all: offered })),
+      ...[16, 18, 28].map((rounds) => ({ rounds, all: offered })),
       // The settings of an older game.
-      ...[16, 18, 27].map((rounds) => ({ rounds, all: kinds.filter((kind) => kind !== 'ladder') })),
+      ...[17, 19, 29].map((rounds) => ({ rounds, all: kinds.filter((kind) => kind !== 'ladder') })),
     ]
     for (const { rounds, all } of cases) {
       for (let i = 0; i < 60; i++) {
@@ -445,14 +455,15 @@ describe('a game with every kind', () => {
     }
   })
 
-  it.each([3, 8, 10])('[FLOW-19] fifteen kinds for %d rounds: any of them can be left out', (rounds) => {
+  it.each([3, 8, 10])('[FLOW-19] sixteen kinds for %d rounds: any of them can be left out', (rounds) => {
     const { library } = loadLibrary([new URL('../packs', import.meta.url).pathname])
     const all = offeredKinds.filter((kind) => kind !== 'ladder')
     const over = { themes: library.themes.map(({ id }) => id), packs: library.packs.map(({ name }) => name) }
     const table = lobby({ library, settings: { ...over, kinds: all, rounds } })
     const stock = all.map((kind) => ({ kind, themes: table.game['stockOf'](kind) }))
     table.game.dispose()
-    const games = 3000
+    // The flags come in 11 % of the games of three rounds: with fewer games, chance alone goes under 10 %.
+    const games = 20_000
     const times = new Map<Kind, number>(all.map((kind) => [kind, 0]))
     for (let i = 0; i < games; i++) {
       const plan = planKinds(rounds, stock)
@@ -470,7 +481,7 @@ describe('a game with every kind', () => {
         expect(times.get(kind), kind).toBeGreaterThan(least / 2)
       }
     }
-  })
+  }, 30_000)
 
   it.each([4, 5])('[FLOW-16] with %d kinds of unequal stocks', (count) => {
     const some = kinds.slice(0, count)
@@ -519,6 +530,7 @@ describe('a game with every kind', () => {
     ['timeline', 4, 45],
     ['sudoku', 3, 60],
     ['film', 6, 30],
+    ['videogame', 8, 30],
     ['year', 5, 25],
     ['witness', 5, 15],
   ] as const)('[FLOW-17] %s: %d questions of %d s', (kind, count, limit) => {
@@ -552,9 +564,16 @@ describe('a game with every kind', () => {
       new Set(library.packs.flatMap((pack) => pack.questions[lang] ?? []).map(({ text }) => text))
     for (const lang of ['fr', 'en'] as const) {
       const [own, other] = [texts(lang), texts(lang === 'fr' ? 'en' : 'fr')]
-      for (let i = 0; i < 5; i++) {
+      const offered = kinds.filter((kind) => {
+        const { game } = lobby({ library, settings: { ...over, lang, kinds: [kind] } })
+        return game.hostView().startable
+      })
+      expect(offered.length).toBeGreaterThan(lang === 'fr' ? 16 : 5)
+      const came = new Set<Kind>()
+      for (let i = 0; i < 40 && (i < 3 || came.size < offered.length); i++) {
         const table = lobby({ library, settings: { ...over, lang } })
         browse(table, () => {
+          came.add(table.state.round!.kind as Kind)
           const { question } = table.game.hostView()
           if (!question || question.kind === 'sudoku') return
           if (question.kind === 'letters') {
@@ -571,6 +590,7 @@ describe('a game with every kind', () => {
         })
         table.game.dispose()
       }
+      expect([...came].sort()).toEqual(offered.sort())
     }
   })
 })

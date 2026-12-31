@@ -5,7 +5,7 @@
   import { readNumber } from '../../../shared/number.ts'
   import { countRight, cut, totalOf } from '../../../shared/minigames.ts'
   import { hintsAt, hintValue, pictureValue, placed } from '../../../shared/scoring.ts'
-  import { defaultRules } from '../../../shared/rules.ts'
+  import { defaultRules, watchTime } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
@@ -22,6 +22,7 @@
   import LettersVote from '../lib/LettersVote.svelte'
   import Look from '../lib/Look.svelte'
   import Mark from '../lib/Mark.svelte'
+  import Next from '../lib/Next.svelte'
   import Item from '../lib/mini/Item.svelte'
   import Play from '../lib/mini/Play.svelte'
   import MyRecap from '../lib/MyRecap.svelte'
@@ -34,6 +35,7 @@
   import Standings from '../lib/Standings.svelte'
   import Steps from '../lib/Steps.svelte'
   import StarName from '../lib/StarName.svelte'
+  import Source from '../lib/Source.svelte'
   import Token from '../lib/Token.svelte'
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
@@ -92,7 +94,7 @@
   const started = $derived(session.open || view?.phase === 'question' || view?.phase === 'holding')
   /** Of the choice of risk. */
   const risky = $derived(
-    question?.kind === 'music' || question?.kind === 'film' ? question.kind : 'risk',
+    question?.kind === 'music' || question?.kind === 'film' || question?.kind === 'videogame' ? question.kind : 'risk',
   )
   const worth = $derived(rules.kinds[risky].points)
   /** Before the answers: a chain of memory shows its questions. */
@@ -101,7 +103,7 @@
   const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
   /** "Categories": words of the others are still to judge. */
   const voting = $derived(view?.vote?.words.some(({ said }) => said === null) ?? false)
-  const voteLeft = $derived(view?.phase === 'vote' ? session.until(view.endsAt, 'vote') : 0)
+  const voteLeft = $derived(view?.phase === 'vote' ? session.until(view.endsAt, rules.phases.vote) : 0)
 
   /** During a duel; at the ranking, it is only asked for. */
   const duel = $derived(view?.phase === 'ranking' ? null : (view?.duel ?? null))
@@ -132,10 +134,29 @@
 
   /** Witness: the question comes after the excerpt. */
   const secret = $derived(question?.kind === 'witness' && !started)
-  /** The excerpt plays on the main screen, although the answers are already open. */
+  /** The question that this player has found before the end of what is to be watched. */
+  let found = $state(0)
+  /** Something is still to be watched on the main screen, although the answers are already open. */
   const watching = $derived(
-    (question?.kind === 'film' || question?.kind === 'year') &&
-      seconds < rules.kinds[question.kind].excerpt,
+    !!question && found !== question.id && seconds < watchTime(rules, question),
+  )
+  /** A finger about to tap the large button must not answer instead: the answers have just taken its place. */
+  let landing = $state(false)
+  let watched = false
+  $effect(() => {
+    const ends = watched && !watching
+    watched = watching
+    if (!ends) return
+    landing = true
+    const timer = setTimeout(() => (landing = false), 500)
+    return () => {
+      clearTimeout(timer)
+      landing = false
+    }
+  })
+  /** Nobody else can do it. */
+  const pickingTheme = $derived(
+    !!view?.themeChoice && !view.themeChoice.chosen && view.themeChoice.chooser === view.me.side,
   )
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
@@ -159,6 +180,7 @@
           left,
           limit: question?.limit ?? 0,
         }),
+    choosing: choosing || (view?.phase === 'ranking' && (pickingTheme || !!view.rivals)),
     attacked: view?.phase === 'reveal' && mine.some(({ target }) => target?.id === view.me.side),
   }))
 
@@ -690,6 +712,7 @@
       </button>
       <LangSwitch />
       {#if !recovering}<div class="card"><Rules options={session.welcome.options} /></div>{/if}
+      <Source />
     </form>
   {:else if !view}
     <section class="center"><p class="soft">{t('connecting')}</p></section>
@@ -710,6 +733,8 @@
         {const lacks = $derived(
           view.round?.kind === 'picture'
             ? 'pausedPicture'
+            : view.round?.kind === 'videogame'
+              ? 'pausedGame'
             : isClip(view.round?.kind)
               ? 'pausedClip'
               : 'pausedMusic',
@@ -719,7 +744,7 @@
     </section>
   {:else if view.paused?.resumeAt}
     <section class="center">
-      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt, 'resume')) })}</h1>
+      <h1 class="number">{t('resumeIn', { n: Math.ceil(session.until(view.paused.resumeAt, rules.phases.resume)) })}</h1>
     </section>
   {:else if view.phase === 'lobby'}
     <section class="center">
@@ -842,6 +867,7 @@
         },
       ]}
       aria-label={game?.name ?? (secret ? t('watchClip') : question.text)}
+      inert={landing}
     >
       {#if mood === 'between'}<Look />{/if}
       {#if started}
@@ -898,6 +924,9 @@
             <p class="soft">{t('waitOthers')}</p>
           {/if}
         </div>
+      {:else if started && watching}
+        <!-- Large enough to be found without looking down. -->
+        <button class="main found" disabled={!session.open} onclick={() => (found = question.id)}>{t('found')}</button>
       {:else if view.climb}
         {@render climbing(view.climb)}
       {:else if question.kind === 'truefalse'}
@@ -962,7 +991,6 @@
         {/if}
       {:else if question.kind === 'picture'}
         {#if started}
-          <p class="soft">{t('pictureThere')}</p>
           {@render field(pictureValue(rules, seconds))}
         {/if}
       {:else if question.kind === 'flags'}
@@ -1142,6 +1170,7 @@
           <div class="card"><Actions list={mine} /></div>
         {/if}
       {/if}
+      {#if view.interlude || duel}<Next {view} />{/if}
       {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
       <p class="soft">{game?.name ?? question.text}</p>
       <div class="card stack solution">
@@ -1276,14 +1305,10 @@
     </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
-      {#if !view.rivals && (view.themeChoice?.chosen || view.themeChoice?.chooser !== view.me.side)}
-        <Look />
-      {/if}
+      {#if !view.rivals && !pickingTheme}<Look />{/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
-      {#if view.nextInterlude}
-        <p class="soft">{t('miniBefore', { name: i18n.names.games[view.nextInterlude.game].name })}</p>
-      {/if}
+      <Next {view} />
       {#if view.token}
         <p class="soft">
           {#if view.token.back}<b>{t('tokenReturned')}</b>{/if}
@@ -1303,13 +1328,13 @@
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
         <h1>{themeName(view.themeChoice.chosen)}</h1>
-      {:else if view.themeChoice?.chooser === view.me.side}
+      {:else if pickingTheme}
         <!-- The first only chooses when it is alone in the game. -->
         <h1>
           {t(view.me.rank === 1 ? 'chooseThemeAlone' : view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}
         </h1>
         <div class="risks">
-          {#each view.themeChoice.options as theme (theme)}
+          {#each view.themeChoice!.options as theme (theme)}
             <button class="main" onclick={() => session.chooseTheme(theme)}>
               {themeName(theme)}
             </button>
@@ -1641,6 +1666,12 @@
   .played {
     display: grid;
     gap: 0.7rem;
+  }
+  .found {
+    flex: 1;
+    min-height: 40vh;
+    width: 100%;
+    font-size: 2rem;
   }
   .choices,
   .risks {

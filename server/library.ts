@@ -5,8 +5,10 @@ import {
   difficulties,
   everyLevel,
   langs,
+  titled,
   typeOf,
   type AudioQuestion,
+  type GameQuestion,
   type Kind,
   type PlayedQuestion,
   type Question,
@@ -58,7 +60,7 @@ export class Library {
       for (const [lang, questions] of Object.entries(pack.questions)) {
         for (const question of questions) {
           this.byKey.set(`${lang}:${question.key}`, question)
-          if (question.type !== 'audio' && question.type !== 'clip') continue
+          if (!titled(question)) continue
           if (question.difficulty === 0) continue
           for (const answer of [question.answer, ...(question.accept ?? [])]) {
             for (const artist of [question.artist, ...(question.acceptArtist ?? [])]) {
@@ -78,8 +80,9 @@ export class Library {
   /** The sound file or the picture of a question, when it is on the server. */
   file(lang: string, key: string): string | null {
     const question = this.get(lang, key)
-    if (question?.type !== 'audio' && question?.type !== 'picture') return null
-    const name = question.type === 'audio' ? question.media : question.file
+    if (question?.type !== 'audio' && question?.type !== 'picture' && question?.type !== 'game') return null
+    const { media, file } = question as Partial<Pick<GameQuestion, 'media' | 'file'>>
+    const name = media ?? file
     const pack = name && this.packs.find(({ questions }) => questions[lang]?.includes(question))
     return pack && pack.media ? join(pack.media, name) : null
   }
@@ -103,8 +106,7 @@ export class Library {
   titleOf(lang: string, question: PlayedQuestion): string {
     let title = this.titles.get(question)
     if (title === undefined) {
-      const titled = question.type === 'audio' || question.type === 'clip'
-      const name = titled ? trackName(lang, question) : `youtube|${question.youtube}`
+      const name = titled(question) ? trackName(lang, question) : `youtube|${question.youtube}`
       this.titles.set(question, (title = this.tracks.get(name)?.key ?? name))
     }
     return title

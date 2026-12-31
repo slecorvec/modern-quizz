@@ -127,6 +127,18 @@ it('[DUEL-01] the last one of the ranking, against somebody ahead, once', () => 
   expect(host(own)).toMatchObject({ phase: 'intro', duel: { opponent: { name: 'Cleo' } } })
 })
 
+it('[DUEL-29] the break after a duel is the long one, and names the next round', () => {
+  const own = table({ settings: { breaks: { reveal: 20, ranking: 90 } } })
+  const left = () => (own.state.endsAt! - Date.now()) / 1000
+  until(own, 'reveal')
+  expect(left()).toBe(20)
+  toQuestion(own)
+  until(own, 'reveal')
+  expect(playing(own)).toBe(true)
+  expect(left()).toBe(90)
+  for (const screen of [host(own), view(own, 0)]) expect(screen.nextKind).toBe('truefalse')
+})
+
 it('[DUEL-02] no duel', () => {
   for (const duels of [false, undefined]) {
     const off = table({ settings: { duels } })
@@ -451,7 +463,7 @@ it('[SCORE-07] the time of a duel separates nobody', () => {
 
 it('[DUEL-09] before a mini-game, and before a ladder', () => {
   const own = table()
-  own.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1, after: 0 }]
+  own.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1 }]
   toRanking(own)
   challenge(own, 0, 1)
   const steps: string[] = []
@@ -550,13 +562,13 @@ it('[DUEL-11] whole games, whatever the admin does', { timeout: 60_000 }, () => 
 
 it('[DUEL-12] never a question that the rounds to come need', () => {
   /** That many questions with choices left at the ranking, the next round being of that kind. */
-  const left = (count: number, kind: Kind, keep = count) => {
+  const left = (count: number, kind: Kind, then: Kind = 'truefalse', keep = count) => {
     let choices = 0
-    const library = withQuestions(testLibrary(12, ['one']), (all) =>
+    const library = withQuestions(testLibrary(20, ['one']), (all) =>
       all.filter(({ type }) => type !== 'choice' || ++choices <= keep),
     )
     const own = table({ library, rules: mergeRules({ kinds: { truefalse: { questions: 2 }, ladder: { questions: 5 } } }) })
-    own.state.plan = ['truefalse', kind, 'truefalse']
+    own.state.plan = ['truefalse', kind, then]
     toRanking(own)
     return own
   }
@@ -564,6 +576,12 @@ it('[DUEL-12] never a question that the rounds to come need', () => {
   expect(rivals(left(1, 'truefalse'), 0)).toHaveLength(2)
   expect(rivals(left(8, 'risk'), 0)).toBeNull()
   expect(rivals(left(5, 'ladder'), 0)).toBeNull()
+  // The round of choose your risk before the ladder takes eight.
+  expect(rivals(left(13, 'risk', 'ladder'), 0)).toBeNull()
+  const more = left(14, 'risk', 'ladder')
+  challenge(more, 0, 1)
+  while (phase(more) !== 'podium' && more.state.round!.kind !== 'ladder') next(more)
+  expect(more.state.round!.keys).toHaveLength(5)
   for (const [count, kind, size] of [[9, 'risk', 8], [6, 'ladder', 5]] as const) {
     const own = left(count, kind)
     challenge(own, 0, 1)

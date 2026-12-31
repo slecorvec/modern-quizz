@@ -116,6 +116,28 @@ it('[PACK-22] have a full round of each kind of video in every difficulty', () =
       }
 })
 
+it('[PACK-23] have every kind of round without media in each theme of nature, sciences and mysteries', () => {
+  const { library } = loadLibrary([own])
+  const packs = library.packs.map(({ name }) => name)
+  const all = library.packs.flatMap((pack) => pack.questions['fr'] ?? [])
+  for (const theme of ['animals', 'nature', 'biology', 'astronomy', 'science', 'conspiracy', 'warhammer']) {
+    const settings = { lang: 'fr', difficulty: 'normal', packs, themes: [theme] } as Settings
+    for (const kind of ['risk', 'truefalse', 'hints', 'estimate'] as const) {
+      const { length } = library.available(settings, kind, new Set())
+      expect(length, `${theme} ${kind}`).toBeGreaterThanOrEqual(rules.kinds[kind].questions)
+    }
+    for (const kind of ['timeline', 'list', 'pair', 'chain'] as const) {
+      expect(library.available(settings, kind, new Set()).length, `${theme} ${kind}`).toBeGreaterThan(0)
+    }
+    const own = all.filter((one) => one.theme === theme)
+    const subs = new Set(own.map((one) => library.subOf('fr', one)))
+    subs.delete('rest')
+    expect(subs.size, theme).toBeGreaterThanOrEqual(3)
+    const statements = own.flatMap((one) => (one.type === 'truefalse' ? normalise(one.text) : []))
+    expect(new Set(statements).size, theme).toBe(statements.length)
+  }
+})
+
 describe('the questions made from Wikidata', () => {
   const { library } = loadLibrary([own])
   const pack = library.packs.find(({ name }) => name === 'wikidata')!

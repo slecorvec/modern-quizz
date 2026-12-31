@@ -307,6 +307,8 @@ describe('the packs of the repository', () => {
       ['film', 'year'],
       ['witness'],
       ['witness', 'truefalse'],
+      ['videogame'],
+      ['videogame', 'truefalse'],
       kinds.filter((kind) => kind !== 'ladder'),
       [...kinds],
     ]
@@ -325,6 +327,8 @@ describe('the packs of the repository', () => {
             const total = totalOf(rules, settings, stockOf(settings))
             const name = `${list.join('+')} ${rounds} ${mixed} ${length}: ${total.count}`
             expect(total.count, name).toBeGreaterThan(0)
+            // Several questions can be about one video or one game, which comes once.
+            if (list.length === 1 && ['witness', 'videogame'].includes(list[0]!)) expect(total.exact, name).toBe(false)
             if (!total.exact) continue
             exact++
             const table = lobby({ library, settings })

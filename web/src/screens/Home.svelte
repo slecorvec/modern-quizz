@@ -1,5 +1,6 @@
 <script lang="ts">
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Source from '../lib/Source.svelte'
   import { ownGames, t } from '../lib/i18n.svelte.ts'
 
   let code = $state('')
@@ -34,7 +35,7 @@
   {#each ownGames() as own (own)}
     <a class="button" href="/host/{own}">{t('backTo', { code: own })}</a>
   {/each}
-  <footer><LangSwitch /></footer>
+  <footer><LangSwitch /><Source /></footer>
 </main>
 
 <style>
@@ -51,6 +52,11 @@
   }
   h1 {
     font-size: 3.5rem;
+  }
+  footer {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
   }
   input {
     text-transform: uppercase;

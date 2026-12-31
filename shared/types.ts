@@ -16,6 +16,7 @@ export const kinds = [
   'pair',
   'chain',
   'picture',
+  'videogame',
   'flags',
   'sudoku',
   'letters',
@@ -24,11 +25,12 @@ export const kinds = [
 export type Kind = (typeof kinds)[number]
 /** What the setup offers. The sudoku has become a mini-game: older games and settings still have it. */
 export const offeredKinds = kinds.filter((kind) => kind !== 'sudoku')
-/** What comes between two rounds, or between two questions of one, and is not a round. */
+/** What comes between two rounds, and is not one. */
 export type Interlude = 'mini' | 'duel'
 export type Engine =
   | 'choice'
   | 'reveal'
+  | 'guess'
   | 'estimate'
   | 'arrange'
   | 'music'
@@ -52,6 +54,7 @@ export const engineOf: Record<Kind, Engine> = {
   pair: 'choice',
   chain: 'memory',
   picture: 'reveal',
+  videogame: 'guess',
   flags: 'choice',
   sudoku: 'game',
   letters: 'letters',
@@ -60,7 +63,8 @@ export const engineOf: Record<Kind, Engine> = {
 /** Kinds whose questions wait for something that the main screen plays: a sound or a video. */
 export const clipKinds = ['film', 'year', 'witness'] as const satisfies readonly Kind[]
 export const isClip = (kind: Kind | Interlude | undefined) => clipKinds.some((one) => one === kind)
-export const isPlayed = (kind: Kind | Interlude | undefined) => kind === 'music' || isClip(kind)
+/** `videogame`: a sound sometimes, a picture otherwise. */
+export const isPlayed = (kind: Kind | Interlude | undefined) => kind === 'music' || kind === 'videogame' || isClip(kind)
 /** Kinds that need no question: they do not fill a game by themselves when all the others are empty. */
 export const questionless = (kind: Kind | Interlude) =>
   kind === 'sudoku' || kind === 'flags' || kind === 'letters'
@@ -177,8 +181,33 @@ export interface WitnessQuestion extends Filmed {
   answer: string
   wrong: string[]
 }
+export const clues = ['screenshot', 'artwork', 'logo', 'music', 'sound'] as const
+export type Clue = (typeof clues)[number]
+/** Which video game: a clear picture, a logo that gets clearer, or a sound. One source, as `shows` wants. */
+export interface GameQuestion extends Common {
+  type: 'game'
+  shows: Clue
+  answer: string
+  accept?: string[]
+  /** Taken from the other games when absent. */
+  wrong?: string[]
+  artist?: undefined
+  acceptArtist?: undefined
+  /** A picture: on one of the hosts of `pictures.ts`, or in the media folder of the pack. */
+  url?: string
+  file?: string
+  credit?: string
+  /** A sound: a track of Deezer, or a file of the media folder. */
+  deezer?: number
+  media?: string
+  /** In seconds. */
+  start?: number
+}
+export const isSound = (clue: Clue | undefined) => clue === 'music' || clue === 'sound'
 /** Known by its title, that the choices offer among others. */
-export type TitledQuestion = AudioQuestion | ClipQuestion
+export type TitledQuestion = AudioQuestion | ClipQuestion | GameQuestion
+export const titled = (question: Playable): question is TitledQuestion =>
+  question.type === 'audio' || question.type === 'clip' || question.type === 'game'
 /** Those of the kinds that are played: `isPlayed`. */
 export type PlayedQuestion = TitledQuestion | YearQuestion | WitnessQuestion
 /** Avoid the intruder. */
@@ -236,6 +265,7 @@ export type Question =
   | PairQuestion
   | ChainQuestion
   | PictureQuestion
+  | GameQuestion
 /** Drawn by the server: in no pack, and without a theme. */
 export interface SudokuQuestion extends Sudoku {
   type: 'sudoku'
@@ -294,6 +324,7 @@ export const typeOf: Record<Kind, Playable['type']> = {
   pair: 'pair',
   chain: 'chain',
   picture: 'picture',
+  videogame: 'game',
   flags: 'flag',
   sudoku: 'sudoku',
   letters: 'letters',
@@ -319,7 +350,9 @@ export interface Settings {
   mixed?: boolean
   /** The difficulty follows the players. */
   adaptive?: boolean
-  /** Mini-games between the rounds, and inside them. Absent: none, as in older games. */
+  /** Seconds after each question and after each round, when they are not those of the rules. */
+  breaks?: { reveal?: number; ranking?: number }
+  /** Mini-games between the rounds. Absent: none, as in older games. */
   games?: boolean
   /** The last side of a ranking can ask for a duel. Absent: no, as in older games. */
   duels?: boolean

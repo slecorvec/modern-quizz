@@ -32,8 +32,9 @@ const ranked = (list: Any[] = []) =>
   list.map(({ rank, name, score }) => `${rank}. ${name}: ${score} points`)
 const words = (list: string[] = []) => list.join(', ')
 
+// `after`: only in the journals of older versions, where a mini-game could come inside a round.
 const where = ({ round, after }: Any) =>
-  after === 0 ? `before round ${round}` : `in round ${round}, after question ${after}`
+  after ? `in round ${round}, after question ${after}` : `before round ${round}`
 
 /** Who, what, then what goes under it. */
 function tell(line: Line): [who: string, what: string, details?: string[]] {

@@ -49,7 +49,7 @@ test('[AD-05] a round of adverts from the folder of the admin', async ({ browser
   await expect(host.locator('label', { has: adverts })).toHaveAttribute('data-tip', /ton dossier de musique/)
   await host.locator('label', { has: own }).hover()
   const box = host.locator('[role=tooltip]')
-  await expect(box).toContainText('Un sous-dossier « pubs », avec un fichier par marque')
+  await expect(box).toContainText('Un sous-dossier « pubs », un fichier par marque')
   await whole(host, 'adverts-setup')
   await host.getByRole('button', { name: 'Aucun', exact: true }).click()
   await adverts.check()

@@ -62,19 +62,19 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /Dernière manche : gains et pertes doublés/,
     /la meilleure réponse de l’équipe compte pour tous/,
     /Chaque erreur enlève 25 % du gain dans « Questions pour un champion »\./,
-    /Une réponse pour l’équipe dans « Vrai ou faux » : la majorité gagne, le premier vote départage\. Passer laisse le choix aux autres/,
+    /Une réponse pour l’équipe dans « Vrai ou faux » : la plus votée, le premier vote départage\. Passer laisse le choix aux autres/,
     /Le dernier du classement choisit le prochain thème et a ses actions gratuites/,
-    /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une seule à la fois\. En équipe, le premier qui touche décide/,
+    /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une à la fois\. En équipe, le premier qui touche décide/,
     /Doubler : gain × 2/,
     /Voler : 50 % du gain d’un adversaire devant, à condition de marquer/,
     /Bloquer : annule le gain d’un adversaire devant/,
-    /Chaque action sert une seule fois par partie\. Pour le dernier du classement, chacune est gratuite une fois à chaque manche/,
-    /La mise est perdue dans tous les cas\. Elle coûte moins cher à ceux de derrière/,
+    /Chacune sert une seule fois par partie\. Pour le dernier du classement, chacune est gratuite une fois par manche/,
+    /La mise est perdue dans tous les cas\. Elle est plus faible pour ceux de derrière/,
   ]) {
     expect(first).toMatch(said)
   }
   // Only the rounds switched on are named.
-  expect(first).not.toContain('Si personne n’a juste')
+  expect(first).not.toContain('Seulement des erreurs')
   expect(first).not.toContain(names.risk)
   await whole(visitor, 'join-rules')
 
@@ -132,7 +132,7 @@ test('[UI-12] the rules of the rising ladder', async ({ browser }) => {
     return text(visitor)
   }
   const own = `« ${names.ladder} » : pas de bonus de vitesse. Une erreur ramène au dernier palier sûr, s’arrêter garde les points.`
-  const vote = `Une réponse pour l’équipe dans « ${names.truefalse} » et « ${names.ladder} » : la majorité gagne, le premier vote départage. Passer laisse le choix aux autres.`
+  const vote = `Une réponse pour l’équipe dans « ${names.truefalse} » et « ${names.ladder} » : la plus votée, le premier vote départage. Passer laisse le choix aux autres.`
   const actions = `Pas d’actions dans « ${names.ladder} ».`
 
   const whole = await read([], ['truefalse', 'ladder'])
@@ -144,7 +144,7 @@ test('[UI-12] the rules of the rising ladder', async ({ browser }) => {
   expect(quiet).toContain(vote)
   expect(quiet).not.toMatch(/action/i)
   // With flags as the only round where a team can lose.
-  expect(await read([], ['truefalse', 'flags'])).toContain('Si personne n’a juste et que quelqu’un se trompe : −25 points, une seule fois')
+  expect(await read([], ['truefalse', 'flags'])).toContain('Seulement des erreurs : −25 points, une seule fois')
   const alone = await read(['Jouer en équipes', 'Dernière manche doublée'], ['ladder'])
   expect(alone).toBe(`Règles ${own}`)
 })

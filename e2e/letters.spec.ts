@@ -232,8 +232,8 @@ test('[BAC-22] the rules of the categories', async ({ browser }) => {
     return text
   }
   const scoring =
-    /« Petit bac » : 20 points pour un mot que personne d’autre n’a, 10 sinon\. Pas de bonus de vitesse\. Les autres joueurs votent sur les mots que le jeu ne connaît pas\./
-  const together = /« Petit bac » : dans chaque catégorie, le meilleur mot de l’équipe compte\./
+    /« Petit bac » : 20 points par mot que personne d’autre n’a, 10 sinon, sans bonus de vitesse\. Les autres votent sur les mots inconnus du jeu\./
+  const together = /« Petit bac » : le meilleur mot de l’équipe compte, dans chaque catégorie\./
   const both = await rules([], ['letters', 'truefalse'])
   expect(both).toMatch(scoring)
   expect(both).toMatch(together)

@@ -169,9 +169,16 @@ it('[NET-03] a quiet connection is never cut', async () => {
 })
 
 it('[SEC-12] no other site can show the application', async () => {
-  const { http } = await serve()
-  const { headers } = await http.inject('/healthz')
-  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+  const folder = temporary()
+  mkdirSync(join(folder, 'web'), { recursive: true })
+  writeFileSync(join(folder, 'web', 'index.html'), 'x')
+  const { http, create } = await serve(undefined, folder)
+  const { code } = await create()
+  for (const url of ['/', `/${code}`, `/host/${code}`, '/healthz']) {
+    const { headers, statusCode } = await http.inject(url)
+    expect(statusCode, url).toBe(200)
+    expect(headers['content-security-policy'], url).toContain("frame-ancestors 'none'")
+  }
 })
 
 it('[CLIP-10] only the main screen may show videos of YouTube', async () => {

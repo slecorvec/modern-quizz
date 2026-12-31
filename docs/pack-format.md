@@ -39,6 +39,7 @@ questions.
 | `deezer` | French and English | 0BSD: only the list of titles, see [music.md](music.md) |
 | `youtube-films` | French and English | CC0: facts of Wikidata and identifiers of videos, for *film clips* |
 | `youtube-years` | French and English | CC0: the same, for *year of a song* |
+| `video-games` | French and English | 0BSD: the list of games, for the pack `which-game`; pictures of Steam, excerpts of Deezer |
 | `openquizzdb` | French | CC BY-SA 4.0 |
 | `trivia-api` | English | CC BY-NC 4.0: no commercial use |
 | `pictures` | French and English | CC0 for the questions; the pictures stay where they are, each under its own licence |
@@ -54,7 +55,7 @@ folder. The answers of the sites are kept in `data/import`, so an interrupted im
 this folder to ask again. OpenQuizzDB takes about ten minutes, on purpose: one request at a time.
 
 The items of `pictures` are chosen by hand, in `tools/sources/pictures.txt`; the Pokémon are the best
-known ones of each generation. `node tools/pictures.ts` asks each address of the pack whether it still
+known ones of each generation. Those of `which-game` are in `tools/sources/video-games.txt`. `node tools/pictures.ts` asks each address of the pack whether it still
 answers with an image, in a quarter of an hour, and prints those that do not.
 
 To add a source, write a module in `tools/sources/` that turns its data into questions, with the
@@ -97,6 +98,7 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `chain` | Chain of memory | `steps`: seven `text` (100) + `answer` (40) + `accept` (optional), in the order asked; `text` is the title of the chain |
 | `picture` | Hidden picture | `file`, `url` or `tmdb`, `effect` (`blur` by default, or `silhouette`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `youtube`, `start` (optional), `answer`, `accept`, `wrong` (three, optional) |
+| `game` | Which video game | `shows` (`screenshot`, `artwork`, `logo`, `music` or `sound`), `answer`, `accept`, `wrong` (three, optional); then `file` or `url`, and `credit`, for a picture, as in `picture`; `media` or `deezer`, and `start` (optional), for a music or a sound, as in `audio` |
 | `year` | Year of a song | `youtube`, `start` (optional), `answer` (year, 1000 to 2100), `tolerance` (optional, 2 by default) |
 | `witness` | Witness | `youtube`, `start`, `answer`, `wrong` (three) |
 
@@ -108,7 +110,7 @@ All statuses are played. A question found wrong is corrected or removed from the
   downloaded.
 - `start` of a `clip` or `year`, when absent, is 30 % of the duration that the player gives: the end of
   a trailer often shows its title.
-- `wrong` in `clip`, when absent, is taken from the other clips of the same theme.
+- `wrong` in `clip` or `game`, when absent, is taken from the others of the same type and theme.
 - `media` is the name of a file of the `media` folder of the pack; `deezer`, the number of a track
   of Deezer, whose excerpt is then played online. One of them, not both. `start` is in seconds.
 - A `picture` has one source, and one only:
@@ -205,8 +207,8 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 ## Themes
 
 The first themes are: general knowledge, video games, films and series, geek culture, music,
-history, geography, science and mathematics, food, literature and comics, technology, myths and
-legends, celebrities, sport, Pokémon, adverts. They are a data file with a French and an English label; adding
+history, geography, science and mathematics, animals, nature, biology, astronomy, food, literature and
+comics, technology, myths and legends, conspiracy theories, celebrities, sport, Pokémon, Warhammer, adverts. They are a data file with a French and an English label; adding
 a theme needs no code.
 
 A theme can declare `subthemes`, which the setup offers from 20 questions on

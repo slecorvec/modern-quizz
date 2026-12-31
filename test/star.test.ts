@@ -89,13 +89,14 @@ it('[STAR-01] a person, a painting or a place, free or in the folder of a pack',
   expect([...drawn].toSorted()).toEqual(good.map(({ key }) => key).toSorted())
   // Nothing at the level of the game.
   expect(table({ library: libraryOf(others), settings }).state.star!.key).toBe('s/hard')
-  for (const without of [
-    table({ library, settings: { rounds: 2 } }),
-    table({ library, settings: { rounds: 3, star: false } }),
-    table({ library, settings: { rounds: 3, star: undefined } }),
-    table({ library, settings: { rounds: 3, packs: ['t'] } }),
-    table({ library: libraryOf(others.slice(1)), settings }),
+  for (const options of [
+    { library, settings: { rounds: 2 } },
+    { library, settings: { rounds: 3, star: false } },
+    { library, settings: { rounds: 3, star: undefined } },
+    { library, settings: { rounds: 3, packs: ['t'] } },
+    { library: libraryOf(others.slice(1)), settings },
   ]) {
+    const without = table(options)
     expect(without.state.star).toBeUndefined()
     expect(host(without)).toMatchObject({ star: null, options: { star: false } })
     toRanking(without)
@@ -375,6 +376,24 @@ it('[STAR-11] another picture takes the place of one that cannot be had', () => 
       return key
     })
     expect(new Set(keys).size).toBe(3)
+    other.dispose()
+  }
+
+  // The round has two pictures of the pool: the new star is another subject.
+  const pool = ['a', 'b', 'c', 'd', 'e'].flatMap((answer) => [
+    picture(answer, { answer, accept: [] }),
+    picture(`${answer}2`, { answer, accept: [] }),
+  ])
+  for (let game = 0; game < 30; game++) {
+    const { game: other, state } = table({
+      library: libraryOf(pool),
+      rules: mergeRules({ kinds: { picture: { questions: 2 } } }),
+      settings: { kinds: ['picture'], themes: ['people'], packs: ['s'] },
+    })
+    other.starLost(1)
+    const subject = (key: string) => key[2]
+    expect(state.round!.keys).toHaveLength(2)
+    expect(state.round!.keys.map(subject)).not.toContain(subject(state.star!.key))
     other.dispose()
   }
 

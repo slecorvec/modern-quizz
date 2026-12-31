@@ -18,7 +18,7 @@
   const falling = $derived(named(['hints', 'picture']))
   const memory = $derived(named(['chain']))
   const costly = $derived(
-    named(['risk', 'truefalse', 'music', 'film', 'witness', 'list', 'pair', 'flags']),
+    named(['risk', 'truefalse', 'music', 'film', 'witness', 'list', 'pair', 'videogame', 'flags']),
   )
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
@@ -33,7 +33,7 @@
   /** In teams: one answer by majority, or the best one, lowered by the wrong ones. */
   const majority = $derived(named(options.kinds.filter(voted), ...(options.duels ? [t('ruleVoteDuel')] : [])))
   const best = $derived(!usual.every(voted))
-  const penalised: Kind[] = ['risk', 'music', 'film', 'witness', 'list', 'flags']
+  const penalised: Kind[] = ['risk', 'music', 'film', 'witness', 'list', 'videogame', 'flags']
   const lowered = $derived(named([...penalised, 'hints', 'picture']))
 </script>
 

@@ -290,6 +290,27 @@ describe('tracks', () => {
     }
   })
 
+  it('[MUSIC-36] in a mixed round, a track of another theme when its own has none left', () => {
+    const rest = six('films').map((one) => ({ ...one, wrong: ['A', 'B', 'C'] }))
+    const alone = { ...track('songs', 0), wrong: ['A', 'B', 'C'] }
+    let seen = 0
+    for (let i = 0; i < 40; i++) {
+      const table = started({ library: libraryOf([alone, ...rest]), settings: music('songs', { themes: ['songs', 'films'], mixed: true, questions: { music: 3 } }) })
+      table.playsMusic = false
+      until(table, 'loading')
+      const { round } = table.state
+      if (running(table).theme === 'songs') {
+        seen++
+        const { length } = round!.keys
+        table.game.markTrack(table.state.current!.id, false)
+        expect(running(table).theme).toBe('films')
+        expect(round!.keys).toHaveLength(length)
+      }
+      table.game.dispose()
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
   it('[MUSIC-08] the last track left is not replaced', () => {
     const library = libraryOf(six('songs').slice(0, 4))
     const table = started({ library, settings: music('songs') })

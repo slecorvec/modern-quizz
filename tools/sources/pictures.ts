@@ -21,7 +21,7 @@ const subjects: Record<string, Subject> = {
   person: { theme: 'people', text: { fr: 'Qui est cette personne ?', en: 'Who is this?' } },
   painting: { theme: 'general', text: { fr: 'Quel est ce tableau ?', en: 'Which painting is this?' } },
   monument: { theme: 'geography', text: { fr: 'Quel est ce lieu célèbre ?', en: 'Which famous place is this?' } },
-  animal: { theme: 'science', text: { fr: 'Quel est cet animal ?', en: 'Which animal is this?' } },
+  animal: { theme: 'animals', text: { fr: 'Quel est cet animal ?', en: 'Which animal is this?' } },
   dish: { theme: 'food', text: { fr: 'Qu’est-ce qui se mange ici ?', en: 'What food is this?' } },
   film: { theme: 'screen', text: { fr: 'Quel est ce film ?', en: 'Which film is this?' } },
   game: { theme: 'video-games', text: { fr: 'Quel est ce jeu vidéo ?', en: 'Which video game is this?' } },

@@ -8,10 +8,10 @@ import { readConfig } from '../server/config.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { Store } from '../server/store.ts'
 import { estimateSeconds, planKinds } from '../shared/plan.ts'
-import { defaultRules as rules, mergeRules } from '../shared/rules.ts'
+import { defaultRules as rules, mergeRules, watchTime } from '../shared/rules.ts'
 import { hintsAt, hintValue, judge, pointsOf } from '../shared/scoring.ts'
 import { judgeTyped, normalise } from '../shared/typed.ts'
-import type { ChoiceQuestion, Question } from '../shared/types.ts'
+import { clues, kinds, type ChoiceQuestion, type Question } from '../shared/types.ts'
 import { beatAt, rise } from '../web/src/lib/countdown.ts'
 import { betweenNotes, questionNotes, tunes, type Note } from '../web/src/lib/notes.ts'
 import { pulses, pulseWatch, type Moment } from '../web/src/lib/pulses.ts'
@@ -244,6 +244,17 @@ describe('points', () => {
     expect(table.game.hostView().round).toMatchObject({ total: 1, double: false })
   })
 
+  it('[SCORE-10] a game that ends early doubles nothing', () => {
+    const table = started({ settings: { rounds: 3, lastDouble: true } })
+    toRound(table, 1)
+    const all = testLibrary().packs[0]!.questions['fr']!.map(({ key }) => key)
+    table.state.used = [...new Set([...table.state.used, ...all])]
+    const double: boolean[] = []
+    browse(table, ({ game }) => double.push(game.hostView().round!.double))
+    expect(table.state.roundIndex).toBe(1)
+    expect(new Set(double)).toEqual(new Set([false]))
+  })
+
   it('[SCORE-08] the phone gets its time and the part of speed in the points', () => {
     const told = (table: Table, i: number) => {
       const { points, bonus, seconds } = view(table, i).result!
@@ -399,28 +410,31 @@ describe('plan', () => {
   })
 
   it('[SETUP-03] estimates the duration of a game', () => {
-    expect(estimateSeconds(rules, ['risk'])).toBe(277)
-    expect(estimateSeconds(rules, ['truefalse'])).toBe(228)
-    expect(estimateSeconds(rules, ['hints'])).toBe(180)
-    expect(estimateSeconds(rules, ['estimate'])).toBe(181.75)
-    expect(estimateSeconds(rules, ['timeline'])).toBe(210)
-    expect(estimateSeconds(rules, ['sudoku'])).toBe(197)
-    expect(estimateSeconds(rules, ['ladder'])).toBe(668)
-    expect(estimateSeconds(rules, ['music'])).toBe(340.5)
-    expect(estimateSeconds(rules, ['film'])).toBe(236)
-    expect(estimateSeconds(rules, ['year'])).toBe(181.75)
+    expect(estimateSeconds(rules, ['risk'])).toBe(782)
+    expect(estimateSeconds(rules, ['truefalse'])).toBe(833)
+    expect(estimateSeconds(rules, ['hints'])).toBe(485)
+    expect(estimateSeconds(rules, ['estimate'])).toBe(536.75)
+    expect(estimateSeconds(rules, ['timeline'])).toBe(515)
+    expect(estimateSeconds(rules, ['sudoku'])).toBe(452)
+    expect(estimateSeconds(rules, ['ladder'])).toBe(1523)
+    expect(estimateSeconds(rules, ['music'])).toBe(945.5)
+    expect(estimateSeconds(rules, ['film'])).toBe(641)
+    expect(estimateSeconds(rules, ['videogame'])).toBe(812)
+    expect(estimateSeconds(rules, ['year'])).toBe(536.75)
     // Its reading time is that of the excerpt.
-    expect(estimateSeconds(rules, ['witness'])).toBe(204.25)
-    expect(estimateSeconds(rules, ['list'])).toBe(213.5)
-    expect(estimateSeconds(rules, ['pair'])).toBe(175)
+    expect(estimateSeconds(rules, ['witness'])).toBe(559.25)
+    expect(estimateSeconds(rules, ['list'])).toBe(618.5)
+    expect(estimateSeconds(rules, ['pair'])).toBe(680)
     const chain = (['easy', 'normal', 'hard'] as const).map((difficulty) =>
       estimateSeconds(rules, ['chain'], { difficulty }),
     )
-    expect(chain).toEqual([95.5, 108, 120.5])
-    expect(estimateSeconds(rules, ['picture'])).toBe(165)
-    expect(estimateSeconds(rules, ['flags'])).toBe(217)
+    expect(chain).toEqual([250.5, 263, 275.5])
+    expect(estimateSeconds(rules, ['picture'])).toBe(470)
+    expect(estimateSeconds(rules, ['flags'])).toBe(722)
     const half = ['risk', 'hints', 'risk', 'truefalse'] as const
-    expect(estimateSeconds(rules, [...half, ...half])).toBe(1924)
+    expect(estimateSeconds(rules, [...half, ...half])).toBe(5764)
+    const breaks = { reveal: 10, ranking: 15 }
+    expect(estimateSeconds(rules, [...half, ...half], { breaks })).toBe(1924)
   })
 })
 
@@ -468,7 +482,7 @@ describe('rules file', () => {
   it('[OPS-04] is read from the data folder, over the default values', () => {
     const custom = configWith('{ "phases": { "reveal": 15 } }').rules
     expect(custom).toEqual({ ...rules, phases: { ...rules.phases, reveal: 15 } })
-    const table = started({ rules: custom })
+    const table = started({ rules: custom, settings: { breaks: undefined } })
     ask(table, [0, nothing, 1])
     pass(table, 14.75)
     expect(phase(table)).toBe('reveal')
@@ -674,7 +688,7 @@ describe('sounds', () => {
 })
 
 describe('vibrations of a phone', () => {
-  const asleep: Moment = { question: null, called: false, left: 0, limit: 0, attacked: false }
+  const asleep: Moment = { question: null, called: false, left: 0, limit: 0, choosing: false, attacked: false }
   /** What a phone feels second by second, from the opening to the end, with the seconds left. */
   function felt(watch: ReturnType<typeof pulseWatch>, limit: number, answered = -1, from = limit, id = 1) {
     const list: [number, string][] = []
@@ -698,6 +712,15 @@ describe('vibrations of a phone', () => {
     expect(felt(watch, 25, -1, 25, 2)).toHaveLength(2)
   })
 
+  it('[UI-22] how long there is something to look at on the main screen', () => {
+    const of = (kind: (typeof kinds)[number]) => watchTime(rules, { kind, limit: rules.kinds[kind].limit })
+    const watched = kinds.map((kind) => [kind, of(kind)] as const).filter(([, seconds]) => seconds > 0)
+    const { film, year, picture } = rules.kinds
+    expect(watched).toEqual([['film', film.excerpt], ['year', year.excerpt], ['picture', (picture.limit * 2) / 3]])
+    const clear = clues.map((shows) => watchTime(rules, { kind: 'videogame', shows, limit: 30 }))
+    expect(clear).toEqual([8, 8, 20, 0, 0])
+  })
+
   it('[UI-15] once per question, even after a pause', () => {
     const watch = pulseWatch()
     const at = (left: number, called = true) =>
@@ -711,6 +734,12 @@ describe('vibrations of a phone', () => {
       null,
       null,
     ])
+  })
+
+  it('[UI-15] a theme or an opponent to choose is felt once', () => {
+    const watch = pulseWatch()
+    const seen = [false, true, true, false, true].map((choosing) => watch({ ...asleep, choosing }))
+    expect(seen).toEqual([null, 'open', null, null, 'open'])
   })
 
   it('[UI-15] an attack is felt once, and every pulse is long enough', () => {
