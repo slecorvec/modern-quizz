@@ -281,7 +281,8 @@ describe('answers and points', () => {
     expect(table.game.buy(table.ids[2]!, { do: 'block', price: 1000, target: table.ids[1]! } as never)).toBeNull()
     force(table, 'L', 'animal,city,firstname,object,food')
     ask(table, [0, words('Loup'), 1], [1, words('Lapin', 'Lyon'), 1], [2, words('', '', '', 'Lampe'), 1])
-    expect([0, 1, 2].map((i) => gain(table, i))).toEqual([20, 0, 20])
+    // Cleo has won 20, and a block costs 25.
+    expect([0, 1, 2].map((i) => gain(table, i))).toEqual([20, 0, -5])
   })
 
   it('[BAC-27] with the actions, and doubled', () => {
