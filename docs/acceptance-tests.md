@@ -28,7 +28,7 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 *choose your risk*, *true or false*,
 *four hints*, *estimate*, *timeline*, *categories* and *rising ladder*,
 the mini-games, *small sudoku* among them, the duels, the bonus tokens, the shared pot, the mystery star,
-simple teams, and the actions. The [debate](#debate) too.
+simple teams, and the actions. The [tier list](#tier-list) too.
 
 **Out of scope:** the videos of games from Steam, Open mode.
 
@@ -49,7 +49,7 @@ follow the order of the situations.
 | SETUP-06 | Switch off one kind, one theme and one pack; leave another kind without questions; draw whole games | None of the four ever appears, in the rounds or the themes offered | S8 | unit |
 | SETUP-07 | Switch off every kind; every theme listed (adverts are listed only with a folder that has some); in English, the only pack with English questions | The game cannot start and the screen says why, although *categories* needs no question | S8 | e2e |
 | SETUP-08 | Play two games on one server | Two different four-letter codes; players, questions and scores never mix | S11 | network |
-| SETUP-09 | First visit to the site | Two choices only: create a game, or join one | S1, G2 | e2e |
+| SETUP-09 | First visit to the site | The two modes, of the same size: the quiz, which opens the setup, and the tier list, which opens its page; then one field to join with a code | S1, G2 | e2e |
 | SETUP-10 | Ask the server for 20 rounds, then 21 | Created, then refused | S8 | network |
 | SETUP-11 | Create a game with a browser that refuses to keep data | It says why it cannot; no game is created | G2 | e2e |
 | SETUP-12 | With the packs of the repository, choose French questions, then English; play until every kind has come | All questions are in the language chosen, whatever the language of each device | S8, G3 | unit |
@@ -67,24 +67,41 @@ follow the order of the situations.
 | SETUP-24 | Ask the server for breaks of 5, 45, 300 s; 4, 301, 7.5 s; none given | Created; refused; created | S8 | network |
 | SETUP-25 | On the setup page, shorten the break after each question, then lengthen the one between two games, up to the last step; play one question | Each tap moves one step and changes the duration; at a last step, the button is disabled. The reveal lasts the time chosen | S8, G2 | e2e |
 
-## Debate
+## Tier list
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| DEBATE-01 | From the setup of a game, follow the link to the debate | The rules open first: the whole character counts, those whose power is absolute, without a ceiling or too abstract are banned. Then a character to rank. No game is created, no connection opened, no QR code shown. A button opens the rules again | S2 | e2e |
-| DEBATE-02 | Rank cards in a tier, move one to another tier, set aside one of the board, then the one of the pile; do the same without any card left | Each card is in one place only, at the end of its tier; the pile only moves when its card is used. Nothing happens without a card | S2 | unit |
+| DEBATE-01 | From the home page, open the tier list; then open its old address, `/debate`; look for it in the setup | A character to rank at once, without a popup, and a QR code. No game is created. A button opens the rules: two points, the whole character counts, and those whose power is absolute, without a ceiling or too abstract are banned. The old address leads to the same page. The setup does not speak of it | S1, S2 | e2e |
+| DEBATE-02 | Rank cards in a tier, move one to another tier, set aside one of the board, then the one of the pile, with others in reserve then without; do the same without any card left | Each card is in one place only, at the end of its tier; the pile only moves when its card is used. Somebody from the reserve takes the place of each one set aside. Nothing happens without a card | S2 | unit |
 | DEBATE-03 | Blind: fill nine places, one of them twice; swap with the free place, then two others, then once more | A taken place refuses. Two swaps, not three. The last card fills the last place | S2 | unit |
-| DEBATE-04 | Duel: the champion wins twice, then loses; play with one character, and with none | The winner stays, with its wins in a row, one for a new champion. Nothing happens without an opponent | S2 | unit |
+| DEBATE-04 | A tournament of eight: play every fight, then once more; with 12, 2, 1 and no character for a size of eight | Four fights, two, one, each between the winners of the round before, in the order of the bracket, then a champion; nothing more happens. Eight, two and one enter; with nobody, nothing | S2 | unit |
 | DEBATE-05 | Tier list: place by tapping, move by tapping then by dragging, drag the card on show, tap the empty part of a row, undo, set aside; change the question, then the way to rank, and undo; at the end of the pile, set aside a card of the board | Each action does what it says. Undo brings the board back, and leaves the question | S2 | e2e |
-| DEBATE-06 | Blind: with a swap, drop the card on a taken place, set it aside while another one is chosen, fill the ten places, reload the page, then play duels | The drop changes nothing; only the card on show leaves. The screen says that the top 10 is full, with nothing left to set aside. The board is found again, without the rules opening. The winner of a duel stays on the left | S2 | e2e |
+| DEBATE-06 | Blind: with a swap, drop the card on a taken place, set it aside while another one is chosen, fill the ten places, reload the page; then a tournament of four, reloaded in the middle | The drop changes nothing; only the card on show leaves. The screen says that the top 10 is full, with nothing left to set aside. The board is found again. The bracket shows each winner in the next round, is found again, and ends with the champion | S2 | e2e |
 | DEBATE-07 | Add characters: with and without a work, an empty line, a name already in the list, the same name twice | One card for each new name | S2 | unit |
-| DEBATE-08 | Open a board kept by the browser: as it was, after two characters left the list, damaged | The same board; the same one without them; a new one | S2 | unit |
-| DEBATE-09 | Apply the choice of the characters without a change; then switch every kind off and add two characters, one of them written as HTML; undo, make the change again, rank both, then reload | Without a change, the board stays. Undo brings the old one back. Then only these two come, the second one as typed. Then the screen says that no character is left. The reload finds them again | S2, S10 | e2e |
-| DEBATE-10 | Read the list of characters | No name twice, ten characters of each kind or more, a picture for most of them, all on Wikimedia, whose address leads to the page of its file | S2, S9 | unit |
+| DEBATE-08 | Open a board kept by the browser: as it was, after two characters left the list, damaged, a tournament that lost one of its characters, one kept by the version of the debate | The same board; the same one without them; a new one; a new one; the tier list and the blind ranking as they were, a new tournament | S2 | unit |
+| DEBATE-09 | Apply the choice of the characters without a change; then switch every kind off and add two characters, one of them written as HTML; undo, make the change again, rank both, then reload | Without a change, the board stays. Undo brings the old one back. Then only these two come, the second one as typed, and the button of the characters says 2. Then the screen says that no character is left. The reload finds them again | S2, S10 | e2e |
+| DEBATE-10 | Read the list of characters | No name twice, ten characters of each kind or more, each in one of the genres of its kind, from three genres per kind and two characters per genre, a picture for most of them, all on Wikimedia, whose address leads to the page of its file | S2, S9 | unit |
 | DEBATE-11 | Look at twelve characters with the site of the pictures, then without it | A picture and a link to its source, or initials; initials for all of them without the site | S2, S9 | e2e |
-| DEBATE-12 | The rules, the choice of the characters and the three ways to rank, with cards, at 320, 768, 1920 and 3840 px, light and dark, in French and in English | Nothing overflows sideways, no text is cut, no contrast below AA. A long question may end with an ellipsis | S2 | e2e |
-| DEBATE-13 | Add characters, two of them already in the list, one by its English name; start a duel, rename the champion, undo; change the language with a question of the app, then with one typed | Those two do not come twice. Undo brings back the duel, its champion and the list of that time. The question of the app follows the language, the one typed stays | S2 | e2e |
+| DEBATE-12 | The rules, the choice of the characters and the three ways to rank, with cards, tournaments of 32 included, and the phone of a voter in each, at 320, 768, 1920 and 3840 px, light and dark, in French and in English | Nothing overflows sideways, no text is cut, no contrast below AA. A long question may end with an ellipsis | S2 | e2e |
+| DEBATE-13 | Add characters, two of them already in the list, one by its English name; start a duel, rename a fighter, undo; change the language with a question of the app, then with one typed | Those two do not come twice. Undo brings back the duel, its champion and the list of that time. The question of the app follows the language, the one typed stays | S2 | e2e |
 | DEBATE-14 | Change of card while the site of the pictures does not answer; then open the page while its file cannot be loaded | Never the picture of the card before. A sentence says that the server does not answer | S2, S9 | e2e |
+| TIER-01 | Move a card of a tier before another one of it, to its end, and by one place to each side; from another tier, between two cards | The order is the one asked for; at an end, one more step changes nothing. The card is nowhere else | S2 | unit |
+| TIER-02 | Thirty characters, twenty to sort: rank five, ask for ten, then for thirty, then for three | Ten in all, then thirty, the five ranked ones where they were; then these five only, and nothing left to rank | S2 | unit |
+| TIER-03 | Tournament: set aside a fighter of the first round, then one that has won, then with nobody in reserve | The first one is replaced; the others stay | S2 | unit |
+| TIER-04 | Tournament: a fight won by 3 votes to 1, one placed by the host without a vote | 75 and 25 for the first one, nothing for the second | S2 | unit |
+| TIER-05 | Drag a card before another one of its tier, then move it with the two buttons; reload | The order follows each time, and is found again | S2 | e2e |
+| TIER-06 | Change the number of characters to sort, in the tier list with cards already ranked, then in the duel; undo | The cards stay, and the count left follows. The bracket has the size asked for; undo brings the former one back | S2 | e2e |
+| TIER-07 | Choose the characters by genre: switch one off, then its whole kind, then one genre alone of it | The kind is ticked, half ticked or not; the numbers follow, on the kind, in the dialog and on the button. Only characters of what is on come | S2 | e2e |
+| TIER-08 | A tournament of 32 with its bracket, at 1920 × 1080 then 1440 × 900; the same on a phone | The bracket, the fight and the QR code without scrolling at 1920 × 1080; on the laptop no name below 11 px. On the phone, the fights as a list | S2 | e2e |
+| TIER-09 | Two phones join, one by the address of the QR code, one by the home page with the code in lower case; both vote for a tier, one changes its mind | The phones show the character and its picture. The main screen says 0 of 2, 1 of 2, then that everybody has voted, never the votes before the end. The last choice counts; the character goes to its tier, the phones show the next one, and the main screen says what the votes were | S2 | e2e |
+| TIER-10 | Votes in the duel, then blind with one place taken | The winner goes on, with the percentages in the bracket. Only the nine free places are offered; the character goes to the one chosen | S2 | e2e |
+| TIER-11 | Two votes that differ; then the host places by hand; then a tie that a changed vote ends | The main screen says that it is a tie, with the votes; nothing moves. The host's choice stands. The new majority places the character | S2 | e2e |
+| TIER-12 | The countdown at 1 minute, past its end, then at none | It goes down on both screens, without a sound nor an animation; at its end, nothing moves and one can still vote. With none, it is not there | S2 | e2e |
+| TIER-13 | One of three has not voted: the host closes the vote; then one of two voters leaves, the other one having voted | The votes given decide. The one who left is not waited for | S2 | unit |
+| TIER-14 | All have voted: a vote changes one second before the end of the three; a phone arrives meanwhile; a phone reloads | The three seconds start again; the newcomer is waited for; the reloaded phone is the same voter, with its vote | S2 | unit |
+| TIER-15 | The server restarts during a vote; then two main screens of different browsers ask for one code | The main screen opens it again under the same code, and the phone comes back alone and votes. The second one is refused | S2 | network |
+| TIER-16 | From a phone: propose a character, close the vote, vote for a tier that does not exist, a taken place, the character before, twice. From a main screen: a picture from another site, a proposal too long | Ignored, and it has one vote. Refused. No message to a phone says what the others have voted | S2, S10 | network |
+| TIER-17 | Open more votes than one address, then than the server, allows, and more participants than a vote takes; once a main screen has left; once everybody has | Refused; the place of a vote without a main screen is given; a vote with nobody is forgotten | S10 | unit |
 
 ## Lobby
 

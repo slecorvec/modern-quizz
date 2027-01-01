@@ -5,10 +5,13 @@
   import Host from './screens/Host.svelte'
   import Player from './screens/Player.svelte'
   import Setup from './screens/Setup.svelte'
+  import Voter from './screens/Voter.svelte'
 
   const path = location.pathname.replace(/\/+$/, '')
   const host = /^\/host\/([a-z]{4})$/i.exec(path)?.[1]?.toUpperCase()
   const player = /^\/([a-z]{4})$/i.exec(path)?.[1]?.toUpperCase()
+  /** The code of the votes of a tier list has one letter more. */
+  const voter = /^\/([a-z]{5})$/i.exec(path)?.[1]?.toUpperCase()
 
   void loadInfo()
   $effect(() => {
@@ -18,11 +21,13 @@
 
 {#if path === '/new'}
   <Setup />
-{:else if path === '/debate'}
+{:else if path === '/tier-list'}
   <!-- Its list of characters is of no use to a phone. -->
-  {#await import('./screens/Debate.svelte') then { default: Debate }}<Debate />{:catch}<main><p>{t('failed')}</p></main>{/await}
+  {#await import('./screens/TierList.svelte') then { default: TierList }}<TierList />{:catch}<main><p>{t('failed')}</p></main>{/await}
 {:else if host}
   <Host code={host} />
+{:else if voter}
+  <Voter code={voter} />
 {:else if player}
   <Player code={player} />
 {:else}

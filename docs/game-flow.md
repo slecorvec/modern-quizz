@@ -120,7 +120,8 @@ With the [mystery star](spec.md#mystery-star) switched on. **[P]**
 
 ## 2. Setup and lobby
 
-- **[D]** The home page offers two choices: *Create a game* and *Join a game*, with its code. **[P]** An
+- **[D]** The home page offers two choices of the same size, *Quiz* and *Tier list*, then *Join*, with the code
+  of a game or of the votes of a [tier list](spec.md#votes-on-the-phones). **[P]** An
   admin's browser also finds the way back to its game there, until it sees that the game is over or gone. A
   browser that refuses to keep data is told that it cannot create one.
 - **[D]** A discreet "source:" followed by the logo of GitHub, which links to the repository, is at the bottom

@@ -1,3 +1,4 @@
+import type { Ballot, Poll } from './ballot.ts'
 import type { MiniGame, MiniItem } from './minigames.ts'
 import type {
   Action,
@@ -620,6 +621,15 @@ export type ClientMessage =
   /** The main screen has loaded the excerpt or the picture of a question, or cannot. */
   | { type: 'track'; question: number; ok: boolean }
   | { type: 'admin'; action: AdminAction }
+  /** Tier list: the main screen opens its votes, or opens them again. */
+  | { type: 'hello'; role: 'main'; code: string; key: string }
+  /** `key`: drawn by the browser, the same after a reload. */
+  | { type: 'hello'; role: 'voter'; code: string; key: string }
+  /** What is voted on, from the main screen. */
+  | { type: 'poll'; poll: Poll | null }
+  /** The votes already given decide. */
+  | { type: 'decide'; poll: number }
+  | { type: 'choose'; poll: number; choice: number }
 
 export type ServerMessage =
   | { type: 'pong'; at: number; now: number }
@@ -628,4 +638,5 @@ export type ServerMessage =
   | { type: 'joined'; key: string }
   | { type: 'prepare'; question: QuestionView }
   | { type: 'view'; view: View }
+  | { type: 'ballot'; ballot: Ballot }
   | { type: 'error'; code: ErrorCode }
