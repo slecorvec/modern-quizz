@@ -660,6 +660,10 @@ status, are in [pack-format.md](pack-format.md).
   answers, keeps the scores and holds the answers back. No separate database is needed: SQLite is a file in
   the data folder. Running the game in the main screen's browser was dropped: direct links to the phones often
   fail on 4G without a relay server, and closing the tab would end the game.
+- **[D]** A frozen [demo](https://slecorvec.github.io/modern-quizz/) on GitHub Pages lets anyone browse the screens without a server, and the
+  README shows some of them. **[P]** At each change of `master`, the CI plays a game with simulated players and
+  publishes its screens, so that none is older than the application. Nothing under copyright is in them: no
+  round of music, clips or pictures, and only characters whose picture is free.
 - **[P]** Own code rather than a fork: see [prior-art.md](prior-art.md).
 - **[P]** TypeScript everywhere, real time over WebSocket, SQLite storage, no external service but those that
   hold [media](#9-question-packs). Node.js (current LTS), Fastify and `ws` on the server; Svelte and Vite in

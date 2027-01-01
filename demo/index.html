@@ -22,7 +22,7 @@
       figure { min-width: 0; display: grid; gap: 0.35rem; }
       figcaption { color: #b9c4e4; font-size: 0.9rem; }
       #main img { display: block; width: 100%; border: 2px solid #3a4a7d; border-radius: 0.75rem; }
-      #phone div { width: min(24vw, 24rem); height: calc(100dvh - 11rem); overflow-y: auto; border: 6px solid #3a4a7d; border-radius: 1.5rem; }
+      #phone div { width: min(24vw, 24rem); height: calc(100dvh - 13rem); overflow-y: auto; border: 6px solid #3a4a7d; border-radius: 1.5rem; }
       #phone img { display: block; width: 100%; }
       [hidden] { display: none !important; }
       @media (max-width: 800px) {
@@ -48,13 +48,14 @@
       <figure id="main"><figcaption></figcaption><img alt="" /></figure>
       <figure id="phone"><figcaption></figcaption><div tabindex="0"><img alt="" /></div></figure>
     </main>
+    <details id="credits"><summary></summary><p></p></details>
     <script type="module">
       const texts = {
-        fr: { what: 'Démo figée : les vrais écrans d’une partie jouée par des joueurs simulés. Rien ne se joue ici.', back: '◀ Précédent', next: 'Suivant ▶', list: 'Écran', main: 'Le grand écran', phone: 'Le téléphone de Léa', lang: 'English' },
-        en: { what: 'Frozen demo: the real screens of a game played by simulated players, in French. Nothing can be played here.', back: '◀ Previous', next: 'Next ▶', list: 'Screen', main: 'The main screen', phone: 'Léa’s phone', lang: 'Français' },
+        fr: { what: 'Démo figée : les vrais écrans d’une partie jouée par des joueurs simulés. Rien ne se joue ici.', back: '◀ Précédent', next: 'Suivant ▶', list: 'Écran', main: 'Le grand écran', phone: 'Le téléphone de Léa', lang: 'English', credits: 'Crédits des images des personnages (auteur et licence sur chaque page)' },
+        en: { what: 'Frozen demo: the real screens of a game played by simulated players, in French. Nothing can be played here.', back: '◀ Previous', next: 'Next ▶', list: 'Screen', main: 'The main screen', phone: 'Léa’s phone', lang: 'Français', credits: 'Credits of the pictures of the characters (author and licence on each page)' },
       }
       const $ = (id) => document.getElementById(id)
-      const steps = await (await fetch('steps.json')).json()
+      const { steps, credits } = await (await fetch('steps.json')).json()
       let lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
       const at = () => Math.max(0, steps.findIndex(({ id }) => id === location.hash.slice(1)))
       const go = (i) => { if (steps[i]) location.hash = steps[i].id }
@@ -76,9 +77,13 @@
           if (steps[i][screen]) image.src = steps[i][screen]
           image.alt = `${t[screen]} – ${steps[i][lang]}`
         }
+        $('credits').querySelector('summary').textContent = t.credits
         $('phone').querySelector('div').scrollTop = 0
         for (const src of Object.values({ ...steps[i + 1], id: null, fr: null, en: null })) if (src) new Image().src = src
       }
+      $('credits').querySelector('p').append(
+        ...credits.flatMap(({ name, url }) => [Object.assign(document.createElement('a'), { href: url, textContent: name }), ' · ']),
+      )
       $('back').onclick = () => go(at() - 1)
       $('next').onclick = () => go(at() + 1)
       $('main').querySelector('img').onclick = () => go(at() + 1)

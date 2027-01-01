@@ -13,6 +13,7 @@ import type { Kind, Settings } from '../shared/types.ts'
 import { kindNames } from '../e2e/helpers.ts'
 import playwright from '../playwright.config.ts'
 import { answerOf, phone } from './players.ts'
+import { credits, openTierList, tiers, tournament } from './tier-list.ts'
 
 /**
  * The demo of GitHub Pages and the pictures of the README: plays a game with simulated players, and keeps a
@@ -103,7 +104,7 @@ async function open(size: { width: number; height: number }, scale: number) {
   )
   const say = (message: object) =>
     page.evaluate((text) => (window as unknown as { demoSocket: WebSocket }).demoSocket.send(text), JSON.stringify(message))
-  return { page, seen, say }
+  return { context, page, seen, say }
 }
 async function until(what: string, test: () => boolean, ms = 20_000) {
   for (const end = Date.now() + ms; !test(); await wait(25)) {
@@ -223,9 +224,22 @@ while (host().phase !== 'podium') {
 await wait(1500)
 await keep('podium', ['Le podium et le bilan', 'The podium and the summary'], both)
 
+// --- The tier list ------------------------------------------------------------------------------
+
+for (const [id, table, choices, titles] of [
+  ['tier-list', tiers(), [0, 1], ['Tier list : on vote sur les téléphones', 'Tier list: voting on the phones']],
+  ['tournament', tournament(), [0, 1], ['Tier list : le tournoi', 'Tier list: the tournament']],
+] as const) {
+  const wide = await open({ width: 1920, height: 1080 }, 1)
+  const voters = await Promise.all([0, 1, 2].map(() => open({ width: 390, height: 844 }, 2)))
+  const page = await openTierList(wide.context, address, table, voters.map(({ page }) => page), [...choices])
+  await keep(id, [...titles], { main: page, phone: voters[0]!.page })
+  for (const { context } of [wide, ...voters]) await context.close()
+}
+
 // --- The pages ---------------------------------------------------------------------------------
 
-writeFileSync(join(out, 'steps.json'), JSON.stringify(steps))
+writeFileSync(join(out, 'steps.json'), JSON.stringify({ steps, credits }))
 for (const file of ['index.html']) copyFileSync(join(import.meta.dirname, file), join(out, file))
 copyFileSync(join(import.meta.dirname, '../web/public/icon.svg'), join(out, 'icon.svg'))
 for (const client of others) client.stop()

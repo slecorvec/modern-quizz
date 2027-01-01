@@ -1086,6 +1086,12 @@ See also ADMIN-10, 17 and 18 for the [countdowns](#admin-controls), MUSIC-16 for
 | OPS-08 | At server start, one saved game is damaged, another dates from a version without an admin key | It starts, says which games it left out; the others are there | G6, I | network |
 | OPS-09 | Update the server, then reopen the page on a phone that knew the older version | The new version is shown: the page itself is always asked again | I | network |
 
+## Demo
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| DEMO-01 | `npm run demo` plays a game with simulated players, then opens a tier list and a tournament | It ends without an error, with a picture of each screen and the page that browses them | S11 | ci |
+
 ## Journal
 
 | ID | Situation and action | Expected result | Spec | Level |
