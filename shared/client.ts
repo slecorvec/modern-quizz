@@ -227,7 +227,7 @@ export class QuizClient {
     // Tapped just as the 50:50 removed it: the server has refused it.
     const two = view?.role === 'player' ? view.climb?.two : null
     const removed = pending?.answer.mode === 'four' && two && !two.includes(pending.answer.choice)
-    const over = view?.phase === 'vote'
+    const over = view?.phase === 'vote' || view?.phase === 'sequel'
     if (pending && (view?.question?.id !== pending.question || this.sent() || removed || over)) {
       this.pending = null
       clearInterval(this.resender)

@@ -364,7 +364,8 @@ const fr = {
   clipWait:
     'La vidéo se fait attendre : la partie reprendra toute seule. « Suivant » pour s’en passer.',
   clipLoads: 'La vidéo se prépare…',
-  watchClip: 'Regarde bien : la question vient après.',
+  watchClip: 'Regarde bien : la scène va s’arrêter.',
+  watchSequel: 'Et voici la suite…',
   aYear: 'Une année',
   chooseFolder: 'Choisir le dossier de musique',
   folderHelp: 'Les fichiers restent sur cet ordinateur. Il faut au moins quatre réponses différentes par thème.',
@@ -908,7 +909,8 @@ const en: Record<Key, string> = {
   clipBlocked: 'Click anywhere to start the video.',
   clipWait: 'The video is late: the game will go on by itself. “Next” to do without it.',
   clipLoads: 'The video is getting ready…',
-  watchClip: 'Watch closely: the question comes after.',
+  watchClip: 'Watch closely: the scene is about to stop.',
+  watchSequel: 'And this is what happens…',
   aYear: 'A year',
   chooseFolder: 'Choose the music folder',
   folderHelp: 'The files stay on this computer. Each theme needs four different answers at least.',
@@ -1166,8 +1168,8 @@ const named: Record<Lang, Named> = {
         rule: 'Un clip : en quelle année la chanson est-elle sortie ? Plus tu es proche, plus tu gagnes. Rien à perdre.',
       },
       witness: {
-        name: 'Témoin',
-        rule: 'Regarde bien l’extrait : la question vient après, avec 4 choix.',
+        name: 'Et après ?',
+        rule: 'Une scène de film s’arrête au moment fort. Que se passe-t-il ensuite ? 4 choix, puis on regarde la suite.',
       },
       list: {
         name: 'Les 12 coups de midi',
@@ -1329,8 +1331,8 @@ const named: Record<Lang, Named> = {
         rule: 'A music video: in which year did the song come out? The closer you are, the more you win. Nothing to lose.',
       },
       witness: {
-        name: 'Witness',
-        rule: 'Watch the excerpt closely: the question comes after it, with 4 choices.',
+        name: 'What happens next?',
+        rule: 'A film scene stops at its best moment. What happens next? 4 choices, then we watch the rest.',
       },
       list: {
         name: 'Avoid the Intruder',

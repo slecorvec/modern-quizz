@@ -532,7 +532,7 @@ describe('a game with every kind', () => {
     ['film', 6, 30],
     ['videogame', 8, 30],
     ['year', 5, 25],
-    ['witness', 5, 15],
+    ['witness', 5, 20],
   ] as const)('[FLOW-17] %s: %d questions of %d s', (kind, count, limit) => {
     const table = played(kind, 1)
     for (let n = 0; n < count; n++) {

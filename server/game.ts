@@ -32,7 +32,7 @@ import { pairChoices } from '../shared/pair.ts'
 import { categoryNames, perLetter } from '../shared/letters.ts'
 import { playFits, readMini } from '../shared/minigames.ts'
 import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
-import { breaksOf, readingOf, type Rules } from '../shared/rules.ts'
+import { breaksOf, readingOf, rewind, type Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, rightLabel, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
 import { drawPot, leastSides, potKinds, potShare } from '../shared/pot.ts'
@@ -367,11 +367,12 @@ const running: Phase[] = [
   'question',
   'holding',
   'vote',
+  'sequel',
   'reveal',
   'ranking',
   'star',
 ]
-const asking: Phase[] = ['loading', 'reading', 'question', 'holding']
+const asking: Phase[] = ['loading', 'reading', 'question', 'holding', 'sequel']
 
 /**
  * One live game: the phases, the answers and the scores. It knows nothing of the network; time
@@ -738,6 +739,7 @@ export class Game {
       case 'holding':
         return this.close()
       case 'vote':
+      case 'sequel':
         return this.reveal()
       case 'reveal':
         return this.nextQuestion()
@@ -1679,9 +1681,11 @@ export class Game {
     return kinds[round!.kind === 'duel' ? 'risk' : (round!.kind as Kind)].limit
   }
 
-  /** Seconds before the answers open: a chain of memory shows its questions, a witness sees an excerpt. */
+  /** Seconds before the answers open: a chain of memory shows its questions, *what happens next* its scene. */
   private reading() {
     const count = this.state.current!.deal?.count
+    const question = this.question()
+    if (question.type === 'witness') return question.cut - question.start
     return count ? chainTimes(this.rules, count).reading : readingOf(this.rules, this.state.round!.kind)
   }
 
@@ -1825,6 +1829,11 @@ export class Game {
       else if (ok && state.paused?.music) this.resume()
       return
     }
+    if (state.phase === 'sequel') {
+      // Nothing more to see: the answer says it in words.
+      if (!ok && !state.paused) this.reveal()
+      return
+    }
     // Its sound may be switched off until then.
     if (ok && state.phase !== 'loading') return
     // Another main screen can play it.
@@ -1884,6 +1893,11 @@ export class Game {
     const question = this.question() as PlayedQuestion
     const { start = null } = question
     const { id } = current
+    if (question.type === 'witness') {
+      const { cut, end } = question
+      const [length, sequel] = [cut - question.start, end - cut]
+      return { id, from: 'youtube', ref: question.youtube, start, length, sequel }
+    }
     if ('youtube' in question) return { id, from: 'youtube', ref: question.youtube, start }
     if (question.type === 'game' && !isSound(question.shows)) return null
     const { deezer, local } = question as AudioQuestion
@@ -2006,7 +2020,7 @@ export class Game {
     if (!current.participants.includes(id) || current.answers[id]) {
       return refuse(current.openAt ? 'not-playing' : 'early')
     }
-    if (state.phase === 'vote') return refuse('late')
+    if (state.phase === 'vote' || state.phase === 'sequel') return refuse('late')
     const now = state.paused ? (state.paused.resumeAt ?? state.paused.at) : Date.now()
     const elapsed = (now - current.openAt) / 1000
     // The phone's clock can run a little ahead of the server's.
@@ -2122,9 +2136,13 @@ export class Game {
     this.enter('holding', this.rules.network.grace)
   }
 
-  /** The answers are in: the reveal, or first the vote on the words that no list knows. */
+  /** The answers are in: the reveal, or first the vote on the words that no list knows, or the rest of a scene. */
   private close() {
-    if (!this.openVote()) this.reveal()
+    if (this.openVote()) return
+    const question = this.question()
+    if (question.type !== 'witness') return this.reveal()
+    this.enter('sequel', rewind + question.end - question.cut)
+    this.events.save()
   }
 
   // --- Categories ----------------------------------------------------------------------------
@@ -3412,7 +3430,7 @@ export class Game {
     const { state } = this
     const round = this.mainRound()
     const open = ['reading', 'question', 'holding'].includes(state.phase)
-    const shown = open || state.phase === 'vote'
+    const shown = open || state.phase === 'vote' || state.phase === 'sequel'
     const revealed = state.phase === 'reveal' ? state.history.at(-1)! : null
     let question = shown ? this.questionView() : null
     let solution: CommonView['solution'] = null

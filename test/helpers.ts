@@ -113,6 +113,8 @@ export function testLibrary(perKind = 12, names = ['one', 'two', 'three']): Libr
           wrong: ['Blue', 'Green', 'White'],
           youtube: videoOf(`w${i}${theme}`),
           start: 12.5,
+          cut: 27.5,
+          end: 37.5,
         },
         // A picture, a logo and a music in turn.
         {

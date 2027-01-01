@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Game } from '../server/game.ts'
 import { Library } from '../server/library.ts'
 import { loadLibrary } from '../server/packs.ts'
 import { miniKey } from '../shared/minigames.ts'
@@ -42,7 +43,7 @@ import {
 } from './engine.ts'
 import { testLibrary, videoOf } from './helpers.ts'
 
-/** Film clips, year of a song, witness: docs/round-types.md, "Clips". */
+/** Film clips, year of a song, what happens next: docs/round-types.md, "Clips". */
 
 beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }))
 afterEach(() => vi.useRealTimers())
@@ -71,6 +72,8 @@ const witness = (i: number, over: Partial<WitnessQuestion> = {}): WitnessQuestio
   wrong: ['Blue', 'Green', 'White'],
   youtube: videoOf(`witness${i}`),
   start: 12.5,
+  cut: 27.5,
+  end: 37.5,
   ...over,
 })
 const track = (i: number): AudioQuestion => ({
@@ -410,14 +413,22 @@ describe('year of a song', () => {
   })
 })
 
-describe('witness', () => {
-  it('[WITNESS-01] the answers open after the excerpt', () => {
-    const table = playing('witness', ['Ana', 'Bob', 'Cleo'])
+describe('what happens next', () => {
+  /** Every question cut and ended there. */
+  const scenes = (over: Partial<WitnessQuestion>, nicks = ['Ana']) =>
+    started({
+      nicks,
+      library: libraryOf(times<Question>(6, (i) => witness(i, over))),
+      settings: only('witness'),
+    })
+
+  it.each([22, 9.5])('[WITNESS-01] the answers open at the cut, after %d s', (length) => {
+    const table = scenes({ cut: 12.5 + length, end: 40 }, ['Ana', 'Bob', 'Cleo'])
     for (const i of [0, 1, 2]) setScore(table, i, 100)
     until(table, 'reading')
     const { openAt } = table.state.current!
-    expect(openAt - Date.now()).toBeGreaterThan(14_000)
-    pass(table, 13)
+    expect(openAt - Date.now()).toBeGreaterThan(length * 1000 - 1000)
+    pass(table, length - 2)
     expect(phase(table)).toBe('reading')
     give(table, 0, right, 0)
     expect(view(table, 0).answer).toBeNull()
@@ -430,12 +441,12 @@ describe('witness', () => {
       give(table, 0, () => bad, 0)
       expect(view(table, 0).answer).toBeNull()
     }
-    ask(table, [0, right, 2], [1, wrong, 2], [2, right, 15])
+    ask(table, [0, right, 2], [1, wrong, 2], [2, right, 20])
     expect(everyone(table, gain)).toEqual([150, -25, 100])
     const { choices } = table.game.hostView().spread!
     expect(choices.find(({ right }) => right)).toEqual({ label: 'Red', count: 2, right: true })
 
-    // The excerpt lasts the 15 s of the rules, to the millisecond.
+    // To the millisecond.
     table.playsMusic = false
     until(table, 'loading')
     const { id } = table.state.current!
@@ -444,11 +455,11 @@ describe('witness', () => {
     table.game.markTrack(id, true)
     for (const player of table.ids) table.game.markReady(player, id)
     expect(phase(table)).toBe('reading')
-    expect(table.state.current!.openAt).toBe(Date.now() + 15_000)
+    expect(table.state.current!.openAt).toBe(Date.now() + length * 1000)
   })
 
   it('[WITNESS-01] a phone that left during the excerpt may still have an answer to send', () => {
-    for (const [seconds, waited] of [[10, 'holding'], [-10, 'reveal']] as const) {
+    for (const [seconds, waited] of [[10, 'holding'], [-10, 'sequel']] as const) {
       const table = playing('witness', ['Ana', 'Bob'])
       if (seconds < 0) {
         // Gone since the question before.
@@ -487,7 +498,7 @@ describe('witness', () => {
         }
         if (table.state.current) {
           const { youtube } = running(table) as WitnessQuestion
-          expect(main.track).toMatchObject({ from: 'youtube', ref: youtube, start: 12.5 })
+          expect(main.track).toMatchObject({ from: 'youtube', ref: youtube, start: 12.5, length: 15, sequel: 10 })
         }
       }
       pass(table, 1)
@@ -512,6 +523,113 @@ describe('witness', () => {
     give(table, 0, right, 2)
     until(table, 'reveal')
     expect(gain(table, 0)).toBe(150)
+  })
+
+  it('[WITNESS-06] the sequel is played before the answer', () => {
+    const table = scenes({ end: 38.5 }, ['Ana', 'Bob'])
+    for (const i of [0, 1]) setScore(table, i, 100)
+    until(table, 'question')
+    pass(table, 2)
+    give(table, 0, right, 2)
+    expect(phase(table)).toBe('question')
+    give(table, 1, wrong, 2)
+    expect(phase(table)).toBe('sequel')
+    const begun = Date.now()
+    expect(table.game.hostView().endsAt).toBe(begun + 13_000)
+    while (phase(table) === 'sequel') {
+      const main = table.game.hostView()
+      const phones = [0, 1].map((i) => view(table, i))
+      expect(JSON.stringify(phones)).not.toMatch(/youtube|"track"|"wrong"|"right":/)
+      for (const { solution, question } of [main, ...phones]) {
+        expect(solution).toBeNull()
+        expect(question!.choices).toHaveLength(4)
+      }
+      expect([main.spread, ...phones.map(({ result }) => result)]).toEqual([null, null, null])
+      expect(everyone(table, score)).toEqual([100, 100])
+      pass(table, 0.25)
+    }
+    expect(Date.now() - begun).toBe(13_000)
+    expect(phase(table)).toBe('reveal')
+    expect(everyone(table, gain)).toEqual([150, -25])
+    // The break that the other questions have too.
+    const after = table.game.hostView().endsAt! - Date.now()
+    const film = playing('film')
+    until(film, 'reveal')
+    expect(after).toBe(film.game.hostView().endsAt! - Date.now())
+  })
+
+  it('[WITNESS-06] an answer given during the sequel is refused', () => {
+    const table = scenes({}, ['Ana', 'Bob'])
+    until(table, 'question')
+    give(table, 0, right, 2)
+    until(table, 'sequel')
+    pass(table, 1)
+    // Settled: the phone does not send it again.
+    expect(give(table, 1, right, 2)).toBe(true)
+    expect(view(table, 1).answer).toBeNull()
+    until(table, 'reveal')
+    expect(gain(table, 1)).toBe(0)
+  })
+
+  const sequel = () => {
+    const table = scenes({}, ['Ana', 'Bob'])
+    until(table, 'question')
+    for (const i of [0, 1]) give(table, i, right, 2)
+    expect(phase(table)).toBe('sequel')
+    pass(table, 3)
+    return table
+  }
+
+  it('[WITNESS-07] *Next* and a video that cannot be played go to the reveal', () => {
+    const skipping = sequel()
+    skipping.game.admin({ do: 'next' })
+    expect(phase(skipping)).toBe('reveal')
+    expect(everyone(skipping, gain)).toEqual([150, 150])
+    const failing = sequel()
+    const { id } = failing.state.current!
+    failing.game.markTrack(id, true)
+    failing.game.markTrack(id - 1, false)
+    expect(phase(failing)).toBe('sequel')
+    failing.game.markTrack(id, false)
+    expect(phase(failing)).toBe('reveal')
+    expect(failing.state.paused).toBeNull()
+    expect(everyone(failing, gain)).toEqual([150, 150])
+  })
+
+  it('[WITNESS-07] *Skip* cancels the question', () => {
+    const table = sequel()
+    const { id } = table.state.current!
+    table.game.admin({ do: 'skip' })
+    until(table, 'question')
+    expect(table.state.current!.id).not.toBe(id)
+    expect(table.state.history).toHaveLength(0)
+    expect(everyone(table, score)).toEqual([0, 0])
+  })
+
+  it('[WITNESS-07] a pause keeps the time left', () => {
+    const table = sequel()
+    const left = table.state.endsAt! - Date.now()
+    table.game.admin({ do: 'pause' })
+    pass(table, 30)
+    expect(phase(table)).toBe('sequel')
+    table.game.admin({ do: 'resume' })
+    expect(table.state.paused).toBeNull()
+    expect(table.state.endsAt! - Date.now()).toBe(left)
+    until(table, 'reveal')
+  })
+
+  it('[WITNESS-07] a restart cancels the question and pauses', () => {
+    const first = sequel()
+    first.game.dispose()
+    const state = JSON.parse(JSON.stringify(first.state)) as Table['state']
+    const game = new Game(state, libraryOf(times<Question>(6, witness)), defaultRules, first.events)
+    game.restore()
+    const table = { ...first, state, game }
+    expect(state.paused).not.toBeNull()
+    expect(state.history).toHaveLength(0)
+    expect(everyone(table, score)).toEqual([0, 0])
+    game.admin({ do: 'resume' })
+    until(table, 'question')
   })
 })
 
@@ -781,14 +899,23 @@ describe('a pack of clips', () => {
     expect(table.state.round!.keys).toHaveLength(4)
   })
 
-  it('[WITNESS-04] leaves out a question without its start, or without three wrong choices', () => {
+  it('[WITNESS-04] leaves out a question without its instants, or without three wrong choices', () => {
     const { library, problems, keys } = load(times(2, (i) => witness(i)), (entry) => [
-      { ...entry, id: 'when', start: undefined },
+      ...['start', 'cut', 'end'].map((field) => ({ ...entry, id: field, [field]: undefined })),
+      ...[[7.9, 10], [45.1, 10], [15, 1.9], [15, 30.1]].map(([scene, sequel], i) => ({
+        ...entry,
+        id: `length-${i}`,
+        cut: 12.5 + scene!,
+        end: 12.5 + scene! + sequel!,
+      })),
+      { ...entry, id: 'least', start: 12, cut: 20, end: 22 },
+      { ...entry, id: 'most', start: 12, cut: 57, end: 87 },
       { ...entry, id: 'none', wrong: undefined },
       { ...entry, id: 'two', wrong: ['Blue', 'Green'] },
     ])
-    expect(keys).toEqual(['mine/witness-0', 'mine/witness-1'])
-    expect(problems).toHaveLength(3)
+    expect(keys).toEqual(['mine/witness-0', 'mine/witness-1', 'mine/least', 'mine/most'])
+    expect(problems).toHaveLength(9)
+    for (const [i, field] of ['start', 'cut', 'end', 'cut', 'cut', 'end', 'end'].entries()) expect(problems[i]).toContain(field)
     const table = started({ library, settings: settings('witness') })
     ask(table, [0, right, 2])
     expect(gain(table, 0)).toBe(150)

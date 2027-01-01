@@ -112,17 +112,17 @@ Put the files of the blind test in the `my-music` folder next to `compose.yaml`,
 
 ## Without YouTube
 
-The rounds *film clips*, *year of a song* and *witness* play videos of YouTube, in the browser of the
-main screen, which then needs to reach it and trusts its script ([privacy](spec.md#10-privacy-and-safety)).
+The rounds *film clips*, *year of a song* and *what happens next* play videos of YouTube, in the browser of
+the main screen, which then needs to reach it and trusts its script ([privacy](spec.md#10-privacy-and-safety)).
 Switch their packs off at setup for one game. To remove
-them for good, delete `packs/youtube-films`, `packs/youtube-years` and `packs/youtube-witness`, and
+them for good, delete `packs/youtube-films`, `packs/youtube-years` and `packs/youtube-next`, and
 build the image again, or hide them from the image in `compose.yaml`:
 
 ```yaml
     volumes:
       - ./empty:/app/packs/youtube-films:ro
       - ./empty:/app/packs/youtube-years:ro
-      - ./empty:/app/packs/youtube-witness:ro
+      - ./empty:/app/packs/youtube-next:ro
 ```
 
 The log says that these packs were left out, and nothing else changes.

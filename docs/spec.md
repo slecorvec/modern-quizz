@@ -92,8 +92,8 @@ code, no point, no timer.
 - **[D]** The phone shows the [rules](game-flow.md#rules-on-the-phones) that a player could not guess, from
   the page where they join to the end.
 - **[P]** The phone shows the question too, for who cannot see the main screen. Sound and video play on the
-  main screen only in Live, on the phone in Open. In [*witness*](round-types.md#clips), no screen shows the
-  question during the excerpt.
+  main screen only in Live, on the phone in Open. In [*what happens next*](round-types.md#clips), no screen
+  shows the question during the excerpt.
 
 ## 4. Joining, leaving, coming back
 
@@ -123,7 +123,7 @@ server checks:
    the tap, both read on the phone: network time is not in it. On a phone that was asleep or reloaded, it
    starts when the question appears. With a sound or a clip on the main screen, it starts with it, once
    loaded; for a clip, the question waits 45 seconds at most, since an advertisement may come first, then the
-   game pauses. In *witness*, it starts after the excerpt, when the answers open.
+   game pauses. In *what happens next*, it starts after the excerpt, when the answers open.
 4. **Check on the server.** The claimed time is never longer than the time elapsed on the server's clock, and
    shorter by 3 seconds at most; beyond, the nearest possible value is used. Anything after the limit is
    refused. An answer up to one second too early counts as given at the unlock, since a phone's clock can run
@@ -272,9 +272,9 @@ adjust after real games.
 ## 8. Content and settings
 
 - **[D]** Kinds of rounds: classic questions, *categories* (a word game), music blind test, film clips, year
-  of a song, *witness* (what an excerpt has just shown), pictures from films, series and comics, video games
-  to recognise from a screenshot, an artwork, a logo, a music or a sound. Very short [mini-games](#mini-games)
-  come between them.
+  of a song, *what happens next* (a scene of a film stops at its best moment), pictures from films, series and
+  comics, video games to recognise from a screenshot, an artwork, a logo, a music or a sound. Very short
+  [mini-games](#mini-games) come between them.
 - **[D]** The admin first switches on or off: teams, last round doubled, mini-games, duels, bonus tokens,
   shared pot, mystery star, each theme and [sub-theme](#sub-themes), each kind of round. **[P]** Also set:
   actions, difficulty, language, packs, number of rounds (8 by default, 20 at most). The page:
@@ -290,8 +290,9 @@ adjust after real games.
   memory* is one chain, and a group of *this one, that one or both* has 12 at most.
 - **[D]** Three shortcuts set them all: **[P]** short (half), medium, long (half as many again), rounded, 20
   at most. **[D]** Each says beforehand how many questions the whole game will have, **[P]** with an "≈" when
-  the draw of the kinds or a lack of questions can change it, and with *witness* and *which video game*, where
-  several questions can be about one video or one game, which comes once. A chain counts for one question.
+  the draw of the kinds or a lack of questions can change it, and with *what happens next* and *which video
+  game*, where several questions can be about one video or one game, which comes once. A chain counts for one
+  question.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5). It can
   [follow the players](#adaptive-difficulty).
 - **[D]** A round draws from every theme switched on. An option, *one round = one theme*, off by default,
@@ -563,8 +564,9 @@ status, are in [pack-format.md](pack-format.md).
   to respect them, switch their packs off, or delete `packs/deezer` and `packs/which-game`.
 - **[D]** Clips are played online, from YouTube, by the browser of the admin, whose settings apply (Premium,
   ad blocker). Nothing is downloaded: a pack only holds the identifiers of videos. The terms of YouTube forbid
-  hiding any part of its player. *Film clips*, unlike the other rounds, crops it, because the title would give
-  the answer, on the owner's decision; to respect them, switch the pack off or delete `packs/youtube-films`.
+  hiding any part of its player. *Film clips* and *what happens next*, unlike *year of a song*, crop it until
+  the answers are in, because the title would give the answer, on the owner's decision; to respect them, switch
+  their packs off or delete `packs/youtube-films` and `packs/youtube-next`.
 - Before a public event, its organiser checks the rights: see
   [prior-art.md](prior-art.md#music-and-film-clips).
 
@@ -590,9 +592,9 @@ status, are in [pack-format.md](pack-format.md).
 - **[P]** Only the owner of the server can read the journals and the review file, which holds the flags of
   every game, with a command there.
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to a phone before the
-  question closes. In *choose your risk*, *music blind test*, *film clips*, *which video game* and *witness*,
-  a phone gets the four choices with the question, but not which one is right: asking for them after the
-  choice of risk would cost time on a slow network. In *categories*, nothing says who wrote the words put to
+  question closes. In *choose your risk*, *music blind test*, *film clips*, *which video game* and *what
+  happens next*, a phone gets the four choices with the question, but not which one is right: asking for them
+  after the choice of risk would cost time on a slow network. In *categories*, nothing says who wrote the words put to
   the vote.
 - **[P]** Anyone can create a game, so the server protects itself, with limits set in `rules.json`:
   - 50 games at once, 10 of them created from one address, and 10 created per hour from one address. When all
@@ -684,15 +686,15 @@ its criteria.
    6. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
 2. **Media rounds**, after a working V1: music blind test, hidden picture, **[D]** film clips, year of a song,
-   *witness* and *which video game* (done).
+   *what happens next* and *which video game* (done).
 3. **Open**: own pace, high scores, load test with 300 players on 4G conditions, automatic deletion.
 4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it) and videos of games from Steam, then other
    round types.
 
 ## 13. To prepare
 
-- Clips are imported from Wikidata. **[P]** The questions of *witness* are
-  [written by hand](pack-format.md#writing-a-witness-question).
+- Clips are imported from Wikidata. **[P]** The questions of *what happens next* are
+  [written by hand](pack-format.md#writing-a-what-happens-next-question).
 - Music: [music.md](music.md) says where to find it and how to prepare it.
 - **Questions of the repository**, one pack per source:
 
@@ -716,7 +718,8 @@ its criteria.
   | `game-shows` | fr, en | 0BSD | in French 86 lists, 29 groups of 12 items for *this one, that one or both* and 43 *chains of memory*; in English 10 groups and 17 chains |
 
   Three more packs hold the videos of the rounds of clips: `youtube-films`, `youtube-years` and
-  `youtube-witness`.
+  `youtube-next`. The last one has 23 questions in each language, on eleven free films of Blender, until scenes
+  of well-known films are [written](pack-format.md#writing-a-what-happens-next-question).
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate* and
   *timeline*. In French, the last two also come from `pop-culture`, `decades`, `nature-science`, `conspiracy`

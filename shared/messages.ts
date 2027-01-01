@@ -22,6 +22,8 @@ export type Phase =
   | 'holding'
   /** "Categories": the players judge the unknown words. */
   | 'vote'
+  /** What happens next: the main screen shows it, before the answer. */
+  | 'sequel'
   | 'reveal'
   | 'ranking'
   /** The mystery star, whole. */
@@ -87,6 +89,9 @@ export interface TrackView {
   ref: string | null
   /** In seconds; null: for the main screen to choose. */
   start: number | null
+  /** What happens next: seconds until the cut, then those of the continuation. */
+  length?: number
+  sequel?: number
 }
 
 /** What is right, once the question is closed. */

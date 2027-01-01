@@ -129,10 +129,10 @@
   /** Shared pot: the running question, or the round about to begin. */
   const pot = $derived(!!view?.round?.pot && !view.interlude && !duel)
   const potTitle = $derived(t('potTitle', { n: rules.pot.points }))
-  /** A duel has its four choices at once, and so have a pot and a witness. */
+  /** A duel has its four choices at once, and so have a pot and *what happens next*. */
   const taken = $derived(['duel', 'witness'].includes(question?.kind ?? '') || pot ? 'four' : mode)
 
-  /** Witness: the question comes after the excerpt. */
+  /** What happens next: the question comes after the excerpt. */
   const secret = $derived(question?.kind === 'witness' && !started)
   /** The question that this player has found before the end of what is to be watched. */
   let found = $state(0)
@@ -1106,6 +1106,14 @@
     <section class="question" aria-label={question?.text}>
       <div class="clock"><Lamps left={voteLeft} total={rules.phases.vote} /></div>
       <LettersVote vote={view.vote} onvote={(word, ok) => session.vote(word, ok)} />
+    </section>
+  {:else if view.phase === 'sequel'}
+    <section class="question">
+      <Look />
+      <h1>{t('watchSequel')}</h1>
+      {#if view.playing && session.answered && given(session.answered)}
+        <p>{t('yourAnswer')} : <b>{given(session.answered)}</b></p>
+      {/if}
     </section>
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
     {const { verdict, points, bonus, seconds, flagged, claim, mates, decided } = $derived(view.result)}
