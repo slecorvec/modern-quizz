@@ -777,8 +777,8 @@ its criteria.
   | `game-shows` | fr, en | 0BSD | in French 86 lists, 29 groups of 12 items for *this one, that one or both* and 43 *chains of memory*; in English 10 groups and 17 chains |
 
   Three more packs hold the videos of the rounds of clips: `youtube-films`, `youtube-years` and
-  `youtube-next`. The last one has 23 questions in each language, on eleven free films of Blender, until scenes
-  of well-known films are [written](pack-format.md#writing-a-what-happens-next-question).
+  `youtube-next`. The last one has 38 questions in each language: 15 on scenes of well-known films, and 23 on
+  eleven free films of Blender.
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate* and
   *timeline*. In French, the last two also come from `pop-culture`, `decades`, `nature-science`, `conspiracy`
