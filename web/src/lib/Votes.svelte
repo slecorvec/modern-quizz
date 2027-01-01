@@ -18,6 +18,7 @@
 
   const view = $derived(line.view)
   const address = $derived(`${publicInfo()?.publicUrl ?? location.origin}/${line.code}`)
+  const site = $derived(address.replace(/^https?:\/\//, '').slice(0, -line.code.length - 1))
   const choiceName = (choice: number) =>
     mode === 'tiers' ? tierNames[choice]! : mode === 'blind' ? t('votesPlaceShort', { n: choice + 1 }) : (names[choice] ?? '')
   const split = $derived(
@@ -34,7 +35,7 @@
   <div class="said">
     <p>
       <span class="soft">{t('votesScan')}</span><br />
-      <a class="code" href={address} target="_blank" rel="noopener">{address.replace(/^https?:\/\//, '')}</a>
+      <a class="code" href={address} target="_blank" rel="noopener">{site}<wbr /><span>/{line.code}</span></a>
     </p>
     {#if !line.online || !view}
       <p class="soft">{t(line.error === 'full' ? 'votesFull' : 'votesOffline')}</p>
@@ -86,6 +87,10 @@
     min-width: 0;
     font-size: clamp(0.95rem, 1vw, 2rem);
     overflow-wrap: anywhere;
+  }
+  /* The code is typed: never cut. */
+  .code span {
+    white-space: nowrap;
   }
   .code {
     color: inherit;
