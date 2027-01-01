@@ -27,6 +27,7 @@ class Line<View extends Ballot> {
   /** When the view came. */
   private told = 0
   private socket: WebSocket | null = null
+  private over = false
   private retry: ReturnType<typeof setTimeout> | undefined
   private lock: WakeLockSentinel | null = null
   private readonly hello: () => ClientMessage[]
@@ -51,16 +52,14 @@ class Line<View extends Ballot> {
     $effect(() => () => {
       clearInterval(clock)
       clearInterval(pinger)
-      clearTimeout(this.retry)
       document.removeEventListener('visibilitychange', back)
       void this.lock?.release().catch(() => {})
-      const { socket } = this
-      this.socket = null
-      socket?.close()
+      this.stop()
     })
   }
 
   private connect() {
+    if (this.over) return
     clearTimeout(this.retry)
     const former = this.socket
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
@@ -96,6 +95,16 @@ class Line<View extends Ballot> {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message))
   }
 
+  /** For good: the page no longer needs it. */
+  stop() {
+    clearTimeout(this.retry)
+    const { socket } = this
+    this.socket = null
+    this.online = false
+    socket?.close()
+    this.over = true
+  }
+
   /** Of the countdown, by the clock of this screen from what the server said was left. */
   get seconds(): number | null {
     const left = this.view?.left
@@ -121,7 +130,8 @@ const draw = () => {
 /** The main screen: it proposes what is voted on. */
 export class MainLine extends Line<MainBallot> {
   code = $state('')
-  private poll: Poll | null = null
+  /** Undefined before the page has said: the server may hold the votes of the page before a reload. */
+  private poll: Poll | null | undefined
 
   constructor() {
     const name = 'quiz.tierList.room'
@@ -129,7 +139,8 @@ export class MainLine extends Line<MainBallot> {
     super(
       () => {
         const [code, key] = own.split(' ') as [string, string]
-        return [{ type: 'hello', role: 'main', code, key }, { type: 'poll', poll: this.poll }]
+        const hello = { type: 'hello', role: 'main', code, key } as const
+        return this.poll === undefined ? [hello] : [hello, { type: 'poll', poll: this.poll }]
       },
       (error) => {
         // Somebody else has this code.
@@ -145,8 +156,9 @@ export class MainLine extends Line<MainBallot> {
     this.poll = poll
     this.send({ type: 'poll', poll })
   }
-  decide() {
-    if (this.view?.poll != null) this.send({ type: 'decide', poll: this.view.poll })
+  /** The votes decide, or the host with a `choice`. */
+  decide(choice?: number) {
+    if (this.view?.poll != null) this.send({ type: 'decide', poll: this.view.poll, ...(choice !== undefined && { choice }) })
   }
 }
 

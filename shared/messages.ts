@@ -650,8 +650,8 @@ export type ClientMessage =
   | { type: 'hello'; role: 'voter'; code: string; key: string }
   /** What is voted on, from the main screen. */
   | { type: 'poll'; poll: Poll | null }
-  /** The votes already given decide. */
-  | { type: 'decide'; poll: number }
+  /** The votes already given decide, or the host does with `choice`. */
+  | { type: 'decide'; poll: number; choice?: number }
   | { type: 'choose'; poll: number; choice: number }
 
 export type ServerMessage =

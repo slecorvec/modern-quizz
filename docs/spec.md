@@ -64,8 +64,8 @@ one, `/tier-list`. No point, and nothing to win.
   drawn from the rest of the selection, takes its place while there is one.
 - **[D]** Each card has a picture and a name. **[P]** The pictures are those of Wikipedia: the
   character, else its actor, else the cover or the poster of the work. The repository only holds their
-  address ([packs](#9-question-packs)), the browsers load them from Wikimedia, and each card on
-  show on the main screen links to the page of its file: author and licence. Without a picture, its initials.
+  address ([packs](#9-question-packs)), the main screen loads them from Wikimedia, **[D]** and
+  the phones never do: they show the name and the work only. **[P]** Each card on show on the main screen links to the page of its file: author and licence. Without a picture, its initials.
 - **[P]** Three ways to rank:
   - a *tier list*, from S to D, where everything can still move, **[D]** also inside a tier, where the
     characters are in order;
@@ -81,7 +81,10 @@ one, `/tier-list`. No point, and nothing to win.
 - **[P]** The question can be changed at any time: fifteen are proposed, any other can be typed.
 - **[P]** One can choose the kinds of works, **[D]** and within each one its genres (science-fiction, comedy…);
   the button of the characters says how many are selected. **[P]** One can add characters of one's own,
-  without a picture, which are always selected. All of it, and the ranking under way, stays in the browser.
+  without a picture, which are always selected. All of it, and the ranking under way, stays in the browser of
+  the main screen; only the character on show is sent, to the server and to the phones that vote.
+- **[P]** One tab at a time: a new tab of the page in the same browser takes over the ranking and the votes,
+  and the former one says so, with a button to take them back.
 
 #### Votes on the phones
 
@@ -95,17 +98,20 @@ one, `/tier-list`. No point, and nothing to win.
   screens say so, and somebody who arrives meanwhile is waited for.
 - **[P]** A tie places nobody: the main screen says so, with the votes, and the host decides, or somebody
   changes their vote.
-- **[P]** The host can close a vote at any time: the votes already given decide, in the same way.
+- **[P]** The host can close a vote at any time: the votes already given decide, in the same way. Who places or
+  picks by hand does not wait for them either.
 - **[D]** A countdown, for information only: no sound, no blinking, and nothing happens at its end. One minute
   by default, **[P]** or from 30 seconds to 5 minutes, or none.
 - **[P]** The main screen says how many have voted, out of how many; the votes themselves only once the
   character is placed, or at a tie, not to influence those who have not voted yet. Each fight of a tournament
-  keeps its percentages, when there were votes.
-- **[P]** One vote per browser: a phone that reloads finds its own again. A participant whose connection is
+  keeps its percentages, when there were votes, also when the host picked the winner.
+- **[P]** One vote per browser: a phone that reloads finds its own again, and a main screen that reloads finds
+  the vote under way. A participant whose connection is
   lost is not waited for, and their vote counts.
 - **[P]** The server only keeps in memory the character of the moment and its votes; the main screen holds all
   the rest. If the server restarts, the page opens the same vote again, under the same code, and the phones
-  come back alone.
+  come back alone. Known limit: after such a restart, a guest who knows the code could take the room before the
+  main screen does, which then opens another one under a new code.
 
 ## 3. Roles and screens
 
@@ -613,8 +619,8 @@ status, are in [pack-format.md](pack-format.md).
   third-party request from the pages. **[D]** Exceptions, for the main screen only, never the phones: Deezer
   when the online blind test or *which video game* is on, YouTube, which may then use its cookies, when a
   round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures.
-  **[P]** The page of the [tier list](#tier-list), and the phones that vote on it,
-  ask Wikimedia for the pictures of the characters.
+  **[P]** The main screen of a [tier list](#tier-list) asks Wikimedia for the pictures of the characters; the
+  phones that vote on it never do.
 - **[P]** YouTube, which asks for it, and Deezer learn the domain of the site, never the address of the game;
   the sites of the pictures learn neither. The player is a script of YouTube in the page of the main screen,
   and in no other: the host trusts it with the games that this browser administers. The server itself asks for

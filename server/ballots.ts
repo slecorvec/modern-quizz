@@ -151,10 +151,15 @@ export class Ballots<Client extends Sitting> {
     this.settle(room)
   }
 
-  /** The main screen does not wait for the others. */
-  decide({ seat }: Client, poll: number) {
+  /** The main screen does not wait for the others; with a `choice` of the host, the votes are only told. */
+  decide({ seat }: Client, poll: number, choice?: number) {
     if (!seat || seat.voter !== null) return
-    if (seat.room.poll?.id === poll && seat.room.choice === null) this.count(seat.room)
+    const { room } = seat
+    if (room.poll?.id !== poll || room.choice !== null) return
+    if (choice === undefined) return this.count(room)
+    if (!canChoose(room.poll, choice)) return
+    Object.assign(room, { choice, tie: false })
+    this.settle(room)
   }
 
   private count(room: Room) {

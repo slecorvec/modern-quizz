@@ -141,7 +141,12 @@
   const restart = (mode = table.mode) => play(drawn(mode))
 
   const pick = (name: string) => (picked = picked === name ? null : name)
-  const toTier = (tier: number, before?: string) => play(rank(table, tier, picked ?? undefined, before))
+  const toTier = (tier: number) => play(rank(table, tier, picked ?? undefined))
+  /** The votes may have placed the card on show while it was dragged: it is then a card of the board. */
+  function dropTier(tier: number) {
+    const name = dragged
+    if (name && (name === table.pile[0] || table.tiers.flat().includes(name))) play(rank(table, tier, name, overCard))
+  }
   function move(by: -1 | 1) {
     const name = picked!
     play(shift(table, name, by))
@@ -161,39 +166,50 @@
     show(mode === 'tiers' ? resize(table, n) : drawn('duel'))
   }
 
-  /** Dropped on a taken place, the card on show does not choose the one already there. */
-  const dropPlace = (at: number) => (picked || !table.places[at]) && toPlace(at)
+  /**
+   * The card on show, dropped on a taken place, does not choose the one already there; placed by the votes
+   * meanwhile, it costs no swap.
+   */
+  const dropPlace = (at: number) =>
+    (picked ? dragged === picked : dragged === table.pile[0] && !table.places[at]) && toPlace(at)
 
   /** Where a dragged card is about to land: a row, and the card that it comes before. */
   let over = $state(-1)
-  let overCard = $state<string>()
-  const drag = (name: string | null) => (event: DragEvent) => {
+  /** Null: at the end. */
+  let overCard = $state<string | null>(null)
+  let dragged: string | null = null
+  const drag = (name: string, onBoard: boolean) => (event: DragEvent) => {
     // Firefox drags nothing without data.
-    event.dataTransfer?.setData('text/plain', name ?? '')
-    picked = name
+    event.dataTransfer?.setData('text/plain', name)
+    dragged = name
+    picked = onBoard ? name : null
+  }
+  function dragEnd() {
+    picked = dragged = overCard = null
+    over = -1
   }
   const target = (at: number, land: (at: number) => unknown) => ({
     ondragover: (event: DragEvent) => {
       event.preventDefault()
       over = at
-      overCard = table.mode === 'tiers' ? cardBefore(event, at) : undefined
+      overCard = table.mode === 'tiers' ? cardBefore(event) : null
     },
     ondragleave: () => (over = -1),
     ondrop: (event: DragEvent) => {
       event.preventDefault()
-      over = -1
       land(at)
-      overCard = undefined
+      dragEnd()
     },
   })
-  /** On the first half of a card, before it; on the second one, before the next. */
-  function cardBefore({ target, clientX }: DragEvent, tier: number) {
-    const tile = (target as Element).closest<HTMLElement>('.tile')
-    const list = table.tiers[tier]!
-    const at = list.indexOf(tile?.dataset['name'] ?? '')
-    if (!tile || at < 0) return undefined
-    const { left, width } = tile.getBoundingClientRect()
-    return list[clientX < left + width / 2 ? at : at + 1]
+  /** On the first half of a card, before it; further, before the next one. On the letter of the row, at its end. */
+  function cardBefore({ currentTarget, clientX, clientY }: DragEvent): string | null {
+    const all = [...(currentTarget as Element).querySelectorAll<HTMLElement>('.tile')]
+    const boxes = all.map((tile) => tile.getBoundingClientRect())
+    if (clientX < (boxes[0]?.left ?? 0)) return null
+    const at = boxes.findIndex(
+      ({ left, width, top, bottom }) => clientY < top || (clientY <= bottom && clientX < left + width / 2),
+    )
+    return all[at]?.dataset['name'] ?? null
   }
 
   function other() {
@@ -204,11 +220,23 @@
   // --- Votes of the phones ---------------------------------------------------------------
 
   const line = new MainLine()
+  /** Two tabs would place the votes of one on the board of the other: the last one opened has it. */
+  let elsewhere = $state(false)
+  const tabs = new BroadcastChannel(memory)
+  tabs.onmessage = () => {
+    elsewhere = true
+    line.stop()
+  }
+  tabs.postMessage('here')
+  $effect(() => () => tabs.close())
   const subject = $derived(subjectOf(table))
   const poll = $derived(
     subject && {
       ...{ id: turn, mode: table.mode, question: asked.slice(0, 90), seconds },
-      cards: subject.names.map((name) => $state.snapshot(cards.get(name)!)),
+      cards: subject.names.map((name) => {
+        const { work, en } = cards.get(name)!
+        return { name, work, ...(en && { en: { ...en } }) }
+      }),
       ...(subject.free && { free: subject.free }),
     },
   )
@@ -247,9 +275,14 @@
       picked = chosen
     })
   })
-  /** The host decides; at a tie, the votes are known. */
-  const wins = (side: 0 | 1) =>
-    play(win(table, side, line.view?.poll === turn ? (line.view.votes ?? undefined) : undefined))
+  /** The host decides. The server tells the votes already given; the fight does not wait for it for long. */
+  function wins(side: 0 | 1) {
+    const asked = turn
+    const alone = () => turn === asked && !elsewhere && play(win(table, side))
+    if (!line.online || line.view?.poll !== turn || line.view.voted === 0) return alone()
+    line.decide(side)
+    setTimeout(alone, 1000)
+  }
 
   // --- Dialogs ---------------------------------------------------------------------------
 
@@ -277,6 +310,13 @@
   }
 </script>
 
+{#if elsewhere}
+  <main>
+    <h1><a href="/">QuizTV</a></h1>
+    <p class="last">{t('tierListElsewhere')}</p>
+    <div class="modes"><button class="main" onclick={() => location.reload()}>{t('tierListHere')}</button></div>
+  </main>
+{:else}
 <main class={{ whole: table.mode === 'duel' }}>
   <header>
     <h1><a href="/">QuizTV</a></h1>
@@ -343,7 +383,7 @@
   {/snippet}
   {#snippet current(help: string)}
     {#if next}
-      <div class="card current" role="group" aria-label={t('tierListNow')} draggable="true" ondragstart={drag(null)}>
+      <div class="card current" role="group" aria-label={t('tierListNow')} draggable="true" ondragstart={drag(next.name, false)} ondragend={dragEnd}>
         <Character card={next} />
         {@render source(next)}
       </div>
@@ -359,11 +399,8 @@
         data-name={card.name}
         aria-pressed={picked === card.name}
         draggable="true"
-        ondragstart={drag(card.name)}
-        ondragend={() => {
-          picked = null
-          overCard = undefined
-        }}
+        ondragstart={drag(card.name, true)}
+        ondragend={dragEnd}
         onclick={() => land(card.name)}><Character {card} small /></button
       >
     {/if}
@@ -429,7 +466,7 @@
       {#if table.mode === 'tiers'}
         <ol class="board">
           {#each tierNames as tier, i (tier)}
-            <li class={['row', { over: over === i }]} style:--tier="var(--tier-{i})" {...target(i, () => toTier(i, overCard))}>
+            <li class={['row', { over: over === i }]} style:--tier="var(--tier-{i})" {...target(i, dropTier)}>
               <button class="rank" aria-label={t('tierListTier', { tier })} onclick={() => toTier(i)}>{tier}</button>
               <div class="tiles">
                 {#each table.tiers[i] as name (name)}{@render tile(cards.get(name), pick)}{/each}
@@ -525,6 +562,7 @@
     </div>
   </div>
 </dialog>
+{/if}
 
 <style>
   main {

@@ -14,7 +14,7 @@ import { mergeRules } from '../shared/rules.ts'
 import { testLibrary } from './helpers.ts'
 
 const key = (name: string) => name.padEnd(32, '0')
-const yoda = { name: 'Yoda', work: 'Star Wars', kind: 'film' as const, image: 'en/9/9b/Yoda.png' }
+const yoda = { name: 'Yoda', work: 'Star Wars' }
 const poll = (over: Partial<Poll> = {}): Poll => ({
   ...{ id: 1, mode: 'tiers', question: 'Who?', seconds: 60, cards: [yoda] },
   ...over,
@@ -71,6 +71,19 @@ describe('the votes, with a fake clock', () => {
     ballots.decide(host, 1)
     tell()
     expect(seen(host)).toMatchObject({ voted: 2, choice: 2 })
+
+    // The host picks: the votes are told all the same, and a phone cannot do it.
+    ballots.propose(host, poll({ id: 9, mode: 'duel', cards: [yoda, { ...yoda, name: 'Grogu' }] }))
+    ballots.choose(ana!, 9, 0)
+    ballots.decide(ana!, 9, 1)
+    ballots.decide(host, 9, 2)
+    ballots.decide(host, 1, 1)
+    tell()
+    expect(seen(host)).toMatchObject({ voted: 1, choice: null, votes: null })
+    ballots.decide(host, 9, 1)
+    ballots.choose(bob!, 9, 0)
+    tell()
+    expect(seen(host)).toMatchObject({ voted: 1, choice: 1, tie: false, closing: false, votes: [1, 0] })
 
     ballots.propose(host, poll({ id: 2 }))
     ballots.leave(cleo!)
@@ -314,10 +327,9 @@ describe('over real sockets', () => {
       expect(Object.keys(ballot).sort()).toEqual(['closing', 'left', 'mine', 'people', 'poll', 'role', 'voted'])
     }
 
-    const image = (path: string) => ({ type: 'poll', poll: poll({ cards: [{ ...yoda, image: path }] }) })
+    const pictured = { ...yoda, image: 'en/9/9b/Yoda.png' }
     for (const wrong of [
-      image('https://example.org/a.png'),
-      image('xx/../a.png'),
+      { type: 'poll', poll: poll({ cards: [pictured] }) },
       { type: 'poll', poll: poll({ question: 'x'.repeat(91) }) },
       { type: 'poll', poll: poll({ cards: [] }) },
       { type: 'poll', poll: poll({ question: 'x'.repeat(5000) }) },

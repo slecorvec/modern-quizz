@@ -350,6 +350,26 @@ export const withServer = ({ rules, library, publicUrl, tmdbKey, name = '127.0.0
     },
   })
 
+/** A server of the test, that can stop then start again at the same address. */
+export async function servedAgain() {
+  const folder = mkdtempSync(path(tmpdir(), 'quiz-e2e-'))
+  const config = { ...readConfig({ DATA_DIR: folder }), rules: mergeRules({}) }
+  let app: Awaited<ReturnType<typeof createApp>> | null = null
+  let port = 0
+  const start = async () => {
+    app = await createApp(config, realLibrary(), new Store(path(folder, 'quiz.sqlite')))
+    await app.http.listen({ port, host: '127.0.0.1' })
+    port = (app.http.server.address() as AddressInfo).port
+  }
+  const stop = async () => {
+    const former = app
+    app = null
+    await former?.close()
+  }
+  await start()
+  return { baseURL: `http://127.0.0.1:${port}`, start, stop }
+}
+
 /** Phases that only the admin ends, so that a test has the time to look; the programme has its own tests. */
 export const stillPhases = { plan: 0, intro: 60, reading: 60, reveal: 60, ranking: 60, themeChoice: 60 }
 

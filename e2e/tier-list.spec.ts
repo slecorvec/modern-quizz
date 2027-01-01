@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { lowContrast, whole } from './helpers.ts'
+import { lowContrast, servedAgain, whole } from './helpers.ts'
 
 const site = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\//
 const drawing =
@@ -13,9 +13,11 @@ const now = (page: Page) => page.getByRole('group', { name: 'Personnage à class
 interface Asked {
   pictures?: boolean
   locale?: string
+  /** Of a server of the test. */
+  baseURL?: string
 }
-async function open(browser: Browser, { pictures = true, locale = 'fr-FR' }: Asked = {}) {
-  const context = await browser.newContext({ locale, viewport: { width: 1920, height: 1080 } })
+async function open(browser: Browser, { pictures = true, locale = 'fr-FR', baseURL }: Asked = {}) {
+  const context = await browser.newContext({ locale, ...(baseURL && { baseURL }), viewport: { width: 1920, height: 1080 } })
   await context.route(site, (route) =>
     pictures ? route.fulfill({ contentType: 'image/svg+xml', body: drawing }) : route.abort(),
   )
@@ -31,8 +33,8 @@ const kinds = ['Films', 'Séries', 'Mangas', 'BD et comics', 'Romans', 'Jeux vid
 const kind = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true })
 const address = async (page: Page) => `/${(await page.locator('.votes .code').textContent())!.slice(-5)}`
 /** A phone that votes. */
-async function voter(browser: Browser, page: Page, { locale = 'fr-FR' }: Asked = {}) {
-  const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } })
+async function voter(browser: Browser, page: Page, { locale = 'fr-FR', baseURL }: Asked = {}) {
+  const context = await browser.newContext({ locale, ...(baseURL && { baseURL }), viewport: { width: 390, height: 844 } })
   await context.route(site, (route) => route.fulfill({ contentType: 'image/svg+xml', body: drawing }))
   const phone = await context.newPage()
   await phone.goto(await address(page))
@@ -315,8 +317,22 @@ test('[TIER-05] the order inside a tier, by dragging and with the buttons', asyn
   await expect.poll(() => names(page)).toEqual([a, b, c])
   await button(page, 'Avancer dans le rang').click()
   await expect.poll(() => names(page)).toEqual([a, c, b])
+  await tiles(page).nth(1).click()
+
+  // The right half of the last card, then the empty end of the row: both are its end.
+  const box = (await tiles(page).nth(2).boundingBox())!
+  await tiles(page).nth(0).dragTo(tiles(page).nth(2), { targetPosition: { x: box.width - 8, y: 40 } })
+  await expect.poll(() => names(page)).toEqual([c, b, a])
+  await tiles(page).nth(0).dragTo(tier(page, 0))
+  await expect.poll(() => names(page)).toEqual([b, a, c])
+  await tiles(page).nth(0).click()
+  await button(page, 'Mettre en S').click()
+  await expect(tiles(page).nth(0)).toHaveAttribute('aria-pressed', 'false')
+  expect(await names(page)).toEqual([b, a, c])
+  await tiles(page).nth(2).dragTo(tiles(page).nth(1), { targetPosition: { x: 8, y: 40 } })
+  await expect.poll(() => names(page)).toEqual([b, c, a])
   await page.reload()
-  await expect.poll(() => names(page)).toEqual([a, c, b])
+  await expect.poll(() => names(page)).toEqual([b, c, a])
 })
 
 test('[TIER-06] how many characters to sort', async ({ browser }) => {
@@ -409,11 +425,22 @@ test('[TIER-09] two phones vote, one changes its mind', async ({ browser }) => {
   await expect(votes(page)).toContainText('Personne n’est connecté')
   const ana = await voter(browser, page)
   const bob = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
+  const elsewhere: string[] = []
+  for (const phone of [ana, bob]) {
+    phone.on('request', (request) => {
+      if (new URL(request.url()).host !== new URL(page.url()).host) elsewhere.push(request.url())
+    })
+  }
+  await ana.reload()
   await bob.goto('/')
   await bob.getByLabel('Code de la partie').fill((await address(page)).slice(1).toLowerCase())
   await button(bob, 'Rejoindre').click()
   const name = (await now(page).textContent())!
-  for (const phone of [ana, bob]) await expect(phone.getByRole('group', { name })).toBeVisible()
+  const work = (await page.locator('.current .soft').first().textContent())!
+  for (const phone of [ana, bob]) {
+    await expect(phone.getByRole('group', { name })).toContainText(work)
+    await expect(phone.locator('img, .initials')).toHaveCount(0)
+  }
   await expect(votes(page)).toContainText('Votes : 0 sur 2')
   const text: string[] = []
   await page.exposeFunction('seen', (one: string) => text.push(one))
@@ -443,6 +470,10 @@ test('[TIER-09] two phones vote, one changes its mind', async ({ browser }) => {
   // Nobody knows the votes before the end, not even that there were some for S.
   expect(text.length).toBeGreaterThan(0)
   expect(text.filter((one) => /[SABCD] \d/.test(one) && !one.includes(`${name} : B`))).toEqual([])
+  await button(page, 'Duel').click()
+  for (const phone of [ana, bob]) await expect(phone.locator('.two button')).toHaveCount(2)
+  await expect(ana.locator('img, .initials')).toHaveCount(0)
+  expect(elsewhere).toEqual([])
 })
 
 test('[TIER-10] votes in a duel, then for a place', async ({ browser }) => {
@@ -458,6 +489,17 @@ test('[TIER-10] votes in a duel, then for a place', async ({ browser }) => {
   await expect(bracket.locator('.share')).toHaveText(['33%', '67%'])
   await expect(bracket.locator('.won')).toContainText(fighter)
   await expect(bracket.getByText(fighter, { exact: true })).toHaveCount(2)
+
+  // The host does not wait for the third one: the two votes given stay beside the fight.
+  const [left] = (await page.locator('.fighter b').allTextContents()) as [string, string]
+  for (const phone of phones.slice(1)) await phone.locator('.two button', { hasText: left }).click()
+  await expect(votes(page)).toContainText('Votes : 2 sur 3')
+  await page.locator('.fighter').nth(1).click()
+  await expect(bracket.locator('.share')).toHaveText(['33%', '67%', '100%', '0%'])
+  await expect(page.locator('.fighter').nth(1)).not.toContainText(left)
+  await page.locator('.fighter').nth(0).click()
+  await expect(page.getByText('Le champion !')).toBeVisible()
+  await expect(bracket.locator('.share')).toHaveCount(4)
 
   await button(page, 'À l’aveugle').click()
   await button(page, 'Place 4').click()
@@ -526,6 +568,107 @@ test('[TIER-12] a countdown that decides nothing', async ({ browser }) => {
   await expect(tier(page, 1)).toContainText(name)
   await page.getByLabel('Temps indicatif').selectOption('0')
   for (const one of timers) await expect(one).toHaveCount(0)
+})
+
+test('[TIER-18] the card dragged is the one dropped, even if the votes place it meanwhile', async ({ browser }) => {
+  const page = await open(browser)
+  const phone = await voter(browser, page)
+  const dragged = page.getByRole('group', { name: 'Personnage à classer' })
+  const voted = async (choice: string, to: number) => {
+    const name = (await now(page).textContent())!
+    await expect(phone.getByRole('group', { name })).toBeVisible()
+    const count = await tiles(page).count()
+    await dragged.hover()
+    await page.mouse.down()
+    const row = (await tier(page, to).boundingBox())!
+    await page.mouse.move(row.x + row.width / 2, row.y + row.height / 2, { steps: 5 })
+    await button(phone, choice).click()
+    await expect(tiles(page)).toHaveCount(count + 1)
+    const next = (await now(page).textContent())!
+    await page.mouse.move(row.x + row.width / 2 + 5, row.y + row.height / 2, { steps: 2 })
+    await page.mouse.up()
+    return { name, next }
+  }
+  const { name, next } = await voted('A', 4)
+  await expect(tier(page, 4)).toContainText(name)
+  await expect(now(page)).toHaveText(next)
+  expect(await names(page)).toEqual([name])
+
+  await button(page, 'À l’aveugle').click()
+  const blind = await voted('2', 4)
+  await expect(now(page)).toHaveText(blind.next)
+  await expect(tier(page, 1)).toContainText(blind.name)
+  await expect(tiles(page)).toHaveCount(1)
+  await expect(page.getByText('Échanges restants : 2')).toBeVisible()
+  // Nothing is left of that drag: the next one is its own.
+  await dragged.dragTo(tier(page, 4))
+  await expect(tier(page, 4)).toContainText(blind.next)
+})
+
+test('[TIER-19] a reload of the main screen, then of a phone, keeps the votes', async ({ browser }) => {
+  const page = await open(browser)
+  const [ana, bob] = [await voter(browser, page), await voter(browser, page)]
+  const name = (await now(page).textContent())!
+  await expect(ana.getByRole('group', { name })).toBeVisible()
+  await button(ana, 'B').click()
+  await expect(votes(page)).toContainText('Votes : 1 sur 2')
+  await page.reload()
+  await expect(now(page)).toHaveText(name)
+  // Long enough for the page to have proposed its character again.
+  await page.waitForTimeout(600)
+  await expect(votes(page)).toContainText('Votes : 1 sur 2')
+  await ana.reload()
+  await expect(button(ana, 'B')).toHaveAttribute('aria-pressed', 'true')
+  await expect(votes(page)).toContainText('Votes : 1 sur 2')
+  await button(bob, 'B').click()
+  await expect(tier(page, 2)).toContainText(name)
+  await expect(votes(page)).toContainText(`${name} : B (B 2)`)
+})
+
+test('[TIER-15] the server restarts during a vote: both screens come back alone', async ({ browser }) => {
+  const server = await servedAgain()
+  try {
+    const page = await open(browser, server)
+    const phone = await voter(browser, page, server)
+    const code = await address(page)
+    const name = (await now(page).textContent())!
+    await expect(phone.getByRole('group', { name })).toBeVisible()
+    await server.stop()
+    await expect(votes(page)).toContainText('connexion au serveur')
+    await expect(button(phone, 'D')).toBeDisabled()
+    await server.start()
+    await expect(votes(page)).toContainText('Votes : 0 sur 1', { timeout: 15_000 })
+    expect(await address(page)).toBe(code)
+    await expect(now(page)).toHaveText(name)
+    await button(phone, 'D').click()
+    await expect(tier(page, 4)).toContainText(name)
+  } finally {
+    await server.stop()
+  }
+})
+
+test('[TIER-20] a second tab takes the ranking over, and the first one says so', async ({ browser }) => {
+  const page = await open(browser)
+  const phone = await voter(browser, page)
+  const name = (await now(page).textContent())!
+  await expect(phone.getByRole('group', { name })).toBeVisible()
+  const second = await page.context().newPage()
+  await second.goto('/tier-list')
+  await expect(now(second)).toHaveText(name)
+  await expect(page.getByText('ouverte dans un autre onglet')).toBeVisible()
+  await expect(page.locator('.board, .votes')).toHaveCount(0)
+  await button(second, 'Mettre en C').click()
+  const next = (await now(second).textContent())!
+  await expect(phone.getByRole('group', { name: next })).toBeVisible()
+  await button(phone, 'A').click()
+  await expect(tier(second, 1)).toContainText(next)
+
+  await button(page, 'Continuer ici').click()
+  await expect(tier(page, 3)).toContainText(name)
+  await expect(tier(page, 1)).toContainText(next)
+  await expect(tiles(page)).toHaveCount(2)
+  await expect(second.getByText('ouverte dans un autre onglet')).toBeVisible()
+  await expect(phone.getByRole('group', { name: (await now(page).textContent())! })).toBeVisible()
 })
 
 for (const [locale, modes] of [
