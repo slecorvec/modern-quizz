@@ -22,42 +22,33 @@ const shown = () => {
 }
 
 /**
- * A text field of a phone. Touched while it is locked, before the answers open, it has the focus without
- * a keyboard; some phones then never open it, since touching a field that has the focus changes nothing
- * for them. The focus is taken away and given back: at the opening, then at each touch without a keyboard.
- * `tell`: whether the keyboard has come after that, for the journal.
+ * A text field of a phone. An iPhone that has given the focus to a locked field never opens its keyboard
+ * afterwards, even when the focus is taken away and given back: until the answers open, the fields are
+ * disabled, not only read-only. `tell`, for the journal: no keyboard has come after a touch, then it has.
  */
 export const keyboard = (tell: (ok: boolean) => void): Attachment<HTMLInputElement> => (field) => {
   let touched = false
-  let focused = false
   /** It types although the page keeps its height: a floating keyboard, or a real one. */
   let types = false
+  let missing = false
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  function again() {
-    field.blur()
-    field.focus()
-    clearTimeout(timer)
-    timer = setTimeout(() => tell(shown() || types), patience)
-  }
-  const down = ({ pointerType }: PointerEvent) => {
-    touched = pointerType === 'touch'
-    focused = document.activeElement === field
-  }
+  const down = ({ pointerType }: PointerEvent) => (touched = pointerType === 'touch')
   const click = () => {
-    if (touched && focused && !field.readOnly && !types && !shown()) again()
+    if (!touched) return
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      const ok = types || shown()
+      if (!ok || missing) tell(ok)
+      missing = !ok
+    }, patience)
   }
   const input = () => (types ||= !shown())
-  const unlocked = new MutationObserver(() => {
-    if (touched && !field.readOnly && document.activeElement === field && !shown()) again()
-  })
   field.addEventListener('pointerdown', down)
   field.addEventListener('click', click)
   field.addEventListener('input', input)
-  unlocked.observe(field, { attributeFilter: ['readonly'] })
   return () => {
     clearTimeout(timer)
-    unlocked.disconnect()
     field.removeEventListener('pointerdown', down)
     field.removeEventListener('click', click)
     field.removeEventListener('input', input)

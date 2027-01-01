@@ -54,40 +54,40 @@ async function unlock(host: Page, phones: Page[]) {
   for (const phone of phones) await expect(button(phone, w.pass)).toBeEnabled()
 }
 
-test('[UI-21] the keyboard comes back under a field touched while it was locked', async ({ browser }) => {
+test('[UI-21] a locked field does not take the focus, then the keyboard is watched', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 1, [], ['estimate'])
-  const ana = await join(browser, 'fr', code, 'Ana')
+  const told: boolean[] = []
+  const ana = await join(browser, 'fr', code, 'Ana', async (page) => {
+    page.on('websocket', (socket) =>
+      socket.on('framesent', ({ payload }) => {
+        const message = JSON.parse(String(payload)) as { type: string; of?: string; ok: boolean }
+        if (message.type === 'notice' && message.of === 'keyboard') told.push(message.ok)
+      }),
+    )
+  })
   await host.getByRole('button', { name: w.start }).click()
   await expect(host.locator('.big h1')).toHaveText(kindNames.fr.estimate)
   await next(host)
   const field = ana.getByRole('textbox')
-  await expect(field).toHaveAttribute('readonly')
-  await field.evaluate((input) => {
-    const taken: string[] = []
-    Object.assign(window, { taken })
-    for (const type of ['focus', 'blur']) input.addEventListener(type, () => taken.push(type))
-  })
-  const taken = () => ana.evaluate(() => (window as unknown as { taken: string[] }).taken.splice(0))
-  await field.tap()
-  expect(await taken()).toEqual(['focus'])
+  await expect(field).toBeDisabled()
+  const { x, y, width, height } = (await field.boundingBox())!
+  await ana.touchscreen.tap(x + width / 2, y + height / 2)
+  await expect(field).not.toBeFocused()
   await unlock(host, [ana])
-  // This browser has no keyboard to show: the page sees that it is missing.
-  await expect(field).toBeFocused()
-  expect(await taken()).toEqual(['blur', 'focus'])
   await field.tap()
-  expect(await taken()).toEqual(['blur', 'focus'])
+  await expect(field).toBeFocused()
+  // This browser has no keyboard to show: the page sees that it is missing.
+  await expect.poll(() => told).toEqual([false])
 
-  // A keyboard takes its room: there is nothing to repair, and what is typed stays.
+  // A keyboard takes its room: it has come, and what is typed stays.
   await ana.setViewportSize({ width: 390, height: 500 })
+  await field.tap()
+  await expect.poll(() => told).toEqual([false, true])
   await field.fill('12')
   await field.tap()
-  expect(await taken()).toEqual([])
-  await ana.setViewportSize({ width: 390, height: 844 })
-  await field.tap()
-  expect(await taken()).toEqual(['blur', 'focus'])
   await expect(field).toHaveValue('12')
-  await field.click()
-  await expect(field).toHaveValue('12')
+  await ana.waitForTimeout(1000)
+  expect(told).toEqual([false, true])
 })
 
 /** How long the answers and *Pass* stay closed once they are on screen, or once `tapped` has been tapped. */

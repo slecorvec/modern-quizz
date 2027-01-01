@@ -410,7 +410,7 @@
       spellcheck="false"
       enterkeyhint="send"
       autofocus={session.open}
-      readonly={!session.open}
+      disabled={!session.open}
       {@attach typing}
     />
     <button class="main" disabled={!session.open || !text.trim()}>
@@ -434,7 +434,7 @@
       spellcheck="false"
       enterkeyhint="send"
       autofocus={session.open}
-      readonly={!session.open}
+      disabled={!session.open}
       {@attach typing}
     />
     <input
@@ -448,7 +448,7 @@
       autocapitalize="off"
       spellcheck="false"
       enterkeyhint="send"
-      readonly={!session.open}
+      disabled={!session.open}
       {@attach typing}
     />
     <button class="main" disabled={!session.open || !(text.trim() || artist.trim())}>
@@ -471,7 +471,7 @@
         autocomplete="off"
         enterkeyhint="send"
         autofocus={session.open}
-        readonly={!session.open}
+        disabled={!session.open}
         {@attach typing}
       />
       {#if unit}<b>{unit}</b>{/if}

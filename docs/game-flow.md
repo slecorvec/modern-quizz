@@ -396,10 +396,10 @@ rules file:
 
 ### Keyboard of the phones
 
-- **[D]** The keyboard must come when a player touches a field. **[P]** A field touched before the answers open,
-  while it is locked, has the focus without a keyboard. It is the likely reason, not seen on a phone yet, why some
-  Android phones then no longer open it until the page is reloaded. The page takes the focus away and gives it back when the answers open, then each time the
-  field is touched without a keyboard. The [journal](spec.md#journal) says when that happened.
+- **[D]** The keyboard must come when a player touches a field. **[P]** Until the answers open, a field cannot take
+  the focus: an iPhone, tried on 2027-01-01, never opens its keyboard under a field touched while it was only
+  read-only, until the page is reloaded. The [journal](spec.md#journal) says when a field was touched and no keyboard
+  came.
 
 ### Any screen size
 

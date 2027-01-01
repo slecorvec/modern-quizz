@@ -49,7 +49,7 @@
     spellcheck="false"
     enterkeyhint={last ? 'send' : 'next'}
     autofocus={!disabled}
-    readonly={disabled}
+    {disabled}
     {@attach typing}
   />
   <ol aria-label={t('yourAnswers')}>

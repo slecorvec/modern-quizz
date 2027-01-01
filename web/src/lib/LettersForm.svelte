@@ -55,7 +55,7 @@
         spellcheck="false"
         enterkeyhint={i + 1 < categories.length ? 'next' : 'done'}
         autofocus={i === 0 && open && words.length === 0}
-        readonly={!open}
+        disabled={!open}
         {@attach typing}
         aria-invalid={wrong[i] ? 'true' : undefined}
         aria-describedby={wrong[i] ? `misfit-${i}` : undefined}
