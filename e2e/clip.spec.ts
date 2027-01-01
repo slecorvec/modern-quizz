@@ -636,7 +636,7 @@ usual('[CLIP-10] the setup says that YouTube is contacted', async ({ browser }) 
   await expect(said).toBeVisible()
   for (const name of ['Quel film ?', 'Quelle année ?']) await page.getByLabel(name).uncheck()
   await expect(said).toBeVisible()
-  await page.getByLabel('Témoin').uncheck()
+  await page.getByLabel('Et après ?').uncheck()
   await expect(said).toBeHidden()
 })
 

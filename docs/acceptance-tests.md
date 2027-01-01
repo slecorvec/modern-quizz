@@ -23,8 +23,9 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `manual` | A person, with real devices |
 
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), and the Live game with
-*music blind test*, *film clips*, *year of a song*, *what happens next*, *hidden picture*, *which video game*, *fun with flags*, *avoid the intruder*,
-*this one, that one or both*, *chain of memory*, *choose your risk*, *true or false*,
+*music blind test*, *film clips*, *year of a song*, *what happens next*, *hidden picture*, *which video game*,
+*fun with flags*, *avoid the intruder*, *this one, that one or both*, *chain of memory*,
+*choose your risk*, *true or false*,
 *four hints*, *estimate*, *timeline*, *categories* and *rising ladder*,
 the mini-games, *small sudoku* among them, the duels, the bonus tokens, the shared pot, the mystery star,
 simple teams, and the actions. The [debate](#debate) too.

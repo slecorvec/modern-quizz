@@ -79,8 +79,8 @@ are [to adjust](spec.md#tuning) after real games.
 - *Speed bonus*: half of the points at most, but for the rounds [without it](spec.md#6-scoring).
 - *Rounding*: once per question, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** *film clips*, *which video
-  game* and *what happens next* included; never in four hints, estimate, year of a song, timeline, chain of memory,
-  categories, mini-games and hidden picture.
+  game* and *what happens next* included; never in four hints, estimate, year of a song, timeline, chain of
+  memory, categories, mini-games and hidden picture.
 - *Difficulty*: rises within a round of *choose your risk* and of *rising ladder*, mixed in the others. It can
   also [follow the players](spec.md#adaptive-difficulty).
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time: 25 s, not the 15 of the
