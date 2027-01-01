@@ -20,6 +20,7 @@ knows nothing about a theme can still score. It is made for fun: no commercial u
 most. **[D]** It is fan-made: its rounds bear the real names of the shows, and the README says that it has no
 link with them.
 
+- **[D]** It is called Knowledge Party, in both languages. Its repository is still `modern-quizz`.
 - **[D]** No account, no app to install: a phone browser is enough.
 - **[D]** Anyone joins by scanning a QR code, always visible on the main screen, even during questions.
 - **[D]** Anyone can host it, like any open-source web app.
@@ -756,7 +757,7 @@ its criteria.
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
   | `pokemon` | fr | 0BSD | 168: choice, all wordplay, in nine sub-themes: the generations |
   | `pop-culture` | fr | 0BSD | 494 in twelve sub-themes, from Harry Potter to board games: choice, true or false, four hints, estimate, timeline |
-  | `decades` | fr | 0BSD | 493 on the 1990s and the 2000s, in eight sub-themes each: choice, true or false, four hints, estimate, timeline, hidden picture |
+  | `decades` | fr | 0BSD | 495 on the 1990s and the 2000s, in eight sub-themes each: choice, true or false, four hints, estimate, timeline, hidden picture |
   | `nature-science` | fr | 0BSD | 867 on animals, nature, biology, astronomy and science, in 21 sub-themes: every kind without media |
   | `conspiracy` | fr | 0BSD | 230 in six sub-themes, astrology among them, always with the true facts: the same kinds |
   | `warhammer` | fr | 0BSD | 155 in three sub-themes: the same kinds |

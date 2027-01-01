@@ -10,7 +10,7 @@ const next = (host: Page) => button(host, w.next).click()
 const credit = 'Ada Lovelace, CC BY 4.0, Wikimedia Commons'
 const site = 'https://upload.wikimedia.org/'
 
-const server = (effect: 'blur' | 'silhouette', limit = 30) => {
+const server = (effect: 'blur' | 'silhouette' | 'brand', limit = 30) => {
   const questions = [0, 1, 2, 3].map(
     (i): PictureQuestion => ({
       ...{ type: 'picture', key: `small/p-${i}`, theme: 'zoo', difficulty: 1, text: 'Quel est cet animal ?' },
@@ -31,6 +31,7 @@ const server = (effect: 'blur' | 'silhouette', limit = 30) => {
 }
 const blurred = server('blur')
 const quick = server('blur', 8)
+const brands = server('brand', 8)
 const shapes = server('silhouette', 8)
 
 const drawings = {
@@ -161,6 +162,21 @@ quick.describe('blurred, in a short time', () => {
     expect(new Set(asked).size).toBe(3)
     await expect(ana.getByText('0 point')).toBeVisible()
   })
+})
+
+brands('[PICT-22] the logo of a brand, never clear before the reveal', async ({ browser }) => {
+  const { host } = await table(browser, drawings.blur)
+  await next(host)
+  await watch(host)
+  await next(host)
+  await expect(host.locator('.solution')).toBeVisible({ timeout: 15_000 })
+  const blurs = (await seen(host)).map(({ blur }) => blur)
+  expect(blurs[0]).toBeGreaterThan(12)
+  expect(Math.min(...blurs)).toBeLessThan(7)
+  expect(Math.min(...blurs)).toBeGreaterThan(5.95)
+  expect(blurs.toSorted((a, b) => b - a)).toEqual(blurs)
+  expect((await look(host)).blur).toBe(0)
+  await whole(host, 'host-brand-reveal')
 })
 
 blurred.describe('interrupted', () => {

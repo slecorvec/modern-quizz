@@ -104,7 +104,7 @@ const api = 'https://api.deezer.com/search?limit=50&q='
 export const deezer: Source = {
   about: {
     title: 'Deezer (en ligne)',
-    author: 'QuizTV',
+    author: 'Knowledge Party',
     licence: '0BSD',
     attribution:
       'Excerpts of the online blind test: Deezer (https://www.deezer.com), whose terms reserve them for ' +

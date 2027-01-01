@@ -360,6 +360,8 @@ Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades
   picture is never on the screen before the reveal, not even for an instant.
 - **[P]** *Silhouette*: a Pokémon can be a black shape instead, which takes its colours during the last five
   seconds.
+- **[D]** A logo of the 1990s or the 2000s gets clearer too, but never clear before the reveal: many hold their
+  name. **[P]** Its blur goes from 14 % of the width down to 6 %, where a name of three letters is hard to read.
 - **[D]** A single try, the value falls with time as in *four hints*, and a wrong answer costs nothing.
   Spelling is [tolerated](#typed-answers). **[P]** The instants follow the same rules as [those of the
   hints](#numbers-for-each-round), without a margin after them: the picture does not change at once, as a hint
@@ -370,7 +372,7 @@ Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades
 - **[P]** The page of the main screen holds neither the address nor the name of the file, which could give the
   answer.
 - **[D]** A picture on which its answer can be read, on a sign, a poster or an inscription, is taken out of our
-  packs: [how they are checked](pack-format.md).
+  packs, except a logo, which is never clear: [how they are checked](pack-format.md).
 - Pictures under copyright: see [the specification](spec.md#9-question-packs).
 
 ### Which video game

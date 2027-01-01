@@ -429,7 +429,7 @@ const ranked = (songs: (Song & { video: string })[], lang: Lang) =>
 
 const about = (title: string, attribution: string): About => ({
   title,
-  author: 'QuizTV',
+  author: 'Knowledge Party',
   licence: 'CC0-1.0',
   attribution,
   version: '1',

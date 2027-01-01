@@ -1,7 +1,7 @@
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion'
   import type { PictureView } from '../../../shared/messages.ts'
-  import { blurOf, hiddenShare, lightOf, logoBlurOf } from '../../../shared/pictures.ts'
+  import { blurOf, brandBlurOf, hiddenShare, lightOf, logoBlurOf } from '../../../shared/pictures.ts'
   import { t } from './i18n.svelte.ts'
 
   interface Props {
@@ -16,10 +16,9 @@
   let { image, effect, seconds, limit, at }: Props = $props()
 
   const steps = $derived(prefersReducedMotion.current ? at : undefined)
-  const blur = $derived.by(() => {
-    if (seconds === null || (effect !== 'blur' && effect !== 'logo')) return 0
-    return (effect === 'logo' ? logoBlurOf : blurOf)(hiddenShare(seconds, limit, steps))
-  })
+  const blurs = { blur: blurOf, brand: brandBlurOf, logo: logoBlurOf, silhouette: null, none: null }
+  const blur = $derived(seconds === null ? 0 : (blurs[effect]?.(hiddenShare(seconds, limit, steps)) ?? 0))
+  const boxed = $derived(effect === 'logo' || effect === 'brand')
   const light = $derived.by(() => {
     if (seconds === null || effect !== 'silhouette') return 1
     return steps ? Number(seconds >= steps.at(-1)!) : lightOf(seconds, limit)
@@ -40,8 +39,8 @@
 <div
   role="img"
   aria-label={t('thePicture')}
-  class={['frame', { clear: seconds === null, shape: effect === 'silhouette', logo: effect === 'logo' }]}
-  style:--ratio={effect === 'logo' ? 16 / 9 : image.naturalWidth / image.naturalHeight}
+  class={['frame', { clear: seconds === null, shape: effect === 'silhouette', boxed, dark: effect === 'logo' }]}
+  style:--ratio={boxed ? 16 / 9 : image.naturalWidth / image.naturalHeight}
   style:--blur={blur}
   style:--light={light}
 >
@@ -74,11 +73,11 @@
   .shape canvas {
     padding: 4%;
   }
-  /* Drawn for a dark page, without a background. */
-  .logo {
+  /* The logos of games are drawn for a dark page, without a background. */
+  .dark {
     background: #33415c;
   }
-  .logo canvas {
+  .boxed canvas {
     padding: 7%;
     object-fit: contain;
   }

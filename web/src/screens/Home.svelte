@@ -15,7 +15,7 @@
 <main>
   <header>
     <img src="/icon.svg" alt="" width="72" height="72" />
-    <h1>QuizTV</h1>
+    <h1>Knowledge Party</h1>
     <p class="soft">{t('tagline')}</p>
   </header>
   <nav>

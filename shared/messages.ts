@@ -80,7 +80,7 @@ export interface PictureView {
   id: number
   /** Null: the server must be asked for it, with the key of the game. */
   url: string | null
-  effect: 'blur' | 'silhouette' | 'logo' | 'none'
+  effect: 'blur' | 'silhouette' | 'brand' | 'logo' | 'none'
 }
 
 /** Blind test and clips: where the main screen finds the next excerpt. It gives the answer away. */

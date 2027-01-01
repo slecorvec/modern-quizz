@@ -303,22 +303,22 @@ describe('the pack of the repository', () => {
   })
 
   it('[PICT-20] no picture on which the answer was read, nor its return with an import', () => {
-    const read = {
-      pictures: [
-        ...['Q160236-monument', 'Q127429-monument', 'Q13205-monument', 'Q7604504-monument'],
-        ...['Q160112-monument', 'Q636537-painting'],
-      ],
-      decades: ['90-logos-33', '90-logos-35'],
-    }
-    const { library } = load(true)
-    for (const [name, ids] of Object.entries(read)) {
-      const { skip } = JSON.parse(readFileSync(join(folder, name, 'pack.json'), 'utf8')) as { skip: string[] }
-      expect(skip, name).toEqual(expect.arrayContaining(ids))
-      const { questions } = library.packs.find((pack) => pack.name === name)!
-      const keys = Object.values(questions).flatMap((list) => list.map(({ key }) => key))
-      expect(keys.length, name).toBeGreaterThan(0)
-      for (const id of ids) expect(keys).not.toContain(`${name}/${id}`)
-    }
+    const ids = [
+      ...['Q160236-monument', 'Q127429-monument', 'Q13205-monument', 'Q7604504-monument'],
+      ...['Q160112-monument', 'Q636537-painting'],
+    ]
+    const { skip } = JSON.parse(readFileSync(join(folder, 'pictures', 'pack.json'), 'utf8')) as { skip: string[] }
+    expect(skip).toEqual(expect.arrayContaining(ids))
+    const { questions } = load(true).library.packs.find(({ name }) => name === 'pictures')!
+    const keys = Object.values(questions).flatMap((list) => list.map(({ key }) => key))
+    expect(keys.length).toBeGreaterThan(0)
+    for (const id of ids) expect(keys).not.toContain(`pictures/${id}`)
+  })
+  it('[PICT-23] the logos of the decades are never clear before the reveal', () => {
+    const { questions } = load(true).library.packs.find(({ name }) => name === 'decades')!
+    const logos = questions['fr']!.filter((question) => question.type === 'picture')
+    expect(logos.length).toBeGreaterThanOrEqual(24)
+    for (const logo of logos) expect(logo, logo.key).toMatchObject({ subtheme: 'Logos', effect: 'brand' })
   })
 
   it('[PICT-17] a full round in each difficulty without a key', () => {

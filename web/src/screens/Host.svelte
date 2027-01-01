@@ -467,7 +467,7 @@
           </span>
         {/if}
       {:else if !playing}
-        <b>QuizTV</b>
+        <b>Knowledge Party</b>
       {/if}
       <span class="right number">{headcount}</span>
       {#if !session.online}<b class="problem" role="status">{t('reconnecting')}</b>{/if}

@@ -285,7 +285,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 3)
   const visitor = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await visitor.goto('/')
-  await expect(visitor.getByRole('heading', { name: 'QuizTV' })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'Knowledge Party' })).toBeVisible()
   await look('home', visitor)
   await visitor.goto('/new')
   await expect(button(visitor, 'Créer la partie')).toBeVisible()

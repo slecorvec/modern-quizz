@@ -326,7 +326,7 @@
 
 <main>
   <header>
-    <h1><a href="/">QuizTV</a></h1>
+    <h1><a href="/">Knowledge Party</a></h1>
     <LangSwitch />
   </header>
 

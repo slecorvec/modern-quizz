@@ -249,7 +249,7 @@ export interface PictureQuestion extends Common {
   url?: string
   /** Number of a film at TMDB: its poster. */
   tmdb?: number
-  effect?: 'blur' | 'silhouette'
+  effect?: 'blur' | 'silhouette' | 'brand'
   /** Author and licence, shown at the reveal. */
   credit?: string
 }

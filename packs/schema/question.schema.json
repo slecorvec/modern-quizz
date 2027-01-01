@@ -261,7 +261,7 @@
         "file": { "type": "string", "pattern": "^[^/\\\\.][^/\\\\]{0,199}$" },
         "url": { "type": "string", "maxLength": 1000 },
         "tmdb": { "type": "integer", "minimum": 1 },
-        "effect": { "enum": ["blur", "silhouette"] },
+        "effect": { "enum": ["blur", "silhouette", "brand"] },
         "credit": { "type": "string", "minLength": 1, "maxLength": 200 }
       }
     },

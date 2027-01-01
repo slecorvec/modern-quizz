@@ -315,14 +315,14 @@
 
 {#if elsewhere}
   <main>
-    <h1><a href="/">QuizTV</a></h1>
+    <h1><a href="/">Knowledge Party</a></h1>
     <p class="last">{t('tierListElsewhere')}</p>
     <div class="modes"><button class="main" onclick={() => location.reload()}>{t('tierListHere')}</button></div>
   </main>
 {:else}
 <main class={{ whole: table.mode === 'duel' }}>
   <header>
-    <h1><a href="/">QuizTV</a></h1>
+    <h1><a href="/">Knowledge Party</a></h1>
     <div class="modes" role="group" aria-label={t('tierListMode')}>
       {#each tierListModes as mode (mode)}
         <button
