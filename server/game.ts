@@ -27,7 +27,7 @@ import type {
   TokenView,
   TrackView,
 } from '../shared/messages.ts'
-import { chainLength, chainTimes, judgeSteps, refusedSteps } from '../shared/chain.ts'
+import { chainLength, chainTimes, judgeSteps } from '../shared/chain.ts'
 import { pairChoices } from '../shared/pair.ts'
 import { categoryNames, perLetter } from '../shared/letters.ts'
 import { playFits, readMini } from '../shared/minigames.ts'
@@ -310,8 +310,6 @@ export interface GameState {
   history: Asked[]
   /** For the question to come. */
   bought: Bought[]
-  /** Who tapped "I was right", and about which question of `history`. */
-  claims: { player: string; asked: number }[]
   themeChoice: {
     chooser: string | null
     options: string[]
@@ -341,9 +339,11 @@ export interface GameEvents {
   /** The next question can be loaded in advance. */
   prepare(question: QuestionView): void
   save(): void
-  /** Returns the number of the flag; with `row`, only changes the reason of that one. */
-  flagged(key: string, reason?: FlagReason, row?: number): number
-  claimed(key: string, text: string): void
+  /**
+   * Returns the number of the flag; with `row`, only changes the reason of that one. `answer`: what the
+   * player had answered.
+   */
+  flagged(key: string, reason?: FlagReason, row?: number, answer?: string | null): number
   asked(key: string, played: number, right: number): void
   /** For the journal of the game. */
   log: Log
@@ -459,7 +459,6 @@ export class Game {
       used: [],
       history: [],
       bought: [],
-      claims: [],
       themeChoice: null,
     }
   }
@@ -509,9 +508,11 @@ export class Game {
     else if (state.phase === 'star') this.star() ? this.showStar() : this.afterStar()
     else if (this.choosing()) this.enter('intro', this.rules.duel.choice)
     else {
-      if (state.current?.vote) state.current.vote.said = {}
-      const { phase } = state
-      this.enter(phase, phase === 'reveal' ? this.revealTime() : this.rules.phases[phase as 'intro' | 'vote'])
+      const { phase, current } = state
+      // A vote saved by another version had been shared out otherwise.
+      if (current?.vote) current.vote = this.ballots(current.vote.words)
+      if (phase === 'vote') this.enter(phase, null)
+      else this.enter(phase, phase === 'reveal' ? this.revealTime() : this.rules.phases.intro)
     }
     this.pause()
   }
@@ -2134,7 +2135,7 @@ export class Game {
 
   /** Says whether there is something to vote on, and somebody to do it. */
   private openVote(): boolean {
-    const { state, rules } = this
+    const { state } = this
     const current = state.current!
     const question = this.question()
     if (question.type !== 'letters') return false
@@ -2142,10 +2143,9 @@ export class Game {
       Object.entries(current.answers).filter(([id]) => this.exists(id)),
     )
     const words = gather(question, answers, state.settings.lang, this.lists)
-    const here = state.players.map(({ id }) => id).filter((id) => this.here(id))
-    const ballots = shareOut(words, here, this.sideId, rules.kinds.letters.votes)
-    current.vote = { words, ballots, said: {} }
-    if (Object.keys(ballots).length === 0) return false
+    current.vote = this.ballots(words)
+    const { ballots } = current.vote
+    if (!Object.keys(ballots).some((id) => this.here(id))) return false
     this.log('vote', {
       question: current.id,
       words: words
@@ -2156,9 +2156,21 @@ export class Game {
         words: ballot.map((at) => words[at]!.text),
       })),
     })
-    this.enter('vote', rules.phases.vote)
+    // Everybody judges at their own pace: it ends with the last of them.
+    this.enter('vote', null)
     this.events.save()
     return true
+  }
+
+  /** Whoever is away for now has words too, to find on coming back: only who is here is waited for. */
+  private ballots(words: Word[]): Vote {
+    const ids = this.state.players.map(({ id }) => id)
+    const here = ids.filter((id) => this.here(id))
+    const share = (voters: string[]) => shareOut(words, voters, this.sideId, this.rules.kinds.letters.votes)
+    // After a restart, nobody is back yet.
+    const ballots = share(here.length > 0 ? here : ids)
+    for (const id of ids) if (here.length > 0 && !here.includes(id)) Object.assign(ballots, share([id]))
+    return { words, ballots, said: {} }
   }
 
   /** For the journal. */
@@ -2178,11 +2190,25 @@ export class Game {
     this.checkProgress()
   }
 
+  /** The player leaves to the others the words not judged. */
+  endVote(id: string, questionId: number) {
+    const { phase, paused, current } = this.state
+    const vote = current?.vote
+    if (phase !== 'vote' || paused || current?.id !== questionId || !this.exists(id)) return
+    if (!vote?.ballots[id] || vote.done?.includes(id)) return
+    vote.done = [...(vote.done ?? []), id]
+    this.log('vote-ended', { ...this.who(id), question: questionId })
+    this.events.progressed([id])
+    this.checkProgress()
+  }
+
   private jury(): { id: string; done: boolean }[] {
-    const { ballots = {}, said = {} } = this.state.current?.vote ?? {}
-    return Object.keys(ballots).flatMap((id) =>
-      this.exists(id) ? [{ id, done: this.ballot(id).every((at) => at in (said[id] ?? {})) }] : [],
-    )
+    const ids = Object.keys(this.state.current?.vote?.ballots ?? {})
+    return ids.flatMap((id) => (this.exists(id) ? [{ id, done: this.hasJudged(id) }] : []))
+  }
+  private hasJudged(id: string): boolean {
+    const { said, done } = this.state.current!.vote!
+    return !!done?.includes(id) || this.ballot(id).every((at) => at in (said[id] ?? {}))
   }
 
   /** The words that a player has to judge, without those of the players removed since. */
@@ -2199,16 +2225,18 @@ export class Game {
     if (phase !== 'vote' || paused) return null
     const { words, said } = current!.vote!
     const question = this.question() as LettersQuestion
+    const label = (category: number) => categoryNames[settings.lang][question.categories[category]!]
+    const side = this.sideId(id)
     return {
       words: this.ballot(id).map((at) => {
         const { category, text } = words[at]!
-        const label = categoryNames[settings.lang][question.categories[category]!]
-        return { id: at, category: label, text, said: said[id]?.[at] ?? null }
+        return { id: at, category: label(category), text, said: said[id]?.[at] ?? null }
       }),
       own: words
-        .filter((word) => word.state === 'doubtful' && word.by.includes(id))
+        .filter((word) => word.state === 'doubtful' && word.by.some((by) => this.exists(by) && this.sideId(by) === side))
         .sort((a, b) => a.category - b.category)
-        .map(({ text }) => text),
+        .map(({ category, text }) => ({ category: label(category), text })),
+      done: this.hasJudged(id),
     }
   }
 
@@ -2612,7 +2640,6 @@ export class Game {
         return this.moveTo(action.player, action.team)
       case 'remove':
         state.players = state.players.filter(({ id }) => id !== action.player)
-        state.claims = state.claims.filter(({ player }) => player !== action.player)
         this.presence.delete(action.player)
         this.dropEmptyTeams()
         this.forgetActions()
@@ -3196,9 +3223,9 @@ export class Game {
     })
   }
 
-  // --- Flags and "I was right" -----------------------------------------------------------
+  // --- Flags -----------------------------------------------------------------------------
 
-  /** A player flags the question whose result is on their screen. */
+  /** A player flags the question whose result is on their screen, whatever the reason. No score changes. */
   flag(id: string, reason?: FlagReason) {
     const { state } = this
     if (state.phase !== 'reveal' || !this.byId(id)) return
@@ -3211,50 +3238,21 @@ export class Game {
   private note(asked: Asked, by: string, reason?: FlagReason) {
     const flags = (asked.flags ??= {})
     if (by in flags && !reason) return
-    this.log('flagged', { ...this.who(by), admin: by === 'admin', key: asked.key, reason })
-    flags[by] = this.events.flagged(asked.key, reason, flags[by])
-  }
-
-  /** Does not change the score: it tells the owner of the packs what they may lack. */
-  claim(id: string) {
-    const { state } = this
-    if (state.phase !== 'reveal' || !this.claimable(id)) return
-    const asked = state.history.length - 1
-    const { key, outcomes } = state.history[asked]!
-    const { answer } = outcomes[id]!
-    const text = answer.mode === 'chain' ? this.refusedOf(state.history[asked]!, id) : said(answer)
-    if (text === null) return
-    state.claims.push({ player: id, asked })
-    this.log('claimed', { ...this.who(id), key, text })
-    this.events.claimed(key, text)
-    this.events.save()
-    this.events.changed()
-  }
-
-  private claimable(id: string): boolean {
-    const { history, claims } = this.state
-    const outcome = history.at(-1)?.outcomes[id]
-    return (
-      outcome !== undefined &&
-      // A song can be right for one half only.
-      (outcome.answer.mode === 'song'
-        ? ['wrong', 'partial'].includes(outcome.verdict)
-        : outcome.answer.mode === 'chain'
-          ? this.refusedOf(history.at(-1)!, id) !== null
-          : outcome.answer.mode === 'typed' && outcome.verdict === 'wrong') &&
-      !claims.some((claim) => claim.player === id && claim.asked === history.length - 1)
-    )
+    const answer = asked.outcomes[by]?.answer
+    this.log('flagged', {
+      ...this.who(by),
+      admin: by === 'admin',
+      key: asked.key,
+      asked: this.find(asked.key)?.text,
+      answer: inClear(answer, asked.deal) ?? undefined,
+      reason,
+    })
+    flags[by] = this.events.flagged(asked.key, reason, flags[by], answer && inWords(answer, asked.deal))
   }
 
   private stepsOf({ key, deal }: Pick<Asked, 'key' | 'deal'>) {
     const question = this.find(key)
     return question?.type === 'chain' ? question.steps.slice(0, deal?.count) : []
-  }
-
-  /** Chain of memory: what a player typed and that was refused. */
-  private refusedOf(asked: Asked, id: string): string | null {
-    const { answer } = asked.outcomes[id]!
-    return answer.mode === 'chain' ? refusedSteps(this.stepsOf(asked), answer.texts) : null
   }
 
   // --- Views -----------------------------------------------------------------------------
@@ -3488,7 +3486,6 @@ export class Game {
     if (!player) return null
     const last = state.phase === 'reveal' ? state.history.at(-1)! : null
     const outcome = last?.outcomes[id]
-    const claimed = state.claims.some((c) => c.player === id && c.asked === state.history.length - 1)
     const participants = last ? last.participants : (state.current?.participants ?? [])
     const side = this.sideOf(player)
     const over = state.phase === 'podium' || state.phase === 'closed'
@@ -3543,7 +3540,6 @@ export class Game {
                 verdict: last.outcomes[mate.id]?.verdict ?? 'none',
               }))
           : [],
-        claim: claimed ? 'sent' : this.claimable(id) ? 'possible' : null,
         words:
           last.words && outcome
             ? ownWords(last.words, id, outcome.answer, this.pointsOfWord(last, this.boostOf(outcome.side, last)))
@@ -3586,7 +3582,8 @@ export class Game {
       }
     }
     if (state.phase === 'vote') {
-      const voters = this.jury()
+      // Those who left without finishing are not waited for.
+      const voters = this.jury().filter(({ id, done }) => done || this.here(id))
       expected = voters.length
       answered = voters.filter(({ done }) => done).length
     }
@@ -3609,6 +3606,10 @@ export class Game {
       doubts:
         state.phase === 'vote' && !state.paused
           ? doubtViews(labels, current!.vote!.words.filter(this.stands))
+          : null,
+      voting:
+        state.phase === 'vote' && !state.paused
+          ? this.jury().flatMap(({ id, done }) => (!done && this.here(id) ? [this.byId(id)!.nick] : []))
           : null,
       found:
         state.phase === 'reveal' && last!.words
@@ -3754,6 +3755,13 @@ function said(answer: Answer): string | null {
   if (answer.mode === 'typed') return answer.text
   if (answer.mode !== 'song') return null
   return `${answer.artist.trim() || '?'} – ${answer.title.trim() || '?'}`
+}
+
+/** Any answer, in one line, for the review file; null for who has said nothing. */
+function inWords(answer: Answer, deal: Deal | null): string | null {
+  const clear: unknown = said(answer) ?? inClear(answer, deal)
+  if (answer.mode === 'pass' || answer.mode === 'stop' || clear === null) return null
+  return Array.isArray(clear) ? clear.map((one) => String(one).trim() || '?').join(', ') : String(clear)
 }
 
 function cleanNick(raw: string): string | null {

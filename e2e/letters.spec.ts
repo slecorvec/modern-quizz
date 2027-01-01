@@ -2,11 +2,11 @@ import { expect, type Browser, type Page } from '@playwright/test'
 import type { ServerMessage } from '../shared/messages.ts'
 import { join, kindNames, openGame, smallLibrary, stillPhases, whole, withServer, words, type Lang } from './helpers.ts'
 
-const server = (limit: number, vote = 60) =>
+const server = (limit: number) =>
   withServer({
     library: smallLibrary(['fr', 'en']),
     rules: {
-      phases: { ...stillPhases, reading: 0.5, vote },
+      phases: { ...stillPhases, reading: 0.5 },
       kinds: { letters: { questions: 1, limit }, truefalse: { questions: 1 } },
     },
   })
@@ -21,9 +21,11 @@ const texts = {
     not: 'Pas valable : ',
     refused: 'refusé',
     misfit: 'Il faut un mot en ',
-    own: 'Les autres jugent ce que tu as écrit : ',
+    own: 'Tes mots, jugés par les autres',
     voted: /\/3 ont fini de voter/,
     partly: 'En partie',
+    done: 'J’ai fini',
+    awaited: 'On attend ',
   },
   en: {
     title: 'Are these words valid?',
@@ -32,14 +34,19 @@ const texts = {
     not: 'Not valid: ',
     refused: 'refused',
     misfit: 'The word must start with ',
-    own: 'The others judge what you wrote: ',
+    own: 'Your words, judged by the others',
     voted: /\/3 have finished voting/,
     partly: 'Partly',
+    done: 'I have finished',
+    awaited: 'Waiting for ',
   },
 }
 
 const fields = (phone: Page) => phone.getByRole('textbox')
 const send = (phone: Page) => phone.getByRole('button', { name: /^(Envoyer|Send)/ })
+/** The words to judge, and those of one's own side. */
+const toJudge = (phone: Page) => phone.locator('li:has(button) b')
+const own = (phone: Page) => phone.locator('li.own b')
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
 async function begin(browser: Browser, lang: Lang, nicks: string[]) {
@@ -91,8 +98,9 @@ short('[BAC-19] a word that does not fit, a reload, and what is sent at the limi
   }
   // At the limit, without the word that does not fit.
   await expect(bob.getByText(texts.fr.title)).toBeVisible({ timeout: 15_000 })
-  await expect(bob.locator('li b')).toHaveText([`${letter}ooooo`, `${letter}iiiii`])
-  await expect(ana.locator('li b')).toHaveCount(5)
+  await expect(toJudge(bob)).toHaveText([`${letter}ooooo`, `${letter}iiiii`])
+  await expect(own(ana)).toHaveText([`${letter}ooooo`, `${letter}iiiii`])
+  await expect(toJudge(ana)).toHaveCount(5)
   await button(host, words.fr.next).click()
   await expect(ana.locator('.solution li')).toHaveCount(5)
   await expect(ana.locator('.solution b.number')).toHaveText(['+20', '+20'])
@@ -117,13 +125,17 @@ for (const lang of ['fr', 'en'] as const) {
     await expect(ana.getByText(says.title)).toBeVisible()
     // Cleo alone judges what both others wrote.
     const seen = { ana: [accepted, word('zzz')], bob: [refused, word('zzz')] }
-    await expect(ana.locator('li b')).toHaveText(seen.ana)
-    await expect(bob.locator('li b')).toHaveText(seen.bob)
-    await expect(cleo.locator('li b')).toHaveCount(3)
-    await expect(ana.getByText(says.own)).toContainText(refused)
+    await expect(toJudge(ana)).toHaveText(seen.ana)
+    await expect(toJudge(bob)).toHaveText(seen.bob)
+    await expect(toJudge(cleo)).toHaveCount(3)
+    await expect(ana.getByText(says.own)).toBeVisible()
+    await expect(own(ana)).toHaveText([refused, word('same')])
     await expect(host.locator('dd li')).toHaveCount(4)
-    await expect(host.locator('main')).not.toContainText(/Ana|Bob|Cleo/)
+    // Who is waited for, never who wrote what. No time runs, on any screen.
+    await expect(host.locator('dl')).not.toContainText(/Ana|Bob|Cleo/)
     await expect(host.getByText(says.voted)).toHaveText(/^0/)
+    for (const nick of ['Ana', 'Bob', 'Cleo']) await expect(host.getByText(says.awaited)).toContainText(nick)
+    for (const page of [host, ...phones]) await expect(page.getByRole('timer')).toHaveCount(0)
 
     await button(bob, `${says.not}${refused}`).click()
     await expect(button(bob, `${says.not}${refused}`)).toHaveAttribute('aria-pressed', 'true')
@@ -133,10 +145,13 @@ for (const lang of ['fr', 'en'] as const) {
     await button(bob, `${says.valid}${word('zzz')}`).click()
     await expect(bob.getByText(says.noted)).toBeVisible()
     await expect(host.getByText(says.voted)).toHaveText(/^1/)
+    await expect(host.getByText(says.awaited)).not.toContainText('Bob')
+    await expect(button(bob, says.done)).toHaveCount(0)
     for (const text of seen.ana) await button(ana, `${says.valid}${text}`).click()
     await button(cleo, `${says.not}${refused}`).click()
     await button(cleo, `${says.valid}${accepted}`).click()
-    await button(cleo, `${says.valid}${word('same')}`).click()
+    // One word is left to the others.
+    await button(cleo, says.done).click()
 
     // The last vote ends it.
     const results = host.locator('.found dd')
@@ -201,9 +216,10 @@ for (const lang of ['fr', 'en'] as const) {
     await fields(ana).nth(4).fill('')
     await send(ana).click()
     await expect(ana.getByText(texts[lang].title)).toBeVisible()
-    await expect(ana.locator('li b')).not.toHaveCount(0)
+    await expect(toJudge(ana)).toHaveCount(35)
+    await expect(own(ana)).not.toHaveCount(0)
     await look('vote')
-    const votes = ana.locator('section li')
+    const votes = ana.locator('li:has(button)')
     await votes.nth(0).getByRole('button').first().click()
     await votes.nth(1).getByRole('button').last().click()
     await expect(votes.locator('[aria-pressed=true]')).toHaveCount(2)

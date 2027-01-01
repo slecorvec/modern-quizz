@@ -181,10 +181,10 @@
     if (paused && (paused.resumeAt === null || session.now < paused.resumeAt)) return null
     return at !== null && at >= 0 && at < excerpt ? at : null
   })
-  $effect(() => music.follow(asked?.id ?? null, position, !sound.on))
+  $effect(() => music.follow(asked?.id ?? null, position, !sound.on, sound.volume))
   $effect(() => () => music.follow(null, null, true))
   $effect(() => {
-    if (!clip.follow(asked?.id ?? null, position, !sound.on)) session.track(asked!.id, false)
+    if (!clip.follow(asked?.id ?? null, position, !sound.on, sound.volume)) session.track(asked!.id, false)
   })
   /** Where the excerpt goes on after the countdown of a pause. */
   const again = $derived(
@@ -335,7 +335,7 @@
   const countdown = $derived.by(() => {
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
-    if (phase !== 'vote' && phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star') return null
+    if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star') return null
     const rules = publicInfo()?.rules ?? defaultRules
     const { reveal, ranking } = breaksOf(rules, view.settings)
     const total =
@@ -358,7 +358,7 @@
     untrack(() => {
       // The first one would cover the tune of the phase.
       if (!countdown || beat >= countdown.total || listening) return
-      sound.beat(phase === 'question' || phase === 'vote' ? 'question' : 'between', beat, countdown.total)
+      sound.beat(phase === 'question' ? 'question' : 'between', beat, countdown.total)
     })
   })
 
@@ -379,7 +379,7 @@
 
   /** Clicked with the mouse, a button must not take the space bar, now or after its dialog. */
   function release({ detail, target }: MouseEvent) {
-    if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button')?.blur()
+    if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button, nav input')?.blur()
   }
 </script>
 
@@ -911,8 +911,13 @@
             · {t('extraTime')}
           {/if}
         </span>
-      {:else if countdown && phase === 'vote'}
-        <span class="number soft">{t('voted', { n: view.answered, total: view.expected })}</span>
+      {:else if view.voting}
+        <span class="soft">
+          <span class="number">{t('voted', { n: view.answered, total: view.expected })}</span>
+          {#if view.voting.length > 0}
+            · {t('voteAwaited', { names: someOf(view.voting.map((name) => ({ name })), 6) })}
+          {/if}
+        </span>
       {/if}
     </div>
 
@@ -943,6 +948,18 @@
       <button aria-pressed={sound.on} onclick={() => sound.toggle()}>
         {!sound.on ? t('soundOff') : sound.blocked ? t('soundBlocked') : t('soundOn')}
       </button>
+      <input
+        class="volume"
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        aria-label={t('volume')}
+        title={t('volume')}
+        value={sound.volume}
+        oninput={({ currentTarget }) => sound.setVolume(Number(currentTarget.value))}
+      />
+      {#if phase === 'lobby'}<button onclick={() => sound.test()}>♪ {t('soundTest')}</button>{/if}
       <button onclick={() => people?.showModal()}>
         {t('managePlayers')}
       </button>
@@ -1223,6 +1240,13 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     font-size: clamp(0.95rem, 0.45em + 0.4rem, 1.4rem);
+  }
+  .volume {
+    width: 7rem;
+    min-height: 48px;
+    margin: 0;
+    accent-color: var(--lamp);
+    cursor: pointer;
   }
   nav > :global(:last-child) {
     margin-left: auto;

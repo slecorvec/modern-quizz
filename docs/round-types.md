@@ -63,7 +63,7 @@ are [to adjust](spec.md#tuning) after real games.
 | Four hints | 4 | 35 s | 100, 75, 50, 25: the hints come at 0, 6, 14 and 22 s |
 | Estimate | 5 | 25 s | 100, 75, 50, 25 up to a gap of 5, 10, 20, 40 % |
 | Timeline | 4 | 45 s | 20 for each of the 5 items at its exact place |
-| Categories | 2 letters | 75 s | For each of the 5 words, 20 when nobody else has it, 10 otherwise |
+| Categories | 2 letters | 90 s | For each of the 5 words, 20 when nobody else has it, 10 otherwise |
 | Rising ladder | 15 | 40 s | 50 to 2000: see [below](#rising-ladder) |
 | Music blind test | 10 | 25 s | 100 with four choices; typed: 75 for the artist, 75 for the title |
 | Avoid the intruder | 6 | 25 s | 20 for each of the 5 that fit, nothing with the intruder |
@@ -164,7 +164,7 @@ time, each side (a team, or a player alone) on its own ladder.
 
 ### Categories
 
-**[D]** Known in France as *Petit bac*: one letter, five categories, 75 seconds to write on one's phone one
+**[D]** Known in France as *Petit bac*: one letter, five categories, 90 seconds to write on one's phone one
 word per category that starts with the letter. No theme.
 
 **The draw. [P]** Two letters per round, each with its five categories.
@@ -190,20 +190,22 @@ word per category that starts with the letter. No theme.
   of a famous person, the title without what follows a colon or a dash. **[D]** Identical answers, with the
   same tolerance, are one word.
 
-**The vote. [D]** Between the question and its reveal, the players judge the words that no list knows, for 20
-seconds at most, or until everybody has voted.
+**The vote. [D]** Between the question and its reveal, the players judge the words that no list knows. No
+timer: it ends once everybody has finished, that is has judged all their words, **[P]** or has tapped *I have
+finished*, which leaves the others to the rest of the room. *Next* ends it too.
 
-- **[D]** Each phone shows unknown words of the *other* sides, without a name, *valid* or *not valid*. **[P]**
-  Ten at most per person, shared out so that all words get as many voters. A word that every side wrote has no
-  judge: it is accepted.
+- **[D]** Everybody judges all the unknown words, without a name, *valid* or *not valid*, but those of their
+  own side: **[P]** their phone shows these apart, as judged by the others, so that nobody wonders why there
+  is less to judge. Beyond 40 words, in a very large game, each player has 40, shared out so that all words
+  get as many voters. A word that every side wrote has no judge: it is accepted.
 - **[D]** The majority decides. A tie, or no vote at all, accepts the word. **[P]** A vote can be changed
   until the end of the phase.
 - **[D]** With a single side in the game, unknown words are accepted. **[P]** Without any word to vote on,
   there is no vote.
-- **[D]** The main screen shows the words being judged, never who wrote them. **[P]** The author of a word is
-  told that it is being voted on, not by whom.
-- **[P]** The voters are the players connected when the vote opens. One who
-  [leaves](game-flow.md#6-edge-cases) is not waited for.
+- **[D]** The main screen shows the words being judged, never who wrote them, **[P]** how many players have
+  finished and who is waited for. The author of a word is told that it is being voted on, not by whom.
+- **[P]** The voters are the players in the game when the vote opens. One who is away then, or
+  [leaves](game-flow.md#6-edge-cases), is not waited for, and finds the words on coming back.
 
 **The points. [P]** 20 for a word that no other side has, 10 when another one has it, 0 when it is refused.
 **[D]** In a team, the best word in each category counts. Two members with the same word are one side: it is
@@ -345,9 +347,9 @@ answer. Then the phones ask for all the answers, in the same order.
 The subjects: personalities, films (their posters), video games, paintings, monuments, animals, dishes, and
 Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades`.
 
-- **[P]** The phones only say to look at the main screen. The picture gets clearer without a jump, from the
-  opening of the answers to the limit, or in four steps, when the value falls, on a screen that asks for less
-  motion.
+- **[P]** The phones have the field of the answer and *Pass*, not the picture. It gets clearer without a jump,
+  from the opening of the answers to the limit, or in four steps, when the value falls, on a screen that asks
+  for less motion.
 - **[P]** The blur is a share of the width of the picture: a television and a laptop hide as much. The clear
   picture is never on the screen before the reveal, not even for an instant.
 - **[P]** *Silhouette*: a Pokémon can be a black shape instead, which takes its colours during the last five
@@ -514,7 +516,7 @@ their phone. **[P]** To settle with its first version:
    not "Rocky 3".
 4. *Wrong choices win*: a typed answer as near to one of the question's wrong choices as to the right one, or
    nearer, is wrong, since some are within that tolerance of the right one.
-5. *Refused by mistake*: the player taps ["I was right"](game-flow.md#5-questions-to-review).
+5. *Refused by mistake*: the player [flags the question](game-flow.md#5-questions-to-review).
 
 ## Rhythm
 

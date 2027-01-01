@@ -267,6 +267,14 @@ class Screen {
   messages() {
     return this.heard.map((text) => JSON.parse(text) as ServerMessage)
   }
+  /** Judges no word of "categories", and says it until the server knows: the vote has no limit. */
+  leavesVotes() {
+    const timer = setInterval(() => {
+      const { client, player } = this
+      if (player?.vote?.done === false) client.send({ type: 'voted', question: player.question!.id })
+    }, 300)
+    cleanups.push(() => clearInterval(timer))
+  }
   /** Answers each question some time after its answers open on this screen. */
   autoplay(answer: (view: PlayerView) => Answer | null, after: () => number) {
     let planned = 0
@@ -1094,6 +1102,7 @@ describe.concurrent('bad network', () => {
           (view) => (i % 5 === 4 ? { mode: 'pass' } : good(view)),
           () => 100 + Math.random() * 800,
         )
+        screen.leavesVotes()
         return screen
       }),
     )
@@ -1397,7 +1406,7 @@ describe.concurrent('bad network', () => {
 
   it('[BAC-17] nobody is told whose words these are, nor which ones are known', async ({ expect }) => {
     const over = { kinds: ['letters'] } satisfies Partial<Settings>
-    const rules = mergeRules({ phases: { vote: 10 }, kinds: { letters: { questions: 1 } } }, quick)
+    const rules = mergeRules({ kinds: { letters: { questions: 1 } } }, quick)
     const { host, phones } = await gather(['Ana', 'Bob', 'Cleo'], over, rules)
     // For each phone, words that nobody else writes.
     const list = (view: PlayerView, i: number) =>
@@ -1414,9 +1423,9 @@ describe.concurrent('bad network', () => {
     for (const [i, phone] of phones.entries()) {
       await phone.phase('vote')
       const { vote, question, answer } = phone.player!
-      expect(vote!.own.toSorted()).toEqual(written[i]!.toSorted())
+      expect(vote!.own.map(({ text }) => text).toSorted()).toEqual(written[i]!.toSorted())
       expect(answer).toEqual({ mode: 'words', words: written[i] })
-      // Two voters, fifteen words, ten each.
+      // All those of the two others.
       expect(vote!.words).toHaveLength(10)
       expect(vote!.words.map(({ text }) => text).toSorted()).toEqual(
         written.filter((_, other) => other !== i).flat().toSorted(),
@@ -2450,7 +2459,7 @@ describe.concurrent('access', () => {
     }
   })
 
-  it('[CLAIM-09] keeps what players thought right, and does not count a skipped question', async ({
+  it('[CLAIM-09] keeps what was answered by who flags, and does not count a skipped question', async ({
     expect,
   }) => {
     const slow = { phases: { reveal: 20 }, kinds: { risk: { questions: 3, limit: 15 } } }
@@ -2465,11 +2474,11 @@ describe.concurrent('access', () => {
     host.admin({ do: 'start' })
     await answers({ mode: 'typed', text: 'Istros' }, { mode: 'typed', text: 'Volga' })
     expect(review(folder).stats).toMatchObject([{ answered: 2, right: 0 }])
-    ana.client.send({ type: 'claim' })
-    await until(() => ana.player!.result?.claim === 'sent', 'noted')
+    ana.client.send({ type: 'flag' })
+    await until(() => ana.player!.result?.flagged === true, 'noted')
     const first = review(folder)
     expect(first.stats).toMatchObject([{ answered: 2, right: 0 }])
-    expect(first.claims).toMatchObject([{ text: 'Istros' }])
+    expect(first.flags).toMatchObject([{ reason: null, answer: 'Istros' }])
 
     host.admin({ do: 'next' })
     await answers(null, { mode: 'pass' })

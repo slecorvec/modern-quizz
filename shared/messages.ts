@@ -425,8 +425,10 @@ export interface MateView {
 export interface VoteView {
   /** The words that this player judges: nothing says whose they are. */
   words: { id: number; category: string; text: string; said: boolean | null }[]
-  /** Their own words that others judge. */
-  own: string[]
+  /** Those of their side, that the others judge. */
+  own: { category: string; text: string }[]
+  /** Nothing is waited for from this player any more. */
+  done: boolean
 }
 
 /** "Categories", at the reveal: what became of a word of this player; `empty`: nothing written. */
@@ -480,8 +482,6 @@ export interface PlayerView extends CommonView {
     places?: boolean[]
     /** Whether this player has flagged the question. */
     flagged: boolean
-    /** "I was right": a trace for the review file, never points. */
-    claim: 'possible' | 'sent' | null
     /** How each team-mate did; empty for a lone player. */
     mates: { nick: string; verdict: Verdict }[]
     /** "Categories": by category; null without an answer. */
@@ -526,6 +526,8 @@ export interface HostView extends CommonView {
   expected: number
   /** "Categories": the words during the vote, then what became of them. */
   doubts: DoubtView[] | null
+  /** The same vote: the nicknames of those who are waited for. */
+  voting: string[] | null
   found: FoundView[] | null
   spread: Spread | null
   race: Race | null
@@ -593,6 +595,8 @@ export type ClientMessage =
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
   /** "Categories": is that word valid? */
   | { type: 'vote'; question: number; word: number; ok: boolean }
+  /** The same: this player has finished, whatever is left to judge. */
+  | { type: 'voted'; question: number }
   /** Mini-game: how many answers the player has given so far. */
   | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
@@ -605,7 +609,6 @@ export type ClientMessage =
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }
-  | { type: 'claim' }
   | { type: 'flag'; reason?: FlagReason }
   | ({ type: 'action' } & Purchase)
   | ({ type: 'lifeline'; question: number } & Use)

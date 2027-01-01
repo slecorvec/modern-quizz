@@ -4,14 +4,21 @@ import type { Note } from './notes.ts'
 export class Synth {
   private readonly context: BaseAudioContext
   private readonly bus: AudioNode
+  private readonly master: GainNode
   /** A few harmonics, as a small bell. */
   private readonly bell: PeriodicWave
 
   constructor(context: BaseAudioContext) {
     this.context = context
     this.bus = new DynamicsCompressorNode(context, { threshold: -14, ratio: 6, release: 0.15 })
-    this.bus.connect(context.destination)
+    this.master = new GainNode(context)
+    this.bus.connect(this.master).connect(context.destination)
     this.bell = new PeriodicWave(context, { real: [0, 1, 0, 0.35, 0, 0, 0.12] })
+  }
+
+  /** From 0 to 1, the notes already struck included. */
+  set volume(volume: number) {
+    this.master.gain.value = volume
   }
 
   /** `wait`: seconds before the first note. */

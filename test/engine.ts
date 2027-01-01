@@ -28,7 +28,6 @@ export function lobby(options: Options = {}) {
     prepare: vi.fn(),
     save: vi.fn(),
     flagged: vi.fn<GameEvents['flagged']>(),
-    claimed: vi.fn(),
     asked: vi.fn(),
     log: vi.fn<GameEvents['log']>(),
   }
@@ -83,8 +82,12 @@ export function pass(table: Table, seconds: number) {
   }
 }
 
+/** A vote on the way has no limit: everybody says to have finished. */
 export function until(table: Table, wanted: string) {
-  for (let i = 0; i < 4000 && phase(table) !== wanted; i++) pass(table, 0.25)
+  for (let i = 0; i < 4000 && phase(table) !== wanted; i++) {
+    if (phase(table) === 'vote') for (const id of table.ids) table.game.endVote(id, table.state.current!.id)
+    else pass(table, 0.25)
+  }
   expect(phase(table)).toBe(wanted)
 }
 

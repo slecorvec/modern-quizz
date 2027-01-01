@@ -414,7 +414,7 @@ test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
     if (kind === 'ladder') await ana.locator('.choice:visible').first().click()
     else await ana.getByRole('button', { name: /^Envoyer/ }).click()
     if (kind === 'letters') {
-      await expect(ana.locator('li b')).toBeVisible()
+      await expect(ana.locator('li:has(button) b')).toBeVisible()
       await look('letters, vote')
       await ana.getByRole('button', { name: /^Pas valable/ }).click()
       await look('letters, voted')

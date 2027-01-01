@@ -456,11 +456,11 @@ describe('the events of a game', () => {
     table.game.answer(ana, table.state.current!.id, { mode: 'typed', text: 'Istros' }, 3)
     const { key } = table.state.current!
     said({ do: 'next' })
-    table.game.claim(ana)
-    expect(table.of('claimed')).toMatchObject([{ player: 'Ana', key, text: 'Istros' }])
+    table.game.flag(ana)
     table.game.flag(cleo, 'hard')
     said({ do: 'flag', reason: 'wrong' })
     expect(table.of('flagged')).toMatchObject([
+      { player: 'Ana', key, asked: expect.any(String), answer: 'Istros' },
       { player: 'Cleo', key, reason: 'hard' },
       { admin: true, key, reason: 'wrong' },
     ])
@@ -1026,4 +1026,45 @@ it('[LOG-10] a restart goes on in the same file, another game has its own', () =
   new Journal(table.folder, 'info').open(other)('created')
   expect(raw(table.folder)).toHaveLength(2)
   rmSync(table.folder, { recursive: true })
+})
+
+it('[CLAIM-17] the flags in the timeline of a game, then those of all the games', () => {
+  const table = written({ nicks: ['Ana', 'Bob'] })
+  expect(timeline(table.folder, '--flags')).toBe('')
+  table.game.admin({ do: 'start' })
+  const play = (ana: Choose) => {
+    until(table, 'question')
+    const { key } = table.state.current!
+    ask(table, [0, ana, 1], [1, nothing, 1])
+    return { key, text: (table.of('question').at(-1) as Any).text as string }
+  }
+  const first = play(typed('Istros'))
+  for (const id of table.ids) table.game.flag(id)
+  const second = play(nothing)
+  table.game.admin({ do: 'flag' })
+
+  const line = (event: string, fields: object) =>
+    `${JSON.stringify({ at: '2026-12-28T20:05:00.000Z', game: 'EFGH', event, ...fields })}\n`
+  const at = Date.UTC(2026, 11, 28, 20)
+  writeFileSync(
+    join(table.folder, 'logs', `2026-12-28-EFGH-${at}.jsonl`),
+    line('question', { key: first.key, text: first.text }) +
+      line('claimed', { player: 'Cleo', key: first.key, text: 'Volga' }),
+  )
+
+  const one = timeline(table.folder, table.state.code)
+  expect(one).toMatch(new RegExp(`Ana +FLAGS the question ${first.key} \\("${first.text.replace('?', '\\?')}"\\), having answered "Istros"`))
+  expect(one).toMatch(new RegExp(`Bob +FLAGS the question ${first.key} .*"\\)\\n`))
+  expect(one).toMatch(new RegExp(`admin +FLAGS the question ${second.key} `))
+
+  const all = timeline(table.folder, '--flags').split('\n')
+  expect(all[0]).toBe(`3 x  ${first.key}  ${first.text}`)
+  expect(all.slice(1, 4).toSorted()).toEqual([
+    expect.stringMatching(/^ +ABCD {2}2026-12-30 20:\d\d:\d\d {2}Ana: "Istros"$/),
+    expect.stringMatching(/^ +ABCD {2}2026-12-30 20:\d\d:\d\d {2}Bob$/),
+    '      EFGH  2026-12-28 20:05:00  Cleo: "Volga"',
+  ])
+  expect(all[4]).toBe(`1 x  ${second.key}  ${second.text}`)
+  expect(all[5]).toMatch(/ {2}admin$/)
+  expect(all.slice(6)).toEqual([''])
 })

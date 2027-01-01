@@ -1,5 +1,13 @@
 import { betweenNotes, questionNotes, tunes, type Note } from './notes.ts'
+import { recall, remember } from './i18n.svelte.ts'
 import { Synth } from './synth.ts'
+
+const memory = 'quiz.volume'
+/** What a browser had kept; the whole volume at first. */
+const readVolume = () => {
+  const kept = Number.parseFloat(recall(memory) ?? '')
+  return kept >= 0 && kept <= 1 ? kept : 1
+}
 
 /** Which countdown is running: that of a question, or the one that leads to the next. */
 export type Countdown = 'question' | 'between'
@@ -9,6 +17,8 @@ class Sound {
   on = $state(true)
   /** The browser plays nothing until somebody clicks or types on the page. */
   blocked = $state(true)
+  /** From 0 to 1; that of the music and of the clips too. */
+  volume = $state(readVolume())
   private context: AudioContext | null = null
   private synth: Synth | null = null
   /** Somebody has used the button of this tab: no other tab changes it any more. */
@@ -18,6 +28,7 @@ class Sound {
   join(code: string) {
     const context = (this.context = new AudioContext())
     this.synth = new Synth(context)
+    this.synth.volume = this.volume
     const me = Math.random()
     const channel = new BroadcastChannel(`quiz.sound.${code}`)
     channel.onmessage = ({ data }: MessageEvent<{ from?: number; to?: number }>) => {
@@ -49,6 +60,28 @@ class Sound {
     this.on = !this.on
     this.play([tunes.phones[0]!])
   }
+
+  setVolume(volume: number) {
+    this.volume = volume
+    if (this.synth) this.synth.volume = volume
+    remember(memory, String(volume))
+  }
+
+  /** What a game sounds like, in five seconds: to be heard from the back of the room before the start. */
+  async test() {
+    this.chosen = true
+    this.on = true
+    await this.context?.resume()
+    this.blocked = this.context?.state !== 'running'
+    // Tapped again, it starts once the one before is over.
+    const now = performance.now()
+    if (now < this.tested) return
+    this.tested = now + 5000
+    this.play(tunes.phones)
+    for (const beat of [7, 6, 5]) this.play(questionNotes(beat, 10), 8.2 - beat)
+    this.play(tunes.intermission, 4)
+  }
+  private tested = 0
 
   private play(notes: Note[], wait = 0) {
     if (this.on && !this.blocked) this.synth?.play(notes, wait)

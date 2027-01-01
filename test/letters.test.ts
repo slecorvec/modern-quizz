@@ -323,7 +323,7 @@ describe('the vote', () => {
     const table = played({ teams: { Reds: [0, 1] } })
     write(table, ['Laaaa', 'Lyon'], ['', 'Lbbbb'], ['', '', 'Lcccc', 'Lampe'], ['', '', '', 'Ldddd'])
     expect(phase(table)).toBe('vote')
-    expect(table.state.endsAt! - Date.now()).toBe(20_000)
+    expect(table.state.endsAt).toBeNull()
     expect([0, 1, 2, 3].map((i) => judged(table, i))).toEqual([
       ['Lcccc', 'Ldddd'],
       ['Lcccc', 'Ldddd'],
@@ -334,7 +334,12 @@ describe('the vote', () => {
       { category: 'Prénom', text: 'Lcccc', said: null },
       { category: 'Objet', text: 'Ldddd', said: null },
     ])
-    expect(view(table, 0).vote!.own).toEqual(['Laaaa'])
+    // Those of their own side, apart.
+    expect(view(table, 0).vote!.own).toEqual([
+      { category: 'Animal', text: 'Laaaa' },
+      { category: 'Ville', text: 'Lbbbb' },
+    ])
+    expect(view(table, 3).vote!.own).toEqual([{ category: 'Objet', text: 'Ldddd' }])
     const host = table.game.hostView()
     expect(host.doubts).toEqual([
       { category: 'Animal', words: ['Laaaa'], more: 0 },
@@ -364,7 +369,7 @@ describe('the vote', () => {
     vote(table, 3, 'Lcccc', false)
     expect(view(table, 3).vote!.words.find(({ text }) => text === 'Lbbbb')!.said).toBe(false)
     expect(phase(table)).toBe('vote')
-    until(table, 'reveal')
+    table.game.admin({ do: 'next' })
     expect(states(table)).toEqual({ Laaaa: 'accepted', Lbbbb: 'refused', Lcccc: 'accepted', Ldddd: 'accepted' })
     expect([0, 1].map((i) => gain(table, i))).toEqual([20, 40])
     expect(table.game.hostView().found!.map(({ words, refused }) => [words, refused]).slice(0, 2)).toEqual([
@@ -374,25 +379,64 @@ describe('the vote', () => {
     expect(view(table, 0).result!.words![1]).toEqual({ text: 'Lbbbb', state: 'refused', points: 0 })
   })
 
-  it('[BAC-11] shared out, ten each at most', () => {
-    for (const [people, each] of [[8, 2], [3, 2]] as const) {
+  it('[BAC-11] all the words of the others; in a very large game, 40 each, shared out evenly', () => {
+    const { votes } = rules.kinds.letters
+    const room = (people: number) => {
       const ids = Array.from({ length: people }, (_, i) => `p${i}`)
       const list = ids.flatMap((id, i) =>
         Array.from({ length: 5 }, (_, category): Word => {
           return { category, text: `w${i}${category}`, by: [id], state: 'doubtful' }
         }),
       )
-      for (let n = 0; n < 300; n++) {
-        const ballots = shareOut(list, ids, (id) => id, 10)
-        const judges = list.map((_, at) => Object.values(ballots).filter((ballot) => ballot.includes(at)).length)
-        expect(judges).toEqual(Array(list.length).fill(each))
-        for (const [id, ballot] of Object.entries(ballots)) {
-          expect(ballot.length).toBeLessThanOrEqual(10)
-          expect(new Set(ballot).size).toBe(ballot.length)
-          expect(ballot.some((at) => list[at]!.by.includes(id))).toBe(false)
-        }
+      const ballots = shareOut(list, ids, (id) => id, votes)
+      for (const [id, ballot] of Object.entries(ballots)) {
+        expect(new Set(ballot).size).toBe(ballot.length)
+        expect(ballot.some((at) => list[at]!.by.includes(id))).toBe(false)
       }
+      const judges = new Map(list.map((_, at) => [at, 0]))
+      for (const at of Object.values(ballots).flat()) judges.set(at, judges.get(at)! + 1)
+      return { each: Object.values(ballots).map(({ length }) => length), judges: [...judges.values()] }
     }
+    expect(room(8)).toEqual({ each: Array(8).fill(35), judges: Array(40).fill(7) })
+    for (let n = 0; n < 100; n++) {
+      const { each, judges } = room(12)
+      expect(each).toEqual(Array(12).fill(40))
+      expect(Math.max(...judges) - Math.min(...judges)).toBeLessThan(3)
+    }
+    vi.useRealTimers()
+    const from = process.cpuUsage()
+    expect(room(300).each).toEqual(Array(300).fill(40))
+    expect(process.cpuUsage(from).user).toBeLessThan(2_000_000)
+  })
+
+  it('[BAC-33] a phone that wakes up during the vote has the words to judge', () => {
+    const table = played({ nicks: ['Ana', 'Bob', 'Cleo'] })
+    until(table, 'question')
+    give(table, 0, words('Laaaa'), 1)
+    give(table, 1, words('', 'Lbbbb'), 1)
+    table.away.add(1)
+    pass(table, 6)
+    give(table, 2, words('', '', 'Lcccc'), 7)
+    expect(phase(table)).toBe('vote')
+    const waited = () => {
+      const { answered, expected, voting } = table.game.hostView()
+      return [answered, expected, voting!.toSorted()]
+    }
+    expect([0, 2].map((i) => judged(table, i))).toEqual([['Lbbbb', 'Lcccc'], ['Laaaa', 'Lbbbb']])
+    expect(waited()).toEqual([0, 2, ['Ana', 'Cleo']])
+    vote(table, 0, 'Lbbbb', true)
+    table.game.endVote(table.ids[0]!, table.state.current!.id)
+    expect(waited()).toEqual([1, 2, ['Cleo']])
+    table.away.clear()
+    pass(table, 1)
+    expect(judged(table, 1)).toEqual(['Laaaa', 'Lcccc'])
+    expect(waited()).toEqual([1, 3, ['Bob', 'Cleo']])
+    table.game.endVote(table.ids[2]!, table.state.current!.id)
+    expect(phase(table)).toBe('vote')
+    vote(table, 1, 'Laaaa', false)
+    vote(table, 1, 'Lcccc', false)
+    expect(phase(table)).toBe('reveal')
+    expect(states(table)).toEqual({ Laaaa: 'refused', Lbbbb: 'accepted', Lcccc: 'refused' })
   })
 
   it('[BAC-12] no vote when nobody can judge, or when there is nothing to judge', () => {
@@ -429,7 +473,8 @@ describe('the vote', () => {
     table.game.vote(late.id, id, at('Laaaa'), false)
     expect(open!.said).toEqual({})
     expect(table.game.playerView(late.id)).toMatchObject({ vote: { words: [], own: [] } })
-    until(table, 'reveal')
+    table.game.admin({ do: 'next' })
+    expect(phase(table)).toBe('reveal')
     table.game.vote(table.ids[1]!, id, at('Laaaa'), false)
     expect(states(table)).toEqual({ Laaaa: 'accepted', Lbbbb: 'accepted' })
     // An answer that comes during a vote is too late, and is not asked for again.
@@ -454,21 +499,24 @@ describe('the vote', () => {
     pass(table, 1)
     force(table, 'M')
     write(table, ['Maaaa'], ['', 'Mbbbb'])
-    pass(table, 5)
     vote(table, 0, 'Mbbbb', false)
-    const left = table.state.endsAt! - Date.now()
+    pass(table, 600)
+    expect(table.game.hostView()).toMatchObject({ phase: 'vote', endsAt: null, answered: 1, voting: ['Bob'] })
+    expect([view(table, 0).vote!.done, view(table, 1).vote!.done]).toEqual([true, false])
     table.game.admin({ do: 'pause' })
     const word = table.state.current!.vote!.ballots[table.ids[1]!]![0]!
     table.game.vote(table.ids[1]!, table.state.current!.id, word, false)
+    table.game.endVote(table.ids[1]!, table.state.current!.id)
     expect([view(table, 1).vote, table.game.hostView().doubts]).toEqual([null, null])
     pass(table, 60)
     table.game.admin({ do: 'resume' })
     pass(table, 3)
     expect(view(table, 1).vote!.words).toMatchObject([{ text: 'Maaaa', said: null }])
-    expect(table.state.endsAt! - Date.now()).toBe(left)
-    pass(table, left / 1000 - 0.25)
+    expect(table.state.endsAt).toBeNull()
+    // Late, or for a question that is over.
+    table.game.endVote(table.ids[1]!, table.state.current!.id - 1)
     expect(phase(table)).toBe('vote')
-    pass(table, 0.25)
+    table.game.endVote(table.ids[1]!, table.state.current!.id)
     expect(phase(table)).toBe('reveal')
     expect(states(table)).toEqual({ Maaaa: 'accepted', Mbbbb: 'refused' })
 
@@ -517,7 +565,9 @@ describe('the vote', () => {
     write(table, ['Maaaa'], [], ['Mccc', '', 'Marie'])
     vote(table, 2, 'Maaaa', false)
     table.game.admin({ do: 'remove', player: table.ids.pop()! })
-    until(table, 'reveal')
+    expect(phase(table)).toBe('vote')
+    vote(table, 1, 'Maaaa', true)
+    expect(phase(table)).toBe('reveal')
     expect(states(table)).toEqual({ Maaaa: 'accepted' })
     expect(table.game.hostView().found![0]!.words).toMatchObject([{ text: 'Maaaa', points: 20 }])
     // Removed at the reveal, an author leaves the word there, without a name.
@@ -539,8 +589,12 @@ describe('the vote', () => {
     force(table, 'M')
     write(table, ['Maaaa'], ['', 'Mbbbb'])
     vote(table, 0, 'Mbbbb', false)
-    // Saved after a vote, because somebody has joined for example.
-    table = reopen(table, JSON.stringify(table.state))
+    // Saved after a vote, because somebody has joined for example; by the version that gave it 20 s, and no
+    // word to judge to a phone asleep.
+    const old = JSON.parse(JSON.stringify(table.state)) as GameState
+    old.endsAt = Date.now() + 20_000
+    delete old.current!.vote!.ballots[table.ids[1]!]
+    table = reopen(table, JSON.stringify(old))
     expect(phase(table)).toBe('vote')
     expect(table.state.paused).not.toBeNull()
     pass(table, 30)
@@ -548,7 +602,9 @@ describe('the vote', () => {
     pass(table, 3)
     expect(view(table, 0).vote!.words).toMatchObject([{ text: 'Mbbbb', said: null }])
     expect(view(table, 1).vote!.words).toMatchObject([{ text: 'Maaaa', said: null }])
-    expect(table.state.endsAt! - Date.now()).toBe(20_000)
+    expect(table.state.endsAt).toBeNull()
+    pass(table, 30)
+    expect(phase(table)).toBe('vote')
     vote(table, 0, 'Mbbbb', true)
     vote(table, 1, 'Maaaa', false)
     expect(phase(table)).toBe('reveal')
@@ -558,8 +614,8 @@ describe('the vote', () => {
 
 describe('in a game', () => {
   it('[BAC-18] duration, shortcuts and a game without questions', () => {
-    expect(estimateSeconds(rules, ['letters'])).toBe(396.5)
-    expect(estimateSeconds(rules, ['letters'], { questions: { letters: 3 } })).toBe(530.75)
+    expect(estimateSeconds(rules, ['letters'])).toBe(419)
+    expect(estimateSeconds(rules, ['letters'], { questions: { letters: 3 } })).toBe(564.5)
     const sizes = (['short', 'normal', 'long'] as const).map((it) => sizesFor(rules, it).letters)
     expect(sizes).toEqual([1, 2, 3])
     const start = (kinds: Kind[]) => {
@@ -628,16 +684,19 @@ describe('in a game', () => {
     const felt = (judging: boolean) => {
       const watch = pulseWatch()
       const list: string[] = []
-      for (const [question, limit, called] of [[1, 75, true], [-1, 20, judging]] as const) {
-        for (let left = limit; left > 0; left--) {
-          const pulse = watch({ question, called, left, limit, choosing: false, attacked: false })
-          if (pulse) list.push(`${pulse} ${left}`)
-        }
+      for (let left = 90; left > 0; left--) {
+        const pulse = watch({ question: 1, called: true, left, limit: 90, choosing: false, attacked: false })
+        if (pulse) list.push(`${pulse} ${left}`)
+      }
+      // As Player.svelte says it: no time left to follow.
+      for (let second = 1; second <= 60; second++) {
+        const pulse = watch({ question: -1, called: judging, left: 0, limit: 0, choosing: false, attacked: false })
+        if (pulse) list.push(`${pulse} vote ${second}`)
       }
       return list
     }
-    expect(felt(true)).toEqual(['open 75', 'hurry 5', 'open 20', 'hurry 5'])
-    expect(felt(false)).toEqual(['open 75', 'hurry 5'])
+    expect(felt(true)).toEqual(['open 90', 'hurry 5', 'open vote 1'])
+    expect(felt(false)).toEqual(['open 90', 'hurry 5'])
   })
 
   it('[BAC-31] the number of questions of a whole game', () => {

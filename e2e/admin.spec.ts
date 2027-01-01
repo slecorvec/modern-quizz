@@ -496,6 +496,58 @@ test.describe(() => {
   })
 })
 
+test('[SOUND-05] the sound tried in the lobby, and its volume', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
+  const ana = await join(browser, 'fr', code, 'Ana')
+  /** The level of what goes to the speakers. */
+  const measure = () => {
+    const { connect } = AudioNode.prototype
+    AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+      if (args[0] instanceof AudioDestinationNode) Object.assign(window, { master: this })
+      return Reflect.apply(connect, this, args) as AudioNode
+    } as typeof connect
+  }
+  await host.context().addInitScript(measure)
+  await host.context().addInitScript(listen)
+  await host.reload()
+  const level = () => host.evaluate(() => (window as unknown as { master: GainNode }).master.gain.value)
+  const volume = host.getByRole('slider', { name: 'Volume' })
+  const tries = host.getByRole('button', { name: /Tester le son/ })
+  await sound(host).click()
+  if ((await sound(host).innerText()) !== 'Son coupé') await sound(host).click()
+  await expect(sound(host)).toHaveText('Son coupé')
+  await heard(host)
+
+  await tries.click()
+  await expect(sound(host)).toHaveText('Son activé')
+  await expect.poll(level).toBe(1)
+  await host.waitForTimeout(500)
+  const notes = await heard(host)
+  const pitches = notes.map(({ pitch }) => Math.round(pitch))
+  expect(pitches[0]).toBe(523)
+  // That of the reveal, with its own bell.
+  expect(notes.some(({ timbre, pitch }) => timbre === 'custom' && Math.round(pitch) === 784)).toBe(true)
+  // A second tap does not play it twice at once.
+  await tries.click()
+  await host.waitForTimeout(300)
+  expect(await heard(host)).toEqual([])
+
+  await volume.fill('0.25')
+  await expect.poll(level).toBeCloseTo(0.25)
+  await host.reload()
+  await expect(volume).toHaveValue('0.25')
+  await start(host)
+  await expect.poll(level).toBeCloseTo(0.25)
+  await expect(button(ana, 'Passer')).toBeEnabled()
+  await expect(tries).toHaveCount(0)
+  await volume.fill('0.5')
+  await expect.poll(level).toBeCloseTo(0.5)
+  // The arrows are for the slider, the space bar still for the pause.
+  await volume.click()
+  await host.keyboard.press('Space')
+  await expect(paused(host)).toBeVisible()
+})
+
 test('[ADMIN-19] a browser that plays nothing before a click', async ({
   browser: usual,
   baseURL,
@@ -640,47 +692,26 @@ test('[ADMIN-12] closing the game from the podium', async ({ browser }) => {
   await expect(late.getByLabel('Ton pseudo')).toBeHidden()
 })
 
-// --- Flags and "I was right" ---------------------------------------------------------------
-
-test('[CLAIM-03] "I was right" leaves a trace, and no score changes', async ({ browser }) => {
-  const { host, code } = await openGame(browser, 'fr', 1, hints)
-  const ana = await join(browser, 'fr', code, 'Ana')
-  const bob = await join(browser, 'fr', code, 'Bob')
-  await start(host)
-  await adjust(host, 'Bob', 50)
-  await type(ana, 'xyzzy')
-  await button(bob, 'Passer').click()
-  await expect(ana.getByRole('heading', { name: 'Raté' })).toBeVisible()
-  await expect(button(bob, 'J’avais raison')).toBeHidden()
-  await button(ana, 'J’avais raison').click()
-  await expect(ana.getByText('Merci, c’est noté')).toBeVisible()
-  await expect(button(ana, 'J’avais raison')).toBeHidden()
-
-  await expect(host.getByRole('button', { name: /^Joueurs/ })).toHaveText(/^\s*Joueurs\s*$/)
-  await openPlayers(host)
-  await expect(players(host).getByRole('listitem')).toHaveCount(2)
-  await expect(players(host)).not.toContainText('xyzzy')
-  await closePlayers(host)
-  await expect(standings(host)).toHaveText(['1 Bob 50', '2 Ana 0'])
-  await expect(header(ana)).toHaveText(/Ana\s*0 pts\s*2e/)
-})
+// --- Flags ---------------------------------------------------------------------------------
 
 test('[CLAIM-15] each player flags the question on their phone', async ({ browser, folder }) => {
-  const { host, code } = await openGame(browser, 'fr', 1, trueFalse)
+  const { host, code } = await openGame(browser, 'fr', 1, hints)
   const ana = await join(browser, 'fr', code, 'Zorglub')
   const bob = await join(browser, 'fr', code, 'Quetzalcoatl')
   await start(host)
-  const { key } = await current(host)
+  const { key, answer } = await current(host)
   const flag = (phone: Page) => phone.getByRole('button', { name: /Signaler|Signalée/ })
   await expect(button(ana, 'Passer')).toBeEnabled()
   await expect(flag(ana)).toHaveCount(0)
-  const question = await current(host)
-  await tap(ana, true, question)
-  await tap(bob, false, question)
+  await type(ana, String(answer))
+  await type(bob, 'xyzzy')
+  await expect(revealed(host)).toBeVisible()
   const scores = await standings(host).allInnerTexts()
   await expect(host.getByRole('button', { name: /^Signaler/ })).toHaveText(/^\s*⚑ Signaler\s*$/)
 
   await expect(flag(ana)).toHaveText(/^\s*⚑ Signaler\s*$/)
+  for (const phone of [ana, bob]) await expect(button(phone, 'J’avais raison')).toHaveCount(0)
+  await expect(bob.getByText('ta réponse était bonne')).toBeVisible()
   const buttons = await ana.getByRole('button').count()
   await flag(ana).click()
   await expect(flag(ana)).toHaveText(/^\s*✓ Signalée\s*$/)
@@ -688,6 +719,7 @@ test('[CLAIM-15] each player flags the question on their phone', async ({ browse
   await expect(flag(ana)).toHaveText(/^\s*✓ Signalée\s*$/)
   await expect(ana.getByRole('button')).toHaveCount(buttons)
   await expect(ana.getByText(/Pourquoi|Ambiguë/)).toHaveCount(0)
+  await expect(ana.getByText('Merci, c’est noté')).toBeVisible()
   await flag(bob).click()
   await expect(flag(bob)).toHaveText(/Signalée/)
 
@@ -699,8 +731,8 @@ test('[CLAIM-15] each player flags the question on their phone', async ({ browse
 
   const file = review(folder)
   expect(JSON.parse(file).flags).toMatchObject([
-    { question: key, reason: null },
-    { question: key, reason: null },
+    { question: key, reason: null, answer: String(answer) },
+    { question: key, reason: null, answer: 'xyzzy' },
   ])
   expect(JSON.parse(file).flags).toHaveLength(2)
   expect(file).not.toMatch(/Zorglub|Quetzalcoatl/i)
@@ -723,7 +755,7 @@ test.describe(() => {
     const second = await current(host)
     await type(ana, 'plugh')
     await type(bob, String(second.answer))
-    await button(ana, 'J’avais raison').click()
+    await ana.getByRole('button', { name: 'Signaler' }).click()
     await expect(ana.getByText('Merci, c’est noté')).toBeVisible()
     await button(host, 'Suivant').click()
     await expect(host.getByText('Question 3/3')).toBeVisible()
@@ -738,10 +770,13 @@ test.describe(() => {
     const { flags, claims, stats } = JSON.parse(file)
     const dated = { at: expect.any(Number) }
     expect(library.packs.map(({ name }) => name)).toContain(first.key.split('/')[0])
-    expect(flags).toEqual([{ question: first.key, reason: null, ...dated }])
+    expect(flags).toEqual([
+      { question: first.key, reason: null, answer: null, ...dated },
+      { question: second.key, reason: null, answer: 'plugh', ...dated },
+    ])
     expect(flags[0].at).toBeGreaterThanOrEqual(from)
     expect(flags[0].at).toBeLessThanOrEqual(Date.now())
-    expect(claims).toEqual([{ question: second.key, text: 'plugh', ...dated }])
+    expect(claims).toEqual([])
     // Without the last one, skipped at the reveal.
     expect(stats).toHaveLength(2)
     expect(stats).toContainEqual({ question: first.key, answered: 2, right: 1 })
