@@ -123,8 +123,10 @@ class Line<View extends Ballot> {
 
 const room = /^[A-Z]{5} \w{32}$/
 const draw = () => {
-  const letters = crypto.getRandomValues(new Uint32Array(5))
-  return `${[...letters].map((n) => roomLetters[n % roomLetters.length]).join('')} ${secret()}`
+  let code = ''
+  // Five bits at a time, those beyond the last letter dropped: each letter is as likely.
+  while (code.length < 5) code += roomLetters[crypto.getRandomValues(new Uint8Array(1))[0]! & 31] ?? ''
+  return `${code} ${secret()}`
 }
 
 /** The main screen: it proposes what is voted on. */
