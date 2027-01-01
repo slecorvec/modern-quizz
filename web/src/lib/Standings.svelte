@@ -48,4 +48,8 @@
   .away {
     color: var(--absent);
   }
+  /* A long name then takes two lines: five of them must fit on the main screen. */
+  .away span {
+    line-height: 1;
+  }
 </style>

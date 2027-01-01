@@ -228,6 +228,8 @@ for (const lang of ['fr', 'en'] as const) {
     await expect(host.locator('.found')).toBeVisible()
     await look('reveal')
     for (const socket of sockets) socket.close()
+    await expect(host.locator('aside .away')).toHaveCount(5)
+    await look('away')
   })
 }
 /** Up to 25 letters, without a space in one of them; no two are alike. */
