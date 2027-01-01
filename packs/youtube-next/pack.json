@@ -1,8 +1,8 @@
 {
-  "title": "Et après ? Films libres de Blender (YouTube)",
+  "title": "Et après ? Scènes de films (YouTube)",
   "author": "Knowledge Party",
   "licence": "0BSD",
-  "attribution": "Films © Blender Foundation, played from YouTube: Big Buck Bunny, Sintel, Caminandes 2 (CC BY 3.0); Caminandes 3, Charge, Coffee Run, Glass Half, Hero (with Daniel Martinez Lara), Sprite Fright, Wing It! (CC BY 4.0); Agent 327: Operation Barbershop (Creative Commons), after the comic by Martin Lodewijk.",
-  "version": "2",
+  "attribution": "The videos are played by YouTube (https://www.youtube.com) and belong to their owners. Free films © Blender Foundation: Big Buck Bunny, Sintel, Caminandes 2 (CC BY 3.0); Caminandes 3, Charge, Coffee Run, Glass Half, Hero (with Daniel Martinez Lara), Sprite Fright, Wing It! (CC BY 4.0); Agent 327: Operation Barbershop (Creative Commons), after the comic by Martin Lodewijk.",
+  "version": "3",
   "extracted": "2027-01-01"
 }
