@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -299,6 +299,25 @@ describe('the pack of the repository', () => {
           if (generation(first) < generation(later)) expect(first.difficulty).toBeLessThanOrEqual(later.difficulty)
         }
       }
+    }
+  })
+
+  it('[PICT-20] no picture on which the answer was read, nor its return with an import', () => {
+    const read = {
+      pictures: [
+        ...['Q160236-monument', 'Q127429-monument', 'Q13205-monument', 'Q7604504-monument'],
+        ...['Q160112-monument', 'Q636537-painting'],
+      ],
+      decades: ['90-logos-33', '90-logos-35'],
+    }
+    const { library } = load(true)
+    for (const [name, ids] of Object.entries(read)) {
+      const { skip } = JSON.parse(readFileSync(join(folder, name, 'pack.json'), 'utf8')) as { skip: string[] }
+      expect(skip, name).toEqual(expect.arrayContaining(ids))
+      const { questions } = library.packs.find((pack) => pack.name === name)!
+      const keys = Object.values(questions).flatMap((list) => list.map(({ key }) => key))
+      expect(keys.length, name).toBeGreaterThan(0)
+      for (const id of ids) expect(keys).not.toContain(`${name}/${id}`)
     }
   })
 

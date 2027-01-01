@@ -121,6 +121,10 @@ All statuses are played. A question found wrong is corrected or removed from the
     and `shared.akamai.steamstatic.com`. `credit` is optional, and expected for Wikimedia Commons;
   - `tmdb`, the number of a film at TMDB, for its poster. Without
     [a key](install.md#film-posters), the question does not exist.
+- A `picture` must not show its answer in writing, whole or in part (sign, poster, inscription, logo with the
+  name): take the question out in each language, and put its `id` in `skip`. To check one, run a text
+  recognition on an enlarged copy, then look at it, enlarged where there may be a sign: it misses the small ones.
+  Checked so, on 2027-01-01: 168 of the 599 pictures of Wikimedia in our packs, among them 77 of the 107 places.
 - `effect`: `silhouette` needs a picture with a transparent background.
 - `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app
   [takes them](round-types.md#music-blind-test) from the other tracks of the same theme.
