@@ -102,6 +102,7 @@
   const asked = $derived(phase !== 'reveal' && isPlayed(question?.kind) && !view?.picture ? question : null)
   /** A question with a video, not with a sound; a mini-game or a duel during the round has none. */
   const filmed = $derived(isClip(view?.round?.kind) && !view?.interlude && !duel)
+  const track = $derived(view?.track ?? null)
   const excerpt = $derived.by(() => {
     // What happens next: each scene has its own length.
     if (asked?.kind === 'witness') return track?.id === asked.id ? (track.length ?? 0) : 0
@@ -115,7 +116,6 @@
   const stop = $derived(phase === 'sequel' ? excerpt + (track?.sequel ?? 0) : excerpt)
   /** Only the music or the video is heard during its question. */
   const listening = $derived(phase === 'question' && asked !== null && asked.kind !== 'witness')
-  const track = $derived(view?.track ?? null)
   const audible = $derived(sound.on && !sound.blocked)
   const start = $derived(publicInfo()?.rules.kinds.music.start ?? 0)
   $effect(() => {
