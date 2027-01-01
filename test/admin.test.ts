@@ -153,7 +153,7 @@ describe('admin', () => {
     expect(phase(table)).toBe('reveal')
     const { history } = table.state
     expect(history).toHaveLength(3)
-    expect(table.events.flagged.mock.calls).toEqual([[history[2]!.key, undefined, undefined]])
+    expect(table.events.flagged.mock.calls).toEqual([[history[2]!.key, undefined, undefined, undefined]])
     expect(history.map(({ flagged }) => flagged)).toEqual([false, false, true])
     expect(table.game.hostView().flag!.done).toBe(true)
   })
@@ -205,7 +205,7 @@ describe('admin', () => {
     until(table, 'question')
     admin(table, 'flag')
     admin(table, 'flag')
-    expect(table.events.flagged.mock.calls).toEqual([[key, undefined, undefined]])
+    expect(table.events.flagged.mock.calls).toEqual([[key, undefined, undefined, undefined]])
   })
 
   it('adjusts, renames and removes a player', () => {
@@ -222,66 +222,34 @@ describe('admin', () => {
   })
 })
 
-describe('"I was right"', () => {
-  it('[CLAIM-04] only a refused typed answer can be claimed', () => {
-    const table = started({ nicks: ['A', 'B', 'C', 'D', 'E', 'F'] })
-    ask(
-      table,
-      [0, good, 1],
-      [1, typed('Danube'), 1],
-      [2, typed('Danub'), 1],
-      [3, bad, 1],
-      [4, typed('Volga'), 1],
-      [5, nothing, 1],
-    )
-    const results = everyone(table, view).map(({ result }) => [result!.verdict, result!.claim])
-    expect(results).toEqual([
-      ['right', null],
-      ['right', null],
-      ['close', null],
-      ['wrong', null],
-      ['wrong', 'possible'],
-      ['none', null],
-    ])
-    for (const id of table.ids) table.game.claim(id)
-    expect(table.events.claimed.mock.calls).toEqual([[expect.any(String), 'Volga']])
-  })
-
-  it('[CLAIM-12] leaves one trace per player, and changes no score', () => {
-    const table = started({ nicks: ['A', 'B', 'C', 'D'] })
+describe('one flag for everything', () => {
+  it('[CLAIM-04] right, refused or silent: the same flag, with what was answered', () => {
+    const nicks = ['A', 'B', 'C', 'D', 'E', 'F']
+    const table = started({ nicks })
+    const file = new Store(':memory:')
+    table.events.flagged.mockImplementation((key, reason, row, answer) => file.flag(key, reason, row, answer))
     until(table, 'question')
-    table.ids.forEach((_, i) => setScore(table, i, 100))
-    const { key } = table.state.current!
-    ask(
-      table,
-      [0, typed('Istros'), 1],
-      [1, typed('istros'), 1],
-      [2, typed('Volga'), 1],
-      [3, typed('Danube'), 1],
-    )
+    nicks.forEach((_, i) => setScore(table, i, 100))
+    ask(table, [0, good, 1], [1, typed('Danub'), 1], [2, bad, 1], [3, typed('Volga'), 1], [4, nothing, 1])
+    const { key, deal } = table.state.history[0]!
     const before = everyone(table, score)
-    table.game.claim(table.ids[0]!)
-    for (const id of table.ids) table.game.claim(id)
-    const traces = [
-      [key, 'Istros'],
-      [key, 'istros'],
-      [key, 'Volga'],
-    ]
-    expect(table.events.claimed.mock.calls).toEqual(traces)
-    expect(everyone(table, view).map(({ result }) => result!.claim)).toEqual([
-      'sent',
-      'sent',
-      'sent',
-      null,
+    expect(everyone(table, view).map(({ result }) => [result!.verdict, result!.flagged])).toEqual([
+      ['right', false],
+      ['close', false],
+      ['wrong', false],
+      ['wrong', false],
+      ['none', false],
+      ['none', false],
     ])
+    for (const id of table.ids) table.game.flag(id)
+    for (const id of table.ids) table.game.flag(id)
+    const tapped = view(table, 2).answer as { choice: number }
+    const answers = ['Danube', 'Danub', deal!.choices[tapped.choice], 'Volga', null, null]
+    expect(file.review().flags.map((flag) => [flag['question'], flag['reason'], flag['answer']])).toEqual(
+      answers.map((answer) => [key, null, answer]),
+    )
+    expect(everyone(table, (t, i) => view(t, i).result!.flagged)).toEqual(Array(6).fill(true))
     expect(everyone(table, score)).toEqual(before)
-    expect(table.events.asked).toHaveBeenLastCalledWith(key, 4, 1)
-
-    admin(table, 'skip')
-    expect(table.events.claimed.mock.calls).toEqual(traces)
-    // The next question starts afresh.
-    ask(table, [0, typed('Volga'), 1], [1, nothing, 1], [2, nothing, 1], [3, nothing, 1])
-    expect(view(table, 0).result!.claim).toBe('possible')
   })
 })
 

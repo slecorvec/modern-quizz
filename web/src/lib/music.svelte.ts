@@ -78,11 +78,12 @@ class Music {
     return { address: URL.createObjectURL(sound), own: true }
   }
 
-  /** `at`: seconds since the start of the excerpt; null: silence. */
-  follow(question: number | null, at: number | null, muted: boolean) {
+  /** `at`: seconds since the start of the excerpt; null: silence. `volume`: from 0 to 1. */
+  follow(question: number | null, at: number | null, muted: boolean, volume = 1) {
     const { audio } = this
     if (!audio) return
     audio.muted = muted
+    audio.volume = volume
     if (at === null || question !== this.loaded) {
       if (this.playing) audio.pause()
       this.playing = false

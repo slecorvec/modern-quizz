@@ -13,7 +13,7 @@ phase is a [setting](spec.md#tuning), not a constant.
 | Round intro | 8 s | Kind of round, theme if it has a single one, rule in one sentence | Same sentence; [bonus token](#bonus-token) |
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
-| Vote | 20 s, in *categories* only, when a word is unknown | The words being judged, without a name | Words of the others: valid or not |
+| Vote | Until everybody has finished, in *categories* only, when a word is unknown | The words being judged, without a name | Words of the others: valid or not |
 | Sequel | 4 to 32 s, in *what happens next* only | The rest of the scene | "Look at the big screen", own answer |
 | Reveal | [Set](#2-setup-and-lobby), 1 min | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
 | [Interlude](#interludes) | 8 s, then as a question; its reveal lasts as long as a ranking | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
@@ -123,13 +123,14 @@ With the [mystery star](spec.md#mystery-star) switched on. **[P]**
 - **[D]** The home page offers two choices: *Create a game* and *Join a game*, with its code. **[P]** An
   admin's browser also finds the way back to its game there, until it sees that the game is over or gone. A
   browser that refuses to keep data is told that it cannot create one.
-- **[D]** A discreet link to the source code is at the bottom of the home page, of the setup and of the page
-  to join.
+- **[D]** A discreet "source:" followed by the logo of GitHub, which links to the repository, is at the bottom
+  of the home page, of the setup and of the page to join.
 - **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at each
   change. **[P]** For each round: intro + ranking + number of questions × (reading + 75 % of the limit +
-  reveal), since questions end early. *Categories* adds 75 % of the vote. Each mini-game adds its intro,
-  reading and ranking, and 75 % of the average of their limits; the mystery star, its 10 seconds per ranking
-  and as many before the podium. Duels are left out: nobody knows whether they will be asked for.
+  reveal), since questions end early. *Categories* adds 15 s per letter for the vote, which has no
+  limit. Each mini-game adds its intro, reading and ranking, and 75 % of the average of their limits; the
+  mystery star, its 10 seconds per ranking and as many before the podium. Duels are left out: nobody knows
+  whether they will be asked for.
 - **[D]** Each of the two [breaks](spec.md#8-content-and-settings) has a line with two buttons, shorter and
   longer, **[P]** by steps. **[D]** Each kind of round switched on has its number of questions, with a button
   to take one away and one to add one. *Short*, *medium* and *long* each show the number of questions of the
@@ -189,7 +190,7 @@ size, the running timer and the admin buttons.
   typed.
 - **[D]** While a question runs, nothing on the main screen tells who answered what; **[P]** only how many
   did, how far each side has gone in a mini-game, which of the two sides have answered in a duel, and how many
-  have finished voting in *categories*.
+  have finished voting in *categories*, and who has not.
 
 ### Where to look
 
@@ -197,13 +198,10 @@ size, the running timer and the admin buttons.
   between (round intro, reading, reveal, round ranking, **[P]** a pause): look at the main screen. **[P]** The
   vote of *categories* is blue, except on a phone that has nothing left to vote on. The lobby and the podium
   keep the colours of the site. The [sounds](#sounds) and the [vibrations](#vibrations) follow the same rule.
-- **[D]** One look at each screen per question, without going back and forth. While a clip plays, or a picture is
-  to be looked at, the answers are open but the phone only has *Pass* and one large button, *I know it!*,
-  to tap without looking down. **[P]** Once it is tapped, or at the end of the excerpt, for a picture or a
-  logo that gets clearer after two thirds of the time, for a clear picture after 8 seconds, the answers take
-  its place, and the phone changes mood, vibrates and flashes; the main screen waits for the end, **[D]**
-  during a clip that of the excerpt. **[P]** The time that counts is still the one of the answer. With a sound,
-  there is nothing to look at: the answers come at once.
+- **[D]** The phone shows its answers as soon as they open, *Pass* included, even while a clip plays or a
+  picture is to be looked at on the main screen: nothing has to be tapped first. **[P]** The main screen keeps
+  the colour of what is to be watched until the end of it: an excerpt; two thirds of the time for a picture or
+  a logo that gets clearer; 8 seconds for a clear picture.
 - **[D]** In burgundy, the phone says "Look at the big screen", **[P]** except to who can choose a theme or an
   opponent on it, and when the game is about to resume. A player who arrived during the question has that mood
   until the next one.
@@ -233,7 +231,8 @@ and a mini-game, it only says that they have answered: it would be too long.
   - *true or false*: how many players tapped each answer and, in teams, what each team has answered, eight
     teams at most, the best ranked first;
   - *estimate*: the right value and the closest five, with their nicknames;
-  - *timeline*: the right order with its values, and how many players placed each item;
+  - *timeline*: the right order with its values, and how many players placed each item; **[D]** on the phones,
+    one's own order next to the right one, line by line, **[P]** each line marked right or wrong;
   - *sudoku*: the solved grid and how many finished it;
   - *avoid the intruder*: the five that fit and the intruder, with how many players tapped each one;
   - *chain of memory*: each question with its answer, and how many had it at its place;
@@ -370,6 +369,7 @@ rules file:
 - **[D]** A countdown during each question, and a clearly different one between two questions (round intro,
   reveal, round ranking), tell roughly how much time is left without looking. **[P]** One beat every two
   seconds, then every second for the last ten, then two per second for the last five. The pause is silent.
+- **[D]** No countdown during the vote of *categories*, which has no limit.
 - **[D]** No countdown nor tune during a question whose sound or video the main screen plays, **[P]** but in
   *what happens next*, whose excerpt is over when the answers open. The sequel has neither.
 - **[D]** The countdown of a question is the clock of a TV quiz: a soft tick-tock on two pitches, **[P]**
@@ -378,6 +378,9 @@ rules file:
   out. The other one is made of soft bells that climb too, without pulse nor tension.
 - **[D]** A "to your phones!" jingle when the answers open, **[P]** also after a pause and when a vote opens;
   **[D]** a softer one, with another timbre, when the reveal begins. **[P]** A tune at the podium.
+- **[D]** In the lobby, *Test the sound* lets one set the volume before the start: **[P]** the opening jingle, a
+  few beats, then that of the reveal, in five seconds. The volume is set next to the sound button, in every
+  phase, kept by the browser, and is that of the excerpts too.
 - **[D]** Nothing harsh: every sound is filtered, **[P]** and generated by the app.
 
 ### Vibrations
@@ -385,8 +388,8 @@ rules file:
 - **[D]** When the answers open: **[P]** two pulses, long enough to be felt; also after a pause, and for the
   vote of *categories*; not when the player has already answered, or has nothing to vote on.
 - **[D]** When something else waits on that phone alone, a theme or an opponent to choose: **[P]** the same.
-- **[P]** Five seconds before the end of a question not answered, or of a vote not finished: one long pulse.
-  Not in a question of ten seconds or less.
+- **[P]** Five seconds before the end of a question not answered: one long pulse. Not in a question of
+  ten seconds or less.
 - **[P]** At the reveal, when somebody has attacked the player's side, even in vain: three short pulses.
 - **[P]** The whole screen also flashes, twice at an opening and once for the reminder, since many phones do
   not vibrate, unless the system asks for less motion.
@@ -418,7 +421,8 @@ rules file:
 | Next | Ends the current phase now. **[P]** During a question, only the answers already received count |
 | Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
 | Flag | Marks the last revealed question for review |
-| Sound | Mutes or unmutes this main screen |
+| Sound | Mutes or unmutes this main screen; next to it, its volume |
+| Test the sound | In the lobby: see [Sounds](#sounds) |
 | Players | Adjust a score, rename, remove |
 | Stop | Goes to the podium, after a confirmation |
 
@@ -437,16 +441,17 @@ rules file:
   their screen. One tap on *Flag*, which then says *Flagged*: nothing else is asked during the game. **[P]**
   One flag per person and question. Those of the players change nothing in the game and do not show on the
   main screen.
-- **[D]** A flagged question is stored on the server, **[P]** with its identifier, its pack and the date. The
-  flags of the older versions keep the reason that was asked then: wrong answer, ambiguous, badly written, too
-  hard, other.
-- **[D]** "I was right" serves to improve the questions, not to contest a score, which never changes. **[P]**
-  The button appears during the reveal, on a refused typed answer, one of a *chain of memory* included. A tap
-  writes the question and what was typed in the review file, once per player and question; the phone says
-  thank you, and the admin has nothing to do.
-- **[P]** Flags and these traces stay when the question is then skipped.
+- **[D]** A flagged question is stored on the server, **[P]** with its identifier, its pack, the date and what
+  the player had answered, perhaps a variant that the pack lacks. The flags of the older versions keep the
+  reason that was asked then: wrong answer, ambiguous, badly written, too hard, other.
+- **[D]** One button for everything, a mistake in the question as an answer wrongly refused: it serves to
+  improve the questions, not to contest a score, which never changes. **[P]** Every player has it during the
+  reveal. The phone then says thank you, and the admin has nothing to do.
+- **[D]** The flag is a line of the [journal](spec.md#journal) of the game, **[P]** with the question, who
+  flagged it and what they had answered. A command [lists them](install.md#journal-of-the-games) for all games.
+- **[P]** Flags stay when the question is then skipped.
 - **[P]** There is one review file per server, the input for correcting the packs, read outside the game,
-  which its owner gets with a command: flags, answers that players thought right (candidate variants) and each
+  which its owner gets with a command: flags, the answers that players of older versions thought right, and each
   question's success rate. In estimate, timeline, avoid the intruder and chain of memory, a success is an
   answer worth all the points. A question skipped at the reveal does not count, nor does *categories* or a
   mini-game, which have nothing to correct; a mini-game that is flagged is written with its name, its

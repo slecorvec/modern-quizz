@@ -83,7 +83,7 @@ interface Fake {
   frozen: boolean
   /** Of the videos, in seconds. */
   duration: number
-  players: { video: string; time: number; playing: boolean; muted: boolean; calls: { do: string; time: number }[] }[]
+  players: { video: string; time: number; playing: boolean; muted: boolean; volume: number; calls: { do: string; time: number }[] }[]
   tones: number
 }
 type Win = Window & { fake: Fake }
@@ -115,7 +115,7 @@ function iframeApi() {
       let does = fake.next.shift()
       let state = -1
       // Wherever it was asked to start.
-      const it = { video: videoId, time: 0.9, playing: false, muted: false, calls: [] as { do: string; time: number }[] }
+      const it = { video: videoId, time: 0.9, playing: false, muted: false, volume: 50, calls: [] as { do: string; time: number }[] }
       fake.players.push(it)
       let read = performance.now()
       setInterval(() => {
@@ -135,7 +135,7 @@ function iframeApi() {
         pauseVideo: call('pause', () => (state = 2)),
         mute: call('mute', () => (it.muted = true)),
         unMute: call('unMute', () => (it.muted = false)),
-        setVolume() {},
+        setVolume: (volume: number) => void (it.volume = volume),
         seekTo(time: number) {
           it.calls.push({ do: 'seek', time })
           if (does === 'deaf') does = undefined
@@ -300,11 +300,9 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   await ana.waitForTimeout(12_000)
   expect((await player(host)).playing).toBe(true)
   expect(await tones(host)).toBe(0)
-  expect([await mood(host), await mood(ana), await felt(ana)]).toEqual(['between', 'between', []])
-  await expect(ana.getByText('Regarde l’écran')).toBeVisible()
-  await expect(button(ana, 'J’ai trouvé !')).toBeVisible()
-  await expect(button(ana, w.pass)).toBeVisible()
-  await expect(ana.getByRole('button', { name: /^(4 choix|Réponse libre)/ })).toHaveCount(0)
+  // The phone already has all its buttons, without one to tap first.
+  expect([await mood(host), await mood(ana), await felt(ana)]).toEqual(['between', 'question', [opens]])
+  await expect(ana.locator('section button')).toHaveText([/^4 choix/, /^Réponse libre/, w.pass])
 
   await stops(host)
   const { time, calls } = await player(host)
@@ -314,8 +312,8 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   expect(calls.filter((call) => call.do === 'play').map((call) => call.time)).toEqual([0.9, start])
   await expect(frame(host)).toBeHidden()
   await expect.poll(() => mood(host)).toBe('question')
-  await expect.poll(() => mood(ana)).toBe('question')
-  expect(await felt(ana)).toEqual([opens])
+  // Nothing changes on the phone.
+  expect([await mood(ana), await felt(ana)]).toEqual(['question', []])
   // The jingle alone, once.
   await host.waitForTimeout(700)
   expect(await tones(host)).toBeGreaterThan(0)
@@ -330,6 +328,21 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   await expect(ana.getByRole('heading', { name: 'Bonne réponse' })).toBeVisible()
   await expect(host.locator('.solution')).toContainText(right)
   expect((await player(host)).playing).toBe(false)
+})
+
+usual('[SOUND-05] the volume of a clip', async ({ browser }) => {
+  const { host, ana } = await open(browser, 'film')
+  const volume = host.getByRole('slider', { name: 'Volume' })
+  await volume.fill('0.25')
+  await begin(host)
+  await expect(heading(host)).toHaveText(asked)
+  await expect(frame(host)).toBeVisible()
+  await next(host)
+  await answering(ana)
+  await plays(host)
+  expect((await player(host)).volume).toBe(25)
+  await volume.fill('0.6')
+  await expect.poll(async () => (await player(host)).volume).toBe(60)
 })
 
 long('[CLIP-04] the title is out of the frame until the reveal', async ({ browser }) => {
@@ -353,7 +366,6 @@ long('[CLIP-04] the title is out of the frame until the reveal', async ({ browse
   await fills(host)
   await whole(host, 'film-question-host')
   await whole(ana, 'film-question')
-  await button(ana, 'J’ai trouvé !').click()
   await ana.getByRole('button', { name: /^Réponse libre/ }).click()
   await ana.getByLabel('Ta réponse').fill('Batman')
   await ana.getByRole('button', { name: /^Envoyer/ }).click()
@@ -651,10 +663,10 @@ for (const [id, kind] of [['CLIP-03', 'film'], ['YEAR-02', 'year']] as const) {
     await answering(ana)
     await expect.poll(async () => (await player(host)).time).toBeGreaterThan(start + 4)
     expect(await tones(host)).toBe(0)
-    expect(await felt(ana)).toEqual([])
+    expect(await felt(ana)).toEqual([opens])
     await quiet(host)
-    // The end of the excerpt, then the reminder of who has not answered.
-    expect(await felt(ana)).toEqual([opens, [600]])
+    // Nothing more at the end of the excerpt, then the reminder of who has not answered.
+    expect(await felt(ana)).toEqual([[600]])
   })
 }
 
@@ -823,7 +835,6 @@ long('[YEAR-02] the year of a song, with the whole player', async ({ browser }) 
   }
   await fills(host)
   await whole(host, 'year-question-host')
-  await button(ana, 'J’ai trouvé !').click()
   await ana.getByLabel('Ta réponse').fill('1986')
   await whole(ana, 'year-question')
   await button(ana, 'Envoyer').click()
@@ -983,7 +994,6 @@ long('[CLIP-26] a duel between two rounds of clips', async ({ browser }) => {
     await expect(host.getByText(`Question ${n}/2`)).toBeVisible()
     await expect(heading(host)).toBeVisible()
     await next(host)
-    await button(bob, 'J’ai trouvé !').click()
     await bob.getByLabel('Ta réponse').fill('1985')
     await button(bob, 'Envoyer').click()
     await next(host)
@@ -1033,7 +1043,8 @@ for (const kind of ['film', 'witness'] as const) {
       await next(host)
     }
     await expect(ana.locator('header')).toContainText('×1,5')
-    await expect(ana.getByText('Regarde l’écran')).toBeVisible()
+    // Before its question, a witness has nothing but the excerpt.
+    await expect(ana.getByText('Regarde l’écran')).toHaveCount(kind === 'witness' ? 1 : 0)
     await whole(ana, `clip-watch-${kind}-phone`)
     for (const phone of [ana, bob, cleo]) await expect(button(phone, w.pass)).toBeEnabled({ timeout: 20_000 })
     const right = kind === 'witness' ? 'Il sonne' : films[Number((await player(host)).video.at(-1))]!

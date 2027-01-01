@@ -126,7 +126,6 @@ describe('film clips', () => {
     expect(spread!.choices.map(({ label, count, right }) => [label === solution!.answer, count, right]))
       .toEqual(expect.arrayContaining([[true, 2, true], [false, 1, false]]))
     expect(spread!.typed.map(({ right }) => right).toSorted()).toEqual([false, true])
-    expect(view(table, 3).result!.claim).toBe('possible')
   })
 
   it('[CLIP-01] an answer that is not offered is refused, and can be given again', () => {

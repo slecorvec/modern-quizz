@@ -28,12 +28,3 @@ export const stepAt = (count: number, each: number, left: number): number =>
 
 export const judgeSteps = (steps: Step[], texts: string[]) =>
   steps.map(({ answer, accept = [] }, i) => judgeTyped(texts[i] ?? '', [answer, ...accept]))
-
-/** What was typed and refused, with its place: null when nothing was. */
-export function refusedSteps(steps: Step[], texts: string[]): string | null {
-  const verdicts = judgeSteps(steps, texts)
-  const refused = texts.flatMap((text, i) =>
-    text.trim() && verdicts[i] === 'wrong' ? [`${i + 1}. ${text.trim()}`] : [],
-  )
-  return refused.length > 0 ? refused.join(', ') : null
-}

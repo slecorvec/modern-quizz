@@ -178,8 +178,7 @@ export async function createApp(config: Config, library: Library, store: Store):
         }
       },
       save: () => store.save(state),
-      flagged: (key, reason, row) => store.flag(key, reason, row),
-      claimed: (key, text) => store.claim(key, text),
+      flagged: (key, reason, row, answer) => store.flag(key, reason, row, answer),
       asked: (key, answered, right) => store.asked(key, answered, right),
       log: journal.open(state),
     })
@@ -615,6 +614,8 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.markReady(player, message.question)
       case 'vote':
         return game.vote(player, message.question, message.word, message.ok)
+      case 'voted':
+        return game.endVote(player, message.question)
       case 'progress':
         return game.markProgress(player, message.question, message.done)
       case 'theme':
@@ -643,8 +644,6 @@ export async function createApp(config: Config, library: Library, store: Store):
         if (problem) refuse(client, message, problem)
         return
       }
-      case 'claim':
-        return game.claim(player)
       case 'flag':
         return game.flag(player, message.reason)
       case 'action': {

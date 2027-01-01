@@ -163,8 +163,8 @@ The volume `/data` holds:
   [`shared/rules.json`](../shared/rules.json), for example
   `{ "phases": { "reveal": 15 } }`, read at startup.
 
-The review file, with the flagged questions, the answers players thought right and the success rates, comes
-out of it with:
+The review file, with the flagged questions, what was answered to them and the success rates, comes out of it
+with:
 
 ```sh
 docker compose exec -T quiz node server/review.ts > review.json
@@ -184,8 +184,14 @@ docker compose exec -T quiz node server/timeline.ts
 docker compose exec -T quiz node server/timeline.ts ABCD
 ```
 
-Without Docker: `npm run journal`, then `npm run journal -- ABCD`. The times are those of the server's
-time zone: UTC in the container, unless its `TZ` variable says otherwise.
+The questions flagged in these games, the most flagged first, with who did it and what they had answered:
+
+```sh
+docker compose exec -T quiz node server/timeline.ts --flags
+```
+
+Without Docker: `npm run journal`, `npm run journal -- --flags`, then `npm run journal -- ABCD`. The
+times are those of the server's time zone: UTC in the container, unless its `TZ` variable says otherwise.
 
 The files are `logs/<date>-<code>-<number>.jsonl` in the data folder, with one JSON object per line, for
 `jq` and the like. `LOG_LEVEL=debug` in the `.env` file adds the connections and the phases, to

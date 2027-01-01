@@ -60,8 +60,6 @@ describe('points', () => {
     )
     expect(everyone(table, gain)).toEqual([100, 100, 70, 40, 10, 10, 75, 0, 0])
     expect(everyone(table, (t, i) => view(t, i).result!.bonus)).toEqual(Array(9).fill(0))
-    // A refused answer can be claimed, as in the other typed rounds.
-    expect(view(table, 7).result!.claim).toBe('possible')
     ask(table, [0, right, 12])
     expect(gain(table, 0)).toBe(140)
   })

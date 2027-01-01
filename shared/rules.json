@@ -129,9 +129,9 @@
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
     "letters": {
       "questions": 2,
-      "limit": 75,
+      "limit": 90,
       "points": { "alone": 20, "shared": 10 },
-      "votes": 10
+      "votes": 40
     },
     "ladder": {
       "questions": 15,

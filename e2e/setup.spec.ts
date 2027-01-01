@@ -332,6 +332,11 @@ test('[UI-20] the source code can be found from the first pages', async ({ page,
     await page.goto(address)
     await expect(link(page)).toHaveAttribute('href', 'https://github.com/slecorvec/modern-quizz')
     await expect(link(page)).toHaveAttribute('rel', /noopener/)
+    await expect(link(page)).toHaveAttribute('target', '_blank')
+    await expect(link(page).locator('..')).toHaveText(/^\s*source :\s*$/)
+    await expect(link(page).locator('svg')).toBeVisible()
+    const { width, height } = (await link(page).boundingBox())!
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(48)
     // At the bottom of the page: nothing below it.
     const under = await link(page).evaluate((a) => {
       const { bottom } = a.getBoundingClientRect()

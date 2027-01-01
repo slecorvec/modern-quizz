@@ -3,8 +3,8 @@ import { readConfig } from './config.ts'
 import { journalsIn, printable, readJournal, type Line } from './journal.ts'
 
 /**
- * Prints what happened in the last game that had a code, or the list of the games without one. For the
- * owner of the server: the network never gives it.
+ * Prints what happened in the last game that had a code, or the list of the games without one; with
+ * `--flags`, the questions flagged in all of them. For the owner of the server: the network never gives it.
  */
 
 type Any = any
@@ -159,6 +159,15 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       ]
     case 'voted':
       return [who, `finds ${text(f['word'])} ${f['ok'] ? 'valid' : 'not valid'}`]
+    case 'vote-ended':
+      return [who, `has finished voting on question ${f['question']}`]
+    case 'flagged':
+    case 'claimed': {
+      const { key, asked, answer, reason, text: typed } = f
+      const own = answer ?? typed
+      const why = reason ? `, reason: ${reason}` : ''
+      return [who, `FLAGS the question ${key}${asked ? ` (${text(asked)})` : ''}${own === undefined ? '' : `, having answered ${text(own)}`}${why}`]
+    }
     case 'ranking': {
       const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
       const free = f['free'] ? `, free actions for ${f['free']}` : ''
@@ -220,9 +229,30 @@ const print = (line: string) => process.stdout.write(`${printable(line)}\n`)
 process.stdout.on('error', () => process.exit(0))
 
 const journals = journalsIn(join(readConfig(process.env).dataFolder, 'logs'))
-const code = process.argv[2]?.toUpperCase()
+const wanted = process.argv[2]
+const code = wanted === '--flags' ? undefined : wanted?.toUpperCase()
 const found = journals.find((journal) => journal.code === code)
-if (code && found) {
+if (wanted === '--flags') {
+  const flags = new Map<string, { asked: string; by: string[] }>()
+  for (const { path, code, createdAt } of journals) {
+    /** Older versions wrote the key alone. */
+    const texts = new Map<string, string>()
+    for await (const { at, event, player, key, text: typed, asked, answer, ...rest } of readJournal(path)) {
+      if (event === 'question') texts.set(String(key), String(typed))
+      if (event !== 'flagged' && event !== 'claimed') continue
+      const known = flags.get(String(key)) ?? { asked: String(asked ?? texts.get(String(key)) ?? ''), by: [] }
+      const own = answer ?? typed
+      const details = [own === undefined ? '' : `: ${text(own)}`, rest['reason'] ? ` (${rest['reason'] as string})` : '']
+      known.by.push(`${code}  ${day(createdAt)} ${time(at)}  ${(player as string | undefined) ?? 'admin'}${details.join('')}`)
+      flags.set(String(key), known)
+    }
+  }
+  if (flags.size === 0) console.error('No flag')
+  for (const [key, { asked, by }] of [...flags].sort((a, b) => b[1].by.length - a[1].by.length)) {
+    print(`${by.length} x  ${key}  ${asked}`)
+    for (const one of by) print(`      ${one}`)
+  }
+} else if (code && found) {
   print(`Game ${code}, ${day(found.createdAt)} ${time(found.createdAt)}`)
   for await (const line of readJournal(found.path)) {
     const [who, what, details = []] = told(line)

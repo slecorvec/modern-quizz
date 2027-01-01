@@ -85,8 +85,8 @@ code, no point, no timer.
 - **[D]** Colours and sounds say [where to look](game-flow.md#where-to-look).
 - **[D]** The admin can pause on any question. **[P]** They can also skip it, adjust a score, remove or rename
   a player: see [Admin controls](game-flow.md#4-admin-controls).
-- **[D]** Admin and players can [flag a question](game-flow.md#5-questions-to-review), and a player whose
-  typed answer was refused can tap "I was right". No score changes: this serves to improve the questions.
+- **[D]** Admin and players can [flag a question](game-flow.md#5-questions-to-review), whatever the reason, an
+  answer wrongly refused included. No score changes: this serves to improve the questions.
 - **[D]** The game ends with a [summary](game-flow.md#summary-of-the-game), not only a podium: a synthesis
   on the main screen, and on each phone the details of its player and team, the best member included.
 - **[D]** The phone shows the [rules](game-flow.md#rules-on-the-phones) that a player could not guess, from
@@ -652,7 +652,7 @@ status, are in [pack-format.md](pack-format.md).
     at the reveal, the verdict of each player, what each side wins or loses and why;
   - the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
     theme, and who chose it; the ranking after each round, and who gets the free actions;
-  - every command of the admin; pauses, flags and "I was right"; the music, clips and pictures that could not
+  - every command of the admin; pauses and flags; the music, clips and pictures that could not
     be played; the podium and the end.
 - **[P]** The journal alone is enough to find the final scores again. What players type can neither add a line
   to it nor send a command to the terminal that shows it.

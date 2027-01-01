@@ -4,12 +4,13 @@
   import { fitsLetter } from '../../../shared/letters.ts'
   import { readNumber } from '../../../shared/number.ts'
   import { countRight, cut, totalOf } from '../../../shared/minigames.ts'
-  import { hintsAt, hintValue, pictureValue, placed } from '../../../shared/scoring.ts'
-  import { defaultRules, watchTime } from '../../../shared/rules.ts'
+  import { hintsAt, hintValue, pictureValue } from '../../../shared/scoring.ts'
+  import { defaultRules } from '../../../shared/rules.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Banner from '../lib/Banner.svelte'
+  import Compared from '../lib/Compared.svelte'
   import Duel from '../lib/Duel.svelte'
   import Flag from '../lib/Flag.svelte'
   import Found from '../lib/Found.svelte'
@@ -102,8 +103,7 @@
   const left = $derived(Math.max(0, (question?.limit ?? 0) - seconds))
   const hintsShown = $derived(question?.hints ? hintsAt(rules, seconds) : 0)
   /** "Categories": words of the others are still to judge. */
-  const voting = $derived(view?.vote?.words.some(({ said }) => said === null) ?? false)
-  const voteLeft = $derived(view?.phase === 'vote' ? session.until(view.endsAt, rules.phases.vote) : 0)
+  const voting = $derived(!!view?.vote && !view.vote.done)
 
   /** During a duel; at the ranking, it is only asked for. */
   const duel = $derived(view?.phase === 'ranking' ? null : (view?.duel ?? null))
@@ -134,26 +134,6 @@
 
   /** What happens next: the question comes after the excerpt. */
   const secret = $derived(question?.kind === 'witness' && !started)
-  /** The question that this player has found before the end of what is to be watched. */
-  let found = $state(0)
-  /** Something is still to be watched on the main screen, although the answers are already open. */
-  const watching = $derived(
-    !!question && found !== question.id && seconds < watchTime(rules, question),
-  )
-  /** A finger about to tap the large button must not answer instead: the answers have just taken its place. */
-  let landing = $state(false)
-  let watched = false
-  $effect(() => {
-    const ends = watched && !watching
-    watched = watching
-    if (!ends) return
-    landing = true
-    const timer = setTimeout(() => (landing = false), 500)
-    return () => {
-      clearTimeout(timer)
-      landing = false
-    }
-  })
   /** Nobody else can do it. */
   const pickingTheme = $derived(
     !!view?.themeChoice && !view.themeChoice.chosen && view.themeChoice.chooser === view.me.side,
@@ -163,20 +143,19 @@
   const mood = $derived(
     !view || ['lobby', 'podium', 'closed'].includes(view.phase)
       ? null
-      : voting || (asking && started && !watching && view.playing && !view.paused)
+      : voting || (asking && started && view.playing && !view.paused)
         ? 'question'
         : 'between',
   )
   $effect(() => setMood(mood))
   $effect(() => () => setMood(null))
   vibration.follow(() => ({
-    // A vote is one more thing to do, with its own time.
+    // A vote is one more thing to do, without an end to recall.
     ...(voting
-      ? { question: -question!.id, called: true, left: voteLeft, limit: rules.phases.vote }
+      ? { question: -question!.id, called: true, left: 0, limit: 0 }
       : {
           question: question?.id ?? null,
-          // Not before the end of an excerpt: there is something to look at.
-          called: session.open && !session.answered && !watching,
+          called: session.open && !session.answered,
           left,
           limit: question?.limit ?? 0,
         }),
@@ -867,7 +846,6 @@
         },
       ]}
       aria-label={game?.name ?? (secret ? t('watchClip') : question.text)}
-      inert={landing}
     >
       {#if mood === 'between'}<Look />{/if}
       {#if started}
@@ -924,9 +902,6 @@
             <p class="soft">{t('waitOthers')}</p>
           {/if}
         </div>
-      {:else if started && watching}
-        <!-- Large enough to be found without looking down. -->
-        <button class="main found" disabled={!session.open} onclick={() => (found = question.id)}>{t('found')}</button>
       {:else if view.climb}
         {@render climbing(view.climb)}
       {:else if question.kind === 'truefalse'}
@@ -1104,8 +1079,12 @@
     </section>
   {:else if view.phase === 'vote' && view.vote}
     <section class="question" aria-label={question?.text}>
-      <div class="clock"><Lamps left={voteLeft} total={rules.phases.vote} /></div>
-      <LettersVote vote={view.vote} onvote={(word, ok) => session.vote(word, ok)} />
+      <LettersVote
+        vote={view.vote}
+        team={!!view.me.team}
+        onvote={(word, ok) => session.vote(word, ok)}
+        ondone={() => session.endVote()}
+      />
     </section>
   {:else if view.phase === 'sequel'}
     <section class="question">
@@ -1116,7 +1095,7 @@
       {/if}
     </section>
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
-    {const { verdict, points, bonus, seconds, flagged, claim, mates, decided } = $derived(view.result)}
+    {const { verdict, points, bonus, seconds, flagged, mates, decided } = $derived(view.result)}
     <section class="question reveal">
       <Look />
       {#if view.playing}
@@ -1197,22 +1176,17 @@
           <LettersResult categories={question.categories!} words={view.result.words ?? []} />
         {:else if view.solution.items}
           {const items = $derived(view.solution.items)}
-          {const own = $derived(
-            view.answer?.mode === 'order' ? placed(items, view.answer.order, question.items!) : null,
-          )}
-          {#if own}
-            <p><b>{t('wellPlaced', { n: own.filter(Boolean).length, total: own.length })}</b></p>
+          {#if view.answer?.mode === 'order'}
+            <Compared {items} dealt={question.items!} order={view.answer.order} direction={question.direction!} />
+          {:else}
+            <Axis direction={question.direction!}>
+              <ol class="ordered">
+                {#each items as { label, value }, i (i)}
+                  <li><span>{label}</span> <b class="number">{value}</b></li>
+                {/each}
+              </ol>
+            </Axis>
           {/if}
-          <Axis direction={question.direction!}>
-            <ol class="ordered">
-              {#each items as { label, value }, i (i)}
-                <li>
-                  {#if own}<b class={own[i] ? 'good' : 'bad'}>{own[i] ? '✓' : '✗'}</b>{/if}
-                  <span>{label}</span> <b class="number">{value}</b>
-                </li>
-              {/each}
-            </ol>
-          </Axis>
         {:else if view.solution.grid}
           {const own = $derived(view.answer?.mode === 'grid' ? view.answer.cells : undefined)}
           {const grid = $derived(view.solution.grid)}
@@ -1292,12 +1266,10 @@
       {#if view.answer && view.answer.mode !== 'words' && given(view.answer) && !(decided && given(decided))}
         <p class="soft">{t('yourAnswer')} : {given(view.answer)}</p>
       {/if}
-      {#if claim === 'possible'}
-        <button onclick={() => session.claim()}>{t('iWasRight')}</button>
-      {:else if claim === 'sent'}
-        <p class="soft" role="status">{t('claimSent')}</p>
-      {/if}
-      <Flag done={flagged} onflag={() => session.flag()} />
+      <div class="stack">
+        <Flag done={flagged} onflag={() => session.flag()} />
+        <p class="soft" role="status">{t(flagged ? 'flagSent' : 'flagHelp')}</p>
+      </div>
     </section>
   {:else if view.phase === 'star' && view.star?.result}
     {const { answer, by, points } = $derived(view.star.result)}
@@ -1675,12 +1647,6 @@
     display: grid;
     gap: 0.7rem;
   }
-  .found {
-    flex: 1;
-    min-height: 40vh;
-    width: 100%;
-    font-size: 2rem;
-  }
   .choices,
   .risks {
     display: grid;
@@ -1877,14 +1843,6 @@
   }
   .question.sudoku {
     gap: 0.5rem;
-  }
-  /* Ten words may be higher than the screen: the time stays in sight. */
-  .clock {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding-block: 0.4rem;
-    background: var(--bg);
   }
   .pad {
     display: grid;
