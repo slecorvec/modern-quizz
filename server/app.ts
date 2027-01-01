@@ -34,6 +34,8 @@ interface Client {
   /** Its page is on screen. A player can have several. */
   visible: boolean
   misses: number
+  /** What it has said for the journal only. */
+  notices: number
   alive: boolean
 }
 
@@ -99,6 +101,8 @@ const mainScreen = /^\/host\/[a-z]{4}\/*(?:\?|$)/i
 /** Videos need the script of YouTube, a frame, and to say which site shows them. */
 const youtube = 'https://www.youtube.com'
 
+/** From one connection: a long evening has some two hundred questions. */
+const mostNotices = 1000
 const minute = 60_000
 const hour = 60 * minute
 const day = 24 * hour
@@ -474,6 +478,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       host: false,
       visible: true,
       misses: 0,
+      notices: 0,
       alive: true,
     }
     connected.add(client)
@@ -587,7 +592,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       return
     }
     if (message.type === 'track') {
-      if (client.host) game.markTrack(message.question, message.ok)
+      if (client.host) game.markTrack(message.question, message.ok, message.start)
       return
     }
     if (message.type === 'join') {
@@ -611,6 +616,13 @@ export async function createApp(config: Config, library: Library, store: Store):
         client.visible = message.visible
         game.log('visible', { ...game.who(player), visible: message.visible }, 'debug')
         return game.seen(player, pagesOf(game, player).some(({ visible }) => visible))
+      case 'device':
+      case 'notice': {
+        // Nothing but the journal: a page that would say it without end fills nothing.
+        if (++client.notices > mostNotices) return
+        const { type, ...said } = message
+        return game.log(type, { ...game.who(player), question: game.state.current?.id, ...said })
+      }
       case 'ready':
         return game.markReady(player, message.question)
       case 'vote':

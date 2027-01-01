@@ -22,14 +22,16 @@ phase is a [setting](spec.md#tuning), not a constant.
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
 - Reading: **[D]** in *witness*, the question is hidden while its excerpt plays, **[P]** for 15 seconds, on
-  the main screen; the phones say "Look at the big screen". **[D]** In the *chain of memory*, 5 seconds per
+  the main screen. **[D]** In the *chain of memory*, 5 seconds per
   question, one after the other on both screens.
 - **[D]** A question ends as soon as everybody has answered, **[P]** that is the connected players: a phone
   disconnected for 5 seconds is not waited for. If one dropped during the question, or at the limit, late
   answers given in time are awaited 3 seconds at most
   ([grace period](spec.md#5-fair-response-time-on-an-uneven-network)).
 - **[P]** *Pass* counts as answered, for zero point: nobody waits for who prefers not to answer. An answer is
-  final once sent. No trial question: the round intro gives the rule.
+  final once sent, so what takes a single tap, an answer, a choice of risk or *Pass*, opens half a second after the
+  rest, and after a pause, or the choice of risk before it: a tap aimed earlier does not count. The clock does not
+  wait. No trial question: the round intro gives the rule.
 - **[P]** At the limit, the phone sends what is on its screen in estimate, year of a song, timeline (if an
   item was moved), chain of memory (the answer being typed included), categories (the words that start with
   the letter) and mini-games, which have no penalty, and in *avoid the intruder*, where one only taps what one
@@ -196,12 +198,11 @@ size, the running timer and the admin buttons.
   to be looked at, the answers are open but the phone only has *Pass* and one large button, *I know it!*,
   to tap without looking down. **[P]** Once it is tapped, or at the end of the excerpt, for a picture or a
   logo that gets clearer after two thirds of the time, for a clear picture after 8 seconds, the answers take
-  its place, and the phone changes mood, vibrates and flashes; the main screen waits for the end, **[D]**
+  its place, and the phone changes mood and vibrates; the main screen waits for the end, **[D]**
   during a clip that of the excerpt. **[P]** The time that counts is still the one of the answer. With a sound,
   there is nothing to look at: the answers come at once.
-- **[D]** In burgundy, the phone says "Look at the big screen", **[P]** except to who can choose a theme or an
-  opponent on it, and when the game is about to resume. A player who arrived during the question has that mood
-  until the next one.
+- **[D]** The phone never says in words to look at a screen: "the screen" does not say which one. The vibration
+  calls to the phone. **[P]** A player who arrived during the question has the burgundy mood until the next one.
 
 ### What the team has answered
 
@@ -383,15 +384,22 @@ rules file:
 - **[P]** Five seconds before the end of a question not answered, or of a vote not finished: one long pulse.
   Not in a question of ten seconds or less.
 - **[P]** At the reveal, when somebody has attacked the player's side, even in vain: three short pulses.
-- **[P]** The whole screen also flashes, twice at an opening and once for the reminder, since many phones do
-  not vibrate, unless the system asks for less motion.
+- **[D]** The screen does not flash: it did not help.
 - **[P]** A *Vibrations* switch, in the lobby and in the menu of the phone, is on by default and kept on the
   phone. Switched on, it vibrates at once, as a check.
+- **[P]** In Firefox on Android, a sentence takes the place of the switch: Chrome, on the same phone, vibrates.
 - Read on 2026-12-30 in the
   [documentation](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate) of the browsers: no page
   vibrates on an iPhone, an iPad or in Firefox, where the switch is not shown. On Android, Chrome and Samsung
   Internet do, once the page has been touched since it was opened or reloaded; some phones do not when silent,
   in *do not disturb*, or with vibrations off in their settings: the switch says so.
+
+### Keyboard of the phones
+
+- **[D]** The keyboard must come when a player touches a field. **[P]** A field touched before the answers open,
+  while it is locked, has the focus without a keyboard. It is the likely reason, not seen on a phone yet, why some
+  Android phones then no longer open it until the page is reloaded. The page takes the focus away and gives it back when the answers open, then each time the
+  field is touched without a keyboard. The [journal](spec.md#journal) says when that happened.
 
 ### Any screen size
 

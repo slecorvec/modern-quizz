@@ -119,6 +119,11 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
             ? `wants to stop, in ${seconds(f['seconds'])}`
             : `answers ${text(f['answer'])} in ${seconds(f['seconds'])} (${f['mode']}, ${seconds(f['claimed'])} for the phone)`,
       ]
+    case 'device':
+      return [who, `plays on ${text(f['browser'])}, ${text(f['system'])}, vibrations: ${f['vibrates']}`]
+    case 'notice':
+      if (f['of'] === 'vibration') return [who, `is asked to vibrate: the browser ${f['ok'] ? 'accepts' : 'REFUSES'}`]
+      return [who, `had no keyboard under a field: ${f['ok'] ? 'it has come' : 'it is STILL MISSING'}`]
     case 'not-counted':
       return [who, `answers ${said(f['answer'])}: not counted, ${f['reason']}`]
     case 'reveal':

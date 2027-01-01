@@ -102,7 +102,6 @@ blurred.describe('blurred', () => {
     await next(host)
     await expect(host.getByRole('heading', { name: 'Quel est cet animal ?' })).toBeVisible()
     await expect(canvas(host)).toHaveCount(0)
-    await expect(ana.getByText('Regarde l’écran')).toBeVisible()
     await watch(host)
     await next(host)
     await expect(canvas(host)).toBeVisible()
@@ -113,7 +112,6 @@ blurred.describe('blurred', () => {
     }
     expect(shares[1]! / shares[0]!).toBeGreaterThan(0.8)
     expect(shares[1]! / shares[0]!).toBeLessThanOrEqual(1.01)
-    await expect(ana.getByText('Regarde l’écran')).toBeVisible()
     await expect(ana.getByLabel('Ta réponse')).toHaveCount(0)
     await expect(ana.locator('canvas, main img')).toHaveCount(0)
     await expect(host.locator('main')).not.toContainText('Ada')
@@ -122,7 +120,6 @@ blurred.describe('blurred', () => {
     await whole(ana, 'phone-picture')
 
     await ana.getByRole('button', { name: 'J’ai trouvé !' }).click()
-    await expect(ana.getByText('Regarde l’écran')).toHaveCount(0)
     await ana.getByLabel('Ta réponse').fill('panda')
     await ana.getByRole('button', { name: /^Envoyer/ }).click()
     await expect(host.locator('.solution')).toContainText('Panda')

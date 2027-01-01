@@ -345,7 +345,7 @@ answer. Then the phones ask for all the answers, in the same order.
 The subjects: personalities, films (their posters), video games, paintings, monuments, animals, dishes, and
 Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades`.
 
-- **[P]** The phones only say to look at the main screen. The picture gets clearer without a jump, from the
+- **[P]** The phones show nothing of it. The picture gets clearer without a jump, from the
   opening of the answers to the limit, or in four steps, when the value falls, on a screen that asks for less
   motion.
 - **[P]** The blur is a share of the width of the picture: a television and a laptop hide as much. The clear
@@ -442,8 +442,9 @@ is in the [specification](spec.md#mini-games). **[P]** Everything below:
   in hard, two operations in turn or the sum of the last two. Two of the five series are made of symbols, that
   repeat or turn.
 - *Memory grid*: shown for 1.5 to 2.5 seconds, longer when there are more cells.
-- *Repeat after me*: two lights per second. Each sequence is the one before with one more light. The pads have
-  a symbol as well as a colour.
+- *Repeat after me*: two lights per second, the first one 2 seconds after the answers open, for the eyes to come
+  down from the main screen. Each sequence is the one before with one more light. The pads have a symbol as well as
+  a colour.
 - *Small sudoku*: each grid has a single solution. The blocks are 2 × 2, or 3 wide and 2 high. An unfinished
   grid can be sent.
 - In the rules file, a limit of zero leaves a mini-game out.

@@ -37,7 +37,7 @@
   </ol>
   {#if items[at]}
     {#key at}
-      <div inert={fresh}><Item item={items[at]} given={parts[at]!} onpick={pick} /></div>
+      <div inert={fresh}><Item item={items[at]} given={parts[at]!} first={at === 0} onpick={pick} /></div>
     {/key}
   {/if}
 </div>

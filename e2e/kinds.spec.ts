@@ -54,6 +54,96 @@ async function unlock(host: Page, phones: Page[]) {
   for (const phone of phones) await expect(button(phone, w.pass)).toBeEnabled()
 }
 
+test('[UI-21] the keyboard comes back under a field touched while it was locked', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, [], ['estimate'])
+  const ana = await join(browser, 'fr', code, 'Ana')
+  await host.getByRole('button', { name: w.start }).click()
+  await expect(host.locator('.big h1')).toHaveText(kindNames.fr.estimate)
+  await next(host)
+  const field = ana.getByRole('textbox')
+  await expect(field).toHaveAttribute('readonly')
+  await field.evaluate((input) => {
+    const taken: string[] = []
+    Object.assign(window, { taken })
+    for (const type of ['focus', 'blur']) input.addEventListener(type, () => taken.push(type))
+  })
+  const taken = () => ana.evaluate(() => (window as unknown as { taken: string[] }).taken.splice(0))
+  await field.tap()
+  expect(await taken()).toEqual(['focus'])
+  await unlock(host, [ana])
+  // This browser has no keyboard to show: the page sees that it is missing.
+  await expect(field).toBeFocused()
+  expect(await taken()).toEqual(['blur', 'focus'])
+  await field.tap()
+  expect(await taken()).toEqual(['blur', 'focus'])
+
+  // A keyboard takes its room: there is nothing to repair, and what is typed stays.
+  await ana.setViewportSize({ width: 390, height: 500 })
+  await field.fill('12')
+  await field.tap()
+  expect(await taken()).toEqual([])
+  await ana.setViewportSize({ width: 390, height: 844 })
+  await field.tap()
+  expect(await taken()).toEqual(['blur', 'focus'])
+  await expect(field).toHaveValue('12')
+  await field.click()
+  await expect(field).toHaveValue('12')
+})
+
+/** How long the answers and *Pass* stay closed once they are on screen, or once `tapped` has been tapped. */
+const closed = (phone: Page, tapped = '') =>
+  phone.evaluate(
+    (tapped) =>
+      new Promise<number[]>((resolve) => {
+        let came = 0
+        const look = () => {
+          const pass = document.querySelector<HTMLButtonElement>('button.pass')
+          const all = [...document.querySelectorAll<HTMLButtonElement>('.choice, .risks button')]
+          if (pass && all.length > 0) {
+            came ||= performance.now()
+            // All of them open together: one that is open before the others ends the wait.
+            if ([pass, ...all].some((one) => !one.disabled)) {
+              const still = [pass, ...all].filter((one) => one.disabled).length
+              return resolve([performance.now() - came, still])
+            }
+          }
+          requestAnimationFrame(look)
+        }
+        if (tapped) document.querySelector<HTMLButtonElement>(tapped)!.click()
+        // What the tap has changed is on screen at the next frame.
+        requestAnimationFrame(look)
+      }),
+    tapped,
+  )
+
+for (const kind of ['truefalse', 'flags', 'risk'] as const) {
+  test(`[UI-23] a tap aimed before the answers open is not an answer: ${kind}`, async ({ browser }) => {
+    const { host, code } = await openGame(browser, 'fr', 1, [], [kind])
+    const ana = await join(browser, 'fr', code, 'Ana')
+    await host.getByRole('button', { name: w.start }).click()
+    await expect(host.locator('.big h1')).toHaveText(kindNames.fr[kind])
+    await next(host)
+    await expect(ana.locator('.choice, .risks button').first()).toBeDisabled()
+    const check = async (waited: Promise<number[]>) => {
+      const [time, still] = (await waited) as [number, number]
+      expect(time).toBeGreaterThan(250)
+      expect(time).toBeLessThan(2000)
+      expect(still).toBe(0)
+    }
+    const opening = closed(ana)
+    await next(host)
+    await check(opening)
+
+    await ana.waitForTimeout(600)
+    await button(host, w.pause).click()
+    await expect(ana.locator('button.pass')).toHaveCount(0)
+    const resumed = closed(ana)
+    await button(host, 'Reprendre').click()
+    await check(resumed)
+    if (kind === 'risk') await check(closed(ana, '.risks button'))
+  })
+}
+
 short('[EST-06] a number sent, a number only typed, and nothing', async ({ browser }) => {
   const { host, phones } = await begin(browser, 'estimate', ['Ana', 'Bob', 'Cleo'])
   const [ana, bob, cleo] = phones as [Page, Page, Page]

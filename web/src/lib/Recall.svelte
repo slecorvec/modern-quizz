@@ -1,15 +1,18 @@
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments'
   import { t } from './i18n.svelte.ts'
 
   /** Chain of memory: the answers are typed one at a time, in the order of the questions. */
   interface Props {
     /** As many as there are questions; empty where nothing is typed. */
     texts: string[]
+    /** Makes the keyboard of the phone come. */
+    typing: Attachment<HTMLInputElement>
     disabled: boolean
     onchange: (texts: string[]) => void
     onsend: () => void
   }
-  let { texts, disabled, onchange, onsend }: Props = $props()
+  let { texts, typing, disabled, onchange, onsend }: Props = $props()
 
   let input = $state<HTMLInputElement>()
   // After a reload, one goes on where one was.
@@ -47,6 +50,7 @@
     enterkeyhint={last ? 'send' : 'next'}
     autofocus={!disabled}
     readonly={disabled}
+    {@attach typing}
   />
   <ol aria-label={t('yourAnswers')}>
     {#each texts as text, i (i)}

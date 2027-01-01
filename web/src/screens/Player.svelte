@@ -16,11 +16,11 @@
   import Grid from '../lib/Grid.svelte'
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
+  import { keyboard } from '../lib/keyboard.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
   import LettersForm from '../lib/LettersForm.svelte'
   import LettersResult from '../lib/LettersResult.svelte'
   import LettersVote from '../lib/LettersVote.svelte'
-  import Look from '../lib/Look.svelte'
   import Mark from '../lib/Mark.svelte'
   import Next from '../lib/Next.svelte'
   import Item from '../lib/mini/Item.svelte'
@@ -132,6 +132,22 @@
   /** A duel has its four choices at once, and so have a pot and a witness. */
   const taken = $derived(['duel', 'witness'].includes(question?.kind ?? '') || pot ? 'four' : mode)
 
+  /**
+   * What takes only one tap, and cannot be taken back, opens a little later than the answers, after a pause
+   * too, or than the choice of risk it takes the place of: a tap aimed earlier is not an answer.
+   */
+  let fresh = $state(true)
+  /** Until the server says so, the question is not back on screen. */
+  const paused = $derived(!!view?.paused)
+  $effect(() => {
+    void taken
+    fresh = true
+    if (!session.open || paused) return
+    const timer = setTimeout(() => (fresh = false), 500)
+    return () => clearTimeout(timer)
+  })
+  const early = $derived(!session.open || fresh)
+
   /** Witness: the question comes after the excerpt. */
   const secret = $derived(question?.kind === 'witness' && !started)
   /** The question that this player has found before the end of what is to be watched. */
@@ -182,7 +198,8 @@
         }),
     choosing: choosing || (view?.phase === 'ranking' && (pickingTheme || !!view.rivals)),
     attacked: view?.phase === 'reveal' && mine.some(({ target }) => target?.id === view.me.side),
-  }))
+  }), (ok) => session.notice('vibration', ok))
+  const typing = keyboard((ok) => session.notice('keyboard', ok))
 
   // Each question starts from a blank screen.
   let shown = 0
@@ -394,6 +411,7 @@
       enterkeyhint="send"
       autofocus={session.open}
       readonly={!session.open}
+      {@attach typing}
     />
     <button class="main" disabled={!session.open || !text.trim()}>
       {t('send')} {#if value !== null}<small class="number">{t('pointsShort', { n: value })}</small>{/if}
@@ -417,6 +435,7 @@
       enterkeyhint="send"
       autofocus={session.open}
       readonly={!session.open}
+      {@attach typing}
     />
     <input
       type="text"
@@ -430,6 +449,7 @@
       spellcheck="false"
       enterkeyhint="send"
       readonly={!session.open}
+      {@attach typing}
     />
     <button class="main" disabled={!session.open || !(text.trim() || artist.trim())}>
       {t('send')} <small class="number">{t('pointsShort', { n: value })}</small>
@@ -452,6 +472,7 @@
         enterkeyhint="send"
         autofocus={session.open}
         readonly={!session.open}
+        {@attach typing}
       />
       {#if unit}<b>{unit}</b>{/if}
     </div>
@@ -500,7 +521,7 @@
       {const all = $derived(climb.room?.counts.reduce((a, b) => a + b, 0) ?? 0)}
       <button
         class={['choice', 'abcd'[i], { out }]}
-        disabled={!session.open || out}
+        disabled={early || out}
         onclick={() => session.answer({ mode: 'four', choice: i })}
       >
         <Mark index={i} /><span>{choice}</span>
@@ -727,7 +748,6 @@
     </section>
   {:else if view.paused && !view.paused.resumeAt && !['reveal', 'ranking', 'star'].includes(view.phase)}
     <section class="center">
-      <Look />
       <h1>{t('paused')}</h1>
       {#if view.paused.auto}
         {const lacks = $derived(
@@ -804,7 +824,6 @@
     </section>
   {:else if view.phase === 'intro' && view.round}
     <section class="center">
-      {#if !choosing}<Look />{/if}
       {#if game}
         <p class="soft">{t('miniGame')}</p>
         <h1>{game.name}</h1>
@@ -854,7 +873,7 @@
       {@render bought()}
     </section>
   {:else if view.phase === 'loading'}
-    <section class="center"><Look /><h1>{t('getReady')}</h1></section>
+    <section class="center"><h1>{t('getReady')}</h1></section>
   {:else if question && asking}
     <section
       class={[
@@ -869,7 +888,6 @@
       aria-label={game?.name ?? (secret ? t('watchClip') : question.text)}
       inert={landing}
     >
-      {#if mood === 'between'}<Look />{/if}
       {#if started}
         <Lamps {left} total={question.limit} />
       {/if}
@@ -934,14 +952,14 @@
         <div class="choices two">
           <button
             class="choice a"
-            disabled={!session.open}
+            disabled={early}
             onclick={() => session.answer({ mode: 'bool', value: true })}
           >
             <span aria-hidden="true">✓</span>{t('true')}
           </button>
           <button
             class="choice b"
-            disabled={!session.open}
+            disabled={early}
             onclick={() => session.answer({ mode: 'bool', value: false })}
           >
             <span aria-hidden="true">✗</span>{t('false')}
@@ -953,7 +971,7 @@
           {#each question.choices! as choice, i (i)}
             <button
               class="choice option {'abc'[i]}"
-              disabled={!session.open}
+              disabled={early}
               onclick={() => session.answer({ mode: 'four', choice: i })}
             >
               <Mark index={i} />{choiceName(question, choice)}
@@ -974,6 +992,7 @@
           {#key question.id}
             <Recall
               {texts}
+              {typing}
               disabled={!session.open}
               onchange={(next) => (texts = next)}
               onsend={() => sendDraft()}
@@ -998,7 +1017,7 @@
           {#each question.choices! as choice, i (i)}
             <button
               class="choice {'abcd'[i]}"
-              disabled={!session.open}
+              disabled={early}
               aria-label={question.pick ? t('thisFlag', { letter: choice }) : undefined}
               onclick={() => session.answer({ mode: 'four', choice: i })}
             >
@@ -1033,6 +1052,7 @@
           letter={question.letter}
           categories={question.categories!}
           words={written}
+          {typing}
           open={session.open}
           onwrite={(words) => (written = words)}
           onsend={() => sendDraft()}
@@ -1040,15 +1060,15 @@
       {:else if taken === null}
         <div class="risks">
           {#if question.kind === 'risk'}
-            <button disabled={!session.open} onclick={() => risk('two')}>
+            <button disabled={early} onclick={() => risk('two')}>
               {t('two')} <b class="number">{rules.kinds.risk.points.two}</b>
             </button>
           {/if}
-          <button disabled={!session.open} onclick={() => risk('four')}>
+          <button disabled={early} onclick={() => risk('four')}>
             {t('four')} <b class="number">{worth.four}</b>
           </button>
           {#if question.typed || risky !== 'risk'}
-            <button disabled={!session.open} onclick={() => risk('typed')}>
+            <button disabled={early} onclick={() => risk('typed')}>
               {t('typed')} <b class="number">{worth.typed}</b>
             </button>
           {/if}
@@ -1064,7 +1084,7 @@
             {#if taken === 'four' || question.two!.includes(i)}
               <button
                 class="choice {'abcd'[i]}"
-                disabled={!session.open}
+                disabled={early}
                 onclick={() => session.answer({ mode: taken, choice: i })}
               >
                 <Mark index={i} />{choice}
@@ -1085,7 +1105,7 @@
             )}
             <button
               class={['pass', { main: stopping, quiet: !stopping }]}
-              disabled={!session.open}
+              disabled={early}
               onclick={() => (stopping ? session.answer({ mode: 'stop' }) : (stopping = true))}
             >
               {t(labels[stopping ? 1 : 0], { n: view.climb!.now })}
@@ -1095,7 +1115,7 @@
           {#if !climbs || view.me.team}
             <button
               class="quiet pass"
-              disabled={!session.open}
+              disabled={early}
               onclick={() => session.answer({ mode: 'pass' })}>{t('pass')}</button
             >
           {/if}
@@ -1110,7 +1130,6 @@
   {:else if view.phase === 'reveal' && view.result && question && view.solution}
     {const { verdict, points, bonus, seconds, flagged, claim, mates, decided } = $derived(view.result)}
     <section class="question reveal">
-      <Look />
       {#if view.playing}
         <div class="verdict pop {verdict}" role="status">
           <div>
@@ -1294,7 +1313,6 @@
   {:else if view.phase === 'star' && view.star?.result}
     {const { answer, by, points } = $derived(view.star.result)}
     <section class="center">
-      <Look />
       <p class="soft">★ {t('star')}</p>
       <h1 class="pop">{answer}</h1>
       {#if by.some(({ id }) => id === view.me.side)}<p class="huge number pop">+{points}</p>
@@ -1305,7 +1323,6 @@
     </section>
   {:else if view.phase === 'ranking'}
     <section class="center">
-      {#if !view.rivals && !pickingTheme}<Look />{/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
       <Next {view} />
@@ -1342,7 +1359,7 @@
         </div>
       {/if}
       {#if view.star}
-        <StarName star={view.star} team={!!view.me.team} onname={(name) => session.nameStar(name)} />
+        <StarName star={view.star} {typing} team={!!view.me.team} onname={(name) => session.nameStar(name)} />
         {#if session.error === 'star-refused'}
           <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
         {/if}

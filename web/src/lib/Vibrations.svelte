@@ -17,6 +17,8 @@
     </label>
     {#if vibration.on}<small class="soft">{t('vibrationsHelp')}</small>{/if}
   </div>
+{:else if vibration.elsewhere}
+  <div><small class="soft">{t('vibrationsElsewhere')}</small></div>
 {/if}
 
 <style>

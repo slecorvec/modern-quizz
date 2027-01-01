@@ -149,7 +149,7 @@
         const over = !ok && phase !== 'loading'
         if (over) clip.skip(id)
         // Without the sound, the question waits: said, or tried again, once it is back.
-        if (audible) session.track(id, ok || over)
+        if (audible) session.track(id, ok || over, ok ? Math.round(clip.start) : undefined)
       })
     })
   })

@@ -299,7 +299,6 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   expect((await player(host)).playing).toBe(true)
   expect(await tones(host)).toBe(0)
   expect([await mood(host), await mood(ana), await felt(ana)]).toEqual(['between', 'between', []])
-  await expect(ana.getByText('Regarde l’écran')).toBeVisible()
   await expect(button(ana, 'J’ai trouvé !')).toBeVisible()
   await expect(button(ana, w.pass)).toBeVisible()
   await expect(ana.getByRole('button', { name: /^(4 choix|Réponse libre)/ })).toHaveCount(0)
@@ -846,7 +845,6 @@ brief('[WITNESS-03] the question comes after the excerpt', async ({ browser }) =
     expect(await page.content()).not.toMatch(secrets)
     expect(await mood(page)).toBe('between')
   }
-  await expect(ana.getByText('Regarde l’écran')).toBeVisible()
   await expect(button(ana, w.pass)).toBeHidden()
   const { above, under } = await measure(host)
   expect(Math.abs(above) + Math.abs(under)).toBeLessThan(1)
@@ -989,7 +987,6 @@ for (const kind of ['film', 'witness'] as const) {
       await next(host)
     }
     await expect(ana.locator('header')).toContainText('×1,5')
-    await expect(ana.getByText('Regarde l’écran')).toBeVisible()
     await whole(ana, `clip-watch-${kind}-phone`)
     for (const phone of [ana, bob, cleo]) await expect(button(phone, w.pass)).toBeEnabled({ timeout: 20_000 })
     const right = kind === 'witness' ? 'Rouge' : films[Number((await player(host)).video.at(-1))]!

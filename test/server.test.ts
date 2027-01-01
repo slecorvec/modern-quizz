@@ -9,6 +9,7 @@ import { WebSocket } from 'ws'
 import { QuizClient, type Socket } from '../shared/client.ts'
 import type { ClientMessage, ErrorCode } from '../shared/messages.ts'
 import { settings } from './helpers.ts'
+import { device } from '../web/src/lib/device.ts'
 
 /** The real entry point, in its own process, with its own data folder. */
 
@@ -319,6 +320,73 @@ describe.concurrent('server', () => {
       expect(await (await fetch(`${url}/${path}`)).text()).not.toContain('Anastasia')
     }
   }, 40_000)
+
+  it('[LOG-14] what only a phone or the main screen can see', async ({ expect }) => {
+    const folder = temporary()
+    const rules = { phases: { intro: 0.2, reading: 30 }, network: { readyWait: 0.5 } }
+    writeFileSync(join(folder, 'rules.json'), JSON.stringify(rules))
+    const { url } = await start(folder)
+    const created = await fetch(`${url}/api/games`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(settings({ rounds: 1, kinds: ['film'], themes: ['screen'], packs: ['youtube-films'] })),
+    })
+    const { code, key } = (await created.json()) as { code: string; key: string }
+    const connect = (hello: ClientMessage) => {
+      const client = new QuizClient({ open: () => socketTo(url), hello: () => hello, onChange: () => {} })
+      cleanups.push(() => client.stop())
+      return client
+    }
+    const host = connect({ type: 'hello', role: 'host', code, key })
+    const ana = connect({ type: 'hello', role: 'player', code })
+    await until(() => ana.welcome !== null, () => 'the welcome')
+    ana.send({ type: 'join', nick: 'Ana' })
+    await until(() => ana.view !== null, () => 'the player')
+    ana.send({ type: 'device', ...device('Mozilla/5.0 (Linux; Android 15; K) Chrome/143.0 Mobile Safari/537.36'), vibrates: 'on' })
+    host.send({ type: 'admin', action: { do: 'start' } })
+    const track = () => (host.view?.role === 'host' ? host.view.track : null)
+    await until(() => host.view?.phase === 'loading' && track() !== null, () => 'the clip')
+    host.send({ type: 'track', question: track()!.id, ok: true, start: 42 })
+    await until(() => ana.view?.phase === 'reading', () => 'the question')
+    ana.send({ type: 'notice', of: 'vibration', ok: false })
+    for (let i = 0; i < 2000; i++) ana.send({ type: 'notice', of: 'keyboard', ok: true })
+
+    const [file] = readdirSync(join(folder, 'logs'))
+    const lines = () =>
+      readFileSync(join(folder, 'logs', file!), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    const of = (event: string) => lines().filter((line) => line.event === event)
+    await until(() => of('notice').length >= 999, () => 'the notices')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(of('device')).toMatchObject([{ player: 'Ana', browser: 'Chrome 143', system: 'Android 15', vibrates: 'on' }])
+    // With the device, a thousand.
+    expect(of('notice')).toHaveLength(999)
+    expect(of('notice').slice(0, 2)).toMatchObject([
+      { player: 'Ana', question: 1, of: 'vibration', ok: false },
+      { player: 'Ana', question: 1, of: 'keyboard', ok: true },
+    ])
+    expect(of('excerpt')).toMatchObject([{ question: 1, ok: true, start: 42 }])
+    const env = { DATA_DIR: folder, TZ: 'UTC' }
+    const { stdout } = spawnSync(process.execPath, ['server/timeline.ts', code], { cwd: root, env, encoding: 'utf8' })
+    expect(stdout).toMatch(/Ana +plays on "Chrome 143", "Android 15", vibrations: on/)
+    expect(stdout).toMatch(/Ana +is asked to vibrate: the browser REFUSES/)
+    expect(stdout).toMatch(/Ana +had no keyboard under a field: it has come/)
+
+    const phone = 'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko)'
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+    const agents: [string, string, string][] = [
+      [`${phone} Chrome/143.0.0.0 Mobile Safari/537.36`, 'Chrome 143', 'Android 14'],
+      [`${phone} SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36`, 'Samsung Internet 28', 'Android 14'],
+      [`${phone} Chrome/143.0.0.0 Mobile Safari/537.36 EdgA/143.0.0.0`, 'Edge 143', 'Android 14'],
+      [`${phone} Chrome/143.0.0.0 Mobile Safari/537.36 OPR/90.0`, 'Opera 90', 'Android 14'],
+      ['Mozilla/5.0 (Android 15; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0', 'Firefox 162', 'Android 15'],
+      [`${iphone} Version/18.2 Mobile/15E148 Safari/604.1`, 'Safari 18', 'iOS 18.2'],
+      [`${iphone} CriOS/143.0.0.0 Mobile/15E148 Safari/604.1`, 'Chrome 143', 'iOS 18.2'],
+      [`${iphone} FxiOS/162.0 Mobile/15E148 Safari/605.1.15`, 'Firefox 162', 'iOS 18.2'],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0', 'Firefox 162', 'Windows'],
+      ['curl/8', 'other', 'other'],
+    ]
+    for (const [agent, browser, system] of agents) expect(device(agent)).toEqual({ browser, system })
+  }, 60_000)
 
   it('[LOG-09] the command lists the games and prints one of them', async ({ expect }) => {
     const { folder, code, paths } = await played({})
