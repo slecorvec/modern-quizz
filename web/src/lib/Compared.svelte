@@ -69,6 +69,11 @@
   span {
     min-width: 0;
   }
+  /* The marks are hard to read on the darker background. */
+  .good,
+  .bad {
+    background: var(--surface);
+  }
   .good {
     border-color: var(--right);
   }

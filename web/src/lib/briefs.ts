@@ -47,7 +47,7 @@ export const briefs: Record<Lang, Briefs> = {
       vote: 'Équipe : vote à la majorité.',
       words: 'Équipe : les meilleurs mots.',
       best: 'Équipe : le meilleur résultat.',
-      lowered: 'Équipe : la meilleure, −{n} %/erreur.',
+      lowered: 'Équipe : la meilleure réponse, −{n} % par erreur.',
     },
   },
   en: {
@@ -87,7 +87,7 @@ export const briefs: Record<Lang, Briefs> = {
       vote: 'Team: majority vote.',
       words: 'Team: the best words.',
       best: 'Team: the best result.',
-      lowered: 'Team: the best one, −{n}%/mistake.',
+      lowered: 'Team: the best answer, −{n}% per mistake.',
     },
   },
 }

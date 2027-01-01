@@ -197,8 +197,9 @@ for (const [direction, expected] of [
 }
 
 test('[LINE-06] the reveal of a timeline', async ({ browser }) => {
-  const { host, phones } = await begin(browser, 'timeline', ['Ana', 'Bob'])
-  const [ana, bob] = phones as [Page, Page]
+  const { host, phones } = await begin(browser, 'timeline', ['Ana', 'Bob', 'Cleo'])
+  const [ana, bob, cleo] = phones as [Page, Page, Page]
+  await button(cleo, w.pass).click()
   await arrange(ana, smallItems)
   await send(ana).click()
   const [one, two, three, four, five] = smallItems as [string, string, string, string, string]
@@ -217,6 +218,10 @@ test('[LINE-06] the reveal of a timeline', async ({ browser }) => {
     smallItems.map((name, i) => new RegExp(`^\\s*${i < 2 ? '✗' : '✓'}\\s*${own[i]}\\s*${name}\\s*${i + 1} kg\\s*$`)),
   )
   await expect(bob.getByRole('img', { name: 'Mal placé' })).toHaveCount(2)
+  // Nothing sent: no order to compare the right one with.
+  await expect(cleo.locator('.ordered li')).toHaveText(smallItems.map((name) => new RegExp(name)))
+  await expect(cleo.locator('.solution table')).toHaveCount(0)
+  await whole(cleo, 'timeline-reveal-passed')
   await whole(bob, 'timeline-reveal')
   await whole(host, 'timeline-reveal-host')
 })

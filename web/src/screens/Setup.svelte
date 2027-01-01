@@ -817,9 +817,9 @@
       display: block;
     }
     /* Beside the line of the packs. */
-    footer > :global(a) {
+    footer > :global(p:last-child) {
       position: absolute;
-      top: 0.75rem;
+      top: 0;
       right: 0;
     }
     footer p {

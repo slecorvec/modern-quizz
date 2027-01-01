@@ -156,7 +156,7 @@ for (const [locale, create] of [
     const { packs } = realLibrary()
     const count = locale === 'fr-FR' ? `${packs.length} sur ${packs.length}` : `${packs.length} of ${packs.length}`
     await expect(page.locator('footer summary')).toContainText(count)
-    await expect(page.locator('footer input, footer p').filter({ visible: true })).toHaveCount(0)
+    await expect(page.locator('footer input, footer details p').filter({ visible: true })).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(760)
   })
 }
@@ -167,7 +167,7 @@ test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ p
   await openSetup(page)
   await page.locator('footer summary').click()
   const sourced = realLibrary().packs.filter(({ attribution }) => attribution)
-  const footer = page.locator('footer p')
+  const footer = page.locator('footer details p')
   // Whole lines: two packs of the same source begin with the same words.
   await expect(footer).toHaveText(
     sourced.map(({ attribution, extracted }) => {
