@@ -454,8 +454,9 @@ is in the [specification](spec.md#mini-games). **[P]** Everything below:
   in hard, two operations in turn or the sum of the last two. Two of the five series are made of symbols, that
   repeat or turn.
 - *Memory grid*: shown for 1.5 to 2.5 seconds, longer when there are more cells.
-- *Repeat after me*: two lights per second. Each sequence is the one before with one more light. The pads have
-  a symbol as well as a colour.
+- *Repeat after me*: two lights per second, the first one 2 seconds after the answers open, for the eyes to come
+  down from the main screen. Each sequence is the one before with one more light. The pads have a symbol as well as
+  a colour.
 - *Small sudoku*: each grid has a single solution. The blocks are 2 × 2, or 3 wide and 2 high. An unfinished
   grid can be sent.
 - In the rules file, a limit of zero leaves a mini-game out.

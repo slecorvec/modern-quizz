@@ -1,5 +1,6 @@
 import { roomCode } from '../shared/ballot.ts'
 import { longestWord, perLetter } from '../shared/letters.ts'
+import { notices, vibrates } from '../shared/messages.ts'
 import { breakSteps, longestChain } from '../shared/rules.ts'
 import { longestName, tierListModes } from '../shared/tier-list.ts'
 import { attacks, difficulties, fixedSize, kinds, langs, mostOf } from '../shared/types.ts'
@@ -107,7 +108,12 @@ export const clientMessage = {
     object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
     object({ type: word('lifeline'), question: integer, do: { enum: ['fifty', 'room'] } }),
     object({ type: word('lifeline'), question: integer, do: word('peek'), target: text(40) }),
-    object({ type: word('track'), question: integer, ok: { type: 'boolean' } }),
+    object(
+      { type: word('track'), question: integer, ok: { type: 'boolean' }, start: { type: 'number', minimum: 0, maximum: 1e6 } },
+      ['start'],
+    ),
+    object({ type: word('device'), browser: text(30), system: text(30), vibrates: { enum: vibrates } }),
+    object({ type: word('notice'), of: { enum: notices }, ok: { type: 'boolean' } }),
     object({ type: word('admin'), action }),
     object({ type: word('hello'), role: { enum: ['main', 'voter'] }, code: room, key: secret }),
     object({ type: word('poll'), poll: { oneOf: [{ type: 'null' }, poll] } }),

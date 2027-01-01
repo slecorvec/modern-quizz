@@ -611,6 +611,16 @@ export type AdminAction =
   | { do: 'remove'; player: string }
   | { do: 'move'; player: string; team: string | null }
 
+/** What a phone can do when it is asked to vibrate; `off`: its player does not want it. */
+export const vibrates = ['on', 'off', 'never'] as const
+export type Vibrates = (typeof vibrates)[number]
+/**
+ * `vibration`: whether the browser has accepted to vibrate; `keyboard`: whether the keyboard has come, after it
+ * was missing under a field.
+ */
+export const notices = ['vibration', 'keyboard'] as const
+export type Notice = (typeof notices)[number]
+
 export type ClientMessage =
   | { type: 'hello'; role: 'host'; code: string; key: string }
   | { type: 'hello'; role: 'player'; code: string; key?: string }
@@ -642,7 +652,16 @@ export type ClientMessage =
   | ({ type: 'action' } & Purchase)
   | ({ type: 'lifeline'; question: number } & Use)
   /** The main screen has loaded the excerpt or the picture of a question, or cannot. */
-  | { type: 'track'; question: number; ok: boolean }
+  | {
+      type: 'track'
+      question: number
+      ok: boolean
+      /** Seconds from the beginning of the video to its excerpt. */
+      start?: number
+    }
+  /** For the journal only: what this phone is, then what only it can see. */
+  | { type: 'device'; browser: string; system: string; vibrates: Vibrates }
+  | { type: 'notice'; of: Notice; ok: boolean }
   | { type: 'admin'; action: AdminAction }
   /** Tier list: the main screen opens its votes, or opens them again. */
   | { type: 'hello'; role: 'main'; code: string; key: string }

@@ -863,7 +863,6 @@ brief('[WITNESS-03] the question comes after the excerpt', async ({ browser }) =
     expect(await page.content()).not.toMatch(secrets)
     expect(await mood(page)).toBe('between')
   }
-  await expect(ana.getByText('Regarde l’écran')).toBeVisible()
   await expect(button(ana, w.pass)).toBeHidden()
   await shoot(ana, 'witness-excerpt')
   for (const width of [768, 1920]) {
@@ -909,8 +908,8 @@ brief('[WITNESS-08] what happens next, before the answer', async ({ browser }) =
     await expect(page.getByText('Bonne réponse')).toHaveCount(0)
     expect(await mood(page)).toBe('between')
   }
-  await expect(ana.getByText('Regarde l’écran')).toBeVisible()
   await expect(ana.getByText('Ta réponse : Il sonne')).toBeVisible()
+  await expect(ana.getByText(/regarde l/i)).toHaveCount(0)
   await expect(host.getByText('Il sonne')).toHaveCount(0)
   await plays(host)
   await expect(frame(host)).toBeVisible()
@@ -1043,8 +1042,6 @@ for (const kind of ['film', 'witness'] as const) {
       await next(host)
     }
     await expect(ana.locator('header')).toContainText('×1,5')
-    // Before its question, a witness has nothing but the excerpt.
-    await expect(ana.getByText('Regarde l’écran')).toHaveCount(kind === 'witness' ? 1 : 0)
     await whole(ana, `clip-watch-${kind}-phone`)
     for (const phone of [ana, bob, cleo]) await expect(button(phone, w.pass)).toBeEnabled({ timeout: 20_000 })
     const right = kind === 'witness' ? 'Il sonne' : films[Number((await player(host)).video.at(-1))]!

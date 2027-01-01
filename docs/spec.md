@@ -161,7 +161,8 @@ server checks:
 2. **Start together.** Each phone estimates its clock offset from the server with a few short exchanges, then
    displays the question at the instant announced by the server.
 3. **Measure on the phone.** Response time runs from the unlocking of the answers, after the reading phase, to
-   the tap, both read on the phone: network time is not in it. On a phone that was asleep or reloaded, it
+   the tap, both read on the phone: network time is not in it. What takes a single tap [opens half a second
+   later](game-flow.md#1-from-setup-to-podium), on every phone alike. On a phone that was asleep or reloaded, it
    starts when the question appears. With a sound or a clip on the main screen, it starts with it, once
    loaded; for a clip, the question waits 45 seconds at most, since an advertisement may come first, then the
    game pauses. In *what happens next*, it starts after the excerpt, when the answers open.
@@ -616,7 +617,8 @@ status, are in [pack-format.md](pack-format.md).
 
 ## 10. Privacy and safety
 
-- **[P]** Data kept: nickname, team, answers, times. No email, no IP address in the database, no tracker, no
+- **[P]** Data kept: nickname, team, answers, times; in the [journal](#journal), the browser and the system of
+  the phone with their versions, and whether it vibrates. No email, no IP address in the database, no tracker, no
   third-party request from the pages. **[D]** Exceptions, for the main screen only, never the phones: Deezer
   when the online blind test or *which video game* is on, YouTube, which may then use its cookies, when a
   round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures.
@@ -705,8 +707,12 @@ status, are in [pack-format.md](pack-format.md).
     at the reveal, the verdict of each player, what each side wins or loses and why;
   - the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
     theme, and who chose it; the ranking after each round, and who gets the free actions;
-  - every command of the admin; pauses and flags; the music, clips and pictures that could not be played; the
-    breaks ended by the players, all ready; the podium and the end.
+  - every command of the admin; pauses and flags; the music, clips and pictures that could not be played, and the
+    second of its video where each clip begins; the breaks ended by the players, all ready; the podium and the
+    end;
+  - the browser and the system of each phone, without more detail than their version, and whether it can vibrate;
+    each time it is asked to, whether the browser accepts; each time the keyboard was missing under a field,
+    whether it has come.
 - **[P]** The journal alone is enough to find the final scores again. What players type can neither add a line
   to it nor send a command to the terminal that shows it.
 - **[P]** One file per game, in the data folder, one JSON object per line; after a restart, the game goes on

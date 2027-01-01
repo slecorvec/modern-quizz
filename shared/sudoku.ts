@@ -15,19 +15,33 @@ export const sizeOf = (grid: readonly number[]) => (grid.length === 16 ? 4 : 6)
 /** Blocks are 2 × 2, or 3 wide and 2 high. */
 export const blockOf = (size: 4 | 6) => shapes[size]
 
-/** What can still go in a cell. */
-function allowed(grid: Grid, at: number): number[] {
+/** The cells of the row, the column and the block of a cell, which is one of them. */
+function around(grid: Grid, at: number): Set<number> {
   const size = sizeOf(grid)
   const { width, height } = shapes[size]
   const [row, column] = [Math.floor(at / size), at % size]
   const [top, left] = [row - (row % height), column - (column % width)]
-  const taken = new Set<number>()
+  const cells = new Set<number>()
   for (let i = 0; i < size; i++) {
-    taken.add(grid[row * size + i]!)
-    taken.add(grid[i * size + column]!)
-    taken.add(grid[(top + Math.floor(i / width)) * size + left + (i % width)]!)
+    cells.add(row * size + i)
+    cells.add(i * size + column)
+    cells.add((top + Math.floor(i / width)) * size + left + (i % width))
   }
+  return cells
+}
+
+/** What can still go in a cell. */
+function allowed(grid: Grid, at: number): number[] {
+  const size = sizeOf(grid)
+  const taken = new Set([...around(grid, at)].map((i) => grid[i]!))
   return Array.from({ length: size }, (_, i) => i + 1).filter((n) => !taken.has(n))
+}
+
+/** The right cells that a wrong one repeats, in its row, its column or its block. */
+export function repeated(grid: Grid, solution: Grid): Set<number> {
+  const wrong = [...grid.keys()].filter((i) => grid[i] && grid[i] !== solution[i])
+  const cells = wrong.flatMap((at) => [...around(grid, at)].filter((i) => grid[i] === grid[at]))
+  return new Set(cells.filter((i) => grid[i] === solution[i]))
 }
 
 /** The solutions of a grid, `limit` at most; `order` decides which one comes first. */

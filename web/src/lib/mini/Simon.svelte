@@ -4,11 +4,13 @@
   import Glyph from './Glyph.svelte'
   import type { Props } from './props.ts'
 
-  let { item, given, right, onpick }: Props<'simon'> = $props()
+  let { item, given, right, onpick, first = false }: Props<'simon'> = $props()
   /** A pad has a place, a symbol and a colour. */
   const symbols: Shape[] = ['star', 'heart', 'moon', 'drop']
   /** Two lights per second, each one off for a moment so that two equal ones are seen. */
   const [every, off] = [500, 130]
+  /** Before the first light: time to look down at the phone, then only to see a new sequence begin. */
+  const lead = $derived(first ? 2000 : every)
 
   let step = $state(-1)
   let dark = $state(false)
@@ -16,13 +18,13 @@
   const showing = $derived(onpick !== undefined && given.length === 0 && step < item.pads.length)
   $effect(() => {
     if (!showing) return
-    void step
+    const lasts = step < 0 ? lead : every
     const timers = [
-      setTimeout(() => (dark = true), every - off),
+      setTimeout(() => (dark = true), lasts - off),
       setTimeout(() => {
         dark = false
         step++
-      }, every),
+      }, lasts),
     ]
     return () => timers.forEach(clearTimeout)
   })

@@ -1,11 +1,14 @@
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments'
   import type { StarView } from '../../../shared/messages.ts'
   import { t } from './i18n.svelte.ts'
 
   /** Mystery star: one name per ranking, for the whole side. */
-  let { star, team, onname }: {
+  let { star, team, typing, onname }: {
     star: StarView
     team: boolean
+    /** Makes the keyboard of the phone come. */
+    typing: Attachment<HTMLInputElement>
     onname: (text: string) => void
   } = $props()
 
@@ -37,6 +40,7 @@
         autocapitalize="words"
         spellcheck="false"
         enterkeyhint="send"
+        {@attach typing}
       />
       <button class="main" disabled={!text.trim()}>{t('send')}</button>
     </form>

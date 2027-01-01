@@ -1844,11 +1844,11 @@ export class Game {
   }
 
   /** Said by the main screen: a failure as early as the reveal before, a success once it matters. */
-  markTrack(id: number, ok: boolean) {
+  markTrack(id: number, ok: boolean, start?: number) {
     const { state } = this
     const kind = this.state.round?.kind
     if (!waits(kind) || state.current?.id !== id) return
-    this.log(this.pictureView() ? 'picture' : 'excerpt', { question: id, key: state.current.key, ok }, ok ? 'debug' : 'info')
+    this.log(this.pictureView() ? 'picture' : 'excerpt', { question: id, key: state.current.key, ok, start }, ok && start === undefined ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
       // Reloaded or stuck in the middle of the question: nobody hears or sees it any more.
       if (!ok && !state.paused) this.pauseForMusic()

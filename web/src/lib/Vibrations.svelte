@@ -1,6 +1,9 @@
 <script lang="ts">
   import { t } from './i18n.svelte.ts'
   import { vibration } from './vibration.svelte.ts'
+
+  /** `joining`: no place is taken yet, so there is none to get back in the other browser. */
+  let { joining = false }: { joining?: boolean } = $props()
 </script>
 
 {#if vibration.able}
@@ -17,6 +20,11 @@
     </label>
     {#if vibration.on}<small class="soft">{t('vibrationsHelp')}</small>{/if}
   </div>
+{:else if vibration.elsewhere}
+  <div class="elsewhere">
+    <small class="soft">{t(joining ? 'chromeWhy' : 'vibrationsElsewhere')}</small>
+    <a class="button" href={vibration.chrome}>{t('chromeOpen')}</a>
+  </div>
 {/if}
 
 <style>
@@ -26,6 +34,9 @@
     max-width: 24rem;
     line-height: 1.3;
     text-align: center;
+  }
+  .elsewhere {
+    gap: 0.5rem;
   }
   label {
     position: relative;
