@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { choicesOf } from '../../../shared/ballot.ts'
-  import { tierNames, wordsOf } from '../../../shared/tier-list.ts'
+  import { choicesOf, type Ballotee } from '../../../shared/ballot.ts'
+  import { tierNames } from '../../../shared/tier-list.ts'
   import { VoterLine } from '../lib/ballot.svelte.ts'
-  import Character from '../lib/Character.svelte'
   import { i18n, t } from '../lib/i18n.svelte.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
 
@@ -15,8 +14,16 @@
   const view = $derived(line.view)
   const poll = $derived(view?.poll ?? null)
   const mine = $derived(view?.mine ?? null)
+  /** In the language of this phone. Its picture stays on the main screen: a phone asks nothing from other sites. */
+  const wordsOf = (card: Ballotee) => (i18n.lang === 'en' ? { ...card, ...card.en } : card)
   const clock = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`
 </script>
+
+{#snippet face(card: Ballotee)}
+  {const { name, work } = $derived(wordsOf(card))}
+  <b class="name">{name}</b>
+  {#if work}<span class="soft">{work}</span>{/if}
+{/snippet}
 
 <main>
   <header>
@@ -42,13 +49,13 @@
       <div class="two">
         {#each poll.cards as card, i (card.name)}
           <button aria-pressed={mine === i} disabled={!line.online} onclick={() => line.choose(i)}
-            ><Character {card} /></button
+            >{@render face(card)}</button
           >
         {/each}
       </div>
     {:else}
       {const card = $derived(poll.cards[0]!)}
-      <div class="face" role="group" aria-label={wordsOf(card, i18n.lang).name}><Character {card} /></div>
+      <div class="card face" role="group" aria-label={wordsOf(card).name}>{@render face(card)}</div>
       <h2>{t(poll.mode === 'tiers' ? 'ballotTier' : 'ballotPlace')}</h2>
       <div class={poll.mode} role="group" aria-label={t('ballotHere')}>
         {#each { length: choicesOf(poll.mode) }, i}
@@ -105,8 +112,24 @@
     font-weight: 650;
   }
   .face {
-    height: clamp(12rem, 42dvh, 26rem);
-    --name: 1.5rem;
+    display: grid;
+    gap: 0.35rem;
+    align-content: center;
+    min-height: clamp(8rem, 24dvh, 14rem);
+    padding: 1rem;
+    text-align: center;
+  }
+  .name {
+    font-size: clamp(1.7rem, 9vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .face .soft,
+  .two .soft {
+    font-size: 1.1rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
   }
   .tiers,
   .blind {
@@ -132,15 +155,16 @@
   }
   .two {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
+    gap: 0.75rem;
   }
   .two button {
-    align-items: stretch;
-    height: clamp(15rem, 52dvh, 26rem);
-    padding: 0.5rem;
+    display: grid;
+    gap: 0.35rem;
+    align-content: center;
+    min-height: clamp(8rem, 25dvh, 14rem);
+    padding: 1rem;
     border-width: 4px;
-    --name: 1.15rem;
+    text-align: center;
   }
   button[aria-pressed='true'] {
     border-color: var(--ink);

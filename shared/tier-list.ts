@@ -90,12 +90,12 @@ export function deal(mode: TierListMode, names: string[], count = 0): Table {
 const without = (list: string[], name: string) => list.filter((one) => one !== name)
 
 /** The card on screen, or one that is already ranked, goes to the end of a tier, or before one of its cards. */
-export function rank(table: Table, tier: number, name = table.pile[0], before?: string): Table {
+export function rank(table: Table, tier: number, name = table.pile[0], before?: string | null): Table {
   if (name === undefined || name === before) return table
   const own = table.tiers[tier]!
   if (before === undefined && own.includes(name)) return table
   const list = without(own, name)
-  const at = before === undefined ? -1 : list.indexOf(before)
+  const at = before == null ? -1 : list.indexOf(before)
   const after = list.toSpliced(at < 0 ? list.length : at, 0, name)
   if (String(after) === String(own)) return table
   return {

@@ -597,7 +597,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     }
 
     if (message.type === 'poll') return ballots.propose(client, message.poll)
-    if (message.type === 'decide') return ballots.decide(client, message.poll)
+    if (message.type === 'decide') return ballots.decide(client, message.poll, message.choice)
     if (message.type === 'choose') return ballots.choose(client, message.poll, message.choice)
     const { game, player } = client
     if (!game) return

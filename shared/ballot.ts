@@ -1,4 +1,4 @@
-import { tierNames, type Character, type TierListMode } from './tier-list.ts'
+import { tierNames, type TierListMode } from './tier-list.ts'
 
 /**
  * Votes of the phones on a tier list. The main screen proposes what is voted on and applies the result; the
@@ -9,6 +9,13 @@ import { tierNames, type Character, type TierListMode } from './tier-list.ts'
 export const roomLetters = 'ABCDEFGHJKMNPQRSTUVWXYZ'
 export const roomCode = `^[${roomLetters}]{5}$`
 
+/** What the phones show of a character: never its picture, which is at another site. */
+export interface Ballotee {
+  name: string
+  work: string
+  en?: { name?: string; work?: string }
+}
+
 export interface Poll {
   /** Given by the main screen: a new one for each new vote. */
   id: number
@@ -17,7 +24,7 @@ export interface Poll {
   /** Of the countdown, which decides nothing; zero: none. */
   seconds: number
   /** One card, or the two that fight. */
-  cards: Character[]
+  cards: Ballotee[]
   /** Blind: the places left, from 0. */
   free?: number[]
 }
@@ -59,6 +66,3 @@ export const sameVote = (a: Poll, b: Poll) => {
   const subject = ({ id, mode, cards, free }: Poll) => JSON.stringify([id, mode, cards.map(({ name }) => name), free])
   return subject(a) === subject(b)
 }
-
-/** The end of an address of Wikimedia: see `pictureOf`. */
-export const pictureEnd = '^(?:commons|en|fr)/[^?#\\\\\\s]+$'

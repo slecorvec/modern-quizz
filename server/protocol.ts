@@ -1,7 +1,7 @@
-import { pictureEnd, roomCode } from '../shared/ballot.ts'
+import { roomCode } from '../shared/ballot.ts'
 import { longestWord, perLetter } from '../shared/letters.ts'
 import { breakSteps, longestChain } from '../shared/rules.ts'
-import { characterKinds, genres, longestName, tierListModes } from '../shared/tier-list.ts'
+import { longestName, tierListModes } from '../shared/tier-list.ts'
 import { attacks, difficulties, fixedSize, kinds, langs, mostOf } from '../shared/types.ts'
 
 /** JSON Schemas of everything that comes from outside: a message that does not fit is refused. */
@@ -65,16 +65,7 @@ const action = {
 
 /** Tier list: a character, as the phones show it. */
 const named = { name: text(longestName), work: text(longestName) }
-const card = object(
-  {
-    ...named,
-    kind: { enum: [...characterKinds, 'own'] },
-    genre: { enum: [...new Set(Object.values(genres).flat())] },
-    en: object(named, ['name', 'work']),
-    image: { type: 'string', maxLength: 500, pattern: pictureEnd },
-  },
-  ['genre', 'en', 'image'],
-)
+const card = object({ ...named, en: object(named, ['name', 'work']) }, ['en'])
 const poll = object(
   {
     id: integer,
@@ -120,7 +111,7 @@ export const clientMessage = {
     object({ type: word('admin'), action }),
     object({ type: word('hello'), role: { enum: ['main', 'voter'] }, code: room, key: secret }),
     object({ type: word('poll'), poll: { oneOf: [{ type: 'null' }, poll] } }),
-    object({ type: word('decide'), poll: integer }),
+    object({ type: word('decide'), poll: integer, choice: { type: 'integer', minimum: 0, maximum: 9 } }, ['choice']),
     object({ type: word('choose'), poll: integer, choice: { type: 'integer', minimum: 0, maximum: 9 } }),
   ],
 }

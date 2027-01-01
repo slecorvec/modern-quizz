@@ -98,6 +98,10 @@ it('[TIER-01] the order inside a tier', () => {
   expect(table.tiers[0]).toEqual(['c0', 'c2', 'c1'])
   expect(rank(table, 0, 'c2', 'c1')).toBe(table)
   expect(rank(table, 0, 'c2', 'c2')).toBe(table)
+  // Its own tier alone is no place; its end is one.
+  expect(rank(table, 0, 'c0')).toBe(table)
+  expect(rank(table, 0, 'c0', null).tiers[0]).toEqual(['c2', 'c1', 'c0'])
+  expect(rank(table, 0, 'c1', null)).toBe(table)
   expect(rank(table, 0, 'c3', 'c2').tiers.slice(0, 2)).toEqual([['c0', 'c3', 'c2', 'c1'], []])
   expect(shift(table, 'c2', 1).tiers[0]).toEqual(['c0', 'c1', 'c2'])
   expect(shift(table, 'c2', -1).tiers[0]).toEqual(['c2', 'c0', 'c1'])
