@@ -62,7 +62,6 @@ screenshot('[GAME-07] a screenshot, clear from the first second', async ({ brows
   expect(await blurOf(host)).toBe(0)
   await expect(host.locator('.items li')).toHaveCount(0)
   expect(await host.content()).not.toMatch(secrets)
-  await expect(ana.getByText('Regarde l’écran')).toBeVisible()
   await expect(ana.getByRole('button', { name: /^(4 choix|Réponse libre)/ })).toHaveCount(0)
   await whole(host, 'host-game')
   await whole(ana, 'phone-game')

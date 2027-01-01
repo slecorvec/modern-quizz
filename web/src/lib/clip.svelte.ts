@@ -80,7 +80,8 @@ class Clip {
   private turn = {}
   private asked: number | null = null
   private broken = false
-  private start = 0
+  /** Of the excerpt, in seconds of the video. */
+  start = 0
   private muted = false
   /** The last time that was not just a small step from the one before, and when it was read. */
   private still = { time: -1, since: 0 }

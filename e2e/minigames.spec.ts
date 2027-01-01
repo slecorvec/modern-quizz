@@ -289,6 +289,32 @@ for (const game of ['positions', 'simon'] as const) {
   })
 }
 
+only('simon')('[MINI-32] the first light leaves time to look down', async ({ browser }) => {
+  const { host, phones, shown } = await begin(browser, ['Ana'])
+  const [ana] = phones as [Page]
+  /** Between the pads and their first light, in milliseconds. */
+  const lead = () =>
+    ana.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let came = 0
+          const look = () => {
+            if (document.querySelector('.play .waits') && !came) came = performance.now()
+            if (document.querySelector('.play .lit')) return resolve(performance.now() - came)
+            requestAnimationFrame(look)
+          }
+          look()
+        }),
+    )
+  const first = lead()
+  await open(host, phones)
+  expect(await first).toBeGreaterThan(1500)
+  await expect(ana.locator('.play [role=status]')).toContainText('À toi')
+  const second = lead()
+  for (const pad of rightAnswers(shown.puzzle![0]!)) await answers(ana).nth(pad).click()
+  expect(await second).toBeLessThan(1000)
+})
+
 only('sums')('[MINI-24] a double tap answers one item only', async ({ browser }) => {
   const { host, phones } = await begin(browser, ['Ana'])
   const [ana] = phones as [Page]

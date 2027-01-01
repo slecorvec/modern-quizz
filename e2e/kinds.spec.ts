@@ -1,5 +1,6 @@
 import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
+import { solve } from '../shared/sudoku.ts'
 import type { Kind, Question } from '../shared/types.ts'
 import {
   join,
@@ -37,8 +38,8 @@ const server = (limit: number) =>
 const test = server(60)
 const short = server(12)
 
-async function begin(browser: Browser, kind: Kind, nicks: string[]) {
-  const { host, code } = await openGame(browser, 'fr', 1, [], [kind])
+async function begin(browser: Browser, kind: Kind, nicks: string[], difficulty?: string) {
+  const { host, code } = await openGame(browser, 'fr', 1, [], [kind], difficulty)
   const phones: Page[] = []
   for (const nick of nicks) phones.push(await join(browser, 'fr', code, nick))
   await host.getByRole('button', { name: w.start }).click()
@@ -52,6 +53,96 @@ async function unlock(host: Page, phones: Page[]) {
   await expect(host.locator('h1.question')).toBeVisible()
   await next(host)
   for (const phone of phones) await expect(button(phone, w.pass)).toBeEnabled()
+}
+
+test('[UI-21] a locked field does not take the focus, then the keyboard is watched', async ({ browser }) => {
+  const { host, code } = await openGame(browser, 'fr', 1, [], ['estimate'])
+  const told: boolean[] = []
+  const ana = await join(browser, 'fr', code, 'Ana', async (page) => {
+    page.on('websocket', (socket) =>
+      socket.on('framesent', ({ payload }) => {
+        const message = JSON.parse(String(payload)) as { type: string; of?: string; ok: boolean }
+        if (message.type === 'notice' && message.of === 'keyboard') told.push(message.ok)
+      }),
+    )
+  })
+  await host.getByRole('button', { name: w.start }).click()
+  await expect(host.locator('.big h1')).toHaveText(kindNames.fr.estimate)
+  await next(host)
+  const field = ana.getByRole('textbox')
+  await expect(field).toBeDisabled()
+  const { x, y, width, height } = (await field.boundingBox())!
+  await ana.touchscreen.tap(x + width / 2, y + height / 2)
+  await expect(field).not.toBeFocused()
+  await unlock(host, [ana])
+  await field.tap()
+  await expect(field).toBeFocused()
+  // This browser has no keyboard to show: the page sees that it is missing.
+  await expect.poll(() => told).toEqual([false])
+
+  // A keyboard takes its room: it has come, and what is typed stays.
+  await ana.setViewportSize({ width: 390, height: 500 })
+  await field.tap()
+  await expect.poll(() => told).toEqual([false, true])
+  await field.fill('12')
+  await field.tap()
+  await expect(field).toHaveValue('12')
+  await ana.waitForTimeout(1000)
+  expect(told).toEqual([false, true])
+})
+
+/** How long the answers and *Pass* stay closed once they are on screen, or once `tapped` has been tapped. */
+const closed = (phone: Page, tapped = '') =>
+  phone.evaluate(
+    (tapped) =>
+      new Promise<number[]>((resolve) => {
+        let came = 0
+        const look = () => {
+          const pass = document.querySelector<HTMLButtonElement>('button.pass')
+          const all = [...document.querySelectorAll<HTMLButtonElement>('.choice, .risks button')]
+          if (pass && all.length > 0) {
+            came ||= performance.now()
+            // All of them open together: one that is open before the others ends the wait.
+            if ([pass, ...all].some((one) => !one.disabled)) {
+              const still = [pass, ...all].filter((one) => one.disabled).length
+              return resolve([performance.now() - came, still])
+            }
+          }
+          requestAnimationFrame(look)
+        }
+        if (tapped) document.querySelector<HTMLButtonElement>(tapped)!.click()
+        // What the tap has changed is on screen at the next frame.
+        requestAnimationFrame(look)
+      }),
+    tapped,
+  )
+
+for (const kind of ['truefalse', 'flags', 'risk'] as const) {
+  test(`[UI-23] a tap aimed before the answers open is not an answer: ${kind}`, async ({ browser }) => {
+    const { host, code } = await openGame(browser, 'fr', 1, [], [kind])
+    const ana = await join(browser, 'fr', code, 'Ana')
+    await host.getByRole('button', { name: w.start }).click()
+    await expect(host.locator('.big h1')).toHaveText(kindNames.fr[kind])
+    await next(host)
+    await expect(ana.locator('.choice, .risks button').first()).toBeDisabled()
+    const check = async (waited: Promise<number[]>) => {
+      const [time, still] = (await waited) as [number, number]
+      expect(time).toBeGreaterThan(250)
+      expect(time).toBeLessThan(2000)
+      expect(still).toBe(0)
+    }
+    const opening = closed(ana)
+    await next(host)
+    await check(opening)
+
+    await ana.waitForTimeout(600)
+    await button(host, w.pause).click()
+    await expect(ana.locator('button.pass')).toHaveCount(0)
+    const resumed = closed(ana)
+    await button(host, 'Reprendre').click()
+    await check(resumed)
+    if (kind === 'risk') await check(closed(ana, '.risks button'))
+  })
 }
 
 short('[EST-06] a number sent, a number only typed, and nothing', async ({ browser }) => {
@@ -262,10 +353,53 @@ short('[SUDOKU-05] a grid begun, kept by a reload, and one finished', async ({ b
   await expect(host.locator('.solved')).toContainText('1 grille terminée', { timeout: 15_000 })
   expect(await digits(host)).toEqual(solution)
   await expect(ana.locator('.solution')).toContainText('2/10 cases justes')
-  await expect(ana.locator('.grid .right')).toHaveCount(2)
+  await expect(ana.locator('.grid .missing')).toHaveCount(8)
+  await expect(ana.locator('.grid .mended')).toHaveCount(8)
   await expect(bob.locator('.solution')).toContainText('10/10 cases justes')
+  // Nothing to compare.
+  await expect(bob.locator('.grid')).toHaveCount(1)
   await expect(bob.locator('.verdict')).toContainText('Bonne réponse')
 })
+
+for (const [difficulty, size] of [['Normale', 4], ['Difficile', 6]] as const) {
+  test(`[SUDOKU-09] one's own grid beside the solution: ${size} × ${size}`, async ({ browser }) => {
+    const { phones } = await begin(browser, 'sudoku', ['Ana'], difficulty)
+    const [ana] = phones as [Page]
+    const givens = await digits(ana)
+    const solution = solve(givens)[0]!
+    const empty = [...givens.keys()].filter((i) => givens[i] === 0)
+    const wrong = empty[0]!
+    const digit = (solution[wrong]! % size) + 1
+    for (const cell of empty) await put(ana, cell, cell === wrong ? digit : solution[cell]!)
+    await send(ana).click()
+
+    const [own, right] = [ana.getByRole('figure').first(), ana.getByRole('figure').last()]
+    await expect(own).toContainText('Ta grille')
+    await expect(right).toContainText('La solution')
+    const shown = async (grid: Locator) => (await grid.locator('.cell').allTextContents()).map(Number)
+    expect(await shown(own)).toEqual(solution.with(wrong, digit))
+    expect(await shown(right)).toEqual(solution)
+    await expect(own.locator('.wrong')).toHaveText([String(digit)])
+    await expect(right.locator('.mended')).toHaveText([String(solution[wrong])])
+    const near = (i: number) => {
+      const [row, column] = [Math.floor(i / size), i % size]
+      const [top, left] = [Math.floor(wrong / size), wrong % size]
+      const sameBlock =
+        Math.floor(row / 2) === Math.floor(top / 2) &&
+        Math.floor(column / (size / 2)) === Math.floor(left / (size / 2))
+      return row === top || column === left || sameBlock
+    }
+    const framed = await own.locator('.cell').evaluateAll((all) =>
+      all.flatMap((cell, i) => (cell.classList.contains('twice') ? [i] : [])),
+    )
+    expect(framed).toEqual(
+      [...solution.keys()].filter((i) => i !== wrong && solution[i] === digit && near(i)),
+    )
+    expect(framed.length).toBeGreaterThan(0)
+    await expect(ana.locator('.solution')).toContainText('Encadrés')
+    await whole(ana, `sudoku-compared-${size}`)
+  })
+}
 
 test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
   test.setTimeout(180_000)

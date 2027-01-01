@@ -520,7 +520,8 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   test.setTimeout(90_000)
   const { host, code } = await openGame(browser, 'fr', 2, [], ['truefalse'])
   const ana = await join(browser, 'fr', code, 'Ana')
-  const look = (page: Page) => page.getByText('Regarde l’écran')
+  /** No phone says in words where to look. */
+  const quiet = (page: Page) => expect(page.getByText(/regarde l|look at the/i)).toHaveCount(0)
   /** The background of each screen, in light then in dark mode. */
   const seen = async (...pages: Page[]) => {
     const colours: string[] = []
@@ -535,17 +536,15 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   }
   const site = await seen(host, ana)
   expect(site).toHaveLength(2)
-  await expect(look(ana)).toHaveCount(0)
 
   await button(host, 'Lancer la partie').click()
   await expect(ana.getByText('Manche 1/2')).toBeVisible()
-  await expect(look(ana)).toBeVisible()
   // The main screen can be told a moment after the phone.
   await expect.poll(() => seen(host, ana)).toHaveLength(2)
   const between = await seen(host, ana)
+  await quiet(ana)
   await next(host)
   await expect(button(ana, 'Passer')).toBeEnabled()
-  await expect(look(ana)).toHaveCount(0)
   await expect.poll(() => seen(host, ana)).toHaveLength(2)
   const question = await seen(host, ana)
   expect(new Set([...site, ...between, ...question]).size).toBe(6)
@@ -554,21 +553,20 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await bob.goto(`/${code}`)
   await bob.getByLabel('Your nickname').fill('Bob')
   await button(bob, 'Play').click()
-  await expect(bob.getByText('Look at the big screen')).toBeVisible()
   await expect.poll(() => seen(bob)).toEqual(between)
+  await quiet(bob)
 
   await button(host, 'Pause').click()
-  await expect(look(ana)).toBeVisible()
   await expect.poll(() => seen(host, ana)).toEqual(between)
+  await quiet(ana)
   await button(host, 'Reprendre').click()
   await expect(ana.getByRole('heading', { name: /Reprise/ })).toBeVisible()
-  await expect(look(ana)).toHaveCount(0)
   await expect(button(ana, 'Passer')).toBeEnabled()
   await expect.poll(() => seen(host, ana)).toEqual(question)
   await ana.locator('.choice').first().click()
   await expect(revealed(ana)).toBeVisible()
-  await expect(look(ana)).toBeVisible()
   await expect.poll(() => seen(host, ana, bob)).toEqual(between)
+  await quiet(ana)
 
   // Ahead of Ana, who is then the last one: her phone matters.
   await button(host, 'Joueurs').click()
@@ -577,15 +575,12 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   await button(host, 'Fermer').click()
   await next(host)
   await expect(ana.getByText('Tu es dernier : choisis le prochain thème')).toBeVisible()
-  await expect(look(ana)).toHaveCount(0)
-  await expect(bob.getByText('Look at the big screen')).toBeVisible()
   await expect.poll(() => seen(host, ana, bob)).toEqual(between)
+  await quiet(bob)
   await ana.locator('.risks button').first().click()
-  await expect(look(ana)).toBeVisible()
   await next(host)
   await play(host, ana)
   await expect(button(bob, 'Pass')).toBeEnabled()
-  await expect(bob.getByText('Look at the big screen')).toHaveCount(0)
   await expect.poll(() => seen(host, ana, bob)).toEqual(question)
   await next(host)
   await expect(revealed(host)).toBeVisible()

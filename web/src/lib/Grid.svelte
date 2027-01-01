@@ -1,18 +1,20 @@
 <script lang="ts">
-  import { blockOf, sizeOf } from '../../../shared/sudoku.ts'
+  import { blockOf, repeated, sizeOf } from '../../../shared/sudoku.ts'
   import { t } from './i18n.svelte.ts'
 
   /** A sudoku: to fill when `onpick` is there, else to look at. */
   interface Props {
     givens: number[]
     cells?: number[]
-    /** Shows it solved; with `cells`, marks which ones were right. */
+    /** Shows it solved; with `cells`, marks the ones that were wrong or missing. */
     solution?: number[]
+    /** Shows `cells` instead, with their mistakes. */
+    own?: boolean
     picked?: number | null
     disabled?: boolean
     onpick?: (at: number) => void
   }
-  let { givens, cells, solution, picked = null, disabled = false, onpick }: Props = $props()
+  let { givens, cells, solution, own = false, picked = null, disabled = false, onpick }: Props = $props()
 
   const size = $derived(sizeOf(givens))
   const block = $derived(blockOf(size))
@@ -22,16 +24,21 @@
     const value = shown[at] || t('empty')
     return t('cell', { row: row + 1, column: column + 1, value })
   }
-  const shown = $derived(solution ?? cells ?? givens)
+  const shown = $derived((own ? cells : solution) ?? cells ?? givens)
+  const twice = $derived(own && cells && solution ? repeated(cells, solution) : null)
   const kind = (at: number) => {
     const { row, column } = place(at)
     const asked = givens[at] === 0
+    const missed = asked && solution && cells && cells[at] !== solution[at]
     return [
       'cell',
       {
         given: !asked,
-        right: asked && solution && cells && cells[at] === solution[at],
-        wrong: asked && solution && cells && cells[at] !== solution[at],
+        asked: asked && solution && cells,
+        wrong: missed && own && cells![at],
+        missing: missed && own && !cells![at],
+        mended: missed && !own,
+        twice: twice?.has(at),
         below: row % block.height === 0 && row > 0,
         after: column % block.width === 0 && column > 0,
       },
@@ -94,20 +101,27 @@
     font-weight: 800;
     opacity: 1;
   }
-  button:not(.given) {
+  button:not(.given),
+  .asked {
     color: light-dark(#1d5fd1, #8fb8ff);
   }
   button[aria-pressed='true'] {
     background: var(--lamp);
     color: var(--on-lamp);
   }
-  .right {
-    color: var(--right);
-  }
-  /* Told apart by the line too, not by colour alone. */
+  /* Filled, framed or hatched: told apart without the colours too. */
   .wrong {
-    color: var(--wrong);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
+    background: var(--wrong);
+    color: var(--surface);
+  }
+  .mended {
+    background: var(--right);
+    color: var(--surface);
+  }
+  .twice {
+    box-shadow: inset 0 0 0 3px var(--wrong);
+  }
+  .missing {
+    background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 6px);
   }
 </style>

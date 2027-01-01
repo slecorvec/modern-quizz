@@ -8,6 +8,8 @@ export interface Props<G extends Drawn = Drawn> {
   /** What was to answer: only once revealed. */
   right?: number[]
   onpick?: (value: number) => void
+  /** The first one to play: the eyes may still be on the main screen. */
+  first?: boolean
 }
 
 /** How a choice or a cell looks; `mark` says the same without its colour. */

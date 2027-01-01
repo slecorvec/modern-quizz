@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments'
   import { fitsLetter, longestWord, misfits } from '../../../shared/letters.ts'
   import { t } from './i18n.svelte.ts'
 
@@ -8,11 +9,13 @@
     categories: string[]
     /** What is written; empty until something is. */
     words: string[]
+    /** Makes the keyboard of the phone come. */
+    typing: Attachment<HTMLInputElement>
     open: boolean
     onwrite: (words: string[]) => void
     onsend: () => void
   }
-  let { letter, categories, words, open, onwrite, onsend }: Props = $props()
+  let { letter, categories, words, typing, open, onwrite, onsend }: Props = $props()
 
   const wrong = $derived(words.map((word) => misfits(letter, word)))
   const ready = $derived(words.filter((word) => fitsLetter(letter, word)).length)
@@ -52,7 +55,8 @@
         spellcheck="false"
         enterkeyhint={i + 1 < categories.length ? 'next' : 'done'}
         autofocus={i === 0 && open && words.length === 0}
-        readonly={!open}
+        disabled={!open}
+        {@attach typing}
         aria-invalid={wrong[i] ? 'true' : undefined}
         aria-describedby={wrong[i] ? `misfit-${i}` : undefined}
       />

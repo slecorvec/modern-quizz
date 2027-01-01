@@ -3,13 +3,16 @@ import type {
   AdminAction,
   ErrorCode,
   HostView,
+  Notice,
   Options,
   PlayerView,
 } from '../../../shared/messages.ts'
 import type { Rules } from '../../../shared/rules.ts'
 import type { Answer, Purchase, Use } from '../../../shared/types.ts'
+import { device } from './device.ts'
 import { i18n, recall, remember, t } from './i18n.svelte.ts'
 import { loadFlags } from './pictures.svelte.ts'
+import { vibration } from './vibration.svelte.ts'
 
 interface Name {
   id: string
@@ -62,6 +65,8 @@ export class Session {
   private readonly client: QuizClient
   private readonly ticker: ReturnType<typeof setInterval>
   private lock: WakeLockSentinel | null = null
+  /** The server knows which device this is. */
+  private introduced = false
 
   constructor(code: string, admin?: string) {
     this.code = code
@@ -104,6 +109,10 @@ export class Session {
     this.open = client.open
     this.answered = client.answered
     this.now = client.now()
+    if (this.player && !this.introduced) {
+      this.introduced = true
+      client.send({ type: 'device', ...device(), vibrates: !vibration.able ? 'never' : vibration.on ? 'on' : 'off' })
+    }
   }
 
   private readonly visibility = () => {
@@ -204,8 +213,12 @@ export class Session {
     this.client.send({ type: 'flag' })
   }
   /** Whether this screen can play the excerpt of a question, or show its picture. */
-  track(question: number, ok: boolean) {
-    this.client.send({ type: 'track', question, ok })
+  track(question: number, ok: boolean, start?: number) {
+    this.client.send({ type: 'track', question, ok, ...(start !== undefined && { start }) })
+  }
+  /** For the journal: what only this phone can see. */
+  notice(of: Notice, ok: boolean) {
+    this.client.send({ type: 'notice', of, ok })
   }
   admin(action: AdminAction) {
     this.error = null
