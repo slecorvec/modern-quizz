@@ -87,7 +87,7 @@ describe.concurrent('server', () => {
 
   it('[PACK-03] plays the valid packs of the host and names the faulty ones', async ({ expect }) => {
     const folder = temporary()
-    const phases = { intro: 0.2, reading: 0.2, reveal: 0.3, ranking: 0.2, themeChoice: 0.1 }
+    const phases = { plan: 0, intro: 0.2, reading: 0.2, reveal: 0.3, ranking: 0.2, themeChoice: 0.1 }
     writeFileSync(
       join(folder, 'rules.json'),
       JSON.stringify({ phases, network: { readyWait: 0.5 }, kinds: { truefalse: { questions: 6 } } }),
@@ -212,7 +212,7 @@ describe.concurrent('server', () => {
   /** A whole game of two teams behind a proxy; Bob closes his page and comes back with his recovery code. */
   async function played(settingsOfServer: Record<string, string>) {
     const folder = temporary()
-    const phases = { intro: 0.2, reading: 0.2, reveal: 0.4, ranking: 0.2, themeChoice: 0.1 }
+    const phases = { plan: 0, intro: 0.2, reading: 0.2, reveal: 0.4, ranking: 0.2, themeChoice: 0.1 }
     const rules = { phases, network: { readyWait: 0.5 }, kinds: { truefalse: { questions: 3, limit: 5 } } }
     writeFileSync(join(folder, 'rules.json'), JSON.stringify(rules))
     const { url, state } = await start(folder, settingsOfServer)

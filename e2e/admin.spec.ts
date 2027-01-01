@@ -22,7 +22,7 @@ const test = base.extend<{ kinds: Record<string, object>; folder: string; baseUR
   baseURL: async ({ browser, kinds, folder }, use) => {
     const config = readConfig({ ...process.env, DATA_DIR: folder })
     config.rules = mergeRules({
-      phases: { intro: 60, reading: 0.5, reveal: 60, ranking: 60, themeChoice: 60 },
+      phases: { plan: 0, intro: 60, reading: 0.5, reveal: 60, ranking: 60, themeChoice: 60 },
       kinds,
     })
     const app = await createApp(config, library, new Store(path(folder, 'quiz.sqlite')))

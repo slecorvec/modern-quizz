@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
-  import { breaksOf, defaultRules, watchTime } from '../../../shared/rules.ts'
+  import { breaksOf, defaultRules, planTime, watchTime } from '../../../shared/rules.ts'
   import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
   import { isClip, isPlayed } from '../../../shared/types.ts'
@@ -9,6 +9,7 @@
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Banner from '../lib/Banner.svelte'
+  import Break from '../lib/Break.svelte'
   import Curve from '../lib/Curve.svelte'
   import Clip from '../lib/Clip.svelte'
   import { clip } from '../lib/clip.svelte.ts'
@@ -31,10 +32,13 @@
   import { choiceName } from '../lib/pair.ts'
   import Star from '../lib/Star.svelte'
   import Picture from '../lib/Picture.svelte'
+  import Programme from '../lib/Programme.svelte'
   import Qr from '../lib/Qr.svelte'
+  import Ready from '../lib/Ready.svelte'
   import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
   import Steps from '../lib/Steps.svelte'
+  import Trail from '../lib/Trail.svelte'
   import { adminKey, i18n, number, recall, remember, sharedOut, someOf, t } from '../lib/i18n.svelte.ts'
   import { music } from '../lib/music.svelte.ts'
   import { starPicture } from '../lib/star.svelte.ts'
@@ -49,6 +53,7 @@
   const session = new Session(code, recall(adminKey(code)) ?? '')
 
   let people = $state<HTMLDialogElement>()
+  let pace = $state<HTMLDialogElement>()
   let asking = $state<{ text: string; then: AdminAction } | null>(null)
   let sure = $state<HTMLDialogElement>()
 
@@ -343,7 +348,7 @@
   const countdown = $derived.by(() => {
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
-    if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star') return null
+    if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star' && phase !== 'plan') return null
     const rules = publicInfo()?.rules ?? defaultRules
     const { reveal, ranking } = breaksOf(rules, view.settings)
     const total =
@@ -351,6 +356,8 @@
         ? rules.duel.choice
         : phase === 'star'
           ? rules.star.shown
+          : phase === 'plan'
+            ? planTime(rules, view.settings)
           : phase === 'ranking'
             ? ranking + (view.star ? rules.star.time : 0)
             : phase === 'reveal'
@@ -435,6 +442,13 @@
 {:else}
   <div class={['stage', { lobby: phase === 'lobby', over: view.recap }]}>
     <header>
+      <!-- Always first: where the game is. -->
+      {#if view.round && playing}
+        <b class="where-at number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
+      {:else if view.plan && playing}
+        {const total = $derived(view.plan.filter(({ kind }) => kind).length)}
+        <b class="where-at number">{total === 1 ? t('planRound1') : t('planRounds', { n: total })}</b>
+      {/if}
       {#if game && playing}
         <b>{t('miniGame')}</b>
         <span>{game.name}</span>
@@ -442,7 +456,6 @@
         <b>{t('duel')}</b>
         {#if duel.theme}<span class="theme">{themeName(duel.theme)}</span>{/if}
       {:else if view.round && playing}
-        <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
         <span>{i18n.names.kinds[view.round.kind].name}</span>
         {const theme = $derived(view.round.theme ?? question?.theme)}
         {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
@@ -453,7 +466,7 @@
             {t('question', { n: view.progress.index + 1, total: view.progress.total })}
           </span>
         {/if}
-      {:else}
+      {:else if !playing}
         <b>QuizTV</b>
       {/if}
       <span class="right number">{headcount}</span>
@@ -487,7 +500,7 @@
         <!-- The absent first: they are the ones to look for. -->
         {@render crowd(view.people.toSorted((a, b) => Number(a.here) - Number(b.here)), !!view.solution)}
       {/if}
-      {#if view.paused && phase !== 'reveal' && phase !== 'ranking' && phase !== 'star'}
+      {#if view.paused && phase !== 'reveal' && phase !== 'ranking' && phase !== 'star' && phase !== 'plan'}
         <!-- Nobody uses the pause to think. -->
       {:else if phase === 'lobby'}
         {#if needsFolder}
@@ -514,6 +527,12 @@
           {/if}
           {@render crowd(alone)}
         {/if}
+      {:else if phase === 'plan' && view.plan}
+        <div class="plan-title">
+          <h1 class="question">{t('planTitle')}</h1>
+          <p class="soft"><small>{t('planMayChange')}</small></p>
+        </div>
+        <Programme steps={view.plan} teams={!!view.teams?.length} double={view.options.lastDouble} />
       {:else if view.interlude && game && phase === 'intro'}
         <div class="big">
           <h1 class="pop">{game.name}</h1>
@@ -848,6 +867,7 @@
           </div>
         {/if}
         <div class="choice">
+          {#if view.plan && view.round}<Trail steps={view.plan} at={view.round.index} />{/if}
           {#if view.duel}
             <h2 class="pop">
               {t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}
@@ -899,7 +919,7 @@
         {#if phase === 'lobby'}<span class="soft">{t('scan')}, {t('orType')}</span>{/if}
         <b>{shortAddress}</b>
       </p>
-      {#if playing && phase !== 'ranking'}
+      {#if playing && phase !== 'ranking' && phase !== 'plan'}
         <div class="top"><Standings list={view.standings.slice(0, 5)} /></div>
       {:else if view.recap && view.standings.length > 3}
         <!-- Scrolls, and so takes the focus of the keyboard. -->
@@ -927,6 +947,7 @@
           {/if}
         </span>
       {/if}
+      {#if view.ready && !view.paused}<Ready ready={view.ready} people={view.people} />{/if}
     </div>
 
     <nav>
@@ -942,7 +963,7 @@
           {held ? t('resume') : t('pause')}
         </button>
         <button onclick={() => act({ do: 'next' })}>{t('next')}</button>
-        {#if phase !== 'intro' && phase !== 'ranking' && phase !== 'star'}
+        {#if phase !== 'intro' && phase !== 'ranking' && phase !== 'star' && phase !== 'plan'}
           <button onclick={() => act({ do: 'skip' })}>{t('skip')}</button>
         {/if}
       {/if}
@@ -972,6 +993,7 @@
         {t('managePlayers')}
       </button>
       {#if playing}
+        <button onclick={() => pace?.showModal()}>{t('pace')}</button>
         <button onclick={() => confirm(t('stopSure'), { do: 'stop' })}>{t('stop')}</button>
       {:else if phase !== 'closed'}
         <button onclick={() => confirm(t('closeSure'), { do: 'close' })}>{t('closeGame')}</button>
@@ -1055,6 +1077,27 @@
         {/each}
       </ul>
       <button class="main" onclick={() => people?.close()}>{t('close')}</button>
+    </div>
+  </dialog>
+
+  <dialog bind:this={pace} aria-label={t('pace')}>
+    {const lasting = $derived(breaksOf(publicInfo()?.rules ?? defaultRules, view.settings))}
+    <div class="stack">
+      <h2>{t('pace')}</h2>
+      <Break
+        id="pace-reveal"
+        label={t('breakQuestion')}
+        value={lasting.reveal}
+        onset={(reveal) => act({ do: 'breaks', ...lasting, reveal })}
+      />
+      <Break
+        id="pace-ranking"
+        label={t('breakRound')}
+        value={lasting.ranking}
+        onset={(ranking) => act({ do: 'breaks', ...lasting, ranking })}
+      />
+      <p class="soft">{t('paceHelp')}</p>
+      <button class="main" onclick={() => pace?.close()}>{t('close')}</button>
     </div>
   </dialog>
 
@@ -1191,6 +1234,18 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.3em 1em;
+  }
+  .plan-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1em;
+  }
+  .where-at {
+    padding: 0.1em 0.7em;
+    border: 2px solid var(--lamp);
+    border-radius: 99px;
   }
   .right {
     margin-left: auto;

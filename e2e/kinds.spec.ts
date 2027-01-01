@@ -292,7 +292,7 @@ test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
   }
   const played = new Set<Kind>()
   for (let round = 1; round <= 9; round++) {
-    await expect(ana.getByText(`Manche ${round}/9`)).toBeVisible()
+    await expect(ana.getByRole('paragraph').filter({ hasText: `Manche ${round}/9` })).toBeVisible()
     const name = await host.locator('.big h1').innerText()
     const kind = all.find((kind) => kindNames.fr[kind] === name)!
     played.add(kind)

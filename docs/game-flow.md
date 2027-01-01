@@ -10,6 +10,7 @@ phase is a [setting](spec.md#tuning), not a constant.
 | --- | --- | --- | --- |
 | Setup | Admin decides | Settings and estimated duration | |
 | Lobby | Admin decides | Large QR code, live list of players and teams | Nickname, rules, team |
+| [Programme](#programme) | As long as the break between two games, 2 min at most | The rounds and the mini-games, in order | The same, shorter; *I'm ready* |
 | Round intro | 8 s | Kind of round, theme if it has a single one, rule in one sentence | Same sentence; [bonus token](#bonus-token) |
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
@@ -40,6 +41,40 @@ phase is a [setting](spec.md#tuning), not a constant.
   the letter) and mini-games, which have no penalty, and in *avoid the intruder*, where one only taps what one
   is sure of. A page reloaded before finds it all again.
 
+### Programme
+
+**[D]** When the game starts, before the first round, a page shows the sequence of the rounds and the
+mini-games, each with its rule and, in a game with teams, that of the teams, both in a few words.
+
+- **[P]** The main screen shows all of it without scrolling, at 1920 × 1080, even with 20 rounds and ten
+  mini-games: a kind of round that comes again only bears its name. The phones have the same list, without the
+  rules of the teams. A round that counts double is marked.
+- **[P]** Neither the [pot round](#shared-pot) nor the [mystery star](#mystery-star) are announced there. A
+  line says that a round can change, if its questions run out.
+- **[P]** At each round ranking, the main screen shows that sequence in one or two lines of numbers, what is
+  over, what was really played and what comes next.
+- **[P]** It lasts as long as the break between two games, and `phases.plan` of the
+  [rules file](spec.md#tuning) at most, 2 minutes; zero removes the page. *Next*, or everybody
+  [ready](#im-ready), ends it. *Pause* and *Stop* work as in a reveal. Whoever joins meanwhile arrives after
+  the start.
+
+### I'm ready
+
+**[D]** On every page between two questions, a button of the phones says *I'm ready*. Once all have tapped it,
+the game goes on at once.
+
+- **[P]** These pages are the programme, the reveals, those of a mini-game and of a duel included, and the
+  round rankings. All means every connected player, as for the
+  [end of a question](#1-from-setup-to-podium): an absent one is not waited for, and with nobody connected the
+  game does not go on by itself.
+- **[P]** A second tap takes it back, as long as the page is there. Each page starts with nobody ready.
+- **[P]** It is the same as *Next*: a theme not chosen is drawn, the names proposed for the star are judged, a
+  duel without an opponent does not take place.
+- **[P]** In a pause, the button is not there and nothing moves; who was ready still is once resumed.
+- **[D]** The main screen tells by a colour who is ready, **[P]** and by a mark, with how many out of how many.
+  Beyond ten players, it only names five of those who are not. The phones have the count, which beyond 50
+  players only follows their own taps.
+
 ### Interludes
 
 A [mini-game](spec.md#mini-games) comes between the ranking of a round and the intro of the next one. **[P]**
@@ -54,7 +89,7 @@ A [mini-game](spec.md#mini-games) comes between the ranking of a round and the i
    each had right and its points; on each phone, how many it had right, item by item.
 
 - The main screen shows all of it without scrolling, at 1920 × 1080. Both screens say *Mini-game* in the place
-  of the numbers of the round and question.
+  of the number of the question.
 - The ranking of a round and the reveal of an interlude say what comes next, with its rule.
 - **[P]** No video plays under a mini-game or a duel: a clip that comes next is only loaded after it, and its
   question waits.
@@ -75,7 +110,7 @@ A [duel](spec.md#duels) comes right after the ranking where it was asked for. **
 4. *Reveal*: that of a question with four choices, as long as the break between two games. Both screens say who has won the duel.
 
 - **[D]** On the phones, the two sides see that they play the duel, the others that they play for normal
-  points. **[P]** The screens say *Duel* in the place of the numbers of the round and question.
+  points. **[P]** The screens say *Duel* in the place of the number of the question.
 - *Pause*, *Next*, *Skip* and *Flag* work as on a question; *Next* during the choice of the theme draws it,
   and after *Skip* the game goes on without the duel.
 
@@ -128,10 +163,11 @@ With the [mystery star](spec.md#mystery-star) switched on. **[P]**
   of the home page, of the setup and of the page to join.
 - **[D]** The setup shows an estimated duration at the top, next to the number of rounds, updated at each
   change. **[P]** For each round: intro + ranking + number of questions × (reading + 75 % of the limit +
-  reveal), since questions end early. *Categories* adds 15 s per letter for the vote, which has no
-  limit. Each mini-game adds its intro, reading and ranking, and 75 % of the average of their limits; the
-  mystery star, its 10 seconds per ranking and as many before the podium. Duels are left out: nobody knows
-  whether they will be asked for.
+  reveal), since questions end early; the ranking that the last round does not have stands for the
+  [programme](#programme). *Categories* adds 15 s per letter for the vote, which has no limit. Each mini-game
+  adds its intro, reading and ranking, and 75 % of the average of their limits; the mystery star, its 10
+  seconds per ranking and as many before the podium. Duels are left out: nobody knows whether they will be
+  asked for.
 - **[D]** Each of the two [breaks](spec.md#8-content-and-settings) has a line with two buttons, shorter and
   longer, **[P]** by steps. **[D]** Each kind of round switched on has its number of questions, with a button
   to take one away and one to add one. *Short*, *medium* and *long* each show the number of questions of the
@@ -192,6 +228,11 @@ size, the running timer and the admin buttons.
 - **[D]** While a question runs, nothing on the main screen tells who answered what; **[P]** only how many
   did, how far each side has gone in a mini-game, which of the two sides have answered in a duel, and how many
   have finished voting in *categories*, and who has not.
+
+- **[D]** The top bar says continuously where the game is, *Round 4/16* first, from the first round to the
+  podium: in the questions, reveals, rankings, pauses, **[P]** mini-games and duels, which keep the number of
+  the round that they follow. The phones have it too, above the number of the question. The programme says how
+  many rounds there are.
 
 ### Where to look
 
@@ -420,6 +461,7 @@ rules file:
 | --- | --- |
 | Pause / Resume | See below. **[P]** The space bar does the same |
 | Next | Ends the current phase now. **[P]** During a question, only the answers already received count |
+| Pace | **[D]** Changes the two [breaks](spec.md#8-content-and-settings) during the game: see below |
 | Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
 | Flag | Marks the last revealed question for review |
 | Sound | Mutes or unmutes this main screen; next to it, its volume |
@@ -431,6 +473,9 @@ rules file:
   [players](#absent-players). **[P]** The question is hidden and answers are locked, so nobody uses the pause
   to think; answers already sent are kept, and paused time is not counted. Resuming gives a 3-second
   countdown, during which it can be paused again. A pause during the reveal keeps it on screen.
+- **[D]** *Pace* opens the two lines of the setup, after a question and between two games, with the same two
+  buttons and bounds. **[P]** A change applies at once, for the rest of the game and to the break that is
+  running, paused or not: it ends as if it had always had that length, at once if that time is over.
 - **[P]** The main screen can be open in several tabs of the admin's browser, for one who plays on the same
   phone, each with its own [sound](#sounds) button. Any other browser is told that the game was created
   elsewhere.

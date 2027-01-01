@@ -4,6 +4,17 @@ import type { MiniGame, Shape, stroopColours } from '../../../shared/minigames.t
 import type { Difficulty, Kind, Lang } from '../../../shared/types.ts'
 
 const fr = {
+  planTitle: 'Au programme',
+  planRounds: '{n} manches',
+  planRound1: '1 manche',
+  planMayChange: 'Une manche peut changer, si ses questions s’épuisent.',
+  ready: 'Je suis prêt',
+  readyCount: 'Prêts : {n}/{total}',
+  readyYes: 'Prêt',
+  readyNo: 'Pas encore prêt',
+  readyMore: 'et {n} de plus',
+  pace: 'Rythme',
+  paceHelp: 'Le changement vaut tout de suite, pour la pause en cours aussi.',
   tagline: 'À jouer ensemble, chacun sur son téléphone.',
   gameCode: 'Code de la partie',
   createGame: 'Créer une partie',
@@ -100,7 +111,6 @@ const fr = {
   waitStart: 'La partie va bientôt commencer.',
   round: 'Manche {n}/{total}',
   question: 'Question {n}/{total}',
-  questionShort: '{n}/{total}',
   double: 'Points doublés',
   getReady: 'Prépare-toi…',
   chooseRisk: 'Choisis ton risque',
@@ -599,6 +609,17 @@ const fr = {
 type Key = keyof typeof fr
 
 const en: Record<Key, string> = {
+  planTitle: 'Coming up',
+  planRounds: '{n} rounds',
+  planRound1: '1 round',
+  planMayChange: 'A round can change, if its questions run out.',
+  ready: 'I’m ready',
+  readyCount: 'Ready: {n}/{total}',
+  readyYes: 'Ready',
+  readyNo: 'Not ready yet',
+  readyMore: 'and {n} more',
+  pace: 'Pace',
+  paceHelp: 'A change applies at once, to the running break too.',
   tagline: 'Play together, each on your own phone.',
   gameCode: 'Game code',
   createGame: 'Create a game',
@@ -695,7 +716,6 @@ const en: Record<Key, string> = {
   waitStart: 'The game will start soon.',
   round: 'Round {n}/{total}',
   question: 'Question {n}/{total}',
-  questionShort: '{n}/{total}',
   double: 'Double points',
   getReady: 'Get ready…',
   chooseRisk: 'Choose your risk',

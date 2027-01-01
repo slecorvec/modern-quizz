@@ -350,8 +350,8 @@ export const withServer = ({ rules, library, publicUrl, tmdbKey, name = '127.0.0
     },
   })
 
-/** Phases that only the admin ends, so that a test has the time to look. */
-export const stillPhases = { intro: 60, reading: 60, reveal: 60, ranking: 60, themeChoice: 60 }
+/** Phases that only the admin ends, so that a test has the time to look; the programme has its own tests. */
+export const stillPhases = { plan: 0, intro: 60, reading: 60, reveal: 60, ranking: 60, themeChoice: 60 }
 
 export const smallThemes = ['Fleuves', 'Lacs', 'Mers', 'Monts', 'Villes']
 

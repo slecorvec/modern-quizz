@@ -318,7 +318,10 @@ adjust after real games.
   the duels, tokens, pot or star has none.
 - **[D]** Two breaks are set too: after each question, 1 minute by default; between two games (after a round,
   a mini-game or a duel), 2 minutes by default. **[P]** From 5 seconds to 5 minutes. During the second, both
-  screens name what comes next, with its rule. *Next* ends a break at once.
+  screens name what comes next, with its rule. *Next* ends a break at once, **[D]** and so do the players, once
+  all are [ready](game-flow.md#im-ready). **[D]** The admin can change both
+  [during the game](game-flow.md#4-admin-controls).
+- **[D]** The game opens on its [programme](game-flow.md#programme): its rounds and mini-games, with their rules.
 - **[D]** So is the number of questions of each kind, **[P]** from 1 to 20, by default that of
   [round-types.md](round-types.md#numbers-for-each-round); but the *rising ladder* has 15, the *chain of
   memory* is one chain, and a group of *this one, that one or both* has 12 at most.
@@ -682,8 +685,8 @@ status, are in [pack-format.md](pack-format.md).
 
 - **[D]** The journal of a game says everything that happened in it. A setting gives its level: **[P]** `off`
   writes nothing; `info`, the default, writes the events of the game; `debug` adds what helps to understand a
-  network problem: connections, pages hidden or shown, phones that have loaded a question, phases with their
-  end, messages refused as invalid.
+  network problem: connections, pages hidden or shown, phones that have loaded a question, players who say that
+  they are ready, phases with their end, messages refused as invalid.
 - **[P]** At `info`:
   - the settings; the plan of the game, with its mini-games, shared pot and mystery star; each round and its
     questions; each mini-game;
@@ -695,8 +698,8 @@ status, are in [pack-format.md](pack-format.md).
     at the reveal, the verdict of each player, what each side wins or loses and why;
   - the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
     theme, and who chose it; the ranking after each round, and who gets the free actions;
-  - every command of the admin; pauses and flags; the music, clips and pictures that could not
-    be played; the podium and the end.
+  - every command of the admin; pauses and flags; the music, clips and pictures that could not be played; the
+    breaks ended by the players, all ready; the podium and the end.
 - **[P]** The journal alone is enough to find the final scores again. What players type can neither add a line
   to it nor send a command to the terminal that shows it.
 - **[P]** One file per game, in the data folder, one JSON object per line; after a restart, the game goes on

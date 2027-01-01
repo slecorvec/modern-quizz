@@ -16,6 +16,8 @@ import type {
 
 export type Phase =
   | 'lobby'
+  /** The programme of the game, before its first round. */
+  | 'plan'
   | 'intro'
   | 'loading'
   | 'reading'
@@ -338,6 +340,17 @@ export interface DuelView {
   answered?: { challenger: boolean; opponent: boolean }
 }
 
+/** A step of the game: a round, or the mini-game that comes before that round. Both from 0. */
+export type PlanStep = { round: number; kind: Kind; game?: never } | { round: number; game: MiniGame; kind?: never }
+
+/** During a break: how many of the connected players have said that they are ready. */
+export interface ReadyView {
+  /** Changes with the page: a tap meant for the one before counts for nothing. */
+  page: number
+  count: number
+  total: number
+}
+
 /** Something that is not a round, nor a duel: a mini-game. */
 export interface InterludeView {
   kind: Exclude<Interlude, 'duel'>
@@ -405,6 +418,10 @@ export interface CommonView {
   ladder: LadderView | null
   nextKind: Kind | null
   themeChoice: ThemeChoice | null
+  /** The steps of the game: on its own page, then on the main screen at each ranking. */
+  plan: PlanStep[] | null
+  /** Null outside of a break, where there is something to wait for. */
+  ready: ReadyView | null
 }
 
 export interface Me {
@@ -465,6 +482,8 @@ export interface FoundView {
 export interface PlayerView extends CommonView {
   role: 'player'
   me: Me
+  /** This player has said that they are ready, on this page. */
+  isReady: boolean
   /** False when the player arrived while the question was running. */
   playing: boolean
   /** The player's own, whatever the team has decided. */
@@ -526,7 +545,7 @@ export interface HostView extends CommonView {
   role: 'host'
   settings: Settings
   standings: Standing[]
-  people: { id: string; nick: string; team: string | null; here: boolean }[]
+  people: { id: string; nick: string; team: string | null; here: boolean; ready: boolean }[]
   /** During a vote: how many have finished, out of those who vote. */
   answered: number
   expected: number
@@ -584,6 +603,8 @@ export type FlagReason = 'wrong' | 'ambiguous' | 'wording' | 'hard' | 'other'
 export type AdminAction =
   | { do: 'start' | 'pause' | 'resume' | 'next' | 'skip' | 'stop' | 'close' }
   | { do: 'flag'; reason?: FlagReason }
+  /** The two breaks, in seconds, the running one included. */
+  | { do: 'breaks'; reveal: number; ranking: number }
   /** `id`: a player or a team. */
   | { do: 'adjust'; id: string; by: number }
   | { do: 'rename'; id: string; name: string }
@@ -598,6 +619,8 @@ export type ClientMessage =
   | { type: 'ping'; at: number }
   | { type: 'visible'; visible: boolean }
   | { type: 'ready'; question: number }
+  /** "I'm ready", or not any more, for the page of that number. */
+  | { type: 'go'; page: number; on: boolean }
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
   /** "Categories": is that word valid? */
   | { type: 'vote'; question: number; word: number; ok: boolean }

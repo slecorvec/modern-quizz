@@ -15,9 +15,11 @@ import type {
   Options,
   Phase,
   PictureView,
+  PlanStep,
   PlayerView,
   QuestionView,
   Race,
+  ReadyView,
   SideView,
   Solution,
   Spread,
@@ -32,7 +34,7 @@ import { pairChoices } from '../shared/pair.ts'
 import { categoryNames, perLetter } from '../shared/letters.ts'
 import { playFits, readMini } from '../shared/minigames.ts'
 import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
-import { breaksOf, readingOf, rewind, type Rules } from '../shared/rules.ts'
+import { breaksOf, planTime, readingOf, rewind, type Rules } from '../shared/rules.ts'
 import { judge, placed, pointsOf, rightLabel, type Deal, type SideResult } from '../shared/scoring.ts'
 import { makeSudoku, readSudoku, sudokuKey } from '../shared/sudoku.ts'
 import { drawPot, leastSides, potKinds, potShare } from '../shared/pot.ts'
@@ -129,6 +131,10 @@ const maxTargets = 30
 const leastTracks = 4
 /** The rounds whose questions wait for the main screen: it must have their excerpt or their picture. */
 const waits = (kind: Kind | Interlude | undefined) => isPlayed(kind) || kind === 'picture'
+/** The pages between two questions or two games, where each player can say that they are ready. */
+const breaks: Phase[] = ['plan', 'reveal', 'ranking']
+/** Beyond, each tap is not told to all the phones, only to the main screen. */
+const mostTold = 50
 /** The round ends after that many excerpts or pictures in a row that it cannot have. */
 const maxFailures = 3
 
@@ -300,6 +306,8 @@ export interface GameState {
   /** To come, drawn at the start; then the one being played. Absent without mini-games. */
   interludes?: Planned[]
   interlude?: Running | null
+  /** All those drawn at the start, for the programme. Absent from the games saved before it. */
+  games?: Pick<Planned, 'game' | 'round'>[]
   /** At a ranking, who can ask for a duel; then against whom. Null or absent: nobody can. */
   duel?: { challenger: string; opponent: string | null } | null
   /** The one that must not come twice in a row, a sudoku in between or not. */
@@ -361,6 +369,7 @@ interface Presence {
 }
 
 const running: Phase[] = [
+  'plan',
   'intro',
   'loading',
   'reading',
@@ -389,6 +398,9 @@ export class Game {
   private readonly lists: WordLists
   private readonly presence = new Map<string, Presence>()
   private readonly ready = new Map<string, number>()
+  /** Who has said "I'm ready" on the page of that number. Not saved: after a restart, the game is paused. */
+  private readonly going = new Set<string>()
+  private page = 0
   /** Mini-game: how many answers each player has given, for the main screen only. */
   private readonly progress = new Map<string, number>()
   private lastHere = ''
@@ -513,7 +525,7 @@ export class Game {
       // A vote saved by another version had been shared out otherwise.
       if (current?.vote) current.vote = this.ballots(current.vote.words)
       if (phase === 'vote') this.enter(phase, null)
-      else this.enter(phase, phase === 'reveal' ? this.revealTime() : this.rules.phases.intro)
+      else this.enter(phase, this.breakTime() ?? this.rules.phases.intro)
     }
     this.pause()
   }
@@ -704,6 +716,8 @@ export class Game {
   private enterUntil(phase: Phase, endsAt: number | null) {
     this.state.phase = phase
     this.state.endsAt = endsAt
+    this.going.clear()
+    this.page++
     this.log('phase', { phase, endsAt: endsAt && new Date(endsAt).toISOString() }, 'debug')
     this.arm()
     this.events.changed()
@@ -729,6 +743,8 @@ export class Game {
 
   private advance() {
     switch (this.state.phase) {
+      case 'plan':
+        return this.beginRound()
       case 'intro':
         return this.choosing() ? this.settleDuelTheme() : this.enterLoading()
       case 'loading':
@@ -762,7 +778,7 @@ export class Game {
       // A phone is noticed missing a few seconds after it left.
       else this.emptySince ??= now - rules.network.droppedAfter * 1000
       // Phones go to sleep during a break: the game only waits for them once it is over.
-      const waited = !['reveal', 'ranking', 'star'].includes(state.phase)
+      const waited = !breaks.includes(state.phase) && state.phase !== 'star'
       if (waited && this.emptySince && now - this.emptySince >= rules.network.pauseWhenEmptyAfter * 1000) {
         this.emptySince = null
         this.pause(true)
@@ -777,7 +793,7 @@ export class Game {
       this.lastHere = here
       this.notePresence(now)
       // A side decides without its absent members, and may be looked at.
-      if (this.observed() || (state.phase === 'ranking' && state.duel)) this.events.changed()
+      if (this.observed() || this.readyView()) this.events.changed()
       else this.events.progressed([])
     }
     this.checkProgress()
@@ -786,7 +802,12 @@ export class Game {
   /** Moves on as soon as nobody is left to wait for. */
   private checkProgress() {
     const { state } = this
-    if (state.paused || !state.current) return
+    if (state.paused) return
+    if (this.allReady()) {
+      this.log('all-ready', { phase: state.phase, players: this.going.size })
+      return this.advance()
+    }
+    if (!state.current) return
     if (state.phase === 'loading') {
       const waited = state.players.filter(({ id }) => this.here(id))
       const all = waited.every(({ id }) => (this.ready.get(id) ?? 0) >= state.current!.id)
@@ -821,14 +842,18 @@ export class Game {
     state.plan = this.plan()
     if (state.plan.length === 0) return
     state.interludes = drawInterludes(this.rules, state.settings, state.plan)
-    const games = state.interludes.map(({ game, round }) => ({ game, round: round + 1 }))
+    state.games = state.interludes.map(({ game, round }) => ({ game, round }))
+    const games = state.games.map(({ game, round }) => ({ game, round: round + 1 }))
     const pot = drawPot(state.settings, state.plan)
     if (pot !== undefined) state.pot = pot
     this.freezeTeams()
     const sides = this.standings().map(({ id, name, team }) => ({ id, name, members: team?.members }))
     this.log('started', { plan: state.plan, games, pot: pot === undefined ? undefined : pot + 1, sides })
     this.takeStar(1)
-    this.beginRound()
+    const time = planTime(this.rules, state.settings)
+    if (time === 0) return this.beginRound()
+    this.enter('plan', time)
+    this.events.save()
   }
 
   private used() {
@@ -2349,6 +2374,70 @@ export class Game {
     return this.state.interlude ? ranking : reveal
   }
 
+  /** How long the running break lasts in all; null outside of a break. */
+  private breakTime(): number | null {
+    const { phase, settings } = this.state
+    if (phase === 'plan') return planTime(this.rules, settings)
+    if (phase === 'reveal') return this.revealTime()
+    if (phase !== 'ranking') return null
+    return breaksOf(this.rules, settings).ranking + (this.hidden() ? this.rules.star.time : 0)
+  }
+
+  /** The admin changes the two breaks: the running one ends as if it had always lasted that long. */
+  private setBreaks(reveal: number, ranking: number) {
+    const { state } = this
+    const before = this.breakTime()
+    state.settings.breaks = { reveal, ranking }
+    const after = this.breakTime()
+    if (before === null || after === null || state.endsAt === null) return
+    state.endsAt = Math.max(state.paused?.at ?? Date.now(), state.endsAt + (after - before) * 1000)
+    this.arm()
+  }
+
+  // --- "I'm ready" -------------------------------------------------------------------------
+
+  /** For the page that the phone was showing. */
+  setReady(id: string, page: number, on: boolean) {
+    const { state } = this
+    if (!this.byId(id) || page !== this.page || !breaks.includes(state.phase) || state.paused) return
+    if (on === this.going.has(id)) return
+    this.going[on ? 'add' : 'delete'](id)
+    this.log('go', { ...this.who(id), on }, 'debug')
+    if (state.players.length > mostTold) this.events.progressed([id])
+    else this.events.changed()
+    this.checkProgress()
+  }
+
+  /** The connected players, and those of them who are ready. */
+  private readyView(): ReadyView | null {
+    const { phase, players } = this.state
+    if (!breaks.includes(phase)) return null
+    const here = players.filter(({ id }) => this.here(id))
+    const count = here.filter(({ id }) => this.going.has(id)).length
+    return { page: this.page, count, total: here.length }
+  }
+
+  private allReady(): boolean {
+    const ready = this.going.size > 0 ? this.readyView() : null
+    return !!ready && ready.count > 0 && ready.count === ready.total
+  }
+
+  // --- Programme ---------------------------------------------------------------------------
+
+  /** The rounds as they were played, then as planned, and the mini-games between them. */
+  private steps(): PlanStep[] {
+    const { state } = this
+    const { plan, roundIndex, rankings = [], games = state.interludes ?? [] } = state
+    const kindAt = (round: number) =>
+      (round === roundIndex ? (this.mainRound()?.kind as Kind) : rankings.find((one) => one.round === round)?.kind) ??
+      (round === roundIndex + 1 ? this.kindOfRound(round) : null) ??
+      plan[round]!
+    return plan.flatMap((_, round): PlanStep[] => [
+      ...games.filter((one) => one.round === round).map(({ game }) => ({ round, game })),
+      { round, kind: kindAt(round) },
+    ])
+  }
+
   /** Is there another question in this round? A ladder that nobody climbs any more is over. */
   private goesOn({ keys, index, climbs } = this.state.round!): boolean {
     return index + 1 < keys.length && (!climbs || this.climbing(climbs) > 0)
@@ -2515,8 +2604,8 @@ export class Game {
       ...(state.duel && { duel: this.nameOf(state.duel.challenger) }),
       ...(star && { star }),
     })
-    const { ranking: time } = breaksOf(rules, state.settings)
-    this.enter('ranking', time + (star ? rules.star.time : 0))
+    state.phase = 'ranking'
+    this.enter('ranking', this.breakTime())
     this.events.save()
   }
 
@@ -2639,6 +2728,9 @@ export class Game {
         if (side) this.log('adjusted', { id: side.id, name: this.nameOf(side.id), score: side.score })
         break
       }
+      case 'breaks':
+        this.setBreaks(action.reveal, action.ranking)
+        break
       case 'rename': {
         const player = this.byId(action.id)
         const team = state.teams.find(({ id }) => id === action.id)
@@ -2662,6 +2754,7 @@ export class Game {
         this.dropEmptyTeams()
         this.forgetActions()
         this.forgetDuel()
+        this.going.delete(action.player)
         this.checkProgress()
         break
     }
@@ -3485,6 +3578,8 @@ export class Game {
       ladder: this.ladderView(),
       nextKind: state.phase === 'ranking' || (state.phase === 'reveal' && this.playsBetween()) ? this.kindOfRound(state.roundIndex + 1) : null,
       themeChoice: state.phase === 'ranking' ? state.themeChoice : null,
+      plan: state.phase === 'plan' ? this.steps() : null,
+      ready: this.readyView(),
     }
   }
 
@@ -3535,6 +3630,7 @@ export class Game {
         rank: standings.find((standing) => standing.id === side.id)!.rank,
         recovery: player.recovery,
       },
+      isReady: this.going.has(id),
       playing: participants.includes(id),
       answer: outcome?.answer ?? state.current?.answers[id]?.answer ?? null,
       mates: this.matesView(player),
@@ -3618,7 +3714,9 @@ export class Game {
         nick,
         team,
         here: this.here(id),
+        ready: this.going.has(id),
       })),
+      plan: common.plan ?? (state.phase === 'ranking' ? this.steps() : null),
       answered,
       expected,
       doubts:

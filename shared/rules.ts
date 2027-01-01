@@ -26,6 +26,13 @@ export const breaksOf = (rules: Rules, { breaks }: Pick<Settings, 'breaks'>) => 
   ranking: breaks?.ranking ?? rules.phases.ranking,
 })
 
+/**
+ * Seconds for the programme of the game, before its first round: a break between two games, or less when the
+ * rules file says so; zero: no such page.
+ */
+export const planTime = (rules: Rules, settings: Pick<Settings, 'breaks'>) =>
+  Math.min(rules.phases.plan, breaksOf(rules, settings).ranking)
+
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   const rules = merge(base, withoutRetired(custom), 'rules') as Rules

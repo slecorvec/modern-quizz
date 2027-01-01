@@ -185,6 +185,10 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
     }
     case 'duel-cancelled':
       return [who, `cancels the duel: ${f['reason']}`]
+    case 'go':
+      return [who, f['on'] ? 'is ready' : 'is not ready any more']
+    case 'all-ready':
+      return [who, `all ready (${f['players']}): the game goes on`]
     case 'cancelled':
       return [who, `cancels question ${f['question']} (${f['key']})`, ranked(f['ranking'])]
     case 'podium':

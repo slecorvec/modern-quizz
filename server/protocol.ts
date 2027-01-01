@@ -45,10 +45,13 @@ const answer = {
 
 const reason = { enum: ['wrong', 'ambiguous', 'wording', 'hard', 'other'] }
 
+const pause = { type: 'integer', minimum: breakSteps[0], maximum: breakSteps.at(-1) }
+
 const action = {
   oneOf: [
     object({ do: { enum: ['start', 'pause', 'resume', 'next', 'skip', 'stop', 'close'] } }),
     object({ do: word('flag'), reason }, ['reason']),
+    object({ do: word('breaks'), reveal: pause, ranking: pause }),
     object({
       do: word('adjust'),
       id: text(40),
@@ -95,6 +98,7 @@ export const clientMessage = {
     object({ type: word('ping'), at: { type: 'number' } }),
     object({ type: word('visible'), visible: { type: 'boolean' } }),
     object({ type: word('ready'), question: integer }),
+    object({ type: word('go'), page: integer, on: { type: 'boolean' } }),
     object({ type: word('answer'), question: integer, answer, seconds: { type: 'number' } }),
     object({ type: word('vote'), question: integer, word: integer, ok: { type: 'boolean' } }),
     object({ type: word('voted'), question: integer }),
@@ -136,8 +140,6 @@ const questions = object(
   ),
   sized,
 )
-
-const pause = { type: 'integer', minimum: breakSteps[0], maximum: breakSteps.at(-1) }
 
 export const gameSettings = object({
   lang: { enum: langs },
