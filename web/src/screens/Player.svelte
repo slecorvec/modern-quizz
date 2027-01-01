@@ -31,6 +31,8 @@
   import { choiceName } from '../lib/pair.ts'
   import Picks from '../lib/Picks.svelte'
   import Recall from '../lib/Recall.svelte'
+  import Programme from '../lib/Programme.svelte'
+  import ReadyButton from '../lib/ReadyButton.svelte'
   import Rules from '../lib/Rules.svelte'
   import Standings from '../lib/Standings.svelte'
   import Steps from '../lib/Steps.svelte'
@@ -631,27 +633,35 @@
       <button class="quiet who" onclick={() => menu?.showModal()} aria-label={t('menu')}>
         {#if view.me.team}<Badge badge={view.me.team.badge} />{/if}
         <b>{view.me.team?.name ?? view.me.nick}</b>
-        <span class="number">{t('pointsShort', { n: view.me.score })}</span>
-        <span class="number soft">{ordinal(view.me.rank)}</span>
+        <span class="mine">
+          <span class="number">{t('pointsShort', { n: view.me.score })}</span>
+          <span class="number soft">{ordinal(view.me.rank)}</span>
+        </span>
       </button>
+      {#snippet at()}
+        {#if view.round}<b>{t('round', { n: view.round.index + 1, total: view.round.total })}</b>{/if}
+      {/snippet}
       {#if view.interlude}
-        <span class="soft progress">{t('miniGame')}</span>
+        <span class="soft progress number">{@render at()}<span>{t('miniGame')}</span></span>
       {:else if duel && view.phase !== 'podium'}
-        <span class="soft progress">{t('duel')}</span>
+        <span class="soft progress number">{@render at()}<span>{t('duel')}</span></span>
         {#if duel.theme}<small class="own-theme">{themeName(duel.theme)}</small>{/if}
       {:else if view.progress && view.phase !== 'podium'}
-        <span class="soft number progress">
+        <span class="soft number beside">
           <!-- One above the other: a nickname needs the width. -->
           <span class="times">
             {#if view.round?.double}<b class="double">×2</b>{/if}
             {#if view.token?.by && !view.token.back}<b class="double">×{number(rules.tokens.gain)}</b>{/if}
           </span>
-          {t('questionShort', { n: view.progress.index + 1, total: view.progress.total })}
+          <span class="progress">{@render at()}{t('question', { n: view.progress.index + 1, total: view.progress.total })}</span>
         </span>
         <!-- The theme of a whole round is given at its intro. -->
         {#if !view.round?.theme && question?.theme}
           <small class="own-theme">{themeName(question.theme)}</small>
         {/if}
+      {:else if view.plan}
+        {const total = $derived(view.plan.filter(({ kind }) => kind).length)}
+        <b class="soft progress number">{total === 1 ? t('planRound1') : t('planRounds', { n: total })}</b>
       {/if}
       <button
         class="quiet book"
@@ -725,7 +735,7 @@
       <p class="soft">{view.phase === 'closed' ? t('gameClosed') : t('thanks')}</p>
       {#if view.recap}<MyRecap recap={view.recap} me={view.me} />{/if}
     </section>
-  {:else if view.paused && !view.paused.resumeAt && !['reveal', 'ranking', 'star'].includes(view.phase)}
+  {:else if view.paused && !view.paused.resumeAt && !['reveal', 'ranking', 'star', 'plan'].includes(view.phase)}
     <section class="center">
       <Look />
       <h1>{t('paused')}</h1>
@@ -801,6 +811,12 @@
         <b>{view.me.recovery}</b>
       </p>
       <Vibrations />
+    </section>
+  {:else if view.phase === 'plan' && view.plan}
+    <section class="center">
+      <Look />
+      <h1>{t('planTitle')}</h1>
+      <Programme steps={view.plan} double={view.options.lastDouble} phone />
     </section>
   {:else if view.phase === 'intro' && view.round}
     <section class="center">
@@ -1355,6 +1371,9 @@
       {/if}
     </section>
   {/if}
+  {#if view?.ready && !view.paused}
+    <ReadyButton ready={view.ready} on={view.isReady} onset={(page, on) => session.sayReady(page, on)} />
+  {/if}
 </main>
 
 {#if view?.rivals}
@@ -1447,9 +1466,25 @@
     text-align: left;
     line-height: 1.15;
   }
+  /* Where the game is, above the number of the question. */
   .progress {
+    display: grid;
+    justify-items: end;
     margin-left: auto;
+    font-size: 0.9rem;
+    line-height: 1.15;
     white-space: nowrap;
+  }
+  .beside {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: auto;
+  }
+  /* Two lines, like the place in the game beside it: the name needs the width. */
+  .mine {
+    display: grid;
+    line-height: 1.15;
   }
   .who .number {
     white-space: nowrap;

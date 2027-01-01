@@ -613,6 +613,8 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.seen(player, pagesOf(game, player).some(({ visible }) => visible))
       case 'ready':
         return game.markReady(player, message.question)
+      case 'go':
+        return game.setReady(player, message.page, message.on)
       case 'vote':
         return game.vote(player, message.question, message.word, message.ok)
       case 'progress':

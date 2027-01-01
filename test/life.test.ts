@@ -95,8 +95,27 @@ it('[TIME-03] a phone that reconnects gets the next question at once', async () 
   const { say } = await host(game)
   const { key } = await phone(game.code, 'Ana')
   await say({ type: 'admin', action: { do: 'start' } })
+  // Past the programme: there is a question to come.
+  await say({ type: 'admin', action: { do: 'next' } })
   const back = await talk({ type: 'hello', role: 'player', code: game.code, key })
   expect(back.heard.map(({ type }) => type)).toContain('prepare')
+})
+
+it('[PACE-03] the breaks keep the bounds of the setup, and obey the admin only', async () => {
+  const { create, host, phone } = await serve()
+  const game = await create()
+  const ask = (reveal: unknown) => ({ type: 'admin', action: { do: 'breaks', reveal, ranking: 60 } })
+  const breaks = async () => (await host(game)).view<HostView>().settings.breaks
+  const before = await breaks()
+  for (const wrong of [4, 301, '60', 20.5]) {
+    const { say, closed } = await host(game)
+    await say(ask(wrong))
+    expect(closed()).toBe(true)
+  }
+  await (await phone(game.code, 'Ana')).say(ask(20))
+  expect(await breaks()).toEqual(before)
+  await (await host(game)).say(ask(20))
+  expect(await breaks()).toEqual({ reveal: 20, ranking: 60 })
 })
 
 it('[BACK-12] a closed game does not come back', async () => {

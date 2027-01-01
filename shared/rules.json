@@ -1,5 +1,6 @@
 {
   "phases": {
+    "plan": 120,
     "intro": 8,
     "reading": 3,
     "vote": 20,

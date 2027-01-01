@@ -197,6 +197,9 @@ export class Session {
     this.error = null
     if (question !== undefined) this.client.send({ type: 'lifeline', question, ...use })
   }
+  sayReady(page: number, on: boolean) {
+    this.client.send({ type: 'go', page, on })
+  }
   claim() {
     this.client.send({ type: 'claim' })
   }

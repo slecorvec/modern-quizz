@@ -114,7 +114,7 @@ async function until(test: () => boolean, what: string, ms = 15_000) {
 const everyKind = kinds.filter((kind) => kind !== 'flags')
 
 const quick = mergeRules({
-  phases: { intro: 0.3, reading: 1, vote: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
+  phases: { plan: 0, intro: 0.3, reading: 1, vote: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
   network: { readyWait: 2 },
   kinds: {
     risk: { questions: 2, limit: 4 },

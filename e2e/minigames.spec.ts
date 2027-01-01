@@ -214,7 +214,7 @@ for (const game of miniGames) {
     await whole(ana, `mini-${game}-reveal`)
     await readable(host, ana, bob)
     await next(host)
-    await expect(ana.getByText('Manche 2/2')).toBeVisible()
+    await expect(ana.locator('header')).toContainText('Manche 2/2')
     await expect(ana.getByText('Mini-jeu')).toHaveCount(0)
   })
 }

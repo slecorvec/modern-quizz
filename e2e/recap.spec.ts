@@ -58,6 +58,8 @@ function played({ teams, alone, library: own = library, plan: order = plan }: Ca
   const next = () => game.admin({ do: 'next' })
   next()
   game.admin({ do: 'start' })
+  // Past the programme.
+  next()
   // The order of the rounds is drawn: this one is wanted.
   state.plan = order
   if (state.round!.kind !== order[0]) {

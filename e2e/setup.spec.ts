@@ -260,7 +260,7 @@ test('[SETUP-13] sudoku alone, from an older setup page', async ({ page, browser
   await expect(page.locator('.big h1')).toHaveText(sudoku)
 })
 
-const usual = withServer({})
+const usual = withServer({ rules: { phases: { plan: 0 } } })
 usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) => {
   await openSetup(page)
   for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await kindBox(page, kind).uncheck()
@@ -280,7 +280,7 @@ usual('[SETUP-02] the breaks, a minute then two', async ({ page }) => {
   await expect(time(page, 'Entre deux jeux').locator('output')).toHaveText('2 min')
 })
 
-withServer({ rules: { kinds: { truefalse: { questions: 2 } } } })(
+withServer({ rules: { phases: { plan: 0 }, kinds: { truefalse: { questions: 2 } } } })(
   '[SETUP-25] the breaks follow what is chosen',
   async ({ page, browser }) => {
     await openSetup(page)

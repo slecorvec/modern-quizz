@@ -158,7 +158,8 @@ describe('sub-themes', () => {
     game.restore()
     const seen = new Set<string>()
     browse({ ...table, game, state: game.state }, ({ state }) => {
-      for (const key of state.round!.keys) seen.add(library.subOf('fr', library.get('fr', key)!)!)
+      // None during the programme.
+      for (const key of state.round?.keys ?? []) seen.add(library.subOf('fr', library.get('fr', key)!)!)
     })
     game.dispose()
     expect([...seen].toSorted()).toEqual(['magic', 'rest'])

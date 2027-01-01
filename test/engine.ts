@@ -12,11 +12,15 @@ interface Options {
   teams?: Record<string, number[]>
   library?: ReturnType<typeof testLibrary>
   rules?: Rules
+  /** With the programme, before the first round: most tests begin at its intro. */
+  plan?: boolean
 }
 
 /** A game in its lobby. The tests that use it replace the clock with `vi.useFakeTimers`. */
 export function lobby(options: Options = {}) {
-  const { nicks = ['Ana'], teams = {}, library = testLibrary(), rules = defaultRules } = options
+  const { nicks = ['Ana'], teams = {}, library = testLibrary(), plan = false } = options
+  const given = options.rules ?? defaultRules
+  const rules = plan ? given : { ...given, phases: { ...given.phases, plan: 0 } }
   const withTeams = options.teams !== undefined
   // Shorter than those of the rules, which FLOW-03 checks.
   const breaks = { reveal: 10, ranking: 15 }

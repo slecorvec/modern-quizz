@@ -6,7 +6,7 @@
   let { id, label, tip, value, onset }: {
     id: string
     label: string
-    tip: string
+    tip?: string
     value: number
     onset: (seconds: number) => void
   } = $props()
