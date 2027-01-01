@@ -311,7 +311,7 @@ Five items. An order is worth 20 points for each item at its exact place.
 | LINE-03 | First order of 100 questions, on phones and main screen | Same on all screens, never the right one | G3, R | unit |
 | LINE-04 | Send an order with an item twice, four items, six items, or a place that does not exist | Refused; the player can still answer | R | unit |
 | LINE-05 | One player drags an item, taps another and its new place, then sends. A second moves an item, reloads, waits. A third touches nothing | The order follows. *Send* is possible only once an item has moved. At the limit the second order is sent; the third player passes | G1, R | e2e |
-| LINE-06 | The reveal; on a phone 320 px wide, a player who had one item out of five at its place, another who passed | On the main screen, the right order with its values, and how many players placed each item. On the first phone, five lines with the player's own item and the right one next to it, with its value, each marked right or wrong, and how many are right; nothing overflows. On the second, the right order alone | G3 | e2e |
+| LINE-06 | The reveal; on a phone 320 px wide, a player who had three items out of five at their place, another who passed | On the main screen, the right order with its values, and how many players placed each item. On the first phone, five lines with the player's own item and the right one next to it, with its value, each marked right or wrong, and how many are right; nothing overflows. On the second, the right order alone | G3 | e2e |
 | LINE-07 | A team at the limit: nothing placed, three items, then all five | 100 | S7 | unit |
 | LINE-08 | Read the two ends in every `direction` of the packs, in both languages, then in sentences of another form | "Du plus ancien au plus récent" → "Le plus ancien", "Le plus récent"; "De la plus courte à la plus longue" → "La plus courte", "La plus longue"; "From the oldest to the newest" → "The oldest", "The newest". Two ends for every pack sentence, none for the others | R | unit |
 | LINE-09 | A timeline on the phone while ordering, on the main screen, and at the reveal on both; then a `direction` without ends | Everywhere, the first end above the first place, the second below the last. Without ends, the sentence instead | R | e2e |
@@ -423,7 +423,7 @@ a team is named.
 | BAC-11 | Eight players write five unknown words each, all different; then twelve players; then 300 players | Each of the eight judges the 35 words of the others. Of twelve, each has 40 words to judge, never one's own, and no word has three voters more than another. With 300, the sharing takes less than two seconds of processor | R | unit |
 | BAC-12 | A lone player, or a single team, writes unknown words; two sides write only the same unknown word; two sides write only known words | Accepted without a vote: the reveal comes right after the question | R | unit |
 | BAC-13 | Vote for a word of one's own side, a word not given to the phone, another question, after the end, or as a player who arrived during the vote | Nothing counts, and the phone is not left waiting | R | unit |
-| BAC-14 | During the vote, in separate questions: everybody votes; nobody does anything for ten minutes, then one player has judged every word and the other taps *I have finished*; pause for a minute, resume; *Next*; *Skip* | The reveal comes with the last vote. Without a limit, the vote still waits after ten minutes, and the reveal comes at once with the tap. Pause: words hidden, no vote possible. *Next*: the reveal at once, with the votes given. *Skip*: question cancelled, no score | G1, G4, R | unit |
+| BAC-14 | During the vote, in separate questions: everybody votes; nobody does anything for ten minutes, then one player has judged every word and the other taps *I have finished*; pause for a minute, resume; *Next*; *Skip* | The reveal comes with the last vote. Without a limit, the vote still waits after ten minutes, and the reveal comes at once with the tap, which the journal has. Pause: words hidden, no vote possible. *Next*: the reveal at once, with the votes given. *Skip*: question cancelled, no score | G1, G4, R | unit |
 | BAC-15 | During the vote, Cleo, who has voted once, loses the connection for more than 5 s; Ana and Bob finish. In another question, the admin removes Cleo, who had voted | The reveal comes without Cleo, whose vote counts. Once removed, neither Cleo's votes nor words count | R, G6 | unit |
 | BAC-16 | Restart the server while the players write; then during a vote, with votes given, saved by this version or by the one that shared the words out with a limit of 20 s | Question cancelled. The vote waits, paused, with the same words, all to judge again by all the others; once resumed it has no limit, and the points follow the new votes | G6 | unit |
 | BAC-17 | Record every message received in a round of *categories* with a vote, with real sockets | Before the reveal, a phone gets only the other players' words it judges, with their category only; nobody is told which words are known. No message holds a word of the lists that nobody wrote | S10, S11 | network |
@@ -835,10 +835,10 @@ A *picture* is a screenshot, an artwork or a logo; a *sound* is a music or a sou
 | READY-05 | Two phones at a reveal: one taps *I'm ready*, takes it back, taps again, then the other | The main screen shows both names, each with its mark and its colour, and the count; the phones have the count. Then the next question | G1 | e2e |
 | READY-06 | 30 players, a few of them ready | The main screen gives the count and five names of those who are not, and how many others | G1 | e2e |
 | READY-07 | 51 players; one says that they are ready | Only their phone and the main screen are told | G1 | unit |
-| PACE-01 | During a reveal of 60 s, at 20 s: 90 s after a question; then 10 s. During a ranking of 120 s with a star, at 30 s: 60 s between two games | The reveal ends at 90 s in all; then at once. The ranking ends at 70 s in all, 10 s more for the star. The following breaks have these lengths | G4, S8 | unit |
+| PACE-01 | At the programme, at 20 s of 120: 60 s between two games. During a reveal of 60 s, at 20 s: 90 s after a question; then 10 s. During a ranking of 120 s with a star, at 30 s: 60 s between two games | The programme ends at 60 s in all. The reveal ends at 90 s in all; then at once. The ranking ends at 70 s in all, 10 s more for the star. The following breaks have these lengths. The journal has each change | G4, S8 | unit |
 | PACE-02 | Change both breaks during a pause at a reveal, then resume; change them during a question; restart the server | The time already spent counts, not the pause; the question is not touched; the breaks are kept | G4 | unit |
 | PACE-03 | Ask for 4 s, 301 s, or a text; ask from a phone | Refused, nothing changes | G4, S10 | network |
-| PACE-04 | On the main screen, open *Pace* at a reveal, and shorten, then lengthen both breaks | The same lines as in the setup; the time left follows; the journal says what was asked | G4 | e2e |
+| PACE-04 | On the main screen, open *Pace* at a reveal, and shorten, then lengthen both breaks | The same lines as in the setup; the time left follows | G4 | e2e |
 
 ## Sub-themes
 
@@ -1109,7 +1109,7 @@ See also ADMIN-10, 17 and 18 for the [countdowns](#admin-controls), MUSIC-16 for
 
 | ID | Situation and action | Expected result | Spec | Level |
 | --- | --- | --- | --- | --- |
-| DEMO-01 | `npm run demo` plays a game with simulated players, then opens a tier list and a tournament | It ends without an error, with a picture of each screen and the page that browses them | S11 | ci |
+| DEMO-01 | `npm run demo` plays a game with simulated players, then opens a tier list and a tournament | It ends without an error, with a picture of each screen, those of the README among them, and the page that browses them | S11 | ci |
 
 ## Journal
 

@@ -34,6 +34,7 @@ import {
   type Table,
 } from './engine.ts'
 import { testLibrary } from './helpers.ts'
+import { timeline } from './told.ts'
 
 const four4 = ['Ana', 'Bob', 'Cleo', 'Dan']
 const root = join(import.meta.dirname, '..')
@@ -519,6 +520,7 @@ describe('the vote', () => {
     table.game.endVote(table.ids[1]!, table.state.current!.id)
     expect(phase(table)).toBe('reveal')
     expect(states(table)).toEqual({ Maaaa: 'accepted', Mbbbb: 'refused' })
+    expect(timeline(table).told).toMatch(/Bob.*has finished voting/)
 
     until(table, 'intro')
     force(table, 'P')

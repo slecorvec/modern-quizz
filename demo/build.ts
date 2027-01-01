@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -151,6 +151,12 @@ const others = ['Hugo', 'Chloé', 'Inès', 'Tom', 'Jade'].map((nick) =>
       done.add(key)
       setTimeout(() => client.answer(answerOf(view, library, 'fr')), (quick ? 200 : 1800) + Math.random() * (quick ? 800 : 2000))
     }
+    // Two of them are always ready, and the others never: the game goes on when this script says so.
+    const page = view.ready?.page
+    if (page !== undefined && ['Hugo', 'Tom'].includes(nick) && !done.has(`${nick} page ${page}`)) {
+      done.add(`${nick} page ${page}`)
+      client.send({ type: 'go', page, on: true })
+    }
     for (const word of view.phase === 'vote' ? (view.vote?.words ?? []) : []) {
       if (word.said === null) setTimeout(() => client.send({ type: 'vote', question: question!.id, word: word.id, ok: word.id % 2 === 0 }), 3000)
     }
@@ -196,6 +202,10 @@ const at = (view: HostView) => `${view.phase} ${view.round?.index} ${view.questi
 
 await admin('start')
 await until('the start', () => host().phase !== 'lobby')
+await until('the programme', () => host().phase === 'plan' && own().phase === 'plan')
+await keep('plan', ['Au programme de la partie', 'The programme of the game'], both)
+await admin('next')
+await until('the first round', () => host().phase !== 'plan')
 while (host().phase !== 'podium') {
   const view = host()
   const now = at(view)
@@ -242,6 +252,10 @@ for (const [id, table, choices, titles] of [
 writeFileSync(join(out, 'steps.json'), JSON.stringify({ steps, credits }))
 for (const file of ['index.html']) copyFileSync(join(import.meta.dirname, file), join(out, file))
 copyFileSync(join(import.meta.dirname, '../web/public/icon.svg'), join(out, 'icon.svg'))
+// The README shows some of these pictures: a name changed here would break it.
+const shown = [...readFileSync(join(import.meta.dirname, '../README.md'), 'utf8').matchAll(/screens\/[\w-]+\.png/g)]
+const missing = shown.map(([name]) => name).filter((name) => !existsSync(join(out, name)))
+if (shown.length === 0 || missing.length > 0) throw new Error(`Pictures of the README not found: ${missing.join()}`)
 for (const client of others) client.stop()
 await browser.close()
 await app.close()

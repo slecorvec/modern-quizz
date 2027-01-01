@@ -296,7 +296,7 @@ on their phone. In these two, they can from its first second.
 - **[P]** In the two others, without a `start`, the excerpt begins at 30 % of the video: the end of a trailer
   often shows its title.
 - **[P]** The player leaves the screen at the end of the excerpt and during a pause, and comes back whole at
-  the reveal, with the title and the channel.
+  the reveal, or for the sequel, with the title and the channel.
 - **[P]** A video that cannot be played is replaced, as in the music blind test, by another of the same kind
   of round. One that stops in the middle pauses the game while it loads again, once per question; then the
   question goes on without it. One that stops in the sequel gives way to the answer.

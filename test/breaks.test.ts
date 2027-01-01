@@ -327,6 +327,13 @@ it('[READY-07] in a crowd, a tap is told to its phone and to the main screen onl
 // --- Pace
 
 it('[PACE-01] the running break and the next ones follow', () => {
+  const early = opened({ settings: { breaks: { reveal: 60, ranking: 120 } } })
+  pass(early, 20)
+  pace(early, 60, 60)
+  expect(phase(early)).toBe('plan')
+  expect(lasts(early)).toBe(40)
+  expect(timeline(early).told).toMatch(/breaks.*60/)
+
   const own = started(truths({ settings: { breaks: { reveal: 60, ranking: 120 } } }))
   until(own, 'reveal')
   pass(own, 20)
