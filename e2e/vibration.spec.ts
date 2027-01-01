@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type Page } from '@playwright/test'
 import { accepted, acceptance, join, openGame, smallLibrary, stillPhases, whole, withServer, words } from './helpers.ts'
 
 const w = words.fr
@@ -76,6 +76,17 @@ test('[UI-16] an attack is felt by the side attacked, and by nobody else', async
   for (const phone of [lou, max]) expect(await counts(phone)).toEqual([])
 })
 
+/** Firefox on Android, on the page to join a game. */
+async function onFirefox(browser: Browser, code: string) {
+  const page = await (await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } })).newPage()
+  await page.addInitScript(() => {
+    const value = 'Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0'
+    Object.defineProperty(navigator, 'userAgent', { value })
+  })
+  await page.goto(`/${code}`)
+  return page
+}
+
 test('[UI-17] the switch of the vibrations', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 1, [], ['truefalse'])
   const ana = await join(browser, 'fr', code, 'Ana', spy)
@@ -107,12 +118,10 @@ test('[UI-17] the switch of the vibrations', async ({ browser }) => {
   const iphone = await join(browser, 'fr', other, 'Bob', (page) =>
     page.addInitScript(() => Object.defineProperty(navigator, 'vibrate', { value: undefined })),
   )
-  const firefox = await join(browser, 'fr', other, 'Cleo', (page) =>
-    page.addInitScript(() => {
-      const value = 'Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0'
-      Object.defineProperty(navigator, 'userAgent', { value })
-    }),
-  )
+  const firefox = await onFirefox(browser, other)
+  await button(firefox, 'Rester sur Firefox').click()
+  await firefox.getByLabel(w.nickname).fill('Cleo')
+  await button(firefox, w.play).click()
   for (const phone of [iphone, firefox]) {
     await expect(phone.getByRole('main').getByText('Garde ce code')).toBeVisible()
     await expect(turn(phone)).toHaveCount(0)
@@ -120,6 +129,34 @@ test('[UI-17] the switch of the vibrations', async ({ browser }) => {
   const chrome = (phone: Page) => phone.getByRole('main').getByText('Ouvre la partie dans Chrome')
   await expect(chrome(firefox)).toBeVisible()
   await expect(chrome(iphone)).toHaveCount(0)
+})
+
+test('[UI-24] Firefox on Android is sent to Chrome before a place is taken', async ({ browser }) => {
+  const { code } = await openGame(browser, 'fr', 1, [], ['truefalse'])
+  const phone = await onFirefox(browser, code)
+  const popup = phone.getByRole('dialog', { name: 'Firefox ne fait pas vibrer' })
+  await expect(popup).toBeVisible()
+  const link = popup.getByRole('link', { name: 'Ouvrir dans Chrome' })
+  const { host } = new URL(phone.url())
+  const target = `intent://${host}/${code}#Intent;scheme=http;package=com.android.chrome;end`
+  await expect(link).toHaveAttribute('href', target)
+  await whole(phone, 'firefox-popup')
+  await button(phone, 'Rester sur Firefox').click()
+  await expect(popup).toBeHidden()
+  // The message stays on the page, with its link.
+  await expect(phone.getByRole('main').getByText('mais pas avec Firefox')).toBeVisible()
+  await expect(phone.getByRole('link', { name: 'Ouvrir dans Chrome' })).toHaveAttribute('href', target)
+  await whole(phone, 'firefox-join')
+
+  await phone.reload()
+  await expect(phone.getByLabel(w.nickname)).toBeVisible()
+  await expect(popup).toBeHidden()
+  const { code: second } = await openGame(browser, 'fr', 1, [], ['truefalse'])
+  await phone.goto(`/${second}`)
+  await expect(popup).toBeVisible()
+  // Another browser is told nothing.
+  const ana = await join(browser, 'fr', second, 'Ana', spy)
+  await expect(ana.getByRole('link', { name: 'Ouvrir dans Chrome' })).toHaveCount(0)
 })
 
 test('[UI-18] a real browser accepts to vibrate', async ({ browser }) => {

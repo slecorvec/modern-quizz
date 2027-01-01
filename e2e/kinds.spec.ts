@@ -1,5 +1,6 @@
 import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
+import { solve } from '../shared/sudoku.ts'
 import type { Kind, Question } from '../shared/types.ts'
 import {
   join,
@@ -37,8 +38,8 @@ const server = (limit: number) =>
 const test = server(60)
 const short = server(12)
 
-async function begin(browser: Browser, kind: Kind, nicks: string[]) {
-  const { host, code } = await openGame(browser, 'fr', 1, [], [kind])
+async function begin(browser: Browser, kind: Kind, nicks: string[], difficulty?: string) {
+  const { host, code } = await openGame(browser, 'fr', 1, [], [kind], difficulty)
   const phones: Page[] = []
   for (const nick of nicks) phones.push(await join(browser, 'fr', code, nick))
   await host.getByRole('button', { name: w.start }).click()
@@ -352,10 +353,53 @@ short('[SUDOKU-05] a grid begun, kept by a reload, and one finished', async ({ b
   await expect(host.locator('.solved')).toContainText('1 grille terminée', { timeout: 15_000 })
   expect(await digits(host)).toEqual(solution)
   await expect(ana.locator('.solution')).toContainText('2/10 cases justes')
-  await expect(ana.locator('.grid .right')).toHaveCount(2)
+  await expect(ana.locator('.grid .missing')).toHaveCount(8)
+  await expect(ana.locator('.grid .mended')).toHaveCount(8)
   await expect(bob.locator('.solution')).toContainText('10/10 cases justes')
+  // Nothing to compare.
+  await expect(bob.locator('.grid')).toHaveCount(1)
   await expect(bob.locator('.verdict')).toContainText('Bonne réponse')
 })
+
+for (const [difficulty, size] of [['Normale', 4], ['Difficile', 6]] as const) {
+  test(`[SUDOKU-09] one's own grid beside the solution: ${size} × ${size}`, async ({ browser }) => {
+    const { phones } = await begin(browser, 'sudoku', ['Ana'], difficulty)
+    const [ana] = phones as [Page]
+    const givens = await digits(ana)
+    const solution = solve(givens)[0]!
+    const empty = [...givens.keys()].filter((i) => givens[i] === 0)
+    const wrong = empty[0]!
+    const digit = (solution[wrong]! % size) + 1
+    for (const cell of empty) await put(ana, cell, cell === wrong ? digit : solution[cell]!)
+    await send(ana).click()
+
+    const [own, right] = [ana.getByRole('figure').first(), ana.getByRole('figure').last()]
+    await expect(own).toContainText('Ta grille')
+    await expect(right).toContainText('La solution')
+    const shown = async (grid: Locator) => (await grid.locator('.cell').allTextContents()).map(Number)
+    expect(await shown(own)).toEqual(solution.with(wrong, digit))
+    expect(await shown(right)).toEqual(solution)
+    await expect(own.locator('.wrong')).toHaveText([String(digit)])
+    await expect(right.locator('.mended')).toHaveText([String(solution[wrong])])
+    const near = (i: number) => {
+      const [row, column] = [Math.floor(i / size), i % size]
+      const [top, left] = [Math.floor(wrong / size), wrong % size]
+      const sameBlock =
+        Math.floor(row / 2) === Math.floor(top / 2) &&
+        Math.floor(column / (size / 2)) === Math.floor(left / (size / 2))
+      return row === top || column === left || sameBlock
+    }
+    const framed = await own.locator('.cell').evaluateAll((all) =>
+      all.flatMap((cell, i) => (cell.classList.contains('twice') ? [i] : [])),
+    )
+    expect(framed).toEqual(
+      [...solution.keys()].filter((i) => i !== wrong && solution[i] === digit && near(i)),
+    )
+    expect(framed.length).toBeGreaterThan(0)
+    await expect(ana.locator('.solution')).toContainText('Encadrés')
+    await whole(ana, `sudoku-compared-${size}`)
+  })
+}
 
 test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
   test.setTimeout(180_000)

@@ -6,6 +6,7 @@
   import { countRight, cut, totalOf } from '../../../shared/minigames.ts'
   import { hintsAt, hintValue, pictureValue, placed } from '../../../shared/scoring.ts'
   import { defaultRules, watchTime } from '../../../shared/rules.ts'
+  import { repeated } from '../../../shared/sudoku.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
@@ -81,6 +82,9 @@
   let peeking = $state<HTMLDialogElement>()
   let challenging = $state<HTMLDialogElement>()
 
+  /** In Firefox on Android: the phone would vibrate in Chrome. */
+  let better = $state<HTMLDialogElement>()
+
   const view = $derived(session.player)
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
   const question = $derived(view?.question ?? null)
@@ -125,6 +129,12 @@
     if (id === view.me.side) return t(view.me.team ? 'duelWinnerTeam' : 'duelWinnerMe')
     const slower = dueling && !view.me.team && view.result?.verdict === 'right'
     return t(slower ? 'duelSlower' : 'duelWinner', { name })
+  })
+  /** The grid of a sudoku that was sent with something wrong or missing. */
+  const mistaken = $derived.by(() => {
+    const grid = view?.solution?.grid
+    const own = view?.answer?.mode === 'grid' ? view.answer.cells : null
+    return grid && own?.some((value, i) => value !== grid[i]) ? own : null
   })
   /** Shared pot: the running question, or the round about to begin. */
   const pot = $derived(!!view?.round?.pot && !view.interlude && !duel)
@@ -184,6 +194,12 @@
         : 'between',
   )
   $effect(() => setMood(mood))
+  // Once per game, and before a place is taken: nothing has to be moved to the other browser.
+  $effect(() => {
+    if (!better || !session.welcome || recall('quiz.chrome') === code) return
+    remember('quiz.chrome', code)
+    better.showModal()
+  })
   $effect(() => () => setMood(null))
   vibration.follow(() => ({
     // A vote is one more thing to do, with its own time.
@@ -731,6 +747,7 @@
       <button type="button" class="quiet" onclick={() => (recovering = !recovering)}>
         {recovering ? t('back') : t('haveCode')}
       </button>
+      {#if vibration.elsewhere}<Vibrations joining />{/if}
       <LangSwitch />
       {#if !recovering}<div class="card"><Rules options={session.welcome.options} /></div>{/if}
       <Source />
@@ -1193,17 +1210,19 @@
       {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
       <p class="soft">{game?.name ?? question.text}</p>
       <div class="card stack solution">
-        <p class="soft">
-          {t(
-            question.letter
-              ? 'yourWords'
-              : view.solution.grid
-                ? 'solvedGrid'
-                : view.solution.play
-                  ? 'miniSolution'
-                  : 'goodAnswer',
-          )}
-        </p>
+        {#if !mistaken}
+          <p class="soft">
+            {t(
+              question.letter
+                ? 'yourWords'
+                : view.solution.grid
+                  ? 'solvedGrid'
+                  : view.solution.play
+                    ? 'miniSolution'
+                    : 'goodAnswer',
+            )}
+          </p>
+        {/if}
         {#if question.letter}
           <LettersResult categories={question.categories!} words={view.result.words ?? []} />
         {:else if view.solution.items}
@@ -1238,7 +1257,21 @@
               </b>
             </p>
           {/if}
-          <Grid givens={question.givens!} cells={own} solution={grid} />
+          {#if mistaken}
+            <div class="grids">
+              <figure>
+                <figcaption>{t('yourGrid')}</figcaption>
+                <Grid givens={question.givens!} cells={mistaken} solution={grid} own />
+              </figure>
+              <figure>
+                <figcaption>{t('rightGrid')}</figcaption>
+                <Grid givens={question.givens!} cells={mistaken} solution={grid} />
+              </figure>
+            </div>
+            {#if repeated(mistaken, grid).size > 0}<p class="soft">{t('repeatedCells')}</p>{/if}
+          {:else}
+            <Grid givens={question.givens!} cells={own} solution={grid} />
+          {/if}
         {:else if view.solution.steps}
           {const typedOnes = $derived(view.answer?.mode === 'chain' ? view.answer.texts : [])}
           {const own = $derived(
@@ -1373,6 +1406,18 @@
     </section>
   {/if}
 </main>
+
+{#if vibration.elsewhere}
+  <dialog bind:this={better} aria-label={t('chromeTitle')}>
+    <div class="stack">
+      <h2>{t('chromeTitle')}</h2>
+      <p>{t('chromeWhy')}</p>
+      <a class="button main" href={vibration.chrome}>{t('chromeOpen')}</a>
+      <p class="soft">{t('chromeElse')}</p>
+      <button onclick={() => better?.close()}>{t('chromeStay')}</button>
+    </div>
+  </dialog>
+{/if}
 
 {#if view?.rivals}
   <dialog bind:this={challenging} aria-label={t('duelWhom')}>
@@ -2010,6 +2055,28 @@
   }
   .solution {
     gap: 0.4rem;
+  }
+  /* Side by side on the narrowest phone, to be compared cell by cell. */
+  .grids {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .grids figure {
+    margin: 0;
+  }
+  .grids figcaption {
+    margin-bottom: 0.3rem;
+    font-weight: 650;
+    text-align: center;
+  }
+  .grids :global(.grid) {
+    --cell: min(44px, (100cqw - 0.75rem) / 2 / var(--size));
+  }
+  .grids :global(.cell) {
+    font-size: calc(var(--cell) * 0.6);
   }
   dialog {
     border: 0;

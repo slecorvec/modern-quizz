@@ -230,7 +230,9 @@ and a mini-game, it only says that they have answered: it would be too long.
     teams at most, the best ranked first;
   - *estimate*: the right value and the closest five, with their nicknames;
   - *timeline*: the right order with its values, and how many players placed each item;
-  - *sudoku*: the solved grid and how many finished it;
+  - *sudoku*: the solved grid and how many finished it. **[D]** On the phone, when one's own grid has a mistake, it
+    stands beside the solution: **[P]** the wrong cells filled, those left empty hatched, the digits that a wrong
+    one repeats framed, and the right values filled in the solution;
   - *avoid the intruder*: the five that fit and the intruder, with how many players tapped each one;
   - *chain of memory*: each question with its answer, and how many had it at its place;
   - *rising ladder*: the four choices with their counts, and who left the ladder at this question, with their
@@ -387,7 +389,9 @@ rules file:
 - **[D]** The screen does not flash: it did not help.
 - **[P]** A *Vibrations* switch, in the lobby and in the menu of the phone, is on by default and kept on the
   phone. Switched on, it vibrates at once, as a check.
-- **[P]** In Firefox on Android, a sentence takes the place of the switch: Chrome, on the same phone, vibrates.
+- **[D]** In Firefox on Android, a window and a message say that Chrome, on the same phone, vibrates: **[P]** the
+  window once per game, before a place is taken, with a link that opens the page in Chrome; the message on that
+  page, then in place of the switch.
 - Read on 2026-12-30 in the
   [documentation](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate) of the browsers: no page
   vibrates on an iPhone, an iPad or in Firefox, where the switch is not shown. On Android, Chrome and Samsung

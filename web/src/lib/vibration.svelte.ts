@@ -11,6 +11,8 @@ class Vibration {
   readonly able = typeof navigator.vibrate === 'function' && !/Firefox/.test(navigator.userAgent)
   /** Another browser of the same phone would vibrate. */
   readonly elsewhere = /Android.*Firefox/.test(navigator.userAgent)
+  /** This page in Chrome. Android alone understands such a link. */
+  readonly chrome = `intent://${location.host}${location.pathname}#Intent;scheme=${location.protocol.slice(0, -1)};package=com.android.chrome;end`
   on = $state(recall(name) !== 'off')
   private tell: (ok: boolean) => void = () => {}
 
