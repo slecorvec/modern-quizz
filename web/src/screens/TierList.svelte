@@ -206,9 +206,9 @@
     const all = [...(currentTarget as Element).querySelectorAll<HTMLElement>('.tile')]
     const boxes = all.map((tile) => tile.getBoundingClientRect())
     if (clientX < (boxes[0]?.left ?? 0)) return null
-    const at = boxes.findIndex(
-      ({ left, width, top, bottom }) => clientY < top || (clientY <= bottom && clientX < left + width / 2),
-    )
+    // The edge above the first line belongs to it.
+    const y = Math.max(clientY, boxes[0]?.top ?? 0)
+    const at = boxes.findIndex(({ left, width, top, bottom }) => y < top || (y <= bottom && clientX < left + width / 2))
     return all[at]?.dataset['name'] ?? null
   }
 
@@ -258,6 +258,8 @@
       : table.mode === 'blind'
         ? table.places.map((_, i) => t('votesPlaceShort', { n: i + 1 }))
         : names.map(nameOf)
+  /** The winner picked by the host stands, even if the votes end at the same moment. */
+  let decided: { turn: number; side: 0 | 1 } | null = null
   $effect(() => {
     const { view } = line
     untrack(() => {
@@ -270,7 +272,7 @@
         votes: view.votes.flatMap((n, i) => (n > 0 ? [`${all[i]} ${n}`] : [])).join(' · '),
       }
       const chosen = picked
-      play(settle(table, view.choice, view.votes))
+      play(settle(table, decided?.turn === turn ? decided.side : view.choice, view.votes))
       // The host was about to move another card.
       picked = chosen
     })
@@ -280,6 +282,7 @@
     const asked = turn
     const alone = () => turn === asked && !elsewhere && play(win(table, side))
     if (!line.online || line.view?.poll !== turn || line.view.voted === 0) return alone()
+    decided = { turn, side }
     line.decide(side)
     setTimeout(alone, 1000)
   }

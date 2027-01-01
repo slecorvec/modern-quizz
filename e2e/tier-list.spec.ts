@@ -514,6 +514,31 @@ test('[TIER-10] votes in a duel, then for a place', async ({ browser }) => {
   await expect(phone.locator('.blind button:disabled')).toHaveText(['4', '9'])
 })
 
+test('[TIER-21] the host picks a winner just as the votes end', async ({ browser }) => {
+  const page = await open(browser)
+  await button(page, 'Duel').click()
+  let holding = false
+  const late: string[] = []
+  let give = (_: string) => {}
+  await page.routeWebSocket('**/ws', (socket) => {
+    give = (message) => socket.send(message)
+    socket.connectToServer().onMessage((message) => (holding ? void late.push(String(message)) : give(String(message))))
+  })
+  await page.reload()
+  const phone = await voter(browser, page)
+  const [voted, picked] = (await page.locator('.fighter b').allTextContents()) as [string, string]
+  await phone.locator('.two button', { hasText: voted }).click()
+  await expect(votes(page)).toContainText('Votes : 1 sur 1')
+  holding = true
+  await expect.poll(() => late.some((message) => /"choice":0/.test(message)), { timeout: 8000 }).toBe(true)
+  await page.locator('.fighter', { hasText: picked }).click()
+  holding = false
+  late.forEach((message) => give(message))
+  const bracket = page.getByRole('region', { name: 'Tableau du tournoi' })
+  await expect(bracket.locator('.won')).toContainText(picked)
+  await expect(bracket.locator('.share')).toHaveText(['100%', '0%'])
+})
+
 test('[TIER-11] a tie is for the host, or for a changed vote', async ({ browser }) => {
   const page = await open(browser)
   const ana = await voter(browser, page)

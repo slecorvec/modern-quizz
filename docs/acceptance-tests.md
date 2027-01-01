@@ -105,6 +105,7 @@ follow the order of the situations.
 | TIER-18 | Drag the card on show while the votes place it, drop it on another tier; the same blind, on another place | The card dropped is the one that was dragged: it moves to that tier. Blind, nothing moves. The next card stays on show | S2 | e2e |
 | TIER-19 | One of two has voted: the main screen reloads, then the phone | The vote is still counted, and the phone shows its choice; the second vote places the character | S2 | e2e |
 | TIER-20 | Open the tier list in a second tab of the browser during a vote; place a card there; come back to the first one | The first tab says that the ranking has gone to the other one, and nothing moves there. Its button brings the ranking back as the second one left it | S2 | e2e |
+| TIER-21 | In a duel, everybody has voted for one fighter; the host picks the other one just as the votes end, before the main screen knows it | The fighter of the host goes on, with the percentages of the votes | S2 | e2e |
 
 ## Lobby
 

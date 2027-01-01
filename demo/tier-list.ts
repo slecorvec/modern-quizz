@@ -25,10 +25,11 @@ export function tournament(): Table {
 export async function openTierList(context: BrowserContext, address: string, table: Table, phones: Page[], choices: number[]) {
   await context.addInitScript((kept) => localStorage.setItem('quiz.tierList', kept), JSON.stringify({ table, question: 0, counts: { tiers: 20, duel: 16 }, seconds: 60 }))
   const page = await context.newPage()
-  await page.goto(`${address}/tier-list`)
+  await page.goto(`${address}/tier-list`, { waitUntil: 'domcontentloaded' })
   const code = (await page.locator('.votes .code').textContent())!.slice(-5)
   for (const phone of phones) await phone.goto(`${address}/${code}`)
   for (const [i, phone] of phones.slice(1).entries()) await phone.locator('.tiers button, .two button').nth(choices[i]!).click()
-  await page.waitForLoadState('networkidle')
+  // The pictures come from Wikimedia: when it does not answer, the initials are shown instead.
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => console.warn('Some pictures are missing'))
   return page
 }
