@@ -361,6 +361,8 @@ Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades
   [blind test](#music-blind-test) does for its music.
 - **[P]** The page of the main screen holds neither the address nor the name of the file, which could give the
   answer.
+- **[D]** A picture on which its answer can be read, on a sign, a poster or an inscription, is taken out of our
+  packs: [how they are checked](pack-format.md).
 - Pictures under copyright: see [the specification](spec.md#9-question-packs).
 
 ### Which video game

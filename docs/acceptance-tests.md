@@ -727,6 +727,8 @@ A *picture* is a file of a pack, an address, or a film poster. The main screen s
 | PICT-17 | Check the repository's pack `pictures` | In each language: at least 60 personalities, paintings, monuments, animals, dishes, films, video games and Pokémon; a full round in each difficulty without a key; no answer twice for the same subject; no file; a credit for every Commons picture; a Pokémon's level never lower in a later generation | S9, K | unit |
 | PICT-18 | Import pictures from saved Wikidata answers with an item without a French name, one without a picture, a drawing, a Pokémon of each generation, an item twice | Only items with both names and a photo, once each; their other names are accepted; the generation is the sub-theme | S9, K | unit |
 | PICT-19 | With a real TMDB key and the real sites, play a round of each subject on a television | Each picture is the right one, hard to read at first, and starts without waiting | S9 | manual |
+| PICT-20 | Look for the pictures taken out because their answer can be read on them: in `pictures`, the Metropolitan Museum, the Allianz Arena, the Stade de France, the Statue of Unity, the Prado (the name of Velázquez on its statue) and *The Death of Marat*; in `decades`, the logos of Kappa and Eastpak | In no language of the pack, and in its `skip` list: an import does not bring them back | S9, K, R | unit |
+| PICT-21 | Look at each picture added to our packs, enlarged where there may be a sign, after a text recognition | The answer, or a part that gives it away, can be read on none. By hand: the recognition misses small signs, and the site limits the requests | K, R | manual |
 
 ## Which video game
 

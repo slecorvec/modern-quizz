@@ -702,7 +702,7 @@ its criteria.
   | `video-games` | fr | 0BSD | 534: choice, true or false, four hints |
   | `pokemon` | fr | 0BSD | 168: choice, all wordplay, in nine sub-themes: the generations |
   | `pop-culture` | fr | 0BSD | 494 in twelve sub-themes, from Harry Potter to board games: choice, true or false, four hints, estimate, timeline |
-  | `decades` | fr | 0BSD | 495 on the 1990s and the 2000s, in eight sub-themes each: choice, true or false, four hints, estimate, timeline, hidden picture |
+  | `decades` | fr | 0BSD | 493 on the 1990s and the 2000s, in eight sub-themes each: choice, true or false, four hints, estimate, timeline, hidden picture |
   | `nature-science` | fr | 0BSD | 867 on animals, nature, biology, astronomy and science, in 21 sub-themes: every kind without media |
   | `conspiracy` | fr | 0BSD | 230 in six sub-themes, astrology among them, always with the true facts: the same kinds |
   | `warhammer` | fr | 0BSD | 155 in three sub-themes: the same kinds |
@@ -711,7 +711,7 @@ its criteria.
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
   | `wikidata` | fr, en | CC0 | 2,224 in each language: choice, true or false, estimate, timeline, 368 lists for *avoid the intruder* |
-  | `pictures` | fr, en | CC0, the pictures at their own sites | 1,024 in each language: hidden picture, from 94 paintings to 180 Pokémon by subject |
+  | `pictures` | fr, en | CC0, the pictures at their own sites | 1,018 in each language: hidden picture, from 93 paintings to 180 Pokémon by subject |
   | `which-game` | fr, en | 0BSD, the pictures at Steam, the excerpts at Deezer | 306 in each language: 116 screenshots, 54 artworks, 69 logos, 65 musics and 2 sounds of 204 video games |
   | `game-shows` | fr, en | 0BSD | in French 86 lists, 29 groups of 12 items for *this one, that one or both* and 43 *chains of memory*; in English 10 groups and 17 chains |
 

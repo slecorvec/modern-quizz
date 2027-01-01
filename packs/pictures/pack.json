@@ -3,5 +3,13 @@
   "author": "Wikidata",
   "attribution": "Hidden pictures: facts from Wikidata (CC0); photos of Wikimedia Commons, credited one by one; Pokémon from PokéAPI; games from Steam. No picture is copied: each one stays under its own licence.",
   "licence": "CC0-1.0",
-  "extracted": "2026-12-30"
+  "extracted": "2026-12-30",
+  "skip": [
+    "Q160236-monument",
+    "Q636537-painting",
+    "Q127429-monument",
+    "Q13205-monument",
+    "Q7604504-monument",
+    "Q160112-monument"
+  ]
 }
