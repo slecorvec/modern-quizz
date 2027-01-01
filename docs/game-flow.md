@@ -14,6 +14,7 @@ phase is a [setting](spec.md#tuning), not a constant.
 | Reading | 3 s | Question | Question, answers locked |
 | Question | Limit of the round type | [Question screen](#3-main-screen) | Question and answers |
 | Vote | 20 s, in *categories* only, when a word is unknown | The words being judged, without a name | Words of the others: valid or not |
+| Sequel | 4 to 32 s, in *what happens next* only | The rest of the scene | "Look at the big screen", own answer |
 | Reveal | [Set](#2-setup-and-lobby), 1 min | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
 | [Interlude](#interludes) | 8 s, then as a question; its reveal lasts as long as a ranking | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
 | Round ranking | [Set](#2-setup-and-lobby), 2 min, and 10 s more while the [star](#mystery-star) is there | Full ranking, next game and its rule, next theme being chosen in rounds of one theme, duel asked for | Own rank, next game and its rule; theme choice, free actions and duel for the last |
@@ -21,9 +22,13 @@ phase is a [setting](spec.md#tuning), not a constant.
 | [Star](#mystery-star), when found, else at the end | 10 s | The whole picture, who it is, who has found it | The name, own points |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
 
-- Reading: **[D]** in *witness*, the question is hidden while its excerpt plays, **[P]** for 15 seconds, on
-  the main screen; the phones say "Look at the big screen". **[D]** In the *chain of memory*, 5 seconds per
-  question, one after the other on both screens.
+- Reading: **[D]** in *what happens next*, the question is hidden while its scene plays on the main screen,
+  **[P]** for the time that each question sets; the phones say "Look at the big screen". **[D]** In the *chain
+  of memory*, 5 seconds per question, one after the other on both screens.
+- *Sequel*: **[D]** once the answers are in, the main screen plays what happens next, before the answer.
+  **[P]** It starts again 2 seconds before the cut. Until its end, no screen says who is right. *Next* goes to
+  the reveal, and so does the game at once when the video cannot be played; *Skip* cancels the question, *Pause*
+  stops the video.
 - **[D]** A question ends as soon as everybody has answered, **[P]** that is the connected players: a phone
   disconnected for 5 seconds is not waited for. If one dropped during the question, or at the limit, late
   answers given in time are awaited 3 seconds at most
@@ -366,7 +371,7 @@ rules file:
   reveal, round ranking), tell roughly how much time is left without looking. **[P]** One beat every two
   seconds, then every second for the last ten, then two per second for the last five. The pause is silent.
 - **[D]** No countdown nor tune during a question whose sound or video the main screen plays, **[P]** but in
-  *witness*, whose excerpt is over when the answers open.
+  *what happens next*, whose excerpt is over when the answers open. The sequel has neither.
 - **[D]** The countdown of a question is the clock of a TV quiz: a soft tick-tock on two pitches, **[P]**
   which climb slowly to the end, **[D]** a low pulse on each beat, a heartbeat and a tension that rises in the
   last ten seconds, stronger in the last five, then a clear "time's up", **[P]** only when the time has run

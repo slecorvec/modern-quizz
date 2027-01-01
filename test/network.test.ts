@@ -126,7 +126,7 @@ const quick = mergeRules({
     film: { questions: 1, limit: 4 },
     videogame: { questions: 1, limit: 4 },
     year: { questions: 1, limit: 4 },
-    witness: { questions: 1, limit: 4, excerpt: 1 },
+    witness: { questions: 1, limit: 4 },
     list: { questions: 1, limit: 4 },
     pair: { questions: 1, limit: 4 },
     chain: { limit: 1, each: 0.2 },

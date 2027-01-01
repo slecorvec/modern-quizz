@@ -20,7 +20,7 @@ no show fits, or none in that language.
 | Music blind test | Blind test | Blind test |
 | Film clips | Quel film ? | Which film? |
 | Year of a song | Quelle année ? | Which year? |
-| Witness | Témoin | Witness |
+| What happens next | Et après ? | What happens next? |
 | Avoid the intruder | Les 12 coups de midi | Avoid the Intruder |
 | This one, that one or both | Burger Quiz | Salt or Pepper |
 | Chain of memory | Burger de la mort | Chain of Death |
@@ -37,7 +37,7 @@ no show fits, or none in that language.
 | **Progressive reveal** (the prize falls with time or hints) | [Hidden picture](#hidden-picture), silhouettes included, Zoom out, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
-| **Clip** (a video of YouTube plays on the main screen) | [Film clips, Year of a song, Witness](#clips) | |
+| **Clip** (a video of YouTube plays on the main screen) | [Film clips, Year of a song, What happens next](#clips) | |
 | **Letters** | [Categories](#categories), Guess the word in six tries, Word games | Petit bac, Motus, Tout le monde a son mot à dire |
 
 The [mini-games](#mini-games), between two rounds, and the [duel](#duel), after a ranking, are not rounds.
@@ -74,12 +74,12 @@ are [to adjust](spec.md#tuning) after real games.
 | Film clips | 6 | 30 s | 100 with four choices, 150 typed |
 | Which video game | 8 | 30 s | 100 with four choices, 150 typed |
 | Year of a song | 5 | 25 s | 100, 75, 50, 25 up to a gap of 2, 4, 8, 16 years |
-| Witness | 5 | 15 s, after the excerpt | 100 |
+| What happens next | 5 | 20 s, after the excerpt | 100 |
 
 - *Speed bonus*: half of the points at most, but for the rounds [without it](spec.md#6-scoring).
 - *Rounding*: once per question, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** *film clips*, *which video
-  game* and *witness* included; never in four hints, estimate, year of a song, timeline, chain of memory,
+  game* and *what happens next* included; never in four hints, estimate, year of a song, timeline, chain of memory,
   categories, mini-games and hidden picture.
 - *Difficulty*: rises within a round of *choose your risk* and of *rising ladder*, mixed in the others. It can
   also [follow the players](spec.md#adaptive-difficulty).
@@ -274,24 +274,30 @@ setup shows this theme only once the music is said to be on the computer.
 
 ### Clips
 
-**[D]** The main screen plays an excerpt of 15 seconds; everybody answers on their phone. In *film clips* and
-*year of a song*, they can from its first second.
+**[D]** The main screen plays an excerpt, of 15 seconds in *film clips* and *year of a song*; everybody answers
+on their phone. In these two, they can from its first second.
 
 - *Film clips*: **[D]** the title of the video is never visible before the reveal. **[P]** Four choices or a
   free answer, with the choices of the [music blind test](#music-blind-test).
 - *Year of a song*: **[P]** the year in which the song came out, not its video. The points of *estimate*, with
   a tolerance of 2 years.
-- *Witness*: **[D]** the question is about what was just seen, and stays hidden during the excerpt, **[P]**
-  although the phones hold it. Then four choices, on the main screen too, without a choice of risk, with the
-  speed bonus and the penalty. *Next* during the excerpt opens the answers. The questions are
-  [written by hand](pack-format.md#writing-a-witness-question), each `start` included.
+- *What happens next*: **[D]** a scene of a film, a well-known one if possible, stops at a strong, memorable or
+  funny moment, and the question is what happens after. It replaces *witness*, which asked what the excerpt had
+  shown: far too easy. The question stays hidden during the scene, **[P]** although the phones hold it. Then
+  four choices, on the main screen too, without a choice of risk, with the speed bonus and the penalty. **[D]**
+  Once the answers are in, the main screen plays [what happens next](game-flow.md#1-from-setup-to-podium), then
+  the right answer. **[P]** *Next* during the scene opens the answers. Each question sets the length of both
+  parts, usually 10 to 20 seconds each: it is
+  [written by hand](pack-format.md#writing-a-what-happens-next-question).
+- **[D]** In *what happens next*, nothing after the cut is seen before the sequel, nor the title of the video,
+  which often tells the end. **[P]** So the player is cropped as in *film clips*, until the sequel.
 - **[P]** In the two others, without a `start`, the excerpt begins at 30 % of the video: the end of a trailer
   often shows its title.
 - **[P]** The player leaves the screen at the end of the excerpt and during a pause, and comes back whole at
   the reveal, with the title and the channel.
 - **[P]** A video that cannot be played is replaced, as in the music blind test, by another of the same kind
   of round. One that stops in the middle pauses the game while it loads again, once per question; then the
-  question goes on without it.
+  question goes on without it. One that stops in the sequel gives way to the answer.
 - **[P]** A video is played once per game; of several questions about it, any may be the one asked.
 
 ### Avoid the intruder

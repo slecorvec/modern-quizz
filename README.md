@@ -73,7 +73,7 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 | `which-game` | 0BSD for the list of games. The pictures stay at [Steam](https://store.steampowered.com) and the excerpts at [Deezer](https://www.deezer.com), each one under its own licence |
 | `wikidata` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from the facts of [Wikidata](https://www.wikidata.org) |
 | `youtube-films`, `youtube-years` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) for the facts of [Wikidata](https://www.wikidata.org) and the list of videos; the videos stay on [YouTube](https://www.youtube.com), whose [terms](docs/spec.md#9-question-packs) apply |
-| `youtube-witness` | 0BSD for the questions; the films of the [Blender](https://studio.blender.org) studio stay on YouTube, under CC BY, and are credited in its `pack.json` |
+| `youtube-next` | 0BSD for the questions; the films of the [Blender](https://studio.blender.org) studio stay on YouTube, under Creative Commons, and are credited in its `pack.json` |
 | `wwtbm` | None stated by its authors, who call it "an open-source resource": the [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm), [article](https://arxiv.org/abs/2506.05991) |
 
 The pictures of the characters of the debate are not in this repository: each one stays at Wikipedia,

@@ -15,6 +15,7 @@ import {
   type PairQuestion,
   type PictureQuestion,
   type Question,
+  type WitnessQuestion,
 } from '../shared/types.ts'
 import { Library, type Pack, type Theme } from './library.ts'
 
@@ -69,6 +70,12 @@ export function questionFault(question: unknown): string | undefined {
     }
     if (file !== undefined && !credit) return '/ needs the credit of its file'
     if (url !== undefined && !allowedPicture(url)) return '/url is not on an allowed site'
+  }
+  if ((question as { type: string }).type === 'witness') {
+    const { start, cut, end } = question as WitnessQuestion
+    const [scene, sequel] = [cut - start, end - cut]
+    if (scene < 8 || scene > 45) return '/cut must come 8 to 45 seconds after start'
+    if (sequel < 2 || sequel > 30) return '/end must come 2 to 30 seconds after cut'
   }
   return
 }

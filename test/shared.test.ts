@@ -421,8 +421,8 @@ describe('plan', () => {
     expect(estimateSeconds(rules, ['film'])).toBe(641)
     expect(estimateSeconds(rules, ['videogame'])).toBe(812)
     expect(estimateSeconds(rules, ['year'])).toBe(536.75)
-    // Its reading time is that of the excerpt.
-    expect(estimateSeconds(rules, ['witness'])).toBe(559.25)
+    // Its reading time is that of the excerpt, and its sequel comes before the answer.
+    expect(estimateSeconds(rules, ['witness'])).toBe(638)
     expect(estimateSeconds(rules, ['list'])).toBe(618.5)
     expect(estimateSeconds(rules, ['pair'])).toBe(680)
     const chain = (['easy', 'normal', 'hard'] as const).map((difficulty) =>
