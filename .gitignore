@@ -1,6 +1,7 @@
 megalinter-reports/
 node_modules/
 web/dist/
+demo/dist/
 data/
 my-packs/*
 !my-packs/README.md

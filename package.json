@@ -16,6 +16,7 @@
     "journal": "node server/timeline.ts",
     "music": "node tools/music.ts",
     "words": "node tools/words.ts",
+    "demo": "node demo/build.ts",
     "check": "tsc -p . && svelte-check --tsconfig web/tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "test:e2e": "playwright test"
