@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pictureOf, wordsOf, type Character } from '../../../shared/debate.ts'
+  import { pictureOf, wordsOf, type Character } from '../../../shared/tier-list.ts'
   import { i18n } from './i18n.svelte.ts'
 
   /** Small: a tile of the board, with its name only. */

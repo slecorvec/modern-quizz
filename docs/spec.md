@@ -23,7 +23,8 @@ link with them.
 - **[D]** No account, no app to install: a phone browser is enough.
 - **[D]** Anyone joins by scanning a QR code, always visible on the main screen, even during questions.
 - **[D]** Anyone can host it, like any open-source web app.
-- **[D]** The site offers two choices only: create a game, or join one.
+- **[D]** The home page offers the two modes, the quiz and the [tier list](#tier-list), and a field to join
+  either one with its code.
 - **[D]** The repository is in English and holds the app, this specification and the question packs, answers
   included. Players could read them there: accepted risk.
 - **[D]** The app is in French and English. The first packs are in French.
@@ -45,33 +46,66 @@ link with them.
 - **[D]** Open: about 20 questions per player, drawn from a larger pack, and a high score. Nothing really
   prevents playing twice; without a prize, it does not matter.
 
-### Debate
+### Tier list
 
-**[D]** A third use, beside the quiz: characters of films, series, comics, novels and games to rank
-together, as a support to talk. Only the main screen is used, nothing on the phones. **[P]** No
-code, no point, no timer.
+**[D]** A second mode, beside the quiz: characters of films, series, comics, novels and games to rank
+together, as a support to talk. It was called *debate*: **[P]** its old address, `/debate`, leads to the new
+one, `/tier-list`. No point, and nothing to win.
 
-- **[D]** The admin leads the debate and the votes, aloud: the app has no vote, and does not try to
-  replace the people in the room.
+- **[D]** A host leads on the main screen, and can always place, move, correct or undo by hand, whatever the
+  votes: the app does not try to foresee everything. Without any phone, the page works alone.
 - **[D]** Banned: characters whose power is essentially absolute, meta-narrative, without a ceiling on
   purpose, or so abstract that a 1v1 across universes cannot reasonably be argued. For example: Zeno,
   Aurelion Sol, the Living Tribunal, the One Above All, Saitama, the Presence, Sargeras and the Chaos
   Gods. Being a god is not enough: Thor, Loki, Sauron and Wonder Woman are in the list.
-- **[P]** *Set aside* takes away a character that the room would ban too, or that nobody knows.
-- **[D]** The whole character counts, not its strength alone. **[P]** The rules say so; they open by
-  themselves the first time, then with a button.
+- **[D]** The whole character counts, not its strength alone. The rules say only these two things, behind a
+  button; they never open by themselves.
+- **[P]** *Set aside* takes away a character that the room would ban too, or that nobody knows. Another one,
+  drawn from the rest of the selection, takes its place while there is one.
 - **[D]** Each card has a picture and a name. **[P]** The pictures are those of Wikipedia: the
   character, else its actor, else the cover or the poster of the work. The repository only holds their
-  address ([packs](#9-question-packs)), the browser loads them from Wikimedia, and each card on
-  show links to the page of its file: author and licence. Without a picture, its initials.
-- **[P]** Three ways to rank: a *tier list*, from S to D, where everything can still move; *blind*, ten
-  places to fill without knowing who comes next, with two swaps; *duel*, where the winner meets the
-  next one.
+  address ([packs](#9-question-packs)), the browsers load them from Wikimedia, and each card on
+  show on the main screen links to the page of its file: author and licence. Without a picture, its initials.
+- **[P]** Three ways to rank:
+  - a *tier list*, from S to D, where everything can still move, **[D]** also inside a tier, where the
+    characters are in order;
+  - *blind*, ten places to fill without knowing who comes next, with two swaps;
+  - *duel*, **[D]** a tournament: one against one, then the winners against the winners, until the champion.
+    The whole bracket, with every fight already played, stays on screen all along.
+- **[D]** The host sets how many characters there are to sort, in the tier list and in the duel. **[P]** Tier
+  list: 20 by default, up to all of them; a change keeps what is ranked. Duel: 4, 8, 16 (by default) or 32,
+  the powers of two, without which somebody would have no opponent; a change starts a new tournament. With
+  fewer characters than that, the largest power of two that they fill.
+- **[P]** In a tournament, the fights of a round are all played before those of the next one. Only somebody
+  who has not won a fight yet can be set aside, and only while somebody can take the place.
 - **[P]** The question can be changed at any time: fifteen are proposed, any other can be typed.
-- **[P]** One can switch off kinds of works, and add characters of one's own, without a picture. All
-  of it, and the ranking under way, stays in the browser: the server knows nothing of a debate.
-- **[P]** It is reached from the setup of a game, since the home page has [two choices](#1-purpose)
-  only, or by its address, `/debate`.
+- **[P]** One can choose the kinds of works, **[D]** and within each one its genres (science-fiction, comedy…);
+  the button of the characters says how many are selected. **[P]** One can add characters of one's own,
+  without a picture, which are always selected. All of it, and the ranking under way, stays in the browser.
+
+#### Votes on the phones
+
+- **[D]** The main screen always shows a QR code, a link and a code to take part. **[P]** No nickname: a vote
+  has no name. The code has five letters, and that of a game four: none can be taken for the other, and the
+  home page takes both.
+- **[D]** In the three ways to rank, the phones show the character of the moment, or the two that fight, and
+  what can be chosen: a tier, a free place, or one of the two. A vote can be changed while it is open.
+- **[D]** Once every connected participant has voted, the choice with the most votes wins, and the character
+  is placed. **[P]** Three seconds are left before, to change one's mind: each change starts them again, both
+  screens say so, and somebody who arrives meanwhile is waited for.
+- **[P]** A tie places nobody: the main screen says so, with the votes, and the host decides, or somebody
+  changes their vote.
+- **[P]** The host can close a vote at any time: the votes already given decide, in the same way.
+- **[D]** A countdown, for information only: no sound, no blinking, and nothing happens at its end. One minute
+  by default, **[P]** or from 30 seconds to 5 minutes, or none.
+- **[P]** The main screen says how many have voted, out of how many; the votes themselves only once the
+  character is placed, or at a tie, not to influence those who have not voted yet. Each fight of a tournament
+  keeps its percentages, when there were votes.
+- **[P]** One vote per browser: a phone that reloads finds its own again. A participant whose connection is
+  lost is not waited for, and their vote counts.
+- **[P]** The server only keeps in memory the character of the moment and its votes; the main screen holds all
+  the rest. If the server restarts, the page opens the same vote again, under the same code, and the phones
+  come back alone.
 
 ## 3. Roles and screens
 
@@ -574,7 +608,8 @@ status, are in [pack-format.md](pack-format.md).
   third-party request from the pages. **[D]** Exceptions, for the main screen only, never the phones: Deezer
   when the online blind test or *which video game* is on, YouTube, which may then use its cookies, when a
   round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures.
-  **[P]** The page of a [debate](#debate) asks Wikimedia for its pictures, whatever opens it.
+  **[P]** The page of the [tier list](#tier-list), and the phones that vote on it,
+  ask Wikimedia for the pictures of the characters.
 - **[P]** YouTube, which asks for it, and Deezer learn the domain of the site, never the address of the game;
   the sites of the pictures learn neither. The player is a script of YouTube in the page of the main screen,
   and in no other: the host trusts it with the games that this browser administers. The server itself asks for
@@ -599,6 +634,10 @@ status, are in [pack-format.md](pack-format.md).
     the places are taken, a new game replaces one that nobody is connected to: first one without players, a
     minute after its creation, otherwise the oldest, if created more than a day ago. With none to replace, it
     is refused;
+  - 50 [votes on a tier list](#votes-on-the-phones) at once, 10 of them from one address, and 300 participants
+    in each. A vote that no screen is connected to is forgotten at once; when all the places are taken, a new
+    one replaces one whose main screen has left. Only the browser that opened it holds its key: a phone can
+    vote, never propose a character nor close a vote;
   - 1000 connections, 400 of them from one address: a full game behind one shared wifi. A connection is closed
     when it has not named an existing game after 10 seconds, has stopped answering, or has tried ten wrong
     codes. Another site cannot show the application inside its own page;

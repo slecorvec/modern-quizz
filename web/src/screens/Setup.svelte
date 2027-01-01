@@ -327,7 +327,6 @@
 <main>
   <header>
     <h1><a href="/">QuizTV</a></h1>
-    <a class="button" href="/debate">{t('debateLink')}</a>
     <LangSwitch />
   </header>
 

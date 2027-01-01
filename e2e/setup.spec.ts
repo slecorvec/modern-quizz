@@ -31,15 +31,23 @@ async function refused(page: Page) {
   await expect(page.getByText(/Environ \d+ min/)).toBeHidden()
 }
 
-test('[SETUP-09] a newcomer has two choices only', async ({ browser }) => {
+test('[SETUP-09] a newcomer has two modes, and a code to join', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await page.goto('/')
-  await expect(page.locator('main > a')).toHaveText([w.newGame])
+  const modes = page.locator('main nav a')
+  await expect(modes.locator('b')).toHaveText(['Quiz', 'Tier list'])
+  const boxes = await modes.evaluateAll((all) => all.map((one) => one.getBoundingClientRect()))
+  expect(boxes[0]).toMatchObject({ width: boxes[1]!.width, height: boxes[1]!.height })
   await expect(page.getByRole('textbox')).toHaveCount(1)
   await expect(page.getByLabel('Code de la partie')).toBeVisible()
   // The third button changes the language of the page.
   await expect(page.getByRole('button', { name: 'Rejoindre' })).toBeDisabled()
-  await expect(page.locator('main form button, main > a')).toHaveCount(2)
+  await expect(page.locator('main form button, main a:not(footer a)')).toHaveCount(3)
+  for (const [i, address] of [/\/new$/, /\/tier-list$/].entries()) {
+    await modes.nth(i).click()
+    await expect(page).toHaveURL(address)
+    await page.goto('/')
+  }
 })
 
 test('[SETUP-01] the browser that created a game stays its admin', async ({ browser }) => {
@@ -67,7 +75,8 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
   await back.getByRole('link', { name: 'Nouvelle partie' }).click()
   await expect(back.getByRole('button', { name: w.create })).toBeEnabled()
   await back.goto('/')
-  await expect(back.locator('main > a')).toHaveText([w.newGame])
+  await expect(back.locator('main nav a')).toHaveCount(2)
+  await expect(back.locator('main > a')).toHaveCount(0)
 })
 
 /** Not "Gastronomie" for "Astronomie". */

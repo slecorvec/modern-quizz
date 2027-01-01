@@ -23,8 +23,12 @@
     "connections": 1000,
     "connectionsPerAddress": 400,
     "filesPerMinute": 60,
-    "hello": 10
+    "hello": 10,
+    "ballots": 50,
+    "ballotsPerAddress": 10,
+    "voters": 300
   },
+  "tierList": { "grace": 3 },
   "earlyEndShare": 0.75,
   "speedBonus": { "fullSeconds": 2, "share": 0.5 },
   "penalty": 25,
