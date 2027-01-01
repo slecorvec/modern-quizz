@@ -36,6 +36,9 @@ export const blurOf = (hidden: number) => 6 * hidden ** 2
 /** A logo holds the name of the game: under four hundredths of its width, the name could be read. */
 export const logoBlurOf = (hidden: number) => 4 + 6 * hidden ** 2
 
+/** A brand can have three letters only, as wide as the picture: they ask for more. */
+export const brandBlurOf = (hidden: number) => 6 + 8 * hidden ** 2
+
 /** Silhouette: the light of its colours, zero for a black shape. */
 export const lightOf = (seconds: number, limit: number) =>
   Math.min(1, Math.max(0, (seconds - (limit - 5)) / 5))

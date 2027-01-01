@@ -20,7 +20,7 @@ no show fits, or none in that language.
 | Music blind test | Blind test | Blind test |
 | Film clips | Quel film ? | Which film? |
 | Year of a song | Quelle année ? | Which year? |
-| Witness | Témoin | Witness |
+| What happens next | Et après ? | What happens next? |
 | Avoid the intruder | Les 12 coups de midi | Avoid the Intruder |
 | This one, that one or both | Burger Quiz | Salt or Pepper |
 | Chain of memory | Burger de la mort | Chain of Death |
@@ -37,7 +37,7 @@ no show fits, or none in that language.
 | **Progressive reveal** (the prize falls with time or hints) | [Hidden picture](#hidden-picture), silhouettes included, Zoom out, Four hints | L'étoile mystérieuse, Questions pour un champion |
 | **Estimate** (the smaller the gap, the more points) | Absurd right price, Higher or lower, Where is it? | Le Juste Prix, Red Bull GeoGamers |
 | **Arrange** (move items) | Timeline, Matching pairs, Families, Odd one out | |
-| **Clip** (a video of YouTube plays on the main screen) | [Film clips, Year of a song, Witness](#clips) | |
+| **Clip** (a video of YouTube plays on the main screen) | [Film clips, Year of a song, What happens next](#clips) | |
 | **Letters** | [Categories](#categories), Guess the word in six tries, Word games | Petit bac, Motus, Tout le monde a son mot à dire |
 
 The [mini-games](#mini-games), between two rounds, and the [duel](#duel), after a ranking, are not rounds.
@@ -63,7 +63,7 @@ are [to adjust](spec.md#tuning) after real games.
 | Four hints | 4 | 35 s | 100, 75, 50, 25: the hints come at 0, 6, 14 and 22 s |
 | Estimate | 5 | 25 s | 100, 75, 50, 25 up to a gap of 5, 10, 20, 40 % |
 | Timeline | 4 | 45 s | 20 for each of the 5 items at its exact place |
-| Categories | 2 letters | 75 s | For each of the 5 words, 20 when nobody else has it, 10 otherwise |
+| Categories | 2 letters | 90 s | For each of the 5 words, 20 when nobody else has it, 10 otherwise |
 | Rising ladder | 15 | 40 s | 50 to 2000: see [below](#rising-ladder) |
 | Music blind test | 10 | 25 s | 100 with four choices; typed: 75 for the artist, 75 for the title |
 | Avoid the intruder | 6 | 25 s | 20 for each of the 5 that fit, nothing with the intruder |
@@ -74,13 +74,13 @@ are [to adjust](spec.md#tuning) after real games.
 | Film clips | 6 | 30 s | 100 with four choices, 150 typed |
 | Which video game | 8 | 30 s | 100 with four choices, 150 typed |
 | Year of a song | 5 | 25 s | 100, 75, 50, 25 up to a gap of 2, 4, 8, 16 years |
-| Witness | 5 | 15 s, after the excerpt | 100 |
+| What happens next | 5 | 20 s, after the excerpt | 100 |
 
 - *Speed bonus*: half of the points at most, but for the rounds [without it](spec.md#6-scoring).
 - *Rounding*: once per question, by the server, to the nearest whole number.
 - *Penalty*: 25 points for a wrong answer in the choice and typed rounds, **[P]** *film clips*, *which video
-  game* and *witness* included; never in four hints, estimate, year of a song, timeline, chain of memory,
-  categories, mini-games and hidden picture.
+  game* and *what happens next* included; never in four hints, estimate, year of a song, timeline, chain of
+  memory, categories, mini-games and hidden picture.
 - *Difficulty*: rises within a round of *choose your risk* and of *rising ladder*, mixed in the others. It can
   also [follow the players](spec.md#adaptive-difficulty).
 - *Choose your risk*: the choice of two, four or typed is final, and part of the time: 25 s, not the 15 of the
@@ -164,7 +164,7 @@ time, each side (a team, or a player alone) on its own ladder.
 
 ### Categories
 
-**[D]** Known in France as *Petit bac*: one letter, five categories, 75 seconds to write on one's phone one
+**[D]** Known in France as *Petit bac*: one letter, five categories, 90 seconds to write on one's phone one
 word per category that starts with the letter. No theme.
 
 **The draw. [P]** Two letters per round, each with its five categories.
@@ -190,20 +190,22 @@ word per category that starts with the letter. No theme.
   of a famous person, the title without what follows a colon or a dash. **[D]** Identical answers, with the
   same tolerance, are one word.
 
-**The vote. [D]** Between the question and its reveal, the players judge the words that no list knows, for 20
-seconds at most, or until everybody has voted.
+**The vote. [D]** Between the question and its reveal, the players judge the words that no list knows. No
+timer: it ends once everybody has finished, that is has judged all their words, **[P]** or has tapped *I have
+finished*, which leaves the others to the rest of the room. *Next* ends it too.
 
-- **[D]** Each phone shows unknown words of the *other* sides, without a name, *valid* or *not valid*. **[P]**
-  Ten at most per person, shared out so that all words get as many voters. A word that every side wrote has no
-  judge: it is accepted.
+- **[D]** Everybody judges all the unknown words, without a name, *valid* or *not valid*, but those of their
+  own side: **[P]** their phone shows these apart, as judged by the others, so that nobody wonders why there
+  is less to judge. Beyond 40 words, in a very large game, each player has 40, shared out so that all words
+  get as many voters. A word that every side wrote has no judge: it is accepted.
 - **[D]** The majority decides. A tie, or no vote at all, accepts the word. **[P]** A vote can be changed
   until the end of the phase.
 - **[D]** With a single side in the game, unknown words are accepted. **[P]** Without any word to vote on,
   there is no vote.
-- **[D]** The main screen shows the words being judged, never who wrote them. **[P]** The author of a word is
-  told that it is being voted on, not by whom.
-- **[P]** The voters are the players connected when the vote opens. One who
-  [leaves](game-flow.md#6-edge-cases) is not waited for.
+- **[D]** The main screen shows the words being judged, never who wrote them, **[P]** how many players have
+  finished and who is waited for. The author of a word is told that it is being voted on, not by whom.
+- **[P]** The voters are the players in the game when the vote opens. One who is away then, or
+  [leaves](game-flow.md#6-edge-cases), is not waited for, and finds the words on coming back.
 
 **The points. [P]** 20 for a word that no other side has, 10 when another one has it, 0 when it is refused.
 **[D]** In a team, the best word in each category counts. Two members with the same word are one side: it is
@@ -274,24 +276,30 @@ setup shows this theme only once the music is said to be on the computer.
 
 ### Clips
 
-**[D]** The main screen plays an excerpt of 15 seconds; everybody answers on their phone. In *film clips* and
-*year of a song*, they can from its first second.
+**[D]** The main screen plays an excerpt, of 15 seconds in *film clips* and *year of a song*; everybody answers
+on their phone. In these two, they can from its first second.
 
 - *Film clips*: **[D]** the title of the video is never visible before the reveal. **[P]** Four choices or a
   free answer, with the choices of the [music blind test](#music-blind-test).
 - *Year of a song*: **[P]** the year in which the song came out, not its video. The points of *estimate*, with
   a tolerance of 2 years.
-- *Witness*: **[D]** the question is about what was just seen, and stays hidden during the excerpt, **[P]**
-  although the phones hold it. Then four choices, on the main screen too, without a choice of risk, with the
-  speed bonus and the penalty. *Next* during the excerpt opens the answers. The questions are
-  [written by hand](pack-format.md#writing-a-witness-question), each `start` included.
+- *What happens next*: **[D]** a scene of a film, a well-known one if possible, stops at a strong, memorable or
+  funny moment, and the question is what happens after. It replaces *witness*, which asked what the excerpt had
+  shown: far too easy. The question stays hidden during the scene, **[P]** although the phones hold it. Then
+  four choices, on the main screen too, without a choice of risk, with the speed bonus and the penalty. **[D]**
+  Once the answers are in, the main screen plays [what happens next](game-flow.md#1-from-setup-to-podium), then
+  the right answer. **[P]** *Next* during the scene opens the answers. Each question sets the length of both
+  parts, usually 10 to 20 seconds each: it is
+  [written by hand](pack-format.md#writing-a-what-happens-next-question).
+- **[D]** In *what happens next*, nothing after the cut is seen before the sequel, nor the title of the video,
+  which often tells the end. **[P]** So the player is cropped as in *film clips*, until the sequel.
 - **[P]** In the two others, without a `start`, the excerpt begins at 30 % of the video: the end of a trailer
   often shows its title.
 - **[P]** The player leaves the screen at the end of the excerpt and during a pause, and comes back whole at
-  the reveal, with the title and the channel.
+  the reveal, or for the sequel, with the title and the channel.
 - **[P]** A video that cannot be played is replaced, as in the music blind test, by another of the same kind
   of round. One that stops in the middle pauses the game while it loads again, once per question; then the
-  question goes on without it.
+  question goes on without it. One that stops in the sequel gives way to the answer.
 - **[P]** A video is played once per game; of several questions about it, any may be the one asked.
 
 ### Avoid the intruder
@@ -345,13 +353,15 @@ answer. Then the phones ask for all the answers, in the same order.
 The subjects: personalities, films (their posters), video games, paintings, monuments, animals, dishes, and
 Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades`.
 
-- **[P]** The phones show nothing of it. The picture gets clearer without a jump, from the
-  opening of the answers to the limit, or in four steps, when the value falls, on a screen that asks for less
-  motion.
+- **[P]** The phones have the field of the answer and *Pass*, not the picture. It gets clearer without a jump,
+  from the opening of the answers to the limit, or in four steps, when the value falls, on a screen that asks
+  for less motion.
 - **[P]** The blur is a share of the width of the picture: a television and a laptop hide as much. The clear
   picture is never on the screen before the reveal, not even for an instant.
 - **[P]** *Silhouette*: a Pokémon can be a black shape instead, which takes its colours during the last five
   seconds.
+- **[D]** A logo of the 1990s or the 2000s gets clearer too, but never clear before the reveal: many hold their
+  name. **[P]** Its blur goes from 14 % of the width down to 6 %, where a name of three letters is hard to read.
 - **[D]** A single try, the value falls with time as in *four hints*, and a wrong answer costs nothing.
   Spelling is [tolerated](#typed-answers). **[P]** The instants follow the same rules as [those of the
   hints](#numbers-for-each-round), without a margin after them: the picture does not change at once, as a hint
@@ -361,6 +371,8 @@ Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades
   [blind test](#music-blind-test) does for its music.
 - **[P]** The page of the main screen holds neither the address nor the name of the file, which could give the
   answer.
+- **[D]** A picture on which its answer can be read, on a sign, a poster or an inscription, is taken out of our
+  packs, except a logo, which is never clear: [how they are checked](pack-format.md).
 - Pictures under copyright: see [the specification](spec.md#9-question-packs).
 
 ### Which video game
@@ -515,7 +527,7 @@ their phone. **[P]** To settle with its first version:
    not "Rocky 3".
 4. *Wrong choices win*: a typed answer as near to one of the question's wrong choices as to the right one, or
    nearer, is wrong, since some are within that tolerance of the right one.
-5. *Refused by mistake*: the player taps ["I was right"](game-flow.md#5-questions-to-review).
+5. *Refused by mistake*: the player [flags the question](game-flow.md#5-questions-to-review).
 
 ## Rhythm
 

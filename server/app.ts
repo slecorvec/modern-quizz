@@ -12,6 +12,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMessage, ErrorCode, ServerMessage } from '../shared/messages.ts'
 import { pictureHosts, posterHost } from '../shared/pictures.ts'
 import type { Question, Settings } from '../shared/types.ts'
+import { Ballots, type Seat } from './ballots.ts'
 import type { Config } from './config.ts'
 import { drawingOf } from './flags.ts'
 import { Game } from './game.ts'
@@ -28,6 +29,8 @@ interface Client {
   socket: WebSocket
   address: string
   game: Game | null
+  /** In the votes of a tier list, instead of a game. */
+  seat: Seat | null
   /** Set once the phone has joined. */
   player: string | null
   host: boolean
@@ -130,6 +133,12 @@ export async function createApp(config: Config, library: Library, store: Store):
     }
   }
 
+  const ballots = new Ballots<Client>(
+    config.rules,
+    (client, ballot) => send(client, { type: 'ballot', ballot }),
+    ({ socket }) => socket.close(),
+  )
+
   /** Several changes in the same instant are sent once. */
   const pending = new Map<string, 'all' | Set<string>>()
   /** `to`: everybody, or the main screens and these players only. */
@@ -182,8 +191,7 @@ export async function createApp(config: Config, library: Library, store: Store):
         }
       },
       save: () => store.save(state),
-      flagged: (key, reason, row) => store.flag(key, reason, row),
-      claimed: (key, text) => store.claim(key, text),
+      flagged: (key, reason, row, answer) => store.flag(key, reason, row, answer),
       asked: (key, answered, right) => store.asked(key, answered, right),
       log: journal.open(state),
     })
@@ -272,6 +280,9 @@ export async function createApp(config: Config, library: Library, store: Store):
         "connect-src 'self' ws: wss:; media-src 'self' blob: https://*.dzcdn.net; frame-ancestors 'none'; base-uri 'none'",
     )
   })
+
+  /** The tier list was called a debate. */
+  http.get('/debate', (_request, reply) => reply.redirect('/tier-list', 301))
 
   http.get('/healthz', () => ({ ok: true }))
 
@@ -474,6 +485,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       socket,
       address,
       game: null,
+      seat: null,
       player: null,
       host: false,
       visible: true,
@@ -482,7 +494,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       alive: true,
     }
     connected.add(client)
-    const silent = setTimeout(() => client.game ?? socket.terminate(), limits.hello * 1000)
+    const silent = setTimeout(() => client.game ?? client.seat ?? socket.terminate(), limits.hello * 1000)
     socket.on('pong', () => (client.alive = true))
     socket.on('error', () => socket.terminate())
     socket.on('close', () => {
@@ -508,6 +520,7 @@ export async function createApp(config: Config, library: Library, store: Store):
   }
 
   const leave = (client: Client) => {
+    if (client.seat) ballots.leave(client)
     if (!client.game) return
     clients.get(client.game.state.code)?.delete(client)
     const { game, player } = client
@@ -556,7 +569,12 @@ export async function createApp(config: Config, library: Library, store: Store):
       return send(client, { type: 'pong', at: message.at, now: Date.now() })
     }
     if (message.type === 'hello') {
-      if (client.game) return
+      if (client.game || client.seat) return
+      if (message.role === 'main' || message.role === 'voter') {
+        const problem = ballots.enter(client, message)
+        if (problem) missed(client, problem)
+        return
+      }
       const game = games.get(message.code.toUpperCase())
       if (!game) return missed(client, 'no-game')
       if (message.role === 'host' && !same(message.key, game.state.adminKey)) {
@@ -583,6 +601,9 @@ export async function createApp(config: Config, library: Library, store: Store):
       })
     }
 
+    if (message.type === 'poll') return ballots.propose(client, message.poll)
+    if (message.type === 'decide') return ballots.decide(client, message.poll, message.choice)
+    if (message.type === 'choose') return ballots.choose(client, message.poll, message.choice)
     const { game, player } = client
     if (!game) return
     if (message.type === 'admin') {
@@ -625,8 +646,12 @@ export async function createApp(config: Config, library: Library, store: Store):
       }
       case 'ready':
         return game.markReady(player, message.question)
+      case 'go':
+        return game.setReady(player, message.page, message.on)
       case 'vote':
         return game.vote(player, message.question, message.word, message.ok)
+      case 'voted':
+        return game.endVote(player, message.question)
       case 'progress':
         return game.markProgress(player, message.question, message.done)
       case 'theme':
@@ -655,8 +680,6 @@ export async function createApp(config: Config, library: Library, store: Store):
         if (problem) refuse(client, message, problem)
         return
       }
-      case 'claim':
-        return game.claim(player)
       case 'flag':
         return game.flag(player, message.reason)
       case 'action': {
@@ -697,6 +720,7 @@ export async function createApp(config: Config, library: Library, store: Store):
       clearInterval(sweep)
       clearInterval(purge)
       for (const game of games.values()) game.dispose()
+      ballots.dispose()
       for (const socket of sockets.clients) socket.terminate()
       sockets.close()
       await http.close()

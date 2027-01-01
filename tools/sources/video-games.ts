@@ -75,7 +75,7 @@ export function readGames(text: string): Record<Lang, Draft[]> {
 export const videoGames: Source = {
   about: {
     title: 'Retrouve le jeu vidéo',
-    author: 'QuizTV',
+    author: 'Knowledge Party',
     licence: '0BSD',
     attribution:
       'Which video game: pictures and logos from Steam, excerpts from Deezer, each one under its own ' +

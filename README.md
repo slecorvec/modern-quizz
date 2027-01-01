@@ -1,18 +1,26 @@
-# QuizTV
+# Knowledge Party
 
 [![CI](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/slecorvec/modern-quizz/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/slecorvec/modern-quizz/badge)](https://scorecard.dev/viewer/?uri=github.com/slecorvec/modern-quizz)
 
 > **Work in progress.** Games are playable, alone or in teams, with seventeen kinds of rounds, a music
 > blind test, video clips, blurred pictures and flags among them, and actions against the other players.
-> The name is temporary.
 
 A quiz web app to play on a phone, with no account and no installation: scan the QR code on
 the main screen and join. Rounds are inspired by TV game shows, with questions, music, film
 clips, pictures and mini-games. Self-hosted, in French and English.
 
-Without any phone, the main screen also hosts a [debate](docs/spec.md#debate): fictional characters to
-rank together, as a tier list, blindly or in duels.
+The same site has a second mode, the [tier list](docs/spec.md#tier-list): fictional characters to rank
+together, from S to D, blindly or in a tournament, with the votes of the phones.
+
+**[Browse the demo](https://slecorvec.github.io/modern-quizz/)**: every screen of a game, frozen.
+
+| Main screen | Phone |
+| --- | --- |
+| ![A question on the main screen, with the QR code and the ranking](https://slecorvec.github.io/modern-quizz/screens/risk-question-main.png) | ![The same question on a phone, with its answers](https://slecorvec.github.io/modern-quizz/screens/risk-question-phone.png) |
+| ![The rounds and mini-games of the game to come](https://slecorvec.github.io/modern-quizz/screens/plan-main.png) | ![The same plan on a phone, with the button to say that one is ready](https://slecorvec.github.io/modern-quizz/screens/plan-phone.png) |
+| ![A tier list under way](https://slecorvec.github.io/modern-quizz/screens/tier-list-main.png) | ![Voting for the tier of a character](https://slecorvec.github.io/modern-quizz/screens/tier-list-phone.png) |
+| ![The bracket of a tournament](https://slecorvec.github.io/modern-quizz/screens/tournament-main.png) | ![Voting for one of two characters](https://slecorvec.github.io/modern-quizz/screens/tournament-phone.png) |
 
 - [Installing](docs/install.md)
 - [Specification](docs/spec.md)
@@ -73,10 +81,10 @@ The code is under [0BSD](LICENSE). Each question pack has its own licence, writt
 | `which-game` | 0BSD for the list of games. The pictures stay at [Steam](https://store.steampowered.com) and the excerpts at [Deezer](https://www.deezer.com), each one under its own licence |
 | `wikidata` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from the facts of [Wikidata](https://www.wikidata.org) |
 | `youtube-films`, `youtube-years` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) for the facts of [Wikidata](https://www.wikidata.org) and the list of videos; the videos stay on [YouTube](https://www.youtube.com), whose [terms](docs/spec.md#9-question-packs) apply |
-| `youtube-witness` | 0BSD for the questions; the films of the [Blender](https://studio.blender.org) studio stay on YouTube, under CC BY, and are credited in its `pack.json` |
+| `youtube-next` | 0BSD for the questions; the films of the [Blender](https://studio.blender.org) studio stay on YouTube, under Creative Commons, and are credited in its `pack.json` |
 | `wwtbm` | None stated by its authors, who call it "an open-source resource": the [WWTBM dataset](https://huggingface.co/datasets/WWTBM/wwtbm), [article](https://arxiv.org/abs/2506.05991) |
 
-The pictures of the characters of the debate are not in this repository: each one stays at Wikipedia,
+The pictures of the characters of the tier list are not in this repository: each one stays at Wikipedia,
 and many are under copyright: the page of its file, one tap away from the card, says so.
 
 The drawings of the flags are in the public domain, from

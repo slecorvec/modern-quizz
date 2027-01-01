@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <title>Knowledge Party – démo</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      body { min-height: 100dvh; display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem 1rem; background: #0c1630; color: #f2f5ff; font: 1rem/1.4 system-ui, sans-serif; }
+      header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+      h1 { font-size: 1.25rem; }
+      p { color: #b9c4e4; }
+      a { color: #ffd166; }
+      .end { margin-left: auto; }
+      button, select { min-height: 48px; max-width: 100%; padding: 0 1rem; border: 2px solid #3a4a7d; border-radius: 0.75rem; background: #16234a; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      select { flex: 1 1 14rem; }
+      .next { border-color: #ffb800; background: #ffb800; color: #14224a; }
+      main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; justify-content: center; }
+      figure { min-width: 0; display: grid; gap: 0.35rem; }
+      figcaption { color: #b9c4e4; font-size: 0.9rem; }
+      #main img { display: block; width: 100%; border: 2px solid #3a4a7d; border-radius: 0.75rem; }
+      #phone div { width: min(24vw, 24rem); height: calc(100dvh - 13rem); overflow-y: auto; border: 6px solid #3a4a7d; border-radius: 1.5rem; }
+      #phone img { display: block; width: 100%; }
+      [hidden] { display: none !important; }
+      @media (max-width: 800px) {
+        main { grid-template-columns: minmax(0, 1fr); }
+        #phone div { width: min(100%, 24rem); height: auto; margin: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Knowledge Party</h1>
+      <p id="what"></p>
+      <button id="lang" class="end"></button>
+      <a href="https://github.com/slecorvec/modern-quizz">GitHub</a>
+    </header>
+    <nav>
+      <button id="back"></button>
+      <select id="list"></select>
+      <span id="count"></span>
+      <button id="next" class="next"></button>
+    </nav>
+    <main>
+      <figure id="main"><figcaption></figcaption><img alt="" /></figure>
+      <figure id="phone"><figcaption></figcaption><div tabindex="0"><img alt="" /></div></figure>
+    </main>
+    <details id="credits"><summary></summary><p></p></details>
+    <script type="module">
+      const texts = {
+        fr: { what: 'Démo figée : les vrais écrans d’une partie jouée par des joueurs simulés. Rien ne se joue ici.', back: '◀ Précédent', next: 'Suivant ▶', list: 'Écran', main: 'Le grand écran', phone: 'Le téléphone de Léa', lang: 'English', credits: 'Crédits des images des personnages (auteur et licence sur chaque page)' },
+        en: { what: 'Frozen demo: the real screens of a game played by simulated players, in French. Nothing can be played here.', back: '◀ Previous', next: 'Next ▶', list: 'Screen', main: 'The main screen', phone: 'Léa’s phone', lang: 'Français', credits: 'Credits of the pictures of the characters (author and licence on each page)' },
+      }
+      const $ = (id) => document.getElementById(id)
+      const { steps, credits } = await (await fetch('steps.json')).json()
+      let lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
+      const at = () => Math.max(0, steps.findIndex(({ id }) => id === location.hash.slice(1)))
+      const go = (i) => { if (steps[i]) location.hash = steps[i].id }
+      function show() {
+        const i = at()
+        const t = texts[lang]
+        document.documentElement.lang = lang
+        for (const id of ['what', 'back', 'next', 'lang']) $(id).textContent = t[id]
+        $('list').setAttribute('aria-label', t.list)
+        $('list').replaceChildren(...steps.map((step, n) => new Option(step[lang], n, n === i, n === i)))
+        $('count').textContent = `${i + 1}/${steps.length}`
+        $('back').disabled = i === 0
+        $('next').disabled = i === steps.length - 1
+        for (const screen of ['main', 'phone']) {
+          const figure = $(screen)
+          figure.hidden = !steps[i][screen]
+          figure.querySelector('figcaption').textContent = t[screen]
+          const image = figure.querySelector('img')
+          if (steps[i][screen]) image.src = steps[i][screen]
+          image.alt = `${t[screen]} – ${steps[i][lang]}`
+        }
+        $('credits').querySelector('summary').textContent = t.credits
+        $('phone').querySelector('div').scrollTop = 0
+        for (const src of Object.values({ ...steps[i + 1], id: null, fr: null, en: null })) if (src) new Image().src = src
+      }
+      $('credits').querySelector('p').append(
+        ...credits.flatMap(({ name, url }) => [Object.assign(document.createElement('a'), { href: url, textContent: name }), ' · ']),
+      )
+      $('back').onclick = () => go(at() - 1)
+      $('next').onclick = () => go(at() + 1)
+      $('main').querySelector('img').onclick = () => go(at() + 1)
+      $('list').onchange = ({ target }) => go(Number(target.value))
+      $('lang').onclick = () => { lang = lang === 'fr' ? 'en' : 'fr'; show() }
+      addEventListener('hashchange', show)
+      addEventListener('keydown', ({ key, target }) => {
+        if (target === $('list')) return
+        if (key === 'ArrowRight') go(at() + 1)
+        if (key === 'ArrowLeft') go(at() - 1)
+      })
+      show()
+    </script>
+  </body>
+</html>

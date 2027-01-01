@@ -532,7 +532,7 @@ describe('a game with every kind', () => {
     ['film', 6, 30],
     ['videogame', 8, 30],
     ['year', 5, 25],
-    ['witness', 5, 15],
+    ['witness', 5, 20],
   ] as const)('[FLOW-17] %s: %d questions of %d s', (kind, count, limit) => {
     const table = played(kind, 1)
     for (let n = 0; n < count; n++) {
@@ -631,15 +631,18 @@ describe('the review file', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'review-')), 'quiz.sqlite')
     const old = new DatabaseSync(path)
     old.exec(`CREATE TABLE accepted (question TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL) STRICT;
-      INSERT INTO accepted VALUES ('p/1', 'Istros', 5)`)
+      INSERT INTO accepted VALUES ('p/1', 'Istros', 5);
+      CREATE TABLE flags (question TEXT NOT NULL, reason TEXT, at INTEGER NOT NULL) STRICT;
+      INSERT INTO flags VALUES ('p/1', 'hard', 6)`)
     old.close()
     for (const count of [2, 3]) {
       const store = new Store(path)
-      store.claim('p/2', 'Volga')
-      const { claims } = store.review()
-      expect(claims).toHaveLength(count)
-      expect(claims[0]).toEqual({ question: 'p/1', text: 'Istros', at: 5 })
-      expect(claims.at(-1)).toMatchObject({ question: 'p/2', text: 'Volga' })
+      store.flag('p/2', undefined, undefined, 'Volga')
+      const { claims, flags } = store.review()
+      expect(claims).toEqual([{ question: 'p/1', text: 'Istros', at: 5 }])
+      expect(flags).toHaveLength(count)
+      expect(flags[0]).toEqual({ question: 'p/1', reason: 'hard', answer: null, at: 6 })
+      expect(flags.at(-1)).toMatchObject({ question: 'p/2', reason: null, answer: 'Volga' })
       store.close()
     }
   })

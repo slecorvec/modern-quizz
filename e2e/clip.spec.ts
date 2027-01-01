@@ -30,11 +30,13 @@ const clips = films.flatMap((answer, i): Question[] => {
       ...common,
       key: `small/w-${i}`,
       type: 'witness',
-      text: 'De quelle couleur est la voiture ?',
-      answer: 'Rouge',
-      wrong: ['Bleue', 'Verte', 'Jaune'],
+      text: 'Que fait le chat devant la porte ?',
+      answer: 'Il sonne',
+      wrong: ['Il dort', 'Il miaule', 'Il repart'],
       youtube: `seen-00000${i}`,
       start,
+      cut: start + 12,
+      end: start + 18,
     },
     // For a duel.
     {
@@ -81,7 +83,7 @@ interface Fake {
   frozen: boolean
   /** Of the videos, in seconds. */
   duration: number
-  players: { video: string; time: number; playing: boolean; muted: boolean; calls: { do: string; time: number }[] }[]
+  players: { video: string; time: number; playing: boolean; muted: boolean; volume: number; calls: { do: string; time: number }[] }[]
   tones: number
 }
 type Win = Window & { fake: Fake }
@@ -113,7 +115,7 @@ function iframeApi() {
       let does = fake.next.shift()
       let state = -1
       // Wherever it was asked to start.
-      const it = { video: videoId, time: 0.9, playing: false, muted: false, calls: [] as { do: string; time: number }[] }
+      const it = { video: videoId, time: 0.9, playing: false, muted: false, volume: 50, calls: [] as { do: string; time: number }[] }
       fake.players.push(it)
       let read = performance.now()
       setInterval(() => {
@@ -133,7 +135,7 @@ function iframeApi() {
         pauseVideo: call('pause', () => (state = 2)),
         mute: call('mute', () => (it.muted = true)),
         unMute: call('unMute', () => (it.muted = false)),
-        setVolume() {},
+        setVolume: (volume: number) => void (it.volume = volume),
         seekTo(time: number) {
           it.calls.push({ do: 'seek', time })
           if (does === 'deaf') does = undefined
@@ -212,7 +214,7 @@ async function open(
   )
   return { host, ana, code, requests }
 }
-/** To the first question: its text, or its excerpt for a witness. */
+/** To the first question: its text, or its excerpt for *what happens next*. */
 async function begin(host: Page) {
   await button(host, w.start).click()
   await expect(host.locator('.big h1')).toBeVisible()
@@ -298,10 +300,9 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   await ana.waitForTimeout(12_000)
   expect((await player(host)).playing).toBe(true)
   expect(await tones(host)).toBe(0)
-  expect([await mood(host), await mood(ana), await felt(ana)]).toEqual(['between', 'between', []])
-  await expect(button(ana, 'J’ai trouvé !')).toBeVisible()
-  await expect(button(ana, w.pass)).toBeVisible()
-  await expect(ana.getByRole('button', { name: /^(4 choix|Réponse libre)/ })).toHaveCount(0)
+  // The phone already has all its buttons, without one to tap first.
+  expect([await mood(host), await mood(ana), await felt(ana)]).toEqual(['between', 'question', [opens]])
+  await expect(ana.locator('section button')).toHaveText([/^4 choix/, /^Réponse libre/, w.pass])
 
   await stops(host)
   const { time, calls } = await player(host)
@@ -311,8 +312,8 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   expect(calls.filter((call) => call.do === 'play').map((call) => call.time)).toEqual([0.9, start])
   await expect(frame(host)).toBeHidden()
   await expect.poll(() => mood(host)).toBe('question')
-  await expect.poll(() => mood(ana)).toBe('question')
-  expect(await felt(ana)).toEqual([opens])
+  // Nothing changes on the phone.
+  expect([await mood(ana), await felt(ana)]).toEqual(['question', []])
   // The jingle alone, once.
   await host.waitForTimeout(700)
   expect(await tones(host)).toBeGreaterThan(0)
@@ -327,6 +328,21 @@ usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ brow
   await expect(ana.getByRole('heading', { name: 'Bonne réponse' })).toBeVisible()
   await expect(host.locator('.solution')).toContainText(right)
   expect((await player(host)).playing).toBe(false)
+})
+
+usual('[SOUND-05] the volume of a clip', async ({ browser }) => {
+  const { host, ana } = await open(browser, 'film')
+  const volume = host.getByRole('slider', { name: 'Volume' })
+  await volume.fill('0.25')
+  await begin(host)
+  await expect(heading(host)).toHaveText(asked)
+  await expect(frame(host)).toBeVisible()
+  await next(host)
+  await answering(ana)
+  await plays(host)
+  expect((await player(host)).volume).toBe(25)
+  await volume.fill('0.6')
+  await expect.poll(async () => (await player(host)).volume).toBe(60)
 })
 
 long('[CLIP-04] the title is out of the frame until the reveal', async ({ browser }) => {
@@ -350,7 +366,6 @@ long('[CLIP-04] the title is out of the frame until the reveal', async ({ browse
   await fills(host)
   await whole(host, 'film-question-host')
   await whole(ana, 'film-question')
-  await button(ana, 'J’ai trouvé !').click()
   await ana.getByRole('button', { name: /^Réponse libre/ }).click()
   await ana.getByLabel('Ta réponse').fill('Batman')
   await ana.getByRole('button', { name: /^Envoyer/ }).click()
@@ -633,7 +648,7 @@ usual('[CLIP-10] the setup says that YouTube is contacted', async ({ browser }) 
   await expect(said).toBeVisible()
   for (const name of ['Quel film ?', 'Quelle année ?']) await page.getByLabel(name).uncheck()
   await expect(said).toBeVisible()
-  await page.getByLabel('Témoin').uncheck()
+  await page.getByLabel('Et après ?').uncheck()
   await expect(said).toBeHidden()
 })
 
@@ -648,10 +663,10 @@ for (const [id, kind] of [['CLIP-03', 'film'], ['YEAR-02', 'year']] as const) {
     await answering(ana)
     await expect.poll(async () => (await player(host)).time).toBeGreaterThan(start + 4)
     expect(await tones(host)).toBe(0)
-    expect(await felt(ana)).toEqual([])
+    expect(await felt(ana)).toEqual([opens])
     await quiet(host)
-    // The end of the excerpt, then the reminder of who has not answered.
-    expect(await felt(ana)).toEqual([opens, [600]])
+    // Nothing more at the end of the excerpt, then the reminder of who has not answered.
+    expect(await felt(ana)).toEqual([[600]])
   })
 }
 
@@ -749,7 +764,7 @@ for (const kind of ['film', 'year', 'witness'] as const) {
     await begin(host)
     await expect(frame(host)).toBeVisible()
     // An advertisement can be skipped, unless the player says the title.
-    expect(await reached(host)).toEqual(kind === 'film' ? none : free)
+    expect(await reached(host)).toEqual(kind === 'year' ? free : none)
     await fake(host, { frozen: false })
     if (kind !== 'witness') {
       await expect(heading(host)).toBeVisible()
@@ -763,6 +778,10 @@ for (const kind of ['film', 'year', 'witness'] as const) {
     await next(host)
     if (kind === 'witness') {
       await answering(ana)
+      await next(host)
+      await expect(host.getByText('Et voici la suite…')).toBeVisible()
+      await expect(frame(host)).toBeVisible()
+      expect(await reached(host)).toEqual(none)
       await next(host)
     }
     await expect(host.locator('.solution')).toBeVisible()
@@ -816,7 +835,6 @@ long('[YEAR-02] the year of a song, with the whole player', async ({ browser }) 
   }
   await fills(host)
   await whole(host, 'year-question-host')
-  await button(ana, 'J’ai trouvé !').click()
   await ana.getByLabel('Ta réponse').fill('1986')
   await whole(ana, 'year-question')
   await button(ana, 'Envoyer').click()
@@ -839,40 +857,78 @@ brief('[WITNESS-03] the question comes after the excerpt', async ({ browser }) =
   const { host, ana } = await open(browser, 'witness')
   await begin(host)
   await plays(host)
-  const secrets = /De quelle couleur|Rouge|Bleue|Verte|Jaune/
+  const secrets = /Que fait le chat|Il sonne|Il dort|Il miaule|Il repart/
   for (const page of [host, ana]) {
-    await expect(page.getByText('Regarde bien : la question vient après.')).toBeVisible()
+    await expect(page.getByText('Regarde bien : la scène va s’arrêter.')).toBeVisible()
     expect(await page.content()).not.toMatch(secrets)
     expect(await mood(page)).toBe('between')
   }
   await expect(button(ana, w.pass)).toBeHidden()
-  const { above, under } = await measure(host)
-  expect(Math.abs(above) + Math.abs(under)).toBeLessThan(1)
   await shoot(ana, 'witness-excerpt')
   for (const width of [768, 1920]) {
     await host.setViewportSize({ width, height: 1080 })
     await expect(host.locator('.clip')).toBeInViewport({ ratio: 1 })
+    // The title often tells the end.
+    const { above, under } = await measure(host)
+    expect(Math.min(above, under)).toBeGreaterThanOrEqual(60)
     await shoot(host, `witness-excerpt-host-${width}`)
   }
   expect(await host.content()).not.toMatch(secrets)
 
-  await expect(heading(host)).toHaveText('De quelle couleur est la voiture ?', { timeout: 15_000 })
+  await expect(heading(host)).toHaveText('Que fait le chat devant la porte ?', { timeout: 15_000 })
   await expect(frame(host)).toBeHidden()
   await stops(host)
   expect((await player(host)).time).toBeGreaterThan(start + 11.5)
   expect((await player(host)).time).toBeLessThan(start + 12.5)
   await answering(ana)
   expect(await felt(ana)).toEqual([opens])
-  await expect(ana.getByRole('heading', { name: 'De quelle couleur est la voiture ?' })).toBeVisible()
+  await expect(ana.getByRole('heading', { name: 'Que fait le chat devant la porte ?' })).toBeVisible()
   await expect(host.locator('.items li')).toHaveCount(4)
   await expect(ana.locator('.choice')).toHaveCount(4)
   for (const page of [host, ana]) expect(await mood(page)).toBe('question')
   await whole(host, 'witness-question-host')
   await whole(ana, 'witness-question')
+})
+
+brief('[WITNESS-08] what happens next, before the answer', async ({ browser }) => {
+  brief.setTimeout(120_000)
+  const { host, ana } = await open(browser, 'witness')
+  await ana.setViewportSize({ width: 390, height: 844 })
+  await begin(host)
+  await expect(ana.getByText('Regarde bien : la scène va s’arrêter.')).toBeVisible()
+  await plays(host)
+  await next(host)
+  await answering(ana)
+  await stops(host)
   // One tap: there is no risk to choose.
-  await button(ana, 'Rouge').click()
-  await expect(ana.getByRole('heading', { name: 'Bonne réponse' })).toBeVisible()
-  await expect(host.locator('.solution')).toContainText('Rouge')
+  await button(ana, 'Il sonne').click()
+  for (const page of [host, ana]) {
+    await expect(page.getByText('Et voici la suite…')).toBeVisible()
+    await expect(page.locator('.solution')).toHaveCount(0)
+    await expect(page.getByText('Bonne réponse')).toHaveCount(0)
+    expect(await mood(page)).toBe('between')
+  }
+  await expect(ana.getByText('Ta réponse : Il sonne')).toBeVisible()
+  await expect(ana.getByText(/regarde l/i)).toHaveCount(0)
+  await expect(host.getByText('Il sonne')).toHaveCount(0)
+  await plays(host)
+  await expect(frame(host)).toBeVisible()
+  const { time, muted } = await player(host)
+  expect(time).toBeGreaterThan(start + 9.9)
+  expect(time).toBeLessThan(start + 12.5)
+  expect(muted).toBe(false)
+  const { above, under } = await measure(host)
+  expect(Math.abs(above) + Math.abs(under)).toBeLessThan(1)
+  await tones(host)
+  await shoot(ana, 'witness-sequel')
+  await shoot(host, 'witness-sequel-host')
+  // No sound of the application over that of the film.
+  expect(await tones(host)).toBe(0)
+  await expect(ana.getByRole('heading', { name: 'Bonne réponse' })).toBeVisible({ timeout: 12_000 })
+  await expect(host.locator('.solution')).toContainText('Il sonne')
+  await stops(host)
+  expect((await player(host)).time).toBeGreaterThan(start + 17)
+  expect((await player(host)).time).toBeLessThan(start + 18.6)
   await expect(frame(host)).toBeVisible()
   await whole(host, 'witness-reveal-host')
 })
@@ -937,7 +993,6 @@ long('[CLIP-26] a duel between two rounds of clips', async ({ browser }) => {
     await expect(host.getByText(`Question ${n}/2`)).toBeVisible()
     await expect(heading(host)).toBeVisible()
     await next(host)
-    await button(bob, 'J’ai trouvé !').click()
     await bob.getByLabel('Ta réponse').fill('1985')
     await button(bob, 'Envoyer').click()
     await next(host)
@@ -989,7 +1044,7 @@ for (const kind of ['film', 'witness'] as const) {
     await expect(ana.locator('header')).toContainText('×1,5')
     await whole(ana, `clip-watch-${kind}-phone`)
     for (const phone of [ana, bob, cleo]) await expect(button(phone, w.pass)).toBeEnabled({ timeout: 20_000 })
-    const right = kind === 'witness' ? 'Rouge' : films[Number((await player(host)).video.at(-1))]!
+    const right = kind === 'witness' ? 'Il sonne' : films[Number((await player(host)).video.at(-1))]!
     if (kind === 'film') await bob.getByRole('button', { name: /^4 choix/ }).click()
     // The four choices are there without scrolling.
     await expect(bob.locator('.choice')).toHaveCount(4)
@@ -999,6 +1054,11 @@ for (const kind of ['film', 'witness'] as const) {
     await whole(bob, `clip-mates-${kind}-phone`)
     await button(ana, w.pass).click()
     await button(cleo, w.pass).click()
+    if (kind === 'witness') {
+      await expect(bob.getByText('Et voici la suite…')).toBeVisible()
+      await whole(bob, `clip-sequel-${kind}-phone`)
+      await next(host)
+    }
     await expect(host.locator('.tokens')).toContainText('Les Rouges')
     await expect(frame(host)).toBeVisible()
     await whole(host, `clip-actions-${kind}-host`)

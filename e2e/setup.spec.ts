@@ -31,15 +31,23 @@ async function refused(page: Page) {
   await expect(page.getByText(/Environ \d+ min/)).toBeHidden()
 }
 
-test('[SETUP-09] a newcomer has two choices only', async ({ browser }) => {
+test('[SETUP-09] a newcomer has two modes, and a code to join', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await page.goto('/')
-  await expect(page.locator('main > a')).toHaveText([w.newGame])
+  const modes = page.locator('main nav a')
+  await expect(modes.locator('b')).toHaveText(['Quiz', 'Tier list'])
+  const boxes = await modes.evaluateAll((all) => all.map((one) => one.getBoundingClientRect()))
+  expect(boxes[0]).toMatchObject({ width: boxes[1]!.width, height: boxes[1]!.height })
   await expect(page.getByRole('textbox')).toHaveCount(1)
   await expect(page.getByLabel('Code de la partie')).toBeVisible()
   // The third button changes the language of the page.
   await expect(page.getByRole('button', { name: 'Rejoindre' })).toBeDisabled()
-  await expect(page.locator('main form button, main > a')).toHaveCount(2)
+  await expect(page.locator('main form button, main a:not(footer a)')).toHaveCount(3)
+  for (const [i, address] of [/\/new$/, /\/tier-list$/].entries()) {
+    await modes.nth(i).click()
+    await expect(page).toHaveURL(address)
+    await page.goto('/')
+  }
 })
 
 test('[SETUP-01] the browser that created a game stays its admin', async ({ browser }) => {
@@ -67,7 +75,8 @@ test('[SETUP-01] the browser that created a game stays its admin', async ({ brow
   await back.getByRole('link', { name: 'Nouvelle partie' }).click()
   await expect(back.getByRole('button', { name: w.create })).toBeEnabled()
   await back.goto('/')
-  await expect(back.locator('main > a')).toHaveText([w.newGame])
+  await expect(back.locator('main nav a')).toHaveCount(2)
+  await expect(back.locator('main > a')).toHaveCount(0)
 })
 
 /** Not "Gastronomie" for "Astronomie". */
@@ -147,7 +156,7 @@ for (const [locale, create] of [
     const { packs } = realLibrary()
     const count = locale === 'fr-FR' ? `${packs.length} sur ${packs.length}` : `${packs.length} of ${packs.length}`
     await expect(page.locator('footer summary')).toContainText(count)
-    await expect(page.locator('footer input, footer p').filter({ visible: true })).toHaveCount(0)
+    await expect(page.locator('footer input, footer details p').filter({ visible: true })).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(760)
   })
 }
@@ -158,7 +167,7 @@ test('[SETUP-15] the duration at the top, the sources at the bottom', async ({ p
   await openSetup(page)
   await page.locator('footer summary').click()
   const sourced = realLibrary().packs.filter(({ attribution }) => attribution)
-  const footer = page.locator('footer p')
+  const footer = page.locator('footer details p')
   // Whole lines: two packs of the same source begin with the same words.
   await expect(footer).toHaveText(
     sourced.map(({ attribution, extracted }) => {
@@ -260,7 +269,7 @@ test('[SETUP-13] sudoku alone, from an older setup page', async ({ page, browser
   await expect(page.locator('.big h1')).toHaveText(sudoku)
 })
 
-const usual = withServer({})
+const usual = withServer({ rules: { phases: { plan: 0 } } })
 usual('[SETUP-04] the duration follows the number of rounds', async ({ page }) => {
   await openSetup(page)
   for (const kind of kinds) if (kind !== kindNames.fr.truefalse) await kindBox(page, kind).uncheck()
@@ -280,7 +289,7 @@ usual('[SETUP-02] the breaks, a minute then two', async ({ page }) => {
   await expect(time(page, 'Entre deux jeux').locator('output')).toHaveText('2 min')
 })
 
-withServer({ rules: { kinds: { truefalse: { questions: 2 } } } })(
+withServer({ rules: { phases: { plan: 0 }, kinds: { truefalse: { questions: 2 } } } })(
   '[SETUP-25] the breaks follow what is chosen',
   async ({ page, browser }) => {
     await openSetup(page)
@@ -332,6 +341,11 @@ test('[UI-20] the source code can be found from the first pages', async ({ page,
     await page.goto(address)
     await expect(link(page)).toHaveAttribute('href', 'https://github.com/slecorvec/modern-quizz')
     await expect(link(page)).toHaveAttribute('rel', /noopener/)
+    await expect(link(page)).toHaveAttribute('target', '_blank')
+    await expect(link(page).locator('..')).toHaveText(/^\s*source :\s*$/)
+    await expect(link(page).locator('svg')).toBeVisible()
+    const { width, height } = (await link(page).boundingBox())!
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(48)
     // At the bottom of the page: nothing below it.
     const under = await link(page).evaluate((a) => {
       const { bottom } = a.getBoundingClientRect()

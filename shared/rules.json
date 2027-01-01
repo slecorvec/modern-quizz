@@ -1,5 +1,6 @@
 {
   "phases": {
+    "plan": 120,
     "intro": 8,
     "reading": 3,
     "vote": 20,
@@ -23,8 +24,12 @@
     "connections": 1000,
     "connectionsPerAddress": 400,
     "filesPerMinute": 60,
-    "hello": 10
+    "hello": 10,
+    "ballots": 50,
+    "ballotsPerAddress": 10,
+    "voters": 300
   },
+  "tierList": { "grace": 3 },
   "earlyEndShare": 0.75,
   "speedBonus": { "fullSeconds": 2, "share": 0.5 },
   "penalty": 25,
@@ -102,7 +107,7 @@
       "excerpt": 15,
       "start": 0.3
     },
-    "witness": { "questions": 5, "limit": 15, "points": 100, "excerpt": 15 },
+    "witness": { "questions": 5, "limit": 20, "points": 100, "excerpt": 15, "sequel": 12 },
     "list": { "questions": 6, "limit": 25, "points": 20 },
     "pair": { "questions": 8, "limit": 8, "points": 50 },
     "chain": {
@@ -129,9 +134,9 @@
     "sudoku": { "questions": 3, "limit": 60, "points": 100 },
     "letters": {
       "questions": 2,
-      "limit": 75,
+      "limit": 90,
       "points": { "alone": 20, "shared": 10 },
-      "votes": 10
+      "votes": 40
     },
     "ladder": {
       "questions": 15,

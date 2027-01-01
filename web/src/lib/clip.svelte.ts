@@ -83,6 +83,7 @@ class Clip {
   /** Of the excerpt, in seconds of the video. */
   start = 0
   private muted = false
+  private volume = 1
   /** The last time that was not just a small step from the one before, and when it was read. */
   private still = { time: -1, since: 0 }
   /** The question whose video has already stopped once, and where in its excerpt. */
@@ -183,7 +184,7 @@ class Clip {
       if (sought && off > step && off < 5) {
         player.pauseVideo()
         player.seekTo(from + at, true)
-        player.setVolume(100)
+        player.setVolume(Math.round(this.volume * 100))
         player.unMute()
         return from
       }
@@ -197,13 +198,16 @@ class Clip {
 
   /**
    * `at`: seconds since the start of the excerpt; null: stopped. False when the video has just stopped by
-   * itself and must be loaded again: the caller says it to the server.
+   * itself and must be loaded again: the caller says it to the server. `volume`: from 0 to 1.
    */
-  follow(question: number | null, at: number | null, muted: boolean): boolean {
+  follow(question: number | null, at: number | null, muted: boolean, volume = 1): boolean {
     const { player } = this
+    const louder = volume !== this.volume
+    this.volume = volume
     if (!player || this.loaded === null) return true
     if (muted !== this.muted) player[muted ? 'mute' : 'unMute']()
     this.muted = muted
+    if (louder) player.setVolume(Math.round(volume * 100))
     if (at === null || question !== this.loaded || question === this.without) {
       if (this.playing) player.pauseVideo()
       this.playing = false

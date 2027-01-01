@@ -35,6 +35,8 @@ export interface Vote {
   /** The words that each voter judges: their positions. */
   ballots: Record<string, number[]>
   said: Record<string, Record<number, boolean>>
+  /** Who has said to have finished, with words left unjudged. */
+  done?: string[]
 }
 
 // --- Draw ------------------------------------------------------------------------------------
@@ -132,8 +134,9 @@ export function gather(
 }
 
 /**
- * Shares the doubtful words between the voters, none of them for its own side: each word gets as many
- * voters as the others, as long as somebody can still judge one more.
+ * Each voter judges every doubtful word but those of its own side. Beyond `most`, in a very large game,
+ * they are shared: each word gets as many voters as the others, as long as somebody can still judge one
+ * more.
  */
 export function shareOut(
   words: Word[],

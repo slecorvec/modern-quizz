@@ -154,7 +154,7 @@ export interface AudioQuestion extends Common {
 interface Filmed extends Common {
   /** Its eleven characters. */
   youtube: string
-  /** In seconds; a share of the video by default, except in a witness question. */
+  /** In seconds; a share of the video by default, except in a witness question, which always says it. */
   start?: number
 }
 /** Film clips: what the video comes from. */
@@ -174,10 +174,13 @@ export interface YearQuestion extends Filmed {
   /** Gap worth all the points, in years; the one of the rules by default. */
   tolerance?: number
 }
-/** What was seen in the excerpt: asked after it. */
+/** What happens next: the scene stops at its best moment, and the rest is shown before the answer. */
 export interface WitnessQuestion extends Filmed {
   type: 'witness'
   start: number
+  /** Where the scene stops, then where its continuation ends: seconds of the video, like `start`. */
+  cut: number
+  end: number
   answer: string
   wrong: string[]
 }
@@ -246,7 +249,7 @@ export interface PictureQuestion extends Common {
   url?: string
   /** Number of a film at TMDB: its poster. */
   tmdb?: number
-  effect?: 'blur' | 'silhouette'
+  effect?: 'blur' | 'silhouette' | 'brand'
   /** Author and licence, shown at the reveal. */
   credit?: string
 }

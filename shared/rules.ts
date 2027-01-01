@@ -7,9 +7,15 @@ export const longestChain = 7
 export type Rules = typeof defaults
 export const defaultRules: Rules = defaults
 
-/** Seconds between the start of a question and that of the answers: the excerpt of a witness. */
+/**
+ * Seconds between the start of a question and that of the answers. What happens next: the usual length of
+ * an excerpt, for the estimate only, since each question has its own.
+ */
 export const readingOf = (rules: Rules, kind: Kind | Interlude): number =>
   kind === 'witness' ? rules.kinds.witness.excerpt : rules.phases.reading
+
+/** What happens next: the continuation starts again that many seconds before the cut. */
+export const rewind = 2
 
 /** What the setup offers for the two breaks, in seconds. */
 export const breakSteps = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300]
@@ -19,6 +25,13 @@ export const breaksOf = (rules: Rules, { breaks }: Pick<Settings, 'breaks'>) => 
   reveal: breaks?.reveal ?? rules.phases.reveal,
   ranking: breaks?.ranking ?? rules.phases.ranking,
 })
+
+/**
+ * Seconds for the programme of the game, before its first round: a break between two games, or less when the
+ * rules file says so; zero: no such page.
+ */
+export const planTime = (rules: Rules, settings: Pick<Settings, 'breaks'>) =>
+  Math.min(rules.phases.plan, breaksOf(rules, settings).ranking)
 
 /** Merges the host's partial rules file over the defaults, and refuses anything unexpected. */
 export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {

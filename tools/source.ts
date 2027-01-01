@@ -76,7 +76,7 @@ export function downloader(cache: string, pause = 300): Download {
       try {
         const reply = await fetch(url, {
           headers: {
-            'user-agent': 'quiztv-import/1.0',
+            'user-agent': 'knowledge-party-import/1.0',
             accept: 'application/sparql-results+json, application/json, */*',
           },
           signal: AbortSignal.timeout(70_000),

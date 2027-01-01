@@ -12,11 +12,15 @@ interface Options {
   teams?: Record<string, number[]>
   library?: ReturnType<typeof testLibrary>
   rules?: Rules
+  /** With the programme, before the first round: most tests begin at its intro. */
+  plan?: boolean
 }
 
 /** A game in its lobby. The tests that use it replace the clock with `vi.useFakeTimers`. */
 export function lobby(options: Options = {}) {
-  const { nicks = ['Ana'], teams = {}, library = testLibrary(), rules = defaultRules } = options
+  const { nicks = ['Ana'], teams = {}, library = testLibrary(), plan = false } = options
+  const given = options.rules ?? defaultRules
+  const rules = plan ? given : { ...given, phases: { ...given.phases, plan: 0 } }
   const withTeams = options.teams !== undefined
   // Shorter than those of the rules, which FLOW-03 checks.
   const breaks = { reveal: 10, ranking: 15 }
@@ -28,7 +32,6 @@ export function lobby(options: Options = {}) {
     prepare: vi.fn(),
     save: vi.fn(),
     flagged: vi.fn<GameEvents['flagged']>(),
-    claimed: vi.fn(),
     asked: vi.fn(),
     log: vi.fn<GameEvents['log']>(),
   }
@@ -83,8 +86,12 @@ export function pass(table: Table, seconds: number) {
   }
 }
 
+/** A vote on the way has no limit: everybody says to have finished. */
 export function until(table: Table, wanted: string) {
-  for (let i = 0; i < 4000 && phase(table) !== wanted; i++) pass(table, 0.25)
+  for (let i = 0; i < 4000 && phase(table) !== wanted; i++) {
+    if (phase(table) === 'vote') for (const id of table.ids) table.game.endVote(id, table.state.current!.id)
+    else pass(table, 0.25)
+  }
   expect(phase(table)).toBe(wanted)
 }
 

@@ -326,8 +326,7 @@
 
 <main>
   <header>
-    <h1><a href="/">QuizTV</a></h1>
-    <a class="button" href="/debate">{t('debateLink')}</a>
+    <h1><a href="/">Knowledge Party</a></h1>
     <LangSwitch />
   </header>
 
@@ -818,9 +817,9 @@
       display: block;
     }
     /* Beside the line of the packs. */
-    footer > :global(a) {
+    footer > :global(p:last-child) {
       position: absolute;
-      top: 0.75rem;
+      top: 0;
       right: 0;
     }
     footer p {

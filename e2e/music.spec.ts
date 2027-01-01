@@ -313,6 +313,23 @@ test('[MUSIC-17] the music follows the pause and the end of the question', async
   await silent(host)
 })
 
+test('[SOUND-05] the volume of a song', async ({ browser }) => {
+  const { host, ana } = await open(browser, ['music'], ['Films et séries'])
+  await deezer(host, wave(30))
+  const volume = host.getByRole('slider', { name: 'Volume' })
+  await volume.fill('0.25')
+  await button(host, w.start).click()
+  await next(host)
+  await expect(host.getByText('Écoute…')).toBeVisible()
+  await next(host)
+  await answering(ana)
+  await heard(host)
+  const level = () => host.evaluate(() => (window as unknown as { spied: Spied }).spied.player!.volume)
+  expect(await level()).toBe(0.25)
+  await volume.fill('0.6')
+  await expect.poll(level).toBe(0.6)
+})
+
 test('[MUSIC-18] the excerpts of Deezer, asked by the main screen alone', async ({ browser }) => {
   const { host, ana } = await open(browser, ['music'], ['Chansons'])
   const asked = await deezer(host, wave(30))
@@ -378,7 +395,7 @@ test('[MUSIC-19] a song answered on a phone', async ({ browser }) => {
   await expect(ana.getByRole('heading', { name: 'Bonne réponse' })).toBeVisible()
   await expect(ana.locator('.solution')).toContainText(`${first.artist} – ${first.title}`)
   await expect(ana.locator('.verdict')).toContainText('+150')
-  await expect(ana.getByRole('button', { name: /J’avais raison/ })).toBeHidden()
+  await expect(ana.getByRole('button', { name: 'Signaler' })).toBeVisible()
 
   await next(host)
   await expect(host.getByText('Question 2')).toBeVisible()
@@ -396,7 +413,8 @@ test('[MUSIC-19] a song answered on a phone', async ({ browser }) => {
   await expect(ana.locator('.verdict')).toContainText('+113')
   await whole(ana, 'music-phone-reveal')
   await whole(host, 'music-host-reveal')
-  await ana.getByRole('button', { name: /J’avais raison/ }).click()
+  await ana.getByRole('button', { name: 'Signaler' }).click()
+  await expect(ana.getByText('Merci, c’est noté')).toBeVisible()
   await expect(host.getByText(`Mozart – ${second.title}`)).toBeVisible()
 })
 

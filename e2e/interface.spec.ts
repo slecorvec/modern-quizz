@@ -44,7 +44,7 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
     const folder = mkdtempSync(path(tmpdir(), 'quiz-interface-'))
     const config = readConfig({ ...process.env, DATA_DIR: folder })
     config.rules = mergeRules({
-      phases: { intro: 60, reading: 0.5, reveal: 60, ranking: 60, themeChoice: 60, resume: 1 },
+      phases: { plan: 0, intro: 60, reading: 0.5, reveal: 60, ranking: 60, themeChoice: 60, resume: 1 },
       network: { droppedAfter: 3 },
       kinds: {
         risk: { questions: 1, limit: 60 },
@@ -88,7 +88,7 @@ const only = (kind: string) => all.filter((name) => name !== kind)
 
 /** From the lobby or a ranking to the next question. */
 async function play(host: Page, phone: Page) {
-  await expect(phone.getByText(/^Manche \d/)).toBeVisible()
+  await expect(phone.getByRole('paragraph').filter({ hasText: /^\s*Manche \d/ })).toBeVisible()
   await next(host)
   await expect(button(phone, 'Passer')).toBeEnabled()
 }
@@ -285,7 +285,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 3)
   const visitor = await (await browser.newContext({ locale: 'fr-FR' })).newPage()
   await visitor.goto('/')
-  await expect(visitor.getByRole('heading', { name: 'QuizTV' })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'Knowledge Party' })).toBeVisible()
   await look('home', visitor)
   await visitor.goto('/new')
   await expect(button(visitor, 'Créer la partie')).toBeVisible()
@@ -310,7 +310,7 @@ test('[UI-06] light and dark, with enough contrast', async ({ browser }) => {
 
   await button(host, 'Lancer la partie').click()
   for (let round = 1; round <= 3; round++) {
-    await expect(ana.getByText(`Manche ${round}/3`)).toBeVisible()
+    await expect(ana.getByRole('paragraph').filter({ hasText: `Manche ${round}/3` })).toBeVisible()
     if (round === 1) await look('intro', host, ana)
     await next(host)
     await expect(button(ana, 'Passer')).toBeEnabled()
@@ -378,7 +378,7 @@ test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
   }
   await button(host, 'Lancer la partie').click()
   for (let round = 1; round <= 5; round++) {
-    await expect(ana.getByText(`Manche ${round}/5`)).toBeVisible()
+    await expect(ana.getByRole('paragraph').filter({ hasText: `Manche ${round}/5` })).toBeVisible()
     await next(host)
     await expect(ana.locator('section .pass')).toBeEnabled()
     const name = (await host.locator('header span').first().textContent())!
@@ -414,7 +414,7 @@ test('[UI-06] light and dark, in the other rounds', async ({ browser }) => {
     if (kind === 'ladder') await ana.locator('.choice:visible').first().click()
     else await ana.getByRole('button', { name: /^Envoyer/ }).click()
     if (kind === 'letters') {
-      await expect(ana.locator('li b')).toBeVisible()
+      await expect(ana.locator('li:has(button) b')).toBeVisible()
       await look('letters, vote')
       await ana.getByRole('button', { name: /^Pas valable/ }).click()
       await look('letters, voted')
@@ -538,7 +538,7 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   expect(site).toHaveLength(2)
 
   await button(host, 'Lancer la partie').click()
-  await expect(ana.getByText('Manche 1/2')).toBeVisible()
+  await expect(ana.getByRole('paragraph').filter({ hasText: 'Manche 1/2' })).toBeVisible()
   // The main screen can be told a moment after the phone.
   await expect.poll(() => seen(host, ana)).toHaveLength(2)
   const between = await seen(host, ana)
@@ -611,7 +611,7 @@ test('[UI-14] the phone vibrates when the answers open', async ({ browser }) => 
   }
 
   await button(host, 'Lancer la partie').click()
-  await expect(ana.getByText('Manche 1/2')).toBeVisible()
+  await expect(ana.getByRole('paragraph').filter({ hasText: 'Manche 1/2' })).toBeVisible()
   expect(await felt()).toEqual([])
   await play(host, ana)
   // A pulse, a silence, a pulse.

@@ -105,7 +105,7 @@ export class StarPictures {
   private async ask(url: string): Promise<Buffer | null> {
     if (!url.startsWith(site)) return null
     const answer = await fetch(url, {
-      headers: { accept: types.join(), 'user-agent': 'quiztv/1.0' },
+      headers: { accept: types.join(), 'user-agent': 'knowledge-party/1.0' },
       signal: AbortSignal.timeout(8000),
       redirect: 'error',
     })

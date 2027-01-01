@@ -73,7 +73,7 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     music: 'Blind test',
     film: 'Quel film ?',
     year: 'Quelle année ?',
-    witness: 'Témoin',
+    witness: 'Et après ?',
     list: 'Les 12 coups de midi',
     pair: 'Burger Quiz',
     chain: 'Burger de la mort',
@@ -93,7 +93,7 @@ export const kindNames: Record<Lang, Record<Kind, string>> = {
     music: 'Blind test',
     film: 'Which film?',
     year: 'Which year?',
-    witness: 'Witness',
+    witness: 'What happens next?',
     list: 'Avoid the Intruder',
     pair: 'Salt or Pepper',
     chain: 'Chain of Death',
@@ -350,8 +350,28 @@ export const withServer = ({ rules, library, publicUrl, tmdbKey, name = '127.0.0
     },
   })
 
-/** Phases that only the admin ends, so that a test has the time to look. */
-export const stillPhases = { intro: 60, reading: 60, reveal: 60, ranking: 60, themeChoice: 60 }
+/** A server of the test, that can stop then start again at the same address. */
+export async function servedAgain() {
+  const folder = mkdtempSync(path(tmpdir(), 'quiz-e2e-'))
+  const config = { ...readConfig({ DATA_DIR: folder }), rules: mergeRules({}) }
+  let app: Awaited<ReturnType<typeof createApp>> | null = null
+  let port = 0
+  const start = async () => {
+    app = await createApp(config, realLibrary(), new Store(path(folder, 'quiz.sqlite')))
+    await app.http.listen({ port, host: '127.0.0.1' })
+    port = (app.http.server.address() as AddressInfo).port
+  }
+  const stop = async () => {
+    const former = app
+    app = null
+    await former?.close()
+  }
+  await start()
+  return { baseURL: `http://127.0.0.1:${port}`, start, stop }
+}
+
+/** Phases that only the admin ends, so that a test has the time to look; the programme has its own tests. */
+export const stillPhases = { plan: 0, intro: 60, reading: 60, reveal: 60, ranking: 60, themeChoice: 60 }
 
 export const smallThemes = ['Fleuves', 'Lacs', 'Mers', 'Monts', 'Villes']
 

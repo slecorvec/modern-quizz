@@ -1,6 +1,6 @@
 # Specification
 
-**Status: 1.11, 2026-12-31**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
+**Status: 1.12, 2027-01-01**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
 since. [Stages](#12-delivery-steps) 1 and 2 are implemented. **V1** is the Live use, without music, pictures
 or clips. Two marks keep the origin of each rule:
 
@@ -20,10 +20,12 @@ knows nothing about a theme can still score. It is made for fun: no commercial u
 most. **[D]** It is fan-made: its rounds bear the real names of the shows, and the README says that it has no
 link with them.
 
+- **[D]** It is called Knowledge Party, in both languages. Its repository is still `modern-quizz`.
 - **[D]** No account, no app to install: a phone browser is enough.
 - **[D]** Anyone joins by scanning a QR code, always visible on the main screen, even during questions.
 - **[D]** Anyone can host it, like any open-source web app.
-- **[D]** The site offers two choices only: create a game, or join one.
+- **[D]** The home page offers the two modes, the quiz and the [tier list](#tier-list), and a field to join
+  either one with its code.
 - **[D]** The repository is in English and holds the app, this specification and the question packs, answers
   included. Players could read them there: accepted risk.
 - **[D]** The app is in French and English. The first packs are in French.
@@ -45,33 +47,72 @@ link with them.
 - **[D]** Open: about 20 questions per player, drawn from a larger pack, and a high score. Nothing really
   prevents playing twice; without a prize, it does not matter.
 
-### Debate
+### Tier list
 
-**[D]** A third use, beside the quiz: characters of films, series, comics, novels and games to rank
-together, as a support to talk. Only the main screen is used, nothing on the phones. **[P]** No
-code, no point, no timer.
+**[D]** A second mode, beside the quiz: characters of films, series, comics, novels and games to rank
+together, as a support to talk. It was called *debate*: **[P]** its old address, `/debate`, leads to the new
+one, `/tier-list`. No point, and nothing to win.
 
-- **[D]** The admin leads the debate and the votes, aloud: the app has no vote, and does not try to
-  replace the people in the room.
+- **[D]** A host leads on the main screen, and can always place, move, correct or undo by hand, whatever the
+  votes: the app does not try to foresee everything. Without any phone, the page works alone.
 - **[D]** Banned: characters whose power is essentially absolute, meta-narrative, without a ceiling on
   purpose, or so abstract that a 1v1 across universes cannot reasonably be argued. For example: Zeno,
   Aurelion Sol, the Living Tribunal, the One Above All, Saitama, the Presence, Sargeras and the Chaos
   Gods. Being a god is not enough: Thor, Loki, Sauron and Wonder Woman are in the list.
-- **[P]** *Set aside* takes away a character that the room would ban too, or that nobody knows.
-- **[D]** The whole character counts, not its strength alone. **[P]** The rules say so; they open by
-  themselves the first time, then with a button.
+- **[D]** The whole character counts, not its strength alone. The rules say only these two things, behind a
+  button; they never open by themselves.
+- **[P]** *Set aside* takes away a character that the room would ban too, or that nobody knows. Another one,
+  drawn from the rest of the selection, takes its place while there is one.
 - **[D]** Each card has a picture and a name. **[P]** The pictures are those of Wikipedia: the
   character, else its actor, else the cover or the poster of the work. The repository only holds their
-  address ([packs](#9-question-packs)), the browser loads them from Wikimedia, and each card on
-  show links to the page of its file: author and licence. Without a picture, its initials.
-- **[P]** Three ways to rank: a *tier list*, from S to D, where everything can still move; *blind*, ten
-  places to fill without knowing who comes next, with two swaps; *duel*, where the winner meets the
-  next one.
+  address ([packs](#9-question-packs)), the main screen loads them from Wikimedia, **[D]** and
+  the phones never do: they show the name and the work only. **[P]** Each card on show on the main screen links to the page of its file: author and licence. Without a picture, its initials.
+- **[P]** Three ways to rank:
+  - a *tier list*, from S to D, where everything can still move, **[D]** also inside a tier, where the
+    characters are in order;
+  - *blind*, ten places to fill without knowing who comes next, with two swaps;
+  - *duel*, **[D]** a tournament: one against one, then the winners against the winners, until the champion.
+    The whole bracket, with every fight already played, stays on screen all along.
+- **[D]** The host sets how many characters there are to sort, in the tier list and in the duel. **[P]** Tier
+  list: 20 by default, up to all of them; a change keeps what is ranked. Duel: 4, 8, 16 (by default) or 32,
+  the powers of two, without which somebody would have no opponent; a change starts a new tournament. With
+  fewer characters than that, the largest power of two that they fill.
+- **[P]** In a tournament, the fights of a round are all played before those of the next one. Only somebody
+  who has not won a fight yet can be set aside, and only while somebody can take the place.
 - **[P]** The question can be changed at any time: fifteen are proposed, any other can be typed.
-- **[P]** One can switch off kinds of works, and add characters of one's own, without a picture. All
-  of it, and the ranking under way, stays in the browser: the server knows nothing of a debate.
-- **[P]** It is reached from the setup of a game, since the home page has [two choices](#1-purpose)
-  only, or by its address, `/debate`.
+- **[P]** One can choose the kinds of works, **[D]** and within each one its genres (science-fiction, comedy…);
+  the button of the characters says how many are selected. **[P]** One can add characters of one's own,
+  without a picture, which are always selected. All of it, and the ranking under way, stays in the browser of
+  the main screen; only the character on show is sent, to the server and to the phones that vote.
+- **[P]** One tab at a time: a new tab of the page in the same browser takes over the ranking and the votes,
+  and the former one says so, with a button to take them back.
+
+#### Votes on the phones
+
+- **[D]** The main screen always shows a QR code, a link and a code to take part. **[P]** No nickname: a vote
+  has no name. The code has five letters, and that of a game four: none can be taken for the other, and the
+  home page takes both.
+- **[D]** In the three ways to rank, the phones show the character of the moment, or the two that fight, and
+  what can be chosen: a tier, a free place, or one of the two. A vote can be changed while it is open.
+- **[D]** Once every connected participant has voted, the choice with the most votes wins, and the character
+  is placed. **[P]** Three seconds are left before, to change one's mind: each change starts them again, both
+  screens say so, and somebody who arrives meanwhile is waited for.
+- **[P]** A tie places nobody: the main screen says so, with the votes, and the host decides, or somebody
+  changes their vote.
+- **[P]** The host can close a vote at any time: the votes already given decide, in the same way. Who places or
+  picks by hand does not wait for them either.
+- **[D]** A countdown, for information only: no sound, no blinking, and nothing happens at its end. One minute
+  by default, **[P]** or from 30 seconds to 5 minutes, or none.
+- **[P]** The main screen says how many have voted, out of how many; the votes themselves only once the
+  character is placed, or at a tie, not to influence those who have not voted yet. Each fight of a tournament
+  keeps its percentages, when there were votes, also when the host picked the winner.
+- **[P]** One vote per browser: a phone that reloads finds its own again, and a main screen that reloads finds
+  the vote under way. A participant whose connection is
+  lost is not waited for, and their vote counts.
+- **[P]** The server only keeps in memory the character of the moment and its votes; the main screen holds all
+  the rest. If the server restarts, the page opens the same vote again, under the same code, and the phones
+  come back alone. Known limit: after such a restart, a guest who knows the code could take the room before the
+  main screen does, which then opens another one under a new code.
 
 ## 3. Roles and screens
 
@@ -85,15 +126,15 @@ code, no point, no timer.
 - **[D]** Colours and sounds say [where to look](game-flow.md#where-to-look).
 - **[D]** The admin can pause on any question. **[P]** They can also skip it, adjust a score, remove or rename
   a player: see [Admin controls](game-flow.md#4-admin-controls).
-- **[D]** Admin and players can [flag a question](game-flow.md#5-questions-to-review), and a player whose
-  typed answer was refused can tap "I was right". No score changes: this serves to improve the questions.
+- **[D]** Admin and players can [flag a question](game-flow.md#5-questions-to-review), whatever the reason, an
+  answer wrongly refused included. No score changes: this serves to improve the questions.
 - **[D]** The game ends with a [summary](game-flow.md#summary-of-the-game), not only a podium: a synthesis
   on the main screen, and on each phone the details of its player and team, the best member included.
 - **[D]** The phone shows the [rules](game-flow.md#rules-on-the-phones) that a player could not guess, from
   the page where they join to the end.
 - **[P]** The phone shows the question too, for who cannot see the main screen. Sound and video play on the
-  main screen only in Live, on the phone in Open. In [*witness*](round-types.md#clips), no screen shows the
-  question during the excerpt.
+  main screen only in Live, on the phone in Open. In [*what happens next*](round-types.md#clips), no screen
+  shows the question during the excerpt.
 
 ## 4. Joining, leaving, coming back
 
@@ -124,7 +165,7 @@ server checks:
    later](game-flow.md#1-from-setup-to-podium), on every phone alike. On a phone that was asleep or reloaded, it
    starts when the question appears. With a sound or a clip on the main screen, it starts with it, once
    loaded; for a clip, the question waits 45 seconds at most, since an advertisement may come first, then the
-   game pauses. In *witness*, it starts after the excerpt, when the answers open.
+   game pauses. In *what happens next*, it starts after the excerpt, when the answers open.
 4. **Check on the server.** The claimed time is never longer than the time elapsed on the server's clock, and
    shorter by 3 seconds at most; beyond, the nearest possible value is used. Anything after the limit is
    refused. An answer up to one second too early counts as given at the unlock, since a phone's clock can run
@@ -273,9 +314,9 @@ adjust after real games.
 ## 8. Content and settings
 
 - **[D]** Kinds of rounds: classic questions, *categories* (a word game), music blind test, film clips, year
-  of a song, *witness* (what an excerpt has just shown), pictures from films, series and comics, video games
-  to recognise from a screenshot, an artwork, a logo, a music or a sound. Very short [mini-games](#mini-games)
-  come between them.
+  of a song, *what happens next* (a scene of a film stops at its best moment), pictures from films, series and
+  comics, video games to recognise from a screenshot, an artwork, a logo, a music or a sound. Very short
+  [mini-games](#mini-games) come between them.
 - **[D]** The admin first switches on or off: teams, last round doubled, mini-games, duels, bonus tokens,
   shared pot, mystery star, each theme and [sub-theme](#sub-themes), each kind of round. **[P]** Also set:
   actions, difficulty, language, packs, number of rounds (8 by default, 20 at most). The page:
@@ -285,14 +326,18 @@ adjust after real games.
   the duels, tokens, pot or star has none.
 - **[D]** Two breaks are set too: after each question, 1 minute by default; between two games (after a round,
   a mini-game or a duel), 2 minutes by default. **[P]** From 5 seconds to 5 minutes. During the second, both
-  screens name what comes next, with its rule. *Next* ends a break at once.
+  screens name what comes next, with its rule. *Next* ends a break at once, **[D]** and so do the players, once
+  all are [ready](game-flow.md#im-ready). **[D]** The admin can change both
+  [during the game](game-flow.md#4-admin-controls).
+- **[D]** The game opens on its [programme](game-flow.md#programme): its rounds and mini-games, with their rules.
 - **[D]** So is the number of questions of each kind, **[P]** from 1 to 20, by default that of
   [round-types.md](round-types.md#numbers-for-each-round); but the *rising ladder* has 15, the *chain of
   memory* is one chain, and a group of *this one, that one or both* has 12 at most.
 - **[D]** Three shortcuts set them all: **[P]** short (half), medium, long (half as many again), rounded, 20
   at most. **[D]** Each says beforehand how many questions the whole game will have, **[P]** with an "≈" when
-  the draw of the kinds or a lack of questions can change it, and with *witness* and *which video game*, where
-  several questions can be about one video or one game, which comes once. A chain counts for one question.
+  the draw of the kinds or a lack of questions can change it, and with *what happens next* and *which video
+  game*, where several questions can be about one video or one game, which comes once. A chain counts for one
+  question.
 - **[P]** Difficulty: easy (levels 1 and 2), normal (1 to 3, by default), hard (3 to 5). It can
   [follow the players](#adaptive-difficulty).
 - **[D]** A round draws from every theme switched on. An option, *one round = one theme*, off by default,
@@ -564,8 +609,9 @@ status, are in [pack-format.md](pack-format.md).
   to respect them, switch their packs off, or delete `packs/deezer` and `packs/which-game`.
 - **[D]** Clips are played online, from YouTube, by the browser of the admin, whose settings apply (Premium,
   ad blocker). Nothing is downloaded: a pack only holds the identifiers of videos. The terms of YouTube forbid
-  hiding any part of its player. *Film clips*, unlike the other rounds, crops it, because the title would give
-  the answer, on the owner's decision; to respect them, switch the pack off or delete `packs/youtube-films`.
+  hiding any part of its player. *Film clips* and *what happens next*, unlike *year of a song*, crop it until
+  the answers are in, because the title would give the answer, on the owner's decision; to respect them, switch
+  their packs off or delete `packs/youtube-films` and `packs/youtube-next`.
 - Before a public event, its organiser checks the rights: see
   [prior-art.md](prior-art.md#music-and-film-clips).
 
@@ -576,7 +622,8 @@ status, are in [pack-format.md](pack-format.md).
   third-party request from the pages. **[D]** Exceptions, for the main screen only, never the phones: Deezer
   when the online blind test or *which video game* is on, YouTube, which may then use its cookies, when a
   round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures.
-  **[P]** The page of a [debate](#debate) asks Wikimedia for its pictures, whatever opens it.
+  **[P]** The main screen of a [tier list](#tier-list) asks Wikimedia for the pictures of the characters; the
+  phones that vote on it never do.
 - **[P]** YouTube, which asks for it, and Deezer learn the domain of the site, never the address of the game;
   the sites of the pictures learn neither. The player is a script of YouTube in the page of the main screen,
   and in no other: the host trusts it with the games that this browser administers. The server itself asks for
@@ -592,15 +639,19 @@ status, are in [pack-format.md](pack-format.md).
 - **[P]** Only the owner of the server can read the journals and the review file, which holds the flags of
   every game, with a command there.
 - **[P]** The commands of the admin need the key of the game. Answers are never sent to a phone before the
-  question closes. In *choose your risk*, *music blind test*, *film clips*, *which video game* and *witness*,
-  a phone gets the four choices with the question, but not which one is right: asking for them after the
-  choice of risk would cost time on a slow network. In *categories*, nothing says who wrote the words put to
+  question closes. In *choose your risk*, *music blind test*, *film clips*, *which video game* and *what
+  happens next*, a phone gets the four choices with the question, but not which one is right: asking for them
+  after the choice of risk would cost time on a slow network. In *categories*, nothing says who wrote the words put to
   the vote.
 - **[P]** Anyone can create a game, so the server protects itself, with limits set in `rules.json`:
   - 50 games at once, 10 of them created from one address, and 10 created per hour from one address. When all
     the places are taken, a new game replaces one that nobody is connected to: first one without players, a
     minute after its creation, otherwise the oldest, if created more than a day ago. With none to replace, it
     is refused;
+  - 50 [votes on a tier list](#votes-on-the-phones) at once, 10 of them from one address, and 300 participants
+    in each. A vote that no screen is connected to is forgotten at once; when all the places are taken, a new
+    one replaces one whose main screen has left. Only the browser that opened it holds its key: a phone can
+    vote, never propose a character nor close a vote;
   - 1000 connections, 400 of them from one address: a full game behind one shared wifi. A connection is closed
     when it has not named an existing game after 10 seconds, has stopped answering, or has tried ten wrong
     codes. Another site cannot show the application inside its own page;
@@ -621,6 +672,10 @@ status, are in [pack-format.md](pack-format.md).
   answers, keeps the scores and holds the answers back. No separate database is needed: SQLite is a file in
   the data folder. Running the game in the main screen's browser was dropped: direct links to the phones often
   fail on 4G without a relay server, and closing the tab would end the game.
+- **[D]** A frozen [demo](https://slecorvec.github.io/modern-quizz/) on GitHub Pages lets anyone browse the screens without a server, and the
+  README shows some of them. **[P]** At each change of `master`, the CI plays a game with simulated players and
+  publishes its screens, so that none is older than the application. Nothing under copyright is in them: no
+  round of music, clips or pictures, and only characters whose picture is free.
 - **[P]** Own code rather than a fork: see [prior-art.md](prior-art.md).
 - **[P]** TypeScript everywhere, real time over WebSocket, SQLite storage, no external service but those that
   hold [media](#9-question-packs). Node.js (current LTS), Fastify and `ws` on the server; Svelte and Vite in
@@ -639,8 +694,8 @@ status, are in [pack-format.md](pack-format.md).
 
 - **[D]** The journal of a game says everything that happened in it. A setting gives its level: **[P]** `off`
   writes nothing; `info`, the default, writes the events of the game; `debug` adds what helps to understand a
-  network problem: connections, pages hidden or shown, phones that have loaded a question, phases with their
-  end, messages refused as invalid.
+  network problem: connections, pages hidden or shown, phones that have loaded a question, players who say that
+  they are ready, phases with their end, messages refused as invalid.
 - **[P]** At `info`:
   - the settings; the plan of the game, with its mini-games, shared pot and mystery star; each round and its
     questions; each mini-game;
@@ -652,8 +707,9 @@ status, are in [pack-format.md](pack-format.md).
     at the reveal, the verdict of each player, what each side wins or loses and why;
   - the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
     theme, and who chose it; the ranking after each round, and who gets the free actions;
-  - every command of the admin; pauses, flags and "I was right"; the music, clips and pictures that could not
-    be played, and the second of its video where each clip begins; the podium and the end;
+  - every command of the admin; pauses and flags; the music, clips and pictures that could not be played, and the
+    second of its video where each clip begins; the breaks ended by the players, all ready; the podium and the
+    end;
   - the browser and the system of each phone, without more detail than their version, and whether it can vibrate;
     each time it is asked to, whether the browser accepts; each time the keyboard was missing under a field,
     whether it has come.
@@ -689,15 +745,15 @@ its criteria.
    6. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
 2. **Media rounds**, after a working V1: music blind test, hidden picture, **[D]** film clips, year of a song,
-   *witness* and *which video game* (done).
+   *what happens next* and *which video game* (done).
 3. **Open**: own pace, high scores, load test with 300 players on 4G conditions, automatic deletion.
 4. **Later**: **[D]** [*Where is it?*](round-types.md#where-is-it) and videos of games from Steam, then other
    round types.
 
 ## 13. To prepare
 
-- Clips are imported from Wikidata. **[P]** The questions of *witness* are
-  [written by hand](pack-format.md#writing-a-witness-question).
+- Clips are imported from Wikidata. **[P]** The questions of *what happens next* are
+  [written by hand](pack-format.md#writing-a-what-happens-next-question).
 - Music: [music.md](music.md) says where to find it and how to prepare it.
 - **Questions of the repository**, one pack per source:
 
@@ -716,12 +772,13 @@ its criteria.
   | `trivia-api` | en | CC BY-NC 4.0 | 779: choice |
   | `wwtbm` | fr | none stated | 930: choice |
   | `wikidata` | fr, en | CC0 | 2,224 in each language: choice, true or false, estimate, timeline, 368 lists for *avoid the intruder* |
-  | `pictures` | fr, en | CC0, the pictures at their own sites | 1,024 in each language: hidden picture, from 94 paintings to 180 Pokémon by subject |
+  | `pictures` | fr, en | CC0, the pictures at their own sites | 1,018 in each language: hidden picture, from 93 paintings to 180 Pokémon by subject |
   | `which-game` | fr, en | 0BSD, the pictures at Steam, the excerpts at Deezer | 306 in each language: 116 screenshots, 54 artworks, 69 logos, 65 musics and 2 sounds of 204 video games |
   | `game-shows` | fr, en | 0BSD | in French 86 lists, 29 groups of 12 items for *this one, that one or both* and 43 *chains of memory*; in English 10 groups and 17 chains |
 
   Three more packs hold the videos of the rounds of clips: `youtube-films`, `youtube-years` and
-  `youtube-witness`.
+  `youtube-next`. The last one has 23 questions in each language, on eleven free films of Blender, until scenes
+  of well-known films are [written](pack-format.md#writing-a-what-happens-next-question).
 
   English has no *four hints* question yet, and only `wikidata` gives it *true or false*, *estimate* and
   *timeline*. In French, the last two also come from `pop-culture`, `decades`, `nature-science`, `conspiracy`

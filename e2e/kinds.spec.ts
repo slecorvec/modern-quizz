@@ -216,6 +216,10 @@ short('[LINE-05] drag, or tap then tap, then send', async ({ browser }) => {
   await expect(lines(bob).locator('span')).toHaveText([b, a, c, d, e])
 
   await expect(host.locator('.solution')).toBeVisible({ timeout: 15_000 })
+  // Next to each other, line by line.
+  await expect(ana.locator('.solution tbody tr')).toHaveText(
+    [e, b, c, a, d].map((name, i) => new RegExp(`^\\s*[✓✗]\\s*${name}\\s*${smallItems[i]}\\s*${i + 1} kg\\s*$`)),
+  )
   const placed = (order: string[]) => order.filter((name, i) => name === smallItems[i]).length
   await expect(ana.locator('.solution')).toContainText(`${placed([e, b, c, a, d])}/5 bien placés`)
   await expect(bob.locator('.solution')).toContainText(`${placed([b, a, c, d, e])}/5 bien placés`)
@@ -284,8 +288,9 @@ for (const [direction, expected] of [
 }
 
 test('[LINE-06] the reveal of a timeline', async ({ browser }) => {
-  const { host, phones } = await begin(browser, 'timeline', ['Ana', 'Bob'])
-  const [ana, bob] = phones as [Page, Page]
+  const { host, phones } = await begin(browser, 'timeline', ['Ana', 'Bob', 'Cleo'])
+  const [ana, bob, cleo] = phones as [Page, Page, Page]
+  await button(cleo, w.pass).click()
   await arrange(ana, smallItems)
   await send(ana).click()
   const [one, two, three, four, five] = smallItems as [string, string, string, string, string]
@@ -299,9 +304,17 @@ test('[LINE-06] the reveal of a timeline', async ({ browser }) => {
   await expect(ana.locator('.solution')).toContainText('5/5 bien placés')
   await expect(bob.locator('.verdict')).toContainText('En partie juste')
   await expect(bob.locator('.solution')).toContainText('3/5 bien placés')
-  await expect(bob.locator('.ordered li')).toHaveText(
-    smallItems.map((name, i) => new RegExp(`^${i < 2 ? '✗' : '✓'}\\s*${name}\\s*${i + 1} kg$`)),
+  const own = [two, one, three, four, five]
+  await expect(bob.locator('.solution tbody tr')).toHaveText(
+    smallItems.map((name, i) => new RegExp(`^\\s*${i < 2 ? '✗' : '✓'}\\s*${own[i]}\\s*${name}\\s*${i + 1} kg\\s*$`)),
   )
+  await expect(bob.getByRole('img', { name: 'Mal placé' })).toHaveCount(2)
+  // Nothing sent: no order to compare the right one with.
+  await expect(cleo.locator('.ordered li')).toHaveText(smallItems.map((name) => new RegExp(name)))
+  await expect(cleo.locator('.solution table')).toHaveCount(0)
+  await whole(cleo, 'timeline-reveal-passed')
+  await whole(bob, 'timeline-reveal')
+  await whole(host, 'timeline-reveal-host')
 })
 
 /** The only grid of digits that respects these givens; 4 × 4. */
@@ -418,7 +431,7 @@ test('[FLOW-18] a full game with the nine kinds', async ({ browser }) => {
   }
   const played = new Set<Kind>()
   for (let round = 1; round <= 9; round++) {
-    await expect(ana.getByText(`Manche ${round}/9`)).toBeVisible()
+    await expect(ana.getByRole('paragraph').filter({ hasText: `Manche ${round}/9` })).toBeVisible()
     const name = await host.locator('.big h1').innerText()
     const kind = all.find((kind) => kindNames.fr[kind] === name)!
     played.add(kind)

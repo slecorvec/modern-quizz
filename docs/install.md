@@ -112,17 +112,17 @@ Put the files of the blind test in the `my-music` folder next to `compose.yaml`,
 
 ## Without YouTube
 
-The rounds *film clips*, *year of a song* and *witness* play videos of YouTube, in the browser of the
-main screen, which then needs to reach it and trusts its script ([privacy](spec.md#10-privacy-and-safety)).
+The rounds *film clips*, *year of a song* and *what happens next* play videos of YouTube, in the browser of
+the main screen, which then needs to reach it and trusts its script ([privacy](spec.md#10-privacy-and-safety)).
 Switch their packs off at setup for one game. To remove
-them for good, delete `packs/youtube-films`, `packs/youtube-years` and `packs/youtube-witness`, and
+them for good, delete `packs/youtube-films`, `packs/youtube-years` and `packs/youtube-next`, and
 build the image again, or hide them from the image in `compose.yaml`:
 
 ```yaml
     volumes:
       - ./empty:/app/packs/youtube-films:ro
       - ./empty:/app/packs/youtube-years:ro
-      - ./empty:/app/packs/youtube-witness:ro
+      - ./empty:/app/packs/youtube-next:ro
 ```
 
 The log says that these packs were left out, and nothing else changes.
@@ -163,8 +163,8 @@ The volume `/data` holds:
   [`shared/rules.json`](../shared/rules.json), for example
   `{ "phases": { "reveal": 15 } }`, read at startup.
 
-The review file, with the flagged questions, the answers players thought right and the success rates, comes
-out of it with:
+The review file, with the flagged questions, what was answered to them and the success rates, comes out of it
+with:
 
 ```sh
 docker compose exec -T quiz node server/review.ts > review.json
@@ -184,8 +184,14 @@ docker compose exec -T quiz node server/timeline.ts
 docker compose exec -T quiz node server/timeline.ts ABCD
 ```
 
-Without Docker: `npm run journal`, then `npm run journal -- ABCD`. The times are those of the server's
-time zone: UTC in the container, unless its `TZ` variable says otherwise.
+The questions flagged in these games, the most flagged first, with who did it and what they had answered:
+
+```sh
+docker compose exec -T quiz node server/timeline.ts --flags
+```
+
+Without Docker: `npm run journal`, `npm run journal -- --flags`, then `npm run journal -- ABCD`. The
+times are those of the server's time zone: UTC in the container, unless its `TZ` variable says otherwise.
 
 The files are `logs/<date>-<code>-<number>.jsonl` in the data folder, with one JSON object per line, for
 `jq` and the like. `LOG_LEVEL=debug` in the `.env` file adds the connections and the phases, to

@@ -1,3 +1,4 @@
+import type { Ballot, Poll } from './ballot.ts'
 import type { MiniGame, MiniItem } from './minigames.ts'
 import type {
   Action,
@@ -15,6 +16,8 @@ import type {
 
 export type Phase =
   | 'lobby'
+  /** The programme of the game, before its first round. */
+  | 'plan'
   | 'intro'
   | 'loading'
   | 'reading'
@@ -22,6 +25,8 @@ export type Phase =
   | 'holding'
   /** "Categories": the players judge the unknown words. */
   | 'vote'
+  /** What happens next: the main screen shows it, before the answer. */
+  | 'sequel'
   | 'reveal'
   | 'ranking'
   /** The mystery star, whole. */
@@ -75,7 +80,7 @@ export interface PictureView {
   id: number
   /** Null: the server must be asked for it, with the key of the game. */
   url: string | null
-  effect: 'blur' | 'silhouette' | 'logo' | 'none'
+  effect: 'blur' | 'silhouette' | 'brand' | 'logo' | 'none'
 }
 
 /** Blind test and clips: where the main screen finds the next excerpt. It gives the answer away. */
@@ -87,6 +92,9 @@ export interface TrackView {
   ref: string | null
   /** In seconds; null: for the main screen to choose. */
   start: number | null
+  /** What happens next: seconds until the cut, then those of the continuation. */
+  length?: number
+  sequel?: number
 }
 
 /** What is right, once the question is closed. */
@@ -332,6 +340,17 @@ export interface DuelView {
   answered?: { challenger: boolean; opponent: boolean }
 }
 
+/** A step of the game: a round, or the mini-game that comes before that round. Both from 0. */
+export type PlanStep = { round: number; kind: Kind; game?: never } | { round: number; game: MiniGame; kind?: never }
+
+/** During a break: how many of the connected players have said that they are ready. */
+export interface ReadyView {
+  /** Changes with the page: a tap meant for the one before counts for nothing. */
+  page: number
+  count: number
+  total: number
+}
+
 /** Something that is not a round, nor a duel: a mini-game. */
 export interface InterludeView {
   kind: Exclude<Interlude, 'duel'>
@@ -399,6 +418,10 @@ export interface CommonView {
   ladder: LadderView | null
   nextKind: Kind | null
   themeChoice: ThemeChoice | null
+  /** The steps of the game: on its own page, then on the main screen at each ranking. */
+  plan: PlanStep[] | null
+  /** Null outside of a break, where there is something to wait for. */
+  ready: ReadyView | null
 }
 
 export interface Me {
@@ -425,8 +448,10 @@ export interface MateView {
 export interface VoteView {
   /** The words that this player judges: nothing says whose they are. */
   words: { id: number; category: string; text: string; said: boolean | null }[]
-  /** Their own words that others judge. */
-  own: string[]
+  /** Those of their side, that the others judge. */
+  own: { category: string; text: string }[]
+  /** Nothing is waited for from this player any more. */
+  done: boolean
 }
 
 /** "Categories", at the reveal: what became of a word of this player; `empty`: nothing written. */
@@ -457,6 +482,8 @@ export interface FoundView {
 export interface PlayerView extends CommonView {
   role: 'player'
   me: Me
+  /** This player has said that they are ready, on this page. */
+  isReady: boolean
   /** False when the player arrived while the question was running. */
   playing: boolean
   /** The player's own, whatever the team has decided. */
@@ -480,8 +507,6 @@ export interface PlayerView extends CommonView {
     places?: boolean[]
     /** Whether this player has flagged the question. */
     flagged: boolean
-    /** "I was right": a trace for the review file, never points. */
-    claim: 'possible' | 'sent' | null
     /** How each team-mate did; empty for a lone player. */
     mates: { nick: string; verdict: Verdict }[]
     /** "Categories": by category; null without an answer. */
@@ -520,12 +545,14 @@ export interface HostView extends CommonView {
   role: 'host'
   settings: Settings
   standings: Standing[]
-  people: { id: string; nick: string; team: string | null; here: boolean }[]
+  people: { id: string; nick: string; team: string | null; here: boolean; ready: boolean }[]
   /** During a vote: how many have finished, out of those who vote. */
   answered: number
   expected: number
   /** "Categories": the words during the vote, then what became of them. */
   doubts: DoubtView[] | null
+  /** The same vote: the nicknames of those who are waited for. */
+  voting: string[] | null
   found: FoundView[] | null
   spread: Spread | null
   race: Race | null
@@ -576,6 +603,8 @@ export type FlagReason = 'wrong' | 'ambiguous' | 'wording' | 'hard' | 'other'
 export type AdminAction =
   | { do: 'start' | 'pause' | 'resume' | 'next' | 'skip' | 'stop' | 'close' }
   | { do: 'flag'; reason?: FlagReason }
+  /** The two breaks, in seconds, the running one included. */
+  | { do: 'breaks'; reveal: number; ranking: number }
   /** `id`: a player or a team. */
   | { do: 'adjust'; id: string; by: number }
   | { do: 'rename'; id: string; name: string }
@@ -600,9 +629,13 @@ export type ClientMessage =
   | { type: 'ping'; at: number }
   | { type: 'visible'; visible: boolean }
   | { type: 'ready'; question: number }
+  /** "I'm ready", or not any more, for the page of that number. */
+  | { type: 'go'; page: number; on: boolean }
   | { type: 'answer'; question: number; answer: Answer; seconds: number }
   /** "Categories": is that word valid? */
   | { type: 'vote'; question: number; word: number; ok: boolean }
+  /** The same: this player has finished, whatever is left to judge. */
+  | { type: 'voted'; question: number }
   /** Mini-game: how many answers the player has given so far. */
   | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
@@ -615,7 +648,6 @@ export type ClientMessage =
   | { type: 'team'; do: 'create'; name: string }
   | { type: 'team'; do: 'join'; team: string }
   | { type: 'team'; do: 'leave' }
-  | { type: 'claim' }
   | { type: 'flag'; reason?: FlagReason }
   | ({ type: 'action' } & Purchase)
   | ({ type: 'lifeline'; question: number } & Use)
@@ -631,6 +663,15 @@ export type ClientMessage =
   | { type: 'device'; browser: string; system: string; vibrates: Vibrates }
   | { type: 'notice'; of: Notice; ok: boolean }
   | { type: 'admin'; action: AdminAction }
+  /** Tier list: the main screen opens its votes, or opens them again. */
+  | { type: 'hello'; role: 'main'; code: string; key: string }
+  /** `key`: drawn by the browser, the same after a reload. */
+  | { type: 'hello'; role: 'voter'; code: string; key: string }
+  /** What is voted on, from the main screen. */
+  | { type: 'poll'; poll: Poll | null }
+  /** The votes already given decide, or the host does with `choice`. */
+  | { type: 'decide'; poll: number; choice?: number }
+  | { type: 'choose'; poll: number; choice: number }
 
 export type ServerMessage =
   | { type: 'pong'; at: number; now: number }
@@ -639,4 +680,5 @@ export type ServerMessage =
   | { type: 'joined'; key: string }
   | { type: 'prepare'; question: QuestionView }
   | { type: 'view'; view: View }
+  | { type: 'ballot'; ballot: Ballot }
   | { type: 'error'; code: ErrorCode }

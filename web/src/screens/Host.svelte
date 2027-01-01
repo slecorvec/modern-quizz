@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
-  import { breaksOf, defaultRules, watchTime } from '../../../shared/rules.ts'
+  import { breaksOf, defaultRules, planTime, watchTime } from '../../../shared/rules.ts'
   import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
   import { isClip, isPlayed } from '../../../shared/types.ts'
@@ -9,6 +9,7 @@
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Banner from '../lib/Banner.svelte'
+  import Break from '../lib/Break.svelte'
   import Curve from '../lib/Curve.svelte'
   import Clip from '../lib/Clip.svelte'
   import { clip } from '../lib/clip.svelte.ts'
@@ -31,10 +32,13 @@
   import { choiceName } from '../lib/pair.ts'
   import Star from '../lib/Star.svelte'
   import Picture from '../lib/Picture.svelte'
+  import Programme from '../lib/Programme.svelte'
   import Qr from '../lib/Qr.svelte'
+  import Ready from '../lib/Ready.svelte'
   import Recap from '../lib/Recap.svelte'
   import Standings from '../lib/Standings.svelte'
   import Steps from '../lib/Steps.svelte'
+  import Trail from '../lib/Trail.svelte'
   import { adminKey, i18n, number, recall, remember, sharedOut, someOf, t } from '../lib/i18n.svelte.ts'
   import { music } from '../lib/music.svelte.ts'
   import { starPicture } from '../lib/star.svelte.ts'
@@ -49,6 +53,7 @@
   const session = new Session(code, recall(adminKey(code)) ?? '')
 
   let people = $state<HTMLDialogElement>()
+  let pace = $state<HTMLDialogElement>()
   let asking = $state<{ text: string; then: AdminAction } | null>(null)
   let sure = $state<HTMLDialogElement>()
 
@@ -102,16 +107,20 @@
   const asked = $derived(phase !== 'reveal' && isPlayed(question?.kind) && !view?.picture ? question : null)
   /** A question with a video, not with a sound; a mini-game or a duel during the round has none. */
   const filmed = $derived(isClip(view?.round?.kind) && !view?.interlude && !duel)
+  const track = $derived(view?.track ?? null)
   const excerpt = $derived.by(() => {
+    // What happens next: each scene has its own length.
+    if (asked?.kind === 'witness') return track?.id === asked.id ? (track.length ?? 0) : 0
     const kind = asked && view?.round?.kind
     const own = kind && (publicInfo()?.rules ?? defaultRules).kinds[kind]
     return own && 'excerpt' in own ? own.excerpt : 0
   })
-  /** In a witness question, the excerpt comes before the answers. */
+  /** In *what happens next*, the excerpt comes before the answers. */
   const lead = $derived(asked?.kind === 'witness' ? excerpt : 0)
+  /** Where the video stops: after the answers, the scene goes on. */
+  const stop = $derived(phase === 'sequel' ? excerpt + (track?.sequel ?? 0) : excerpt)
   /** Only the music or the video is heard during its question. */
   const listening = $derived(phase === 'question' && asked !== null && asked.kind !== 'witness')
-  const track = $derived(view?.track ?? null)
   const audible = $derived(sound.on && !sound.blocked)
   const start = $derived(publicInfo()?.rules.kinds.music.start ?? 0)
   $effect(() => {
@@ -160,18 +169,22 @@
   })
   /** Seconds since the start of the excerpt, by the clock of the server; negative before it. */
   const at = $derived(
-    !asked || !view?.openAt || (phase !== 'reading' && phase !== 'question')
-      ? null
-      : (session.now - view.openAt) / 1000 + lead,
+    asked && phase === 'sequel' && view?.endsAt
+      ? stop - (view.endsAt - session.now) / 1000
+      : !asked || !view?.openAt || (phase !== 'reading' && phase !== 'question')
+        ? null
+        : (session.now - view.openAt) / 1000 + lead,
   )
   /** The screen was opened again in the middle of a question; another tab may have the sound. */
   const lost = $derived.by(() => {
-    if (!asked || view?.paused || !sound.on || loaded === asked.id) return null
+    if (!asked || view?.paused || !sound.on) return null
+    if (phase === 'sequel') return loaded === asked.id && clip.without !== asked.id ? null : asked.id
+    if (loaded === asked.id) return null
     // Nothing is left to see: the question can go on.
     return filmed && at !== null && at >= excerpt ? null : asked.id
   })
   $effect(() => {
-    if (lost === null || (phase !== 'reading' && phase !== 'question')) return
+    if (lost === null || (phase !== 'reading' && phase !== 'question' && phase !== 'sequel')) return
     const timer = setTimeout(() => session.track(lost, false), 1000)
     return () => clearTimeout(timer)
   })
@@ -179,12 +192,12 @@
   const position = $derived.by(() => {
     const { paused = null } = view ?? {}
     if (paused && (paused.resumeAt === null || session.now < paused.resumeAt)) return null
-    return at !== null && at >= 0 && at < excerpt ? at : null
+    return at !== null && at >= 0 && at < stop ? at : null
   })
-  $effect(() => music.follow(asked?.id ?? null, position, !sound.on))
+  $effect(() => music.follow(asked?.id ?? null, position, !sound.on, sound.volume))
   $effect(() => () => music.follow(null, null, true))
   $effect(() => {
-    if (!clip.follow(asked?.id ?? null, position, !sound.on)) session.track(asked!.id, false)
+    if (!clip.follow(asked?.id ?? null, position, !sound.on, sound.volume)) session.track(asked!.id, false)
   })
   /** Where the excerpt goes on after the countdown of a pause. */
   const again = $derived(
@@ -194,7 +207,7 @@
     if (again !== null && again >= 0 && again < excerpt && clip.loaded === asked?.id) clip.place(again)
   })
   /** The excerpt is still to be watched, although the answers may be open. */
-  const watching = $derived(filmed && at !== null && at < excerpt)
+  const watching = $derived(filmed && at !== null && at < stop)
   /** The last question asked: at its reveal, the server no longer says which one it was. */
   let last = $state<number | null>(null)
   $effect(() => {
@@ -335,7 +348,7 @@
   const countdown = $derived.by(() => {
     if (!view || view.paused) return null
     if (phase === 'question') return question && { left, total: question.limit }
-    if (phase !== 'vote' && phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star') return null
+    if (phase !== 'reveal' && phase !== 'ranking' && phase !== 'intro' && phase !== 'star' && phase !== 'plan') return null
     const rules = publicInfo()?.rules ?? defaultRules
     const { reveal, ranking } = breaksOf(rules, view.settings)
     const total =
@@ -343,6 +356,8 @@
         ? rules.duel.choice
         : phase === 'star'
           ? rules.star.shown
+          : phase === 'plan'
+            ? planTime(rules, view.settings)
           : phase === 'ranking'
             ? ranking + (view.star ? rules.star.time : 0)
             : phase === 'reveal'
@@ -358,7 +373,7 @@
     untrack(() => {
       // The first one would cover the tune of the phase.
       if (!countdown || beat >= countdown.total || listening) return
-      sound.beat(phase === 'question' || phase === 'vote' ? 'question' : 'between', beat, countdown.total)
+      sound.beat(phase === 'question' ? 'question' : 'between', beat, countdown.total)
     })
   })
 
@@ -379,7 +394,7 @@
 
   /** Clicked with the mouse, a button must not take the space bar, now or after its dialog. */
   function release({ detail, target }: MouseEvent) {
-    if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button')?.blur()
+    if (detail > 0) (target as HTMLElement).closest<HTMLElement>('nav button, nav input')?.blur()
   }
 </script>
 
@@ -427,6 +442,13 @@
 {:else}
   <div class={['stage', { lobby: phase === 'lobby', over: view.recap }]}>
     <header>
+      <!-- Always first: where the game is. -->
+      {#if view.round && playing}
+        <b class="where-at number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
+      {:else if view.plan && playing}
+        {const total = $derived(view.plan.filter(({ kind }) => kind).length)}
+        <b class="where-at number">{total === 1 ? t('planRound1') : t('planRounds', { n: total })}</b>
+      {/if}
       {#if game && playing}
         <b>{t('miniGame')}</b>
         <span>{game.name}</span>
@@ -434,7 +456,6 @@
         <b>{t('duel')}</b>
         {#if duel.theme}<span class="theme">{themeName(duel.theme)}</span>{/if}
       {:else if view.round && playing}
-        <b class="number">{t('round', { n: view.round.index + 1, total: view.round.total })}</b>
         <span>{i18n.names.kinds[view.round.kind].name}</span>
         {const theme = $derived(view.round.theme ?? question?.theme)}
         {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
@@ -445,8 +466,8 @@
             {t('question', { n: view.progress.index + 1, total: view.progress.total })}
           </span>
         {/if}
-      {:else}
-        <b>QuizTV</b>
+      {:else if !playing}
+        <b>Knowledge Party</b>
       {/if}
       <span class="right number">{headcount}</span>
       {#if !session.online}<b class="problem" role="status">{t('reconnecting')}</b>{/if}
@@ -456,12 +477,12 @@
       class={{ filmed, beside: (onScreen || (question?.kind === 'videogame' && image)) && phase === 'reveal', halted: view.paused }}
       style:--above="{above}px"
     >
-      {#if filmed && phase && ['loading', 'reading', 'question', 'holding', 'reveal'].includes(phase)}
+      {#if filmed && phase && ['loading', 'reading', 'question', 'holding', 'sequel', 'reveal'].includes(phase)}
         <!-- Only an advertisement is worth a click, where the title is no secret. -->
         <Clip
-          cropped={view.round?.kind === 'film' && phase !== 'reveal'}
+          cropped={view.round?.kind !== 'year' && phase !== 'sequel' && phase !== 'reveal'}
           away={!onScreen}
-          inert={view.round?.kind === 'film' || phase !== 'loading'}
+          inert={view.round?.kind !== 'year' || phase !== 'loading'}
         />
       {/if}
       {#if view.paused}
@@ -479,7 +500,7 @@
         <!-- The absent first: they are the ones to look for. -->
         {@render crowd(view.people.toSorted((a, b) => Number(a.here) - Number(b.here)), !!view.solution)}
       {/if}
-      {#if view.paused && phase !== 'reveal' && phase !== 'ranking' && phase !== 'star'}
+      {#if view.paused && phase !== 'reveal' && phase !== 'ranking' && phase !== 'star' && phase !== 'plan'}
         <!-- Nobody uses the pause to think. -->
       {:else if phase === 'lobby'}
         {#if needsFolder}
@@ -506,6 +527,12 @@
           {/if}
           {@render crowd(alone)}
         {/if}
+      {:else if phase === 'plan' && view.plan}
+        <div class="plan-title">
+          <h1 class="question">{t('planTitle')}</h1>
+          <p class="soft"><small>{t('planMayChange')}</small></p>
+        </div>
+        <Programme steps={view.plan} teams={!!view.teams?.length} double={view.options.lastDouble} />
       {:else if view.interlude && game && phase === 'intro'}
         <div class="big">
           <h1 class="pop">{game.name}</h1>
@@ -544,8 +571,8 @@
         <p class="where" role="status">{t(audible ? 'clipLoads' : musicProblem)}</p>
       {:else if phase === 'loading'}
         <div class="big"><h1>{t('getReady')}</h1></div>
-      {:else if secret}
-        <p class="where">{t('watchClip')}</p>
+      {:else if secret || phase === 'sequel'}
+        <p class="where">{t(secret ? 'watchClip' : 'watchSequel')}</p>
       {:else if view.interlude && game && question}
         {#if view.solution}
           <div class="mini told">
@@ -840,6 +867,7 @@
           </div>
         {/if}
         <div class="choice">
+          {#if view.plan && view.round}<Trail steps={view.plan} at={view.round.index} />{/if}
           {#if view.duel}
             <h2 class="pop">
               {t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}
@@ -891,7 +919,7 @@
         {#if phase === 'lobby'}<span class="soft">{t('scan')}, {t('orType')}</span>{/if}
         <b>{shortAddress}</b>
       </p>
-      {#if playing && phase !== 'ranking'}
+      {#if playing && phase !== 'ranking' && phase !== 'plan'}
         <div class="top"><Standings list={view.standings.slice(0, 5)} /></div>
       {:else if view.recap && view.standings.length > 3}
         <!-- Scrolls, and so takes the focus of the keyboard. -->
@@ -911,9 +939,15 @@
             · {t('extraTime')}
           {/if}
         </span>
-      {:else if countdown && phase === 'vote'}
-        <span class="number soft">{t('voted', { n: view.answered, total: view.expected })}</span>
+      {:else if view.voting}
+        <span class="soft">
+          <span class="number">{t('voted', { n: view.answered, total: view.expected })}</span>
+          {#if view.voting.length > 0}
+            · {t('voteAwaited', { names: someOf(view.voting.map((name) => ({ name })), 6) })}
+          {/if}
+        </span>
       {/if}
+      {#if view.ready && !view.paused}<Ready ready={view.ready} people={view.people} />{/if}
     </div>
 
     <nav>
@@ -929,7 +963,7 @@
           {held ? t('resume') : t('pause')}
         </button>
         <button onclick={() => act({ do: 'next' })}>{t('next')}</button>
-        {#if phase !== 'intro' && phase !== 'ranking' && phase !== 'star'}
+        {#if phase !== 'intro' && phase !== 'ranking' && phase !== 'star' && phase !== 'plan'}
           <button onclick={() => act({ do: 'skip' })}>{t('skip')}</button>
         {/if}
       {/if}
@@ -943,10 +977,23 @@
       <button aria-pressed={sound.on} onclick={() => sound.toggle()}>
         {!sound.on ? t('soundOff') : sound.blocked ? t('soundBlocked') : t('soundOn')}
       </button>
+      <input
+        class="volume"
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        aria-label={t('volume')}
+        title={t('volume')}
+        value={sound.volume}
+        oninput={({ currentTarget }) => sound.setVolume(Number(currentTarget.value))}
+      />
+      {#if phase === 'lobby'}<button onclick={() => sound.test()}>♪ {t('soundTest')}</button>{/if}
       <button onclick={() => people?.showModal()}>
         {t('managePlayers')}
       </button>
       {#if playing}
+        <button onclick={() => pace?.showModal()}>{t('pace')}</button>
         <button onclick={() => confirm(t('stopSure'), { do: 'stop' })}>{t('stop')}</button>
       {:else if phase !== 'closed'}
         <button onclick={() => confirm(t('closeSure'), { do: 'close' })}>{t('closeGame')}</button>
@@ -1030,6 +1077,27 @@
         {/each}
       </ul>
       <button class="main" onclick={() => people?.close()}>{t('close')}</button>
+    </div>
+  </dialog>
+
+  <dialog bind:this={pace} aria-label={t('pace')}>
+    {const lasting = $derived(breaksOf(publicInfo()?.rules ?? defaultRules, view.settings))}
+    <div class="stack">
+      <h2>{t('pace')}</h2>
+      <Break
+        id="pace-reveal"
+        label={t('breakQuestion')}
+        value={lasting.reveal}
+        onset={(reveal) => act({ do: 'breaks', ...lasting, reveal })}
+      />
+      <Break
+        id="pace-ranking"
+        label={t('breakRound')}
+        value={lasting.ranking}
+        onset={(ranking) => act({ do: 'breaks', ...lasting, ranking })}
+      />
+      <p class="soft">{t('paceHelp')}</p>
+      <button class="main" onclick={() => pace?.close()}>{t('close')}</button>
     </div>
   </dialog>
 
@@ -1167,6 +1235,18 @@
     align-items: center;
     gap: 0.3em 1em;
   }
+  .plan-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1em;
+  }
+  .where-at {
+    padding: 0.1em 0.7em;
+    border: 2px solid var(--lamp);
+    border-radius: 99px;
+  }
   .right {
     margin-left: auto;
     font-weight: 700;
@@ -1223,6 +1303,13 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     font-size: clamp(0.95rem, 0.45em + 0.4rem, 1.4rem);
+  }
+  .volume {
+    width: 7rem;
+    min-height: 48px;
+    margin: 0;
+    accent-color: var(--lamp);
+    cursor: pointer;
   }
   nav > :global(:last-child) {
     margin-left: auto;

@@ -1,7 +1,6 @@
 # CLAUDE.md
 
-Quiz application, early stage: the name QuizTV is temporary, and the repository is still called
-`modern-quizz`. `docs/spec.md` is the validated specification: follow it, and change a rule marked [D] only on the owner's request.
+Knowledge Party, a quiz application, early stage. The repository is called `modern-quizz`. `docs/spec.md` is the validated specification: follow it, and change a rule marked [D] only on the owner's request.
 Canonical repository: GitHub `slecorvec/modern-quizz`, worked on from Claude Code
 cloud sessions started by **several Claude accounts**: everything a session needs is in this
 repository, nothing depends on the session's own configuration.
@@ -53,6 +52,10 @@ Fastify and `ws`, SQLite through `node:sqlite` (no native module), Svelte 5 and 
 - `packs/`: the questions and their JSON Schemas, one licence per pack. `tools/`: the import of
   questions, one module per source, and the preparation of music. `docs/install.md`: how it is
   deployed.
+- `demo/`: plays a game with simulated players and keeps a picture of each screen. The CI publishes them on
+  GitHub Pages at each push to `master`, and the README shows them from there: never commit a screenshot. A new
+  phase, page or kind of round that should be seen: add it to `demo/build.ts`; a picture of the README renamed
+  or dropped there breaks its link.
 
 The server sends each screen its complete view. A phone never receives which choice is right
 before the reveal, and the main screen never shows the choices of *choose your risk* before it.
@@ -63,6 +66,7 @@ before the reveal, and the main screen never shows the choices of *choose your r
 | `npm test` | engine with a fake clock, then real sockets on a simulated bad network |
 | `npm run build` | web app, needed before the next two |
 | `npm run test:e2e` | Chromium: full games, every admin button, screens at 320, 768 and 1920 px |
+| `npm run demo` | the demo and the pictures of the README, in `demo/dist`; needs the build |
 | `npm start` | server, on port 8080 |
 | `npm run journal` | lists the games of the data folder; `-- CODE` prints the timeline of one |
 | `npm run music` | cuts excerpts for the blind test (`docs/music.md`); needs ffmpeg |

@@ -10,7 +10,7 @@ const next = (host: Page) => button(host, w.next).click()
 const credit = 'Ada Lovelace, CC BY 4.0, Wikimedia Commons'
 const site = 'https://upload.wikimedia.org/'
 
-const server = (effect: 'blur' | 'silhouette', limit = 30) => {
+const server = (effect: 'blur' | 'silhouette' | 'brand', limit = 30) => {
   const questions = [0, 1, 2, 3].map(
     (i): PictureQuestion => ({
       ...{ type: 'picture', key: `small/p-${i}`, theme: 'zoo', difficulty: 1, text: 'Quel est cet animal ?' },
@@ -31,6 +31,7 @@ const server = (effect: 'blur' | 'silhouette', limit = 30) => {
 }
 const blurred = server('blur')
 const quick = server('blur', 8)
+const brands = server('brand', 8)
 const shapes = server('silhouette', 8)
 
 const drawings = {
@@ -112,14 +113,14 @@ blurred.describe('blurred', () => {
     }
     expect(shares[1]! / shares[0]!).toBeGreaterThan(0.8)
     expect(shares[1]! / shares[0]!).toBeLessThanOrEqual(1.01)
-    await expect(ana.getByLabel('Ta réponse')).toHaveCount(0)
+    await expect(ana.getByLabel('Ta réponse')).toBeVisible()
+    await expect(button(ana, w.pass)).toBeVisible()
     await expect(ana.locator('canvas, main img')).toHaveCount(0)
     await expect(host.locator('main')).not.toContainText('Ada')
     expect(await host.content()).not.toMatch(/wikimedia|Panda|small\/p/)
     await whole(host, 'host-picture')
     await whole(ana, 'phone-picture')
 
-    await ana.getByRole('button', { name: 'J’ai trouvé !' }).click()
     await ana.getByLabel('Ta réponse').fill('panda')
     await ana.getByRole('button', { name: /^Envoyer/ }).click()
     await expect(host.locator('.solution')).toContainText('Panda')
@@ -161,6 +162,21 @@ quick.describe('blurred, in a short time', () => {
   })
 })
 
+brands('[PICT-22] the logo of a brand, never clear before the reveal', async ({ browser }) => {
+  const { host } = await table(browser, drawings.blur)
+  await next(host)
+  await watch(host)
+  await next(host)
+  await expect(host.locator('.solution')).toBeVisible({ timeout: 15_000 })
+  const blurs = (await seen(host)).map(({ blur }) => blur)
+  expect(blurs[0]).toBeGreaterThan(12)
+  expect(Math.min(...blurs)).toBeLessThan(7)
+  expect(Math.min(...blurs)).toBeGreaterThan(5.95)
+  expect(blurs.toSorted((a, b) => b - a)).toEqual(blurs)
+  expect((await look(host)).blur).toBe(0)
+  await whole(host, 'host-brand-reveal')
+})
+
 blurred.describe('interrupted', () => {
   blurred('[PICT-14] a pause, then a reload in the middle and at the reveal', async ({ browser }) => {
     const { host, ana } = await table(browser, drawings.blur)
@@ -183,7 +199,7 @@ blurred.describe('interrupted', () => {
     expect(blur).toBeGreaterThan(0)
     expect(blur).toBeLessThan(5.5)
     await expect(button(host, w.pause)).toBeVisible()
-    await expect(ana.getByRole('button', { name: 'J’ai trouvé !' })).toBeEnabled()
+    await expect(button(ana, w.pass)).toBeEnabled()
     await button(ana, w.pass).click()
     await expect(host.locator('.solution')).toBeVisible()
     await host.reload()

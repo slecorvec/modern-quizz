@@ -261,7 +261,7 @@
         "file": { "type": "string", "pattern": "^[^/\\\\.][^/\\\\]{0,199}$" },
         "url": { "type": "string", "maxLength": 1000 },
         "tmdb": { "type": "integer", "minimum": 1 },
-        "effect": { "enum": ["blur", "silhouette"] },
+        "effect": { "enum": ["blur", "silhouette", "brand"] },
         "credit": { "type": "string", "minLength": 1, "maxLength": 200 }
       }
     },
@@ -349,7 +349,7 @@
     },
     {
       "additionalProperties": false,
-      "required": ["id", "type", "theme", "difficulty", "text", "status", "answer", "youtube", "start", "wrong"],
+      "required": ["id", "type", "theme", "difficulty", "text", "status", "answer", "youtube", "start", "cut", "end", "wrong"],
       "properties": {
         "id": { "$ref": "#/definitions/id" },
         "type": { "const": "witness" },
@@ -364,6 +364,8 @@
         "status": { "$ref": "#/definitions/status" },
         "youtube": { "$ref": "#/definitions/youtube" },
         "start": { "type": "number", "minimum": 0 },
+        "cut": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "minimum": 0 },
         "answer": { "$ref": "#/definitions/label" },
         "wrong": {
           "type": "array",

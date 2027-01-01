@@ -96,11 +96,11 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `list` | Avoid the intruder | `fits`: five labels (40) that fit the text; `intruder`: one (40) that does not |
 | `pair` | This one, that one or both | `options`: two labels (30), `answer`: `a`, `b` or `both`; `subtheme` is required: it names the group |
 | `chain` | Chain of memory | `steps`: seven `text` (100) + `answer` (40) + `accept` (optional), in the order asked; `text` is the title of the chain |
-| `picture` | Hidden picture | `file`, `url` or `tmdb`, `effect` (`blur` by default, or `silhouette`), `answer`, `accept`, `credit` |
+| `picture` | Hidden picture | `file`, `url` or `tmdb`, `effect` (`blur` by default, `silhouette` or `brand`), `answer`, `accept`, `credit` |
 | `clip` | Film clips | `youtube`, `start` (optional), `answer`, `accept`, `wrong` (three, optional) |
 | `game` | Which video game | `shows` (`screenshot`, `artwork`, `logo`, `music` or `sound`), `answer`, `accept`, `wrong` (three, optional); then `file` or `url`, and `credit`, for a picture, as in `picture`; `media` or `deezer`, and `start` (optional), for a music or a sound, as in `audio` |
 | `year` | Year of a song | `youtube`, `start` (optional), `answer` (year, 1000 to 2100), `tolerance` (optional, 2 by default) |
-| `witness` | Witness | `youtube`, `start`, `answer`, `wrong` (three) |
+| `witness` | What happens next | `youtube`, `start`, `cut`, `end`, `answer`, `wrong` (three): see [below](#writing-a-what-happens-next-question) |
 
 - `accept` lists other right answers (initials, usual name, surname alone, original title).
   Small typing errors are not listed: the [tolerance](round-types.md#typed-answers) covers them.
@@ -121,7 +121,12 @@ All statuses are played. A question found wrong is corrected or removed from the
     and `shared.akamai.steamstatic.com`. `credit` is optional, and expected for Wikimedia Commons;
   - `tmdb`, the number of a film at TMDB, for its poster. Without
     [a key](install.md#film-posters), the question does not exist.
-- `effect`: `silhouette` needs a picture with a transparent background.
+- A `picture` must not show its answer in writing, whole or in part (sign, poster, inscription), unless
+  its `effect` is `brand`: take the question out in each language, and put its `id` in `skip`. To check one, run a text
+  recognition on an enlarged copy, then look at it, enlarged where there may be a sign: it misses the small ones.
+  Checked so, on 2027-01-01: 168 of the 599 pictures of Wikimedia in our packs, among them 77 of the 107 places.
+- `effect`: `silhouette` needs a picture with a transparent background; `brand` is for a logo, which often holds
+  its name: it gets clearer, but is never clear before the reveal.
 - `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app
   [takes them](round-types.md#music-blind-test) from the other tracks of the same theme.
 - `typed`: `false` when the question cannot be answered without seeing its choices.
@@ -150,30 +155,40 @@ All statuses are played. A question found wrong is corrected or removed from the
 }
 ```
 
-## Writing a witness question
+## Writing a what happens next question
 
 No import writes them: each one comes from somebody who watched the video.
 
-1. Choose a video that can be embedded: YouTube lets its owner forbid it, and the game then replaces
-   the question.
-2. Note the `start`, in seconds, where the excerpt begins.
-3. Ask about what is seen between `start` and `start` + 15 s, never about what comes before or after.
-4. Watch that excerpt again and check the four answers on screen: `answer` is visible, and none of the
-   three `wrong` is also right.
+1. Choose a scene that many people know, or that is clear without its film. The video must be on an official
+   channel, and allow other sites to play it: YouTube lets its owner forbid it, and the game then replaces the
+   question. Some videos are blocked in some countries.
+2. Note three instants, in seconds of the video, decimals allowed:
+   - `start`, where the scene begins;
+   - `cut`, where it stops, 8 to 45 seconds later: just **before** the strong moment. The player can stop a
+     quarter of a second late: nothing of the answer may be seen or heard by then;
+   - `end`, where the sequel stops, 2 to 30 seconds after `cut`, and a few seconds before the end of the video,
+     where YouTube proposes others.
+3. Ask what happens after `cut`, in a sentence that gives nothing away. The `answer` is clearly seen or heard
+   between `cut` and `end`; the three `wrong` are plausible, or funny, and do not happen there.
+4. Watch the scene again, from `start` to `end`, before setting the `status`.
 
-The fields, with a made-up video identifier:
+The name of the film goes in the `explanation`, shown with the answer. The fields, with a made-up video
+identifier:
 
 ```json
 {
-  "id": "witness-0001",
+  "id": "next-0001",
   "type": "witness",
   "theme": "screen",
   "difficulty": 2,
-  "text": "De quelle couleur est la voiture ?",
+  "text": "Le héros ouvre enfin le coffre : que trouve-t-il ?",
   "youtube": "XXXXXXXXXXX",
   "start": 42,
-  "answer": "Rouge",
-  "wrong": ["Bleue", "Verte", "Jaune"],
+  "cut": 61.5,
+  "end": 73,
+  "answer": "Un autre coffre, plus petit",
+  "wrong": ["De l'or", "Rien du tout", "Un chat qui dort"],
+  "explanation": "Le Trésor du film : il y a sept coffres, l'un dans l'autre.",
   "status": "validated"
 }
 ```

@@ -165,6 +165,10 @@ export class Session {
     const question = this.player?.question?.id
     if (question !== undefined) this.client.send({ type: 'vote', question, word, ok })
   }
+  endVote() {
+    const question = this.player?.question?.id
+    if (question !== undefined) this.client.send({ type: 'voted', question })
+  }
   private told: { question: number; done: number } | null = null
   private telling: ReturnType<typeof setTimeout> | undefined
   /** Mini-game: how far the player is, for the main screen; twice per second at most. */
@@ -206,8 +210,8 @@ export class Session {
     this.error = null
     if (question !== undefined) this.client.send({ type: 'lifeline', question, ...use })
   }
-  claim() {
-    this.client.send({ type: 'claim' })
+  sayReady(page: number, on: boolean) {
+    this.client.send({ type: 'go', page, on })
   }
   flag() {
     this.client.send({ type: 'flag' })

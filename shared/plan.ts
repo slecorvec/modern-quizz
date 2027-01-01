@@ -129,6 +129,7 @@ export function estimateSeconds(
         : { reading: readingOf(rules, kind), limit: rules.kinds[kind].limit }
     const questions = sizeOf(rules, settings, kind)
     const open = rules.earlyEndShare * (limit + (kind === 'letters' ? vote : 0))
-    return total + intro + ranking + questions * (reading + open + reveal)
+    const sequel = kind === 'witness' ? rules.kinds.witness.sequel : 0
+    return total + intro + ranking + questions * (reading + open + sequel + reveal)
   }, minis + star)
 }

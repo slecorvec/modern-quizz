@@ -109,11 +109,9 @@ describe('points', () => {
     expect(everyone(table, gain)).toEqual([225, 113, 113, 169, 197, -25, -25])
     const verdicts = everyone(table, (t, i) => view(t, i).result!.verdict)
     expect(verdicts).toEqual(['right', 'partial', 'partial', 'close', 'close', 'wrong', 'wrong'])
-    // A refused half can be claimed, as a refused answer.
-    const claims = everyone(table, (t, i) => view(t, i).result!.claim)
-    expect(claims).toEqual([null, 'possible', 'possible', null, null, 'possible', 'possible'])
-    table.game.claim(table.ids[1]!)
-    expect(table.events.claimed).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/ – \?$/))
+    // A flag says which half was missing.
+    table.game.flag(table.ids[1]!)
+    expect(table.events.flagged.mock.lastCall![3]).toMatch(/ – \?$/)
     const spread = table.game.hostView().spread!
     expect(spread.typed).toHaveLength(5)
     expect(spread.typed.filter(({ right }) => right)).toHaveLength(3)

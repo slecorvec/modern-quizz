@@ -1,6 +1,8 @@
+import { roomCode } from '../shared/ballot.ts'
 import { longestWord, perLetter } from '../shared/letters.ts'
 import { notices, vibrates } from '../shared/messages.ts'
 import { breakSteps, longestChain } from '../shared/rules.ts'
+import { longestName, tierListModes } from '../shared/tier-list.ts'
 import { attacks, difficulties, fixedSize, kinds, langs, mostOf } from '../shared/types.ts'
 
 /** JSON Schemas of everything that comes from outside: a message that does not fit is refused. */
@@ -44,10 +46,13 @@ const answer = {
 
 const reason = { enum: ['wrong', 'ambiguous', 'wording', 'hard', 'other'] }
 
+const pause = { type: 'integer', minimum: breakSteps[0], maximum: breakSteps.at(-1) }
+
 const action = {
   oneOf: [
     object({ do: { enum: ['start', 'pause', 'resume', 'next', 'skip', 'stop', 'close'] } }),
     object({ do: word('flag'), reason }, ['reason']),
+    object({ do: word('breaks'), reveal: pause, ranking: pause }),
     object({
       do: word('adjust'),
       id: text(40),
@@ -59,6 +64,23 @@ const action = {
   ],
 }
 
+/** Tier list: a character, as the phones show it. */
+const named = { name: text(longestName), work: text(longestName) }
+const card = object({ ...named, en: object(named, ['name', 'work']) }, ['en'])
+const poll = object(
+  {
+    id: integer,
+    mode: { enum: tierListModes },
+    question: text(90),
+    seconds: { type: 'integer', minimum: 0, maximum: 3600 },
+    cards: { type: 'array', items: card, minItems: 1, maxItems: 2 },
+    free: digits(9, 10),
+  },
+  ['free'],
+)
+const room = { type: 'string', pattern: roomCode }
+const secret = { type: 'string', minLength: 16, maxLength: 64 }
+
 export const clientMessage = {
   oneOf: [
     object({ type: word('hello'), role: word('host'), code: text(8), key: text(100) }),
@@ -68,8 +90,10 @@ export const clientMessage = {
     object({ type: word('ping'), at: { type: 'number' } }),
     object({ type: word('visible'), visible: { type: 'boolean' } }),
     object({ type: word('ready'), question: integer }),
+    object({ type: word('go'), page: integer, on: { type: 'boolean' } }),
     object({ type: word('answer'), question: integer, answer, seconds: { type: 'number' } }),
     object({ type: word('vote'), question: integer, word: integer, ok: { type: 'boolean' } }),
+    object({ type: word('voted'), question: integer }),
     object({ type: word('progress'), question: integer, done: { type: 'integer', minimum: 0 } }),
     object({ type: word('theme'), theme: text(60) }),
     object({ type: word('duel'), do: word('ask'), target: text(40) }),
@@ -79,7 +103,6 @@ export const clientMessage = {
     object({ type: word('team'), do: word('create'), name: text(64) }),
     object({ type: word('team'), do: word('join'), team: text(40) }),
     object({ type: word('team'), do: word('leave') }),
-    object({ type: word('claim') }),
     object({ type: word('flag'), reason }, ['reason']),
     object({ type: word('action'), do: word('double'), price: integer }),
     object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
@@ -92,6 +115,10 @@ export const clientMessage = {
     object({ type: word('device'), browser: text(30), system: text(30), vibrates: { enum: vibrates } }),
     object({ type: word('notice'), of: { enum: notices }, ok: { type: 'boolean' } }),
     object({ type: word('admin'), action }),
+    object({ type: word('hello'), role: { enum: ['main', 'voter'] }, code: room, key: secret }),
+    object({ type: word('poll'), poll: { oneOf: [{ type: 'null' }, poll] } }),
+    object({ type: word('decide'), poll: integer, choice: { type: 'integer', minimum: 0, maximum: 9 } }, ['choice']),
+    object({ type: word('choose'), poll: integer, choice: { type: 'integer', minimum: 0, maximum: 9 } }),
   ],
 }
 
@@ -110,8 +137,6 @@ const questions = object(
   ),
   sized,
 )
-
-const pause = { type: 'integer', minimum: breakSteps[0], maximum: breakSteps.at(-1) }
 
 export const gameSettings = object({
   lang: { enum: langs },

@@ -133,7 +133,7 @@ test('[STAR-16] a star found at the second ranking, in French', async ({ browser
   await whole(host, 'star-found-host')
   await whole(ana, 'star-found-phone')
   await next()
-  await expect(ana.getByText('Manche 3/4')).toBeVisible()
+  await expect(ana.getByRole('paragraph').filter({ hasText: 'Manche 3/4' })).toBeVisible()
 })
 
 test('[STAR-17] the setting, the rules, and a star that nobody finds, in English', async ({ browser }) => {
@@ -221,7 +221,7 @@ portrait('[STAR-19] a tall picture and thirty players', async ({ browser }) => {
   for (const shown of [last, host.locator('.star'), host.getByText('350 points pour qui trouve maintenant.')]) {
     await expect(shown).toBeInViewport({ ratio: 1 })
   }
-  await expect(host.locator('main ol li')).toHaveCount(30)
+  await expect(host.locator('main ol:not(.trail) li')).toHaveCount(30)
   expect(await host.evaluate(() => document.documentElement.scrollHeight)).toBe(1080)
   expect(await host.locator('main').evaluate((main) => main.scrollHeight - main.clientHeight)).toBeLessThan(2)
   if (process.env['SHOTS']) await host.screenshot({ path: `${process.env['SHOTS']}/star-crowd.png` })

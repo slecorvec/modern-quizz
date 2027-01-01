@@ -556,20 +556,19 @@ describe('chain of memory', () => {
     }
   })
 
-  it('[CHAIN-12] what was refused goes to the review file, with its place', () => {
+  it('[CHAIN-12] a flag gives all the answers, in their order', () => {
     const table = played('chain', 2)
     ask(
       table,
       [0, chain(...texts(6, { 2: 'Eight', 3: '', 4: 'Red' })), 9],
       [1, chain(...texts(6, { 2: '' })), 9],
     )
-    expect(everyone(table, view).map(({ result }) => result!.claim)).toEqual(['possible', null])
-    table.game.claim(table.ids[0]!)
-    table.game.claim(table.ids[0]!)
-    table.game.claim(table.ids[1]!)
+    table.events.flagged.mockReturnValue(1)
+    table.game.flag(table.ids[0]!)
+    table.game.flag(table.ids[0]!)
     const { key } = table.state.history.at(-1)!
-    expect(table.events.claimed.mock.calls).toEqual([[key, '3. Eight, 5. Red']])
-    expect(view(table, 0).result!.claim).toBe('sent')
+    const answer = texts(6, { 2: 'Eight', 3: '?', 4: 'Red' }).join(', ')
+    expect(table.events.flagged.mock.calls).toEqual([[key, undefined, undefined, answer]])
   })
 
   it('[CHAIN-13] no screen is sent an answer before the reveal', () => {
