@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test'
+import { letterWeights } from '../shared/letters.ts'
 import type { ServerMessage } from '../shared/messages.ts'
 import { join, kindNames, openGame, smallLibrary, stillPhases, whole, withServer, words, type Lang } from './helpers.ts'
 
@@ -12,6 +13,11 @@ const server = (limit: number) =>
   })
 const test = server(60)
 const short = server(12)
+
+/** The widest letter that can be drawn: with any other, the words leave more room. */
+const widest = { fr: 'M', en: 'W' }
+const drawable = { ...letterWeights }
+test.afterEach(() => void Object.assign(letterWeights, drawable))
 
 const texts = {
   fr: {
@@ -168,7 +174,10 @@ for (const lang of ['fr', 'en'] as const) {
 
   test(`[BAC-21] eight players and long words, in ${lang}`, async ({ browser }) => {
     test.setTimeout(120_000)
+    letterWeights[lang] = { [widest[lang]]: 1 }
     const { host, code } = await openGame(browser, lang, 1, [], ['letters'])
+    // Another machine may draw the same text a little wider.
+    await host.addStyleTag({ content: 'body { letter-spacing: 0.1px }' })
     const ana = await join(browser, lang, code, 'Ana')
     // The other seven: not from a page, and with names as long as they may be.
     const sockets = Array.from({ length: 7 }, (_, i) => {
@@ -195,6 +204,7 @@ for (const lang of ['fr', 'en'] as const) {
     await whole(host, `letters-intro-${lang}-host`)
     await whole(ana, `letters-intro-${lang}`)
     const letter = await open(host, [ana], lang)
+    expect(letter).toBe(widest[lang])
     const look = async (name: string) => {
       await whole(host, `letters-${name}-${lang}-host`)
       await whole(ana, `letters-${name}-${lang}`)

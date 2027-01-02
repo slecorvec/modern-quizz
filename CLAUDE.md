@@ -23,7 +23,9 @@ conflict.
 - Another account may be working at the same time: fetch first, start from the latest
   `master`, list the open pull requests, and never push to a branch your session did not
   create.
-- Pull requests are squash-merged: the title becomes the commit on `master`.
+- Pull requests are squash-merged: the title becomes the commit on `master`, and the `release` job tags it. The title
+  follows the Conventional Commits ([CONTRIBUTING.md](CONTRIBUTING.md)): `.github/cliff.toml` gets the version and the
+  changelog from it. There is no `CHANGELOG.md`, and the version of `package.json` stays `0.0.0`: never edit either.
 - REST calls (`.claude/rules/git.md`): `R=repos/slecorvec/modern-quizz`.
 
 ## Rules
@@ -52,6 +54,8 @@ Fastify and `ws`, SQLite through `node:sqlite` (no native module), Svelte 5 and 
 - `packs/`: the questions and their JSON Schemas, one licence per pack. `tools/`: the import of
   questions, one module per source, and the preparation of music. `docs/install.md`: how it is
   deployed.
+- `desktop/`: the desktop application. Electron runs the same server, in TypeScript too but on **its own Node**,
+  older than the one of the `Dockerfile`; the texts of its menu are in `main.ts`.
 - `demo/`: plays a game with simulated players and keeps a picture of each screen. The CI publishes them on
   GitHub Pages at each push to `master`, and the README shows them from there: never commit a screenshot. A new
   phase, page or kind of round that should be seen: add it to `demo/build.ts`; a picture of the README renamed
@@ -68,6 +72,10 @@ before the reveal, and the main screen never shows the choices of *choose your r
 | `npm run test:e2e` | Chromium: full games, every admin button, screens at 320, 768 and 1920 px |
 | `npm run demo` | the demo and the pictures of the README, in `demo/dist`; needs the build |
 | `npm start` | server, on port 8080 |
+| `npm run desktop` | the desktop application, unpackaged; needs the build |
+| `npm run desktop:build` | its installers for this system, in `desktop/dist`; add `-- --dir` for the folder alone, faster |
+| `npm run test:desktop` | starts what `desktop:build` left; `xvfb-run -a` before it without a screen |
+| `npm run changelog` | the whole changelog; `-- --bumped-version` for the next version |
 | `npm run journal` | lists the games of the data folder; `-- CODE` prints the timeline of one |
 | `npm run music` | cuts excerpts for the blind test (`docs/music.md`); needs ffmpeg |
 | `npm run words` | builds the word lists of *categories* again from Wikidata (`docs/round-types.md`) |
