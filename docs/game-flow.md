@@ -38,6 +38,9 @@ phase is a [setting](spec.md#tuning), not a constant.
   final once sent, so what takes a single tap, an answer, a choice of risk or *Pass*, opens half a second after the
   rest, and after a pause, or the choice of risk before it: a tap aimed earlier does not count. The clock does not
   wait. No trial question: the round intro gives the rule.
+- **[D]** The answers and fields already on a phone while the question is read do not move when they open.
+  **[P]** The timer and *Pass* only show then, but their room is kept from the start: *Pass* never comes where an
+  answer was.
 - **[P]** At the limit, the phone sends what is on its screen in estimate, year of a song, timeline (if an
   item was moved), chain of memory (the answer being typed included), categories (the words that start with
   the letter) and mini-games, which have no penalty, and in *avoid the intruder*, where one only taps what one

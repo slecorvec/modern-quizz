@@ -100,7 +100,8 @@ const closed = (phone: Page, tapped = '') =>
         const look = () => {
           const pass = document.querySelector<HTMLButtonElement>('button.pass')
           const all = [...document.querySelectorAll<HTMLButtonElement>('.choice, .risks button')]
-          if (pass && all.length > 0) {
+          // Before the answers open, its room is kept but it is not seen.
+          if (pass?.checkVisibility({ visibilityProperty: true }) && all.length > 0) {
             came ||= performance.now()
             // All of them open together: one that is open before the others ends the wait.
             if ([pass, ...all].some((one) => !one.disabled)) {
@@ -142,6 +143,44 @@ for (const kind of ['truefalse', 'flags', 'risk'] as const) {
     await button(host, 'Reprendre').click()
     await check(resumed)
     if (kind === 'risk') await check(closed(ana, '.risks button'))
+  })
+}
+
+/** Where everything to touch is, *Pass* included, on a usual phone and on the smallest one, both ways up. */
+async function places(phone: Page) {
+  const found: string[] = []
+  for (const [width, height] of [[390, 844], [320, 568], [568, 320]] as const) {
+    await phone.setViewportSize({ width, height })
+    found.push(
+      ...(await phone.evaluate(() => {
+        scrollTo(0, 0)
+        return [...document.querySelectorAll('section.question :is(button, input)')].map((one) => {
+          const { left, top, width, height } = one.getBoundingClientRect()
+          const name = one.textContent.trim() || one.getAttribute('aria-label')
+          return `${innerWidth}: ${name} ${[left, top, width, height].map(Math.round).join(' ')}`
+        })
+      })),
+    )
+  }
+  return found
+}
+
+for (const kind of ['risk', 'truefalse', 'flags', 'pair', 'list', 'estimate', 'timeline', 'letters'] as const) {
+  test(`[UI-25] nothing moves when the answers open: ${kind}`, async ({ browser }) => {
+    const { host, code } = await openGame(browser, 'fr', 1, [], [kind])
+    const ana = await join(browser, 'fr', code, 'Ana')
+    await host.getByRole('button', { name: w.start }).click()
+    await expect(host.locator('.big h1')).toHaveText(kindNames.fr[kind])
+    await next(host)
+    await expect(ana.locator('section.question :is(button, input)').first()).toBeDisabled()
+    // Not to be seen before it can be used.
+    await expect(ana.locator('button.pass')).toBeHidden()
+    await expect(ana.getByRole('timer')).toBeHidden()
+    const before = await places(ana)
+    expect(before.length).toBeGreaterThan(6)
+    await unlock(host, [ana])
+    await expect(ana.getByRole('timer')).toBeVisible()
+    expect(await places(ana)).toEqual(before)
   })
 }
 

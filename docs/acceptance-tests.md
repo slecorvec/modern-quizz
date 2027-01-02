@@ -1071,6 +1071,7 @@ otherwise, and everybody answers in time.
 | UI-22 | Each kind of round, and each clue of *which video game*: how long the main screen has something to look at | A film or a song with a year: the excerpt. A hidden picture or a logo: two thirds of the time. A screenshot or an artwork: 8 s. Nothing for a sound, a music and the other kinds | G3 | unit |
 | UI-23 | In *true or false*, *fun with flags* and *choose your risk*, look at the phone's buttons when the answers open, then after a pause taken later; choose a risk | Each time, for half a second more, neither an answer nor *Pass* can be tapped; then all can | G3 | e2e |
 | UI-24 | Open the page to join a game in Firefox on Android; stay, reload, then open another game; join from another browser | A window says that the phone can vibrate in Chrome, with a link that opens the page there. Once per game; the message and the link stay on the page. Nothing in another browser | G3 | e2e |
+| UI-25 | Eight kinds of rounds, on a usual phone and on the smallest one, upright and on its side: where the answers, the fields and *Pass* are while the question is read, then once the answers open | The same places. While it is read, neither *Pass* nor the timer is seen | G3 | e2e |
 
 ## Sound
 

@@ -898,9 +898,8 @@
       ]}
       aria-label={game?.name ?? (secret ? t('watchClip') : question.text)}
     >
-      {#if started}
-        <Lamps {left} total={question.limit} />
-      {/if}
+      <!-- Its room is kept from the start, like that of *Pass*: nothing moves when the answers open. -->
+      <Lamps {left} total={question.limit} waiting={!started} />
       <!-- A mini-game takes all the room, and its rule has just been given. -->
       {#if game && !started}
         <h1>{game.name}</h1>
@@ -1101,9 +1100,9 @@
         </div>
       {/if}
 
-      {#if view.playing && !session.answered && started}
+      {#if view.playing && !session.answered}
         {const climbs = $derived(!!view.climb && !view.climb.left)}
-        <div class="ways">
+        <div class={['ways', { waiting: !started }]}>
           {#if climbs}
             {const labels = $derived(
               view.me.team
@@ -1906,6 +1905,9 @@
   }
   .ways .quiet {
     white-space: nowrap;
+  }
+  .ways.waiting {
+    visibility: hidden;
   }
   .typed {
     display: grid;
