@@ -1,0 +1,37 @@
+# Installers of the desktop application: npm run desktop:build, for the system it runs on.
+appId: io.github.slecorvec.knowledge-party
+productName: Knowledge Party
+directories:
+  output: desktop/dist
+files:
+  - package.json
+  - desktop/*.ts
+  - server
+  - shared
+  - packs
+  - web/dist
+# The names hold no version: releases/latest/download/<name> is always the last one.
+artifactName: Knowledge-Party-${os}-${arch}.${ext}
+icon: desktop/icon.png
+# ci.yml publishes the release.
+publish: null
+win:
+  target: [nsis]
+# No .blockmap next to the installers: it only serves automatic updates.
+nsis:
+  differentialPackage: false
+dmg:
+  writeUpdateInfo: false
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.trivia-games
+  # No Apple certificate: "-" signs for no one, without which a Mac with an Apple chip starts nothing.
+  identity: "-"
+  hardenedRuntime: false
+linux:
+  # The AppImage runs anywhere but on Ubuntu, which forbids the sandbox of Chromium to it: the deb is for it.
+  target: [AppImage, deb]
+  category: Game
+  maintainer: slecorvec <slecorvec@users.noreply.github.com>

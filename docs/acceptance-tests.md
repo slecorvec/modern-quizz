@@ -20,6 +20,7 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `network` | A real server and real sockets, with a simulated network |
 | `e2e` | Real browsers: what a person sees and does |
 | `ci` | The container job of the CI |
+| `desktop` | The packaged desktop application, started by the CI on Windows, macOS and Linux |
 | `manual` | A person, with real devices |
 
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), and the Live game with
@@ -1117,6 +1118,30 @@ See also ADMIN-10, 17 and 18 for the [countdowns](#admin-controls), MUSIC-16 for
 | OPS-07 | Start it with `compose.traefik.yaml` added. From the container, connect to the Internet and to the server | It becomes healthy. It has no port on the server; every connection out fails | I | ci |
 | OPS-08 | At server start, one saved game is damaged, another dates from a version without an admin key | It starts, says which games it left out; the others are there | G6, I | network |
 | OPS-09 | Update the server, then reopen the page on a phone that knew the older version | The new version is shown: the page itself is always asked again | I | network |
+
+## Desktop application
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| DESK-01 | Start the application with no setting, create a game in its window, then join at the address shown, as a phone does | The address is the one of the computer on its network, not `127.0.0.1`; the player appears in the window | S11 | desktop |
+| DESK-02 | The computer has several networks. Choose the last address of the menu while a game is on screen | The page shows that address, and the menu too | S11 | desktop |
+| DESK-03 | Close the window with a game under way, then start again | The application stops. The home page offers the game, and its player is still there | S11 | desktop |
+| DESK-04 | Start while another program of the computer has port 8080, for itself only. Create a game, quit, and start again with that port still taken | The window shows the application, on another port. The same one the second time, and the window still has the admin buttons of the game | S11 | desktop |
+| DESK-05 | Start it a second time | The second one stops at once; the window of the first comes to the front | S11 | desktop |
+| DESK-06 | Open a link to another site, then leave the page for another site. Then a page of another site asks for a permission, then for full screen | Each opens in the browser, and the window does not change. Refused, then granted | S11 | desktop |
+| DESK-07 | Install the published file on Windows, on a Mac and on Linux, allow it through the firewall, and play with a phone on the same wifi, *film clips* included | The installation follows [install.md](install.md); the phone joins, the clips play | S11, I | manual |
+| DESK-08 | A computer has a wifi, a cable, an interface that no network answered, a VPN, a virtual machine and containers. The way to the Internet is unknown, then by cable, then by the VPN | Wifi and cable come first, the one that leads to the Internet before the other; then the VPN and the virtual ones; never the interface without a network | S11 | unit |
+| DESK-09 | Start with a faulty pack in the data folder | `problems.txt`, in that folder, names it | S11, I | desktop |
+| DESK-10 | Quit while the first page still loads | It stops, without an error | S11 | desktop |
+
+## Versions
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| REL-01 | Merge, one version each time: the first title, then `fix`, `docs`, `chore`, `feat`, `feat!`, a `fix` whose description announces a `BREAKING CHANGE`, and a title without a type | 0.1.0, 0.1.1, 0.1.2, 0.1.3, 0.2.0, 0.3.0, 0.4.0, 0.4.1 | S11 | unit |
+| REL-02 | Several merges since the last version: read the notes | All of them, sorted by type, breaking changes first, without their descriptions, and none from before | S11 | unit |
+| REL-03 | Open pull requests whose titles follow the rule, among them those of Dependabot, or not | Accepted. Refused | S11 | unit |
+| REL-04 | Merge a pull request, then look at the releases | A new tag on that merge, its notes, and five files to install: one for Windows, two for macOS, two for Linux | S11 | manual |
 
 ## Demo
 

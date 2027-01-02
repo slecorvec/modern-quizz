@@ -23,6 +23,7 @@ together, from S to D, blindly or in a tournament, with the votes of the phones.
 | ![The bracket of a tournament](https://slecorvec.github.io/modern-quizz/screens/tournament-main.png) | ![Voting for one of two characters](https://slecorvec.github.io/modern-quizz/screens/tournament-phone.png) |
 
 - [Installing](docs/install.md)
+- [What is new](https://github.com/slecorvec/modern-quizz/releases), version by version
 - [Specification](docs/spec.md)
 - [Round types](docs/round-types.md)
 - [Game flow](docs/game-flow.md)
@@ -40,6 +41,9 @@ git clone https://github.com/slecorvec/modern-quizz && cd modern-quizz
 docker compose up -d --build   # http://localhost:8080
 ```
 
+Without a server, install the [application](docs/install.md#on-a-computer-without-a-server) for Windows, macOS or Linux:
+the phones on the same wifi join it.
+
 Your own packs go in the `my-packs` folder, next to `compose.yaml`. More questions can be
 [imported](docs/pack-format.md#importing-questions) from open databases. To play on phones, see
 [Installing](docs/install.md).
@@ -56,6 +60,9 @@ npm start   # http://localhost:8080
 
 `npm run dev` rebuilds and restarts at each change. Tests: `npm run check`, `npm test`, then
 `npm run test:e2e` (once built).
+
+`npm run desktop` opens the desktop application (once built), and `npm run desktop:build` makes its installers for
+the system it runs on.
 
 ## TODO
 
