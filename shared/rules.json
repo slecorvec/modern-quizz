@@ -6,7 +6,6 @@
     "vote": 20,
     "reveal": 60,
     "ranking": 120,
-    "themeChoice": 10,
     "resume": 3
   },
   "network": {

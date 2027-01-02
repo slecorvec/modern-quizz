@@ -97,12 +97,21 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   return rules
 }
 
-/** Actions are free: a file that still says what they cost must not stop the server. */
+/** What is gone from the rules: a file that still has it must not stop the server. */
+const retired: [group: string, key: string][] = [
+  ['actions', 'price'],
+  ['actions', 'last'],
+  ['actions', 'step'],
+  ['actions', 'growth'],
+  ['phases', 'themeChoice'],
+]
 function withoutRetired(custom: unknown): unknown {
-  const { actions } = (custom ?? {}) as { actions?: unknown }
-  if (typeof actions !== 'object' || actions === null || Array.isArray(actions)) return custom
-  const left = Object.entries(actions).filter(([key]) => !['price', 'last', 'step', 'growth'].includes(key))
-  return { ...(custom as object), actions: Object.fromEntries(left) }
+  return retired.reduce((rules, [group, key]) => {
+    const values = ((rules ?? {}) as Record<string, unknown>)[group]
+    if (typeof values !== 'object' || values === null || !(key in values)) return rules
+    const { [key]: _, ...others } = values as Record<string, unknown>
+    return { ...(rules as object), [group]: others }
+  }, custom)
 }
 
 function merge(base: unknown, custom: unknown, path: string): unknown {

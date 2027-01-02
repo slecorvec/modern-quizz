@@ -23,6 +23,10 @@
 </div>
 
 <style>
+  /* What one scrolls to, or reaches with the keyboard, is not left under the bar. */
+  :global(html:has(main > .bar)) {
+    scroll-padding-bottom: 5rem;
+  }
   .bar {
     position: sticky;
     bottom: 0;

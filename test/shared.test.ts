@@ -490,6 +490,12 @@ describe('rules file', () => {
     expect(phase(table)).not.toBe('reveal')
   })
 
+  it('[OPS-10] still starts with the time to choose a theme of the older versions', () => {
+    const custom = configWith('{ "phases": { "themeChoice": 20, "reveal": 15 }, "penalty": 10 }').rules
+    expect(custom).toEqual({ ...rules, penalty: 10, phases: { ...rules.phases, reveal: 15 } })
+    expect(() => mergeRules({ phases: { themeChoices: 20 } })).toThrow('rules.phases.themeChoices')
+  })
+
   it.each([
     ['{ "phases": { "reveal": 15 }', /rules\.json/],
     ['{ "phases": { "reveal": -1 } }', /rules\.phases\.reveal/],

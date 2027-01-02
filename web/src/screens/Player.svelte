@@ -8,6 +8,7 @@
   import { defaultRules } from '../../../shared/rules.ts'
   import { repeated } from '../../../shared/sudoku.ts'
   import Actions from '../lib/Actions.svelte'
+  import Advantages from '../lib/Advantages.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
   import Banner from '../lib/Banner.svelte'
@@ -20,6 +21,7 @@
   import Ladder from '../lib/Ladder.svelte'
   import { keyboard } from '../lib/keyboard.ts'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Last from '../lib/Last.svelte'
   import LettersForm from '../lib/LettersForm.svelte'
   import LettersResult from '../lib/LettersResult.svelte'
   import LettersVote from '../lib/LettersVote.svelte'
@@ -178,6 +180,14 @@
   const pickingTheme = $derived(
     !!view?.themeChoice && !view.themeChoice.chosen && view.themeChoice.chooser === view.me.side,
   )
+  const pickingRound = $derived(
+    !!view?.roundChoice && !view.roundChoice.chosen && view.roundChoice.chooser === view.me.side,
+  )
+  /** The card of the last side, when it has something to do or has done it. */
+  const favoured = $derived(
+    !!view && (pickingTheme || pickingRound || !!view.rivals ||
+      (view.last?.side.id === view.me.side && (view.freeAction || !!view.duel || !!view.themeChoice?.chooser || !!view.roundChoice))),
+  )
 
   /** Null in the lobby and at the podium, which have the colours of the site. */
   const mood = $derived(
@@ -205,7 +215,7 @@
           left,
           limit: question?.limit ?? 0,
         }),
-    choosing: choosing || (view?.phase === 'ranking' && (pickingTheme || !!view.rivals)),
+    choosing: choosing || (view?.phase === 'ranking' && (pickingTheme || pickingRound || !!view.rivals)),
     attacked: view?.phase === 'reveal' && mine.some(({ target }) => target?.id === view.me.side),
   }), (ok) => session.notice('vibration', ok))
   const typing = keyboard((ok) => session.notice('keyboard', ok))
@@ -303,7 +313,9 @@
   }
   $effect(() => {
     void attack
-    if (phase === 'reveal') return settle()
+    // The themes come where the rounds were.
+    void pickingRound
+    if (phase === 'reveal' || phase === 'ranking') return settle()
   })
 
   const phase = $derived(view?.phase)
@@ -1371,7 +1383,17 @@
       <p class="number">{t('points', { n: view.me.score })}</p>
     </section>
   {:else if view.phase === 'ranking'}
-    <section class="center">
+    <section class={['center', { top: favoured }]}>
+      {#if favoured}
+        <Advantages
+          {view}
+          {settled}
+          onround={(kind) => session.chooseRound(kind)}
+          ontheme={(theme) => session.chooseTheme(theme)}
+          onduel={() => challenging?.showModal()}
+          problem={session.error === 'duel-refused' ? i18n.names.errors[session.error] : null}
+        />
+      {/if}
       <p class="huge pop">{ordinal(view.me.rank)}</p>
       <p class="number">{t('points', { n: view.me.score })}</p>
       <Next {view} />
@@ -1381,44 +1403,26 @@
           {t('tokensLeft', { n: view.token.left })}
         </p>
       {/if}
-      {#if view.freeAction}
-        {const later = $derived(view.nextKind === 'ladder' ? 'freeActionLater' : 'freeAction')}
-        <p><b>{t(view.me.team ? `${later}Team` : later)}</b></p>
-      {/if}
-      {#if view.duel}
-        <p role="status">
-          <b>{t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}</b>
-        </p>
-      {/if}
       {@render doubled()}
       {@render bought()}
-      {#if view.themeChoice?.chosen}
-        <p class="soft">{t('nextTheme')}</p>
-        <h1>{themeName(view.themeChoice.chosen)}</h1>
-      {:else if pickingTheme}
-        <!-- The first only chooses when it is alone in the game. -->
-        <h1>
-          {t(view.me.rank === 1 ? 'chooseThemeAlone' : view.me.team ? 'chooseThemeTeam' : 'chooseTheme')}
-        </h1>
-        <div class="risks">
-          {#each view.themeChoice!.options as theme (theme)}
-            <button class="main" onclick={() => session.chooseTheme(theme)}>
-              {themeName(theme)}
-            </button>
-          {/each}
-        </div>
+      {#if !favoured}
+        {#if view.last}<Last last={view.last} />{/if}
+        {#if view.freeAction}<p><b>{t(view.me.team ? 'freeActionKeptTeam' : 'freeActionKept')}</b></p>{/if}
+        {#if view.duel}
+          <p role="status">
+            <b>{t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}</b>
+          </p>
+        {/if}
+        {#if view.themeChoice?.chosen}
+          <p class="soft">{t('nextTheme')}</p>
+          <h1>{themeName(view.themeChoice.chosen)}</h1>
+        {/if}
       {/if}
       {#if view.star}
         <StarName star={view.star} {typing} team={!!view.me.team} onname={(name) => session.nameStar(name)} />
         {#if session.error === 'star-refused'}
           <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
         {/if}
-      {/if}
-      {#if view.rivals}
-        <button onclick={() => challenging?.showModal()}>{t('duelAsk')}</button>
-      {/if}
-      {#if session.error === 'duel-refused'}
-        <p class="problem" role="alert">{i18n.names.errors[session.error]}</p>
       {/if}
     </section>
   {/if}
@@ -1618,6 +1622,9 @@
     align-content: center;
     justify-items: center;
     text-align: center;
+  }
+  .top {
+    align-content: start;
   }
   .center h1 {
     font-size: clamp(1.75rem, 8vw, 2.5rem);

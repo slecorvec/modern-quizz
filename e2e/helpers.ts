@@ -373,7 +373,7 @@ export async function servedAgain() {
 }
 
 /** Phases that only the admin ends, so that a test has the time to look; the programme has its own tests. */
-export const stillPhases = { plan: 0, intro: 60, reading: 60, reveal: 60, ranking: 60, themeChoice: 60 }
+export const stillPhases = { plan: 0, intro: 60, reading: 60, reveal: 60, ranking: 60 }
 
 export const smallThemes = ['Fleuves', 'Lacs', 'Mers', 'Monts', 'Villes']
 

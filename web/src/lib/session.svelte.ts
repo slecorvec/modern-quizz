@@ -192,6 +192,9 @@ export class Session {
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })
   }
+  chooseRound(kind: Kind) {
+    this.client.send({ type: 'round', kind })
+  }
   challenge(target: string) {
     this.error = null
     this.client.send({ type: 'duel', do: 'ask', target })

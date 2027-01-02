@@ -2,6 +2,7 @@ import type { Planned } from '../shared/interludes.ts'
 import type {
   ActionView,
   AdminAction,
+  Advantage,
   BoughtView,
   ClimbView,
   CommonView,
@@ -333,8 +334,11 @@ export interface GameState {
     chooser: string | null
     options: string[]
     chosen: string | null
-    endsAt: number
   } | null
+  /** Before it, when the next round has no theme to choose: which one comes now, the planned one first. */
+  roundChoice?: { chooser: string; options: { round: number; kind: Kind }[]; chosen: Kind | null } | null
+  /** The last side of the ranking, which has the advantages. */
+  last?: string | null
   /** Blind test: the paths of the files that the main screen has. */
   tracks?: string[]
   /** Adaptive difficulty only. */
@@ -395,6 +399,7 @@ const running: Phase[] = [
   'ranking',
   'star',
 ]
+const swapped = <T>(list: T[], a: number, b: number): T[] => list.with(a, list[b]!).with(b, list[a]!)
 const asking: Phase[] = ['loading', 'reading', 'question', 'holding', 'sequel']
 
 /**
@@ -799,9 +804,6 @@ export class Game {
         return
       }
     }
-    if (state.themeChoice && !state.themeChoice.chosen && !state.paused) {
-      if (now >= state.themeChoice.endsAt) this.settleTheme()
-    }
     const here = state.players.map(({ id }) => (this.here(id, now) ? 1 : 0)).join('')
     if (here !== this.lastHere) {
       this.lastHere = here
@@ -1073,6 +1075,8 @@ export class Game {
 
   private beginRound() {
     const { state, rules } = this
+    // Nobody has chosen: the planned round stays, and its theme is drawn.
+    if (state.roundChoice && !state.roundChoice.chosen) this.settleRound(state.roundChoice.options[0]!.kind)
     if (state.themeChoice && !state.themeChoice.chosen) this.settleTheme()
     const kind = this.kindOfRound(state.roundIndex + 1)
     if (!kind) return this.finish()
@@ -1097,6 +1101,7 @@ export class Game {
               : this.drawQuestions(kind, theme, this.size(kind))
     state.roundIndex++
     state.themeChoice = null
+    state.roundChoice = null
     state.lastTheme = theme ?? state.lastTheme
     state.round = { kind, theme, keys, index: 0, size: keys.length }
     if (state.pot === state.roundIndex) this.openPot(state.round)
@@ -1287,6 +1292,8 @@ export class Game {
     if (!this.rivals().some((rival) => rival.id === target)) return 'duel-refused'
     duel.opponent = target
     this.log('duel', { ...this.who(id), target: this.nameOf(target) })
+    // A round that would leave no question for it is not offered any more.
+    if (state.roundChoice && !state.roundChoice.chosen) this.openChoice(this.kindOfRound(state.roundIndex + 1)!, duel.challenger)
     this.events.save()
     this.events.changed()
     return null
@@ -2720,7 +2727,7 @@ export class Game {
   }
 
   private enterRanking() {
-    const { state, rules } = this
+    const { state } = this
     this.settleClimbs()
     this.returnTokens()
     state.current = null
@@ -2728,42 +2735,28 @@ export class Game {
     if (!kind) return this.hidden() ? this.showStar() : this.finish()
     this.noteRanking()
     const star = this.openRanking()
-    const options =
-      this.withoutTheme(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
     const ranked = this.ranked()
     const present = ranked.filter((side) => !this.byId(side.id)?.late && this.sideHere(side))
     // A team counts as one player, and the first is never the last.
     const last = present.at(-1) === ranked[0] ? undefined : present.at(-1)
     // Alone in the game, one chooses all the same.
     const chooser = ranked.length === 1 ? present[0] : last
-    const endsAt = Date.now() + rules.phases.themeChoice * 1000
-    const before = state.themeChoice
-    // Just after a restart: whoever could choose still can, and what is chosen stays.
-    if (before && before.options.every((theme) => this.rankThemes(kind).has(theme))) before.endsAt = endsAt
-    else {
-      state.themeChoice =
-        options.length === 0
-          ? null
-          : {
-              chooser: options.length > 1 ? (chooser?.id ?? null) : null,
-              options,
-              chosen: options.length > 1 && chooser ? null : options[0]!,
-              endsAt,
-            }
-    }
+    this.openChoice(kind, chooser?.id ?? null)
     // Nobody is there just after a restart: whoever has the actions again keeps them.
     if (present.length > 0) {
       // No action was possible during a ladder: those given before it are not lost.
       const kept = (side: Side) => (state.round?.kind === 'ladder' ? readFree(side.free) : [])
       for (const side of ranked) side.free = freeAt(side === last, kept(side))
-      // So is the duel, asked for or not.
+      // So are the last side and the duel, asked for or not.
+      state.last = last?.id ?? null
       state.duel = last && this.canDuel() ? { challenger: last.id, opponent: null } : null
     }
     this.log('ranking', {
       ranking: ranking(this.standings()),
       next: kind,
       options: state.themeChoice?.options ?? [],
-      chooser: this.nameOf(state.themeChoice?.chooser ?? null),
+      ...(state.roundChoice && { rounds: state.roundChoice.options.map((one) => one.kind) }),
+      chooser: this.nameOf((state.roundChoice ?? state.themeChoice)?.chooser ?? null),
       ...(this.withActions() && last && { free: this.nameOf(last.id) }),
       ...(state.duel && { duel: this.nameOf(state.duel.challenger) }),
       ...(star && { star }),
@@ -2771,6 +2764,121 @@ export class Game {
     state.phase = 'ranking'
     this.enter('ranking', this.breakTime())
     this.events.save()
+  }
+
+  // --- What the last side chooses -----------------------------------------------------------
+
+  /** Opens the choice of the theme, or first that of the round when the next one has none to choose. */
+  private openChoice(kind: Kind, chooser: string | null) {
+    const { state } = this
+    const { roundChoice: round, themeChoice: before } = state
+    const next = state.roundIndex + 1
+    // Just after a restart: whoever could choose still can, and what is chosen stays.
+    if (round && !round.chosen) {
+      const others = round.options.filter((one) => one.round !== next && this.canComeNow(one.round))
+      round.options = [{ round: next, kind }, ...others]
+      if (others.length > 0) return
+      state.roundChoice = null
+      return this.openTheme(kind, round.chooser)
+    }
+    if (before?.options.every((theme) => this.rankThemes(kind).has(theme))) return
+    this.openTheme(kind, chooser)
+    if (!chooser || state.settings.mixed || (state.themeChoice?.options.length ?? 0) > 1) return
+    const others = this.otherRounds()
+    if (others.length === 0) return
+    state.themeChoice = null
+    state.roundChoice = { chooser, options: [{ round: next, kind }, ...others], chosen: null }
+  }
+
+  private openTheme(kind: Kind, chooser: string | null) {
+    const { state } = this
+    const options =
+      this.withoutTheme(kind) ? [] : shuffle(this.themesFor(kind, state.lastTheme)).slice(0, 3)
+    const open = options.length > 1 ? chooser : null
+    state.themeChoice =
+      options.length === 0 ? null : { chooser: open, options, chosen: open ? null : options[0]! }
+  }
+
+  /** The rounds that can take the place of the next one: two at most, of different kinds. */
+  private otherRounds(): { round: number; kind: Kind }[] {
+    const { plan, roundIndex } = this.state
+    const found = new Map<Kind, number>()
+    for (const [round, kind] of plan.entries()) {
+      if (round > roundIndex + 1 && !found.has(kind) && this.canComeNow(round)) found.set(kind, round)
+    }
+    return shuffle([...found]).slice(0, 2).map(([kind, round]) => ({ round, kind }))
+  }
+
+  /** Can that round change places with the next one? */
+  private canComeNow(round: number): boolean {
+    const { state } = this
+    const { settings, plan, pot, duel, roundIndex } = state
+    const next = roundIndex + 1
+    const kind = plan[round]!
+    if (kind === 'ladder' || plan[next] === 'ladder' || kind === this.kindOfRound(next)) return false
+    if (settings.lastDouble && round === plan.length - 1) return false
+    // What was really played before it, which may not be what was planned.
+    const before = plan.with(roundIndex, this.mainRound()!.kind as Kind)
+    const after = swapped(before, next, round)
+    const repeats = (at: number) => after[at] === after[at - 1]
+    if ([next, next + 1, round, round + 1].some(repeats)) return false
+    const whole = this.leavesLadder()
+    this.exchange(next, round)
+    const fits =
+      this.kindOfRound(next) === kind && (!duel?.opponent || this.canDuel()) && (!whole || this.leavesLadder())
+    Object.assign(state, { plan, pot })
+    return fits
+  }
+
+  /** Are there enough questions for the ladder to come, once the rounds before it have taken theirs? */
+  private leavesLadder(): boolean {
+    const { plan, roundIndex } = this.state
+    const ladder = plan.indexOf('ladder', roundIndex + 1)
+    if (ladder < 0) return true
+    const before = plan.slice(roundIndex + 1, ladder).filter((kind) => kind === 'risk').length
+    return this.available('ladder').length >= this.rules.kinds.ladder.questions + before * this.size('risk')
+  }
+
+  /** Two rounds change places. The mini-games stay where they are; the shared pot follows its round. */
+  private exchange(a: number, b: number) {
+    const { state } = this
+    state.plan = swapped(state.plan, a, b)
+    if (state.pot === a) state.pot = b
+    else if (state.pot === b) state.pot = a
+  }
+
+  chooseRound(id: string, kind: Kind) {
+    const { phase, roundChoice: choice } = this.state
+    const player = this.byId(id)
+    if (phase !== 'ranking' || !choice || choice.chosen || !player) return
+    if (choice.chooser !== this.sideOf(player).id || !choice.options.some((one) => one.kind === kind)) return
+    this.settleRound(kind, id)
+    this.events.save()
+    this.events.changed()
+  }
+
+  /** `by`: null when nobody has chosen. */
+  private settleRound(kind: Kind, by: string | null = null) {
+    const { state } = this
+    const choice = state.roundChoice!
+    const next = state.roundIndex + 1
+    const { round } = choice.options.find((one) => one.kind === kind)!
+    choice.chosen = kind
+    const { pot } = state
+    if (round !== next) {
+      this.exchange(next, round)
+      // This round may need the questions of a duel, or leave some for one.
+      if (!state.duel?.opponent) {
+        state.duel = state.last && this.canDuel() ? { challenger: state.last, opponent: null } : null
+      }
+    }
+    this.openTheme(kind, choice.chooser)
+    this.log('next-round', {
+      ...this.who(by),
+      ...{ round: next + 1, kind, planned: round + 1, drawn: by === null, plan: state.plan },
+      ...(state.pot !== pot && { pot: state.pot! + 1 }),
+      options: state.themeChoice?.options ?? [],
+    })
   }
 
   chooseTheme(id: string, theme: string) {
@@ -2801,6 +2909,7 @@ export class Game {
     this.state.doubled = []
     this.state.current = null
     this.state.themeChoice = null
+    this.state.roundChoice = null
     this.state.duel = null
     this.log('podium', { ranking: ranking(this.standings()) })
     this.noteRanking()
@@ -2973,7 +3082,6 @@ export class Game {
     const { state } = this
     if (state.endsAt !== null) state.endsAt += by
     if (state.current?.openAt) state.current.openAt += by
-    if (state.themeChoice) state.themeChoice.endsAt += by
   }
 
   private skip() {
@@ -3752,9 +3860,36 @@ export class Game {
       loads: state.phase === 'loading' ? this.kindAsked()! : null,
       nextKind: state.phase === 'ranking' || (state.phase === 'reveal' && this.playsBetween()) ? this.kindOfRound(state.roundIndex + 1) : null,
       themeChoice: state.phase === 'ranking' ? state.themeChoice : null,
+      roundChoice: this.roundChoiceView(),
+      last: this.lastView(),
       plan: state.phase === 'plan' ? this.steps() : null,
       ready: this.readyView(),
     }
+  }
+
+  private roundChoiceView(): CommonView['roundChoice'] {
+    const { phase, roundChoice } = this.state
+    if (phase !== 'ranking' || !roundChoice) return null
+    return { ...roundChoice, options: roundChoice.options.map(({ kind }) => kind) }
+  }
+
+  /** At a ranking: the last side, and what it can still do. */
+  private lastView(): CommonView['last'] {
+    const { phase, last, duel, themeChoice, roundChoice } = this.state
+    // `last` is absent from the games saved before it.
+    const id = last ?? duel?.challenger
+    const side = this.sides().find((one) => one.id === id)
+    if (phase !== 'ranking' || !side) return null
+    const can: Advantage[] = []
+    if (roundChoice && !roundChoice.chosen) can.push('round')
+    if (themeChoice && !themeChoice.chosen) can.push('theme')
+    if (this.rivalsOf(side)) can.push('duel')
+    if (this.actsAgain(side)) can.push('actions')
+    return { side: this.sideView(side.id)!, can }
+  }
+
+  private actsAgain({ free }: Side) {
+    return this.withActions() && readFree(free).length > 0 && !this.endsOnLadder()
   }
 
   private optionsOf(key: string): string[] {
@@ -3835,7 +3970,7 @@ export class Game {
       offer: offers.get(side.id) ?? null,
       bought: this.boughtView(side.id),
       rivals: this.rivalsOf(side),
-      freeAction: this.withActions() && readFree(side.free).length > 0 && !this.endsOnLadder(),
+      freeAction: this.actsAgain(side),
       doubled: this.doubledView(side.id),
       token: this.tokenView(id, side.id),
       climb,

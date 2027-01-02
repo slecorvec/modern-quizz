@@ -510,7 +510,7 @@ describe('the events of a game', () => {
     expect(table.of('theme')).toMatchObject([{ player: who.nick, theme: options[1] }])
     next(table)
     while (phase(table) !== 'ranking') next(table)
-    pass(table, defaultRules.phases.themeChoice + 1)
+    next(table)
     expect(table.of('theme')[1]).toMatchObject({ theme: expect.any(String), drawn: true })
 
     for (const i of [0, 1, 2, 3]) table.away.add(i)

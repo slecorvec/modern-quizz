@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from '@playwright/test'
+import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
 import {
   join,
@@ -34,7 +34,7 @@ function longest(): Library {
 const long = withServer({ library: longest(), rules })
 const w = words.fr
 const small = { width: 320, height: 568 }
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const button = (page: Page | Locator, name: string) => page.getByRole('button', { name, exact: true })
 const status = (page: Page, text: string | RegExp) => page.getByRole('status').filter({ hasText: text })
 
 /** On both screens, in both modes. */
@@ -100,6 +100,10 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
 
   // The ranking: only the last one has the button.
   await expect(button(ana, 'Lancer un duel')).toBeVisible()
+  const advantages = ana.locator('.card').filter({ hasText: 'tes avantages' })
+  await expect(button(advantages, 'Lancer un duel')).toBeVisible()
+  const top = async (one: Locator) => (await one.boundingBox())!.y
+  expect(await top(button(ana, 'Lancer un duel'))).toBeLessThan(await top(ana.locator('.huge')))
   for (const phone of [bob, cleo]) {
     await expect(phone.locator('.huge')).toBeVisible()
     await expect(button(phone, 'Lancer un duel')).toHaveCount(0)

@@ -114,7 +114,7 @@ async function until(test: () => boolean, what: string, ms = 15_000) {
 const everyKind = kinds.filter((kind) => kind !== 'flags')
 
 const quick = mergeRules({
-  phases: { plan: 0, intro: 0.3, reading: 1, vote: 1, reveal: 0.4, ranking: 0.4, themeChoice: 0.2, resume: 0.2 },
+  phases: { plan: 0, intro: 0.3, reading: 1, vote: 1, reveal: 0.4, ranking: 0.4, resume: 0.2 },
   network: { readyWait: 2 },
   kinds: {
     risk: { questions: 2, limit: 4 },
@@ -1359,6 +1359,42 @@ describe.concurrent('bad network', () => {
       expect(message.view.solution).toBeNull()
       expect(JSON.stringify(message.view)).not.toMatch(/winner|verdict/)
     }
+  })
+
+  it('[FLOW-32] only the last one chooses the next round, among those offered', async ({ expect }) => {
+    const rules = mergeRules({ phases: { intro: 30, ranking: 30 } }, quick)
+    // A single theme: there is a round to choose, whatever the order.
+    const over = { rounds: 3, kinds: ['truefalse', 'flags', 'estimate'], themes: ['one'] } satisfies Partial<Settings>
+    const { host, phones } = await gather(['Ana', 'Bob', 'Cleo'], over, rules)
+    host.admin({ do: 'start' })
+    await host.phase('intro')
+    while (host.host!.phase !== 'ranking') {
+      const { phase } = host.host!
+      host.admin({ do: 'next' })
+      await until(() => host.host!.phase !== phase, 'the next phase')
+    }
+    await until(() => phones.every((phone) => phone.player!.roundChoice), 'the rounds to choose')
+    const { chooser, options } = host.host!.roundChoice!
+    const last = phones.find((phone) => phone.player!.me.side === chooser)!
+    const other = phones.find((phone) => phone !== last)!
+    const plan = host.host!.plan
+    other.client.send({ type: 'round', kind: options[1]! })
+    last.client.send({ type: 'round', kind: host.host!.round!.kind })
+    last.client.send({ type: 'theme', theme: 'one' })
+    // The messages of a phone arrive in their order: this one shows that the others changed nothing.
+    for (const phone of [other, last]) {
+      phone.client.send({ type: 'go', page: host.host!.ready!.page, on: true })
+      await until(() => host.host!.people.find(({ id }) => id === phone.player!.me.id)!.ready, 'ready')
+    }
+    // What fits no message closes the connection, which comes back.
+    last.client.send({ type: 'round', kind: 'nothing' } as unknown as ClientMessage)
+    await until(() => !last.client.online, 'the refusal')
+    await until(() => last.client.online && last.player!.phase === 'ranking', 'its return')
+    expect(host.host).toMatchObject({ plan, roundChoice: { options, chosen: null }, themeChoice: null })
+    last.client.send({ type: 'round', kind: options[1]! })
+    await until(() => [host, ...phones].every(({ client }) => client.view!.roundChoice!.chosen === options[1]), 'the round')
+    expect(host.host!.nextKind).toBe(options[1])
+    expect(last.errors).toEqual([])
   })
 
   it('[TOKEN-13] a token is placed by a phone, during an intro only', async ({ expect }) => {
