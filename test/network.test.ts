@@ -594,6 +594,15 @@ describe.concurrent('setup', () => {
     expect(await status()).toBe(200)
   })
 
+  it('[MEDIA-20] the supports that are on, and the other rounds', async ({ expect }) => {
+    const { app } = await serve()
+    const status = async (over: object) => (await ask(app, { over })).status
+    for (const media of [['sound', 'picture', 'video'], ['video'], []]) {
+      for (const own of [{}, { guests: true }, { guests: false }]) expect(await status({ media, ...own })).toBe(200)
+    }
+    for (const over of [{ media: ['smell'] }, { media: ['sound', 'sound'] }, { guests: 1 }]) expect(await status(over)).toBe(400)
+  })
+
   it('[PAIR-04] a group has 12 questions at most', async ({ expect }) => {
     const { app } = await serve()
     const status = async (pair: number) =>

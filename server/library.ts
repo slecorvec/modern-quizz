@@ -94,8 +94,7 @@ export class Library {
     if (known) return known
     const question = this.get(lang, plainKey(key))
     if (question?.type !== 'picture' || question.effect === 'brand' || question.tmdb !== undefined) return undefined
-    const { effect: _, tmdb: __, ...picture } = question
-    const shown: GameQuestion = { ...picture, key, type: 'game', shows: 'picture' }
+    const shown: GameQuestion = { ...question, key, type: 'game', shows: 'picture' }
     this.clear.set(`${lang}:${key}`, shown)
     return shown
   }

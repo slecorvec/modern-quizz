@@ -1848,7 +1848,7 @@ export class Game {
     } else if (question.type === 'flag') {
       deal = { choices: shuffle([question.answer, ...question.wrong]), two: [] }
     }
-    state.used.push(...new Set([key, plainKey(key)]))
+    state.used.push(key)
     state.current = {
       id: state.nextId++,
       key,
