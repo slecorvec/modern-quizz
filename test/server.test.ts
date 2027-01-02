@@ -352,8 +352,9 @@ describe.concurrent('server', () => {
     for (let i = 0; i < 2000; i++) ana.send({ type: 'notice', of: 'keyboard', ok: true })
 
     const [file] = readdirSync(join(folder, 'logs'))
+    // The server is still writing: what follows the last end of line is not whole.
     const lines = () =>
-      readFileSync(join(folder, 'logs', file!), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+      readFileSync(join(folder, 'logs', file!), 'utf8').split('\n').slice(0, -1).map((line) => JSON.parse(line))
     const of = (event: string) => lines().filter((line) => line.event === event)
     await until(() => of('notice').length >= 999, () => 'the notices')
     await new Promise((resolve) => setTimeout(resolve, 300))
