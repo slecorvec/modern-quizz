@@ -63,16 +63,16 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /la meilleure réponse de l’équipe compte pour tous/,
     /Chaque erreur enlève 25 % du gain dans « Questions pour un champion »\./,
     /Une réponse pour l’équipe dans « Vrai ou faux » : la plus votée, le premier vote départage\. Passer laisse le choix aux autres/,
-    /Le dernier du classement choisit le prochain thème et a ses actions gratuites/,
-    /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une à la fois\. En équipe, le premier qui touche décide/,
+    /Le dernier du classement choisit le prochain thème et retrouve ses trois actions/,
+    /Actions envers les autres joueurs Gratuites, pendant les résultats, pour la question suivante, une à la fois\. En équipe, le premier qui touche décide/,
     /Doubler : gain × 2/,
     /Voler : 50 % du gain d’un adversaire devant, à condition de marquer/,
     /Bloquer : annule le gain d’un adversaire devant/,
-    /Chacune sert une seule fois par partie\. Pour le dernier du classement, chacune est gratuite une fois par manche/,
-    /La mise est perdue dans tous les cas\. Elle est plus faible pour ceux de derrière/,
+    /Chacune sert une seule fois par partie\. Le dernier du classement peut refaire chacune une fois de plus par manche/,
   ]) {
     expect(first).toMatch(said)
   }
+  expect(first).not.toMatch(/mise|acheter/i)
   // Only the rounds switched on are named.
   expect(first).not.toContain('Seulement des erreurs')
   expect(first).not.toContain(names.risk)

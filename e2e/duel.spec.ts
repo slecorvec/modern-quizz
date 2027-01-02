@@ -107,7 +107,7 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await whole(ana, 'duel-offer-phone')
   await button(ana, 'Lancer un duel').click()
   const list = ana.getByRole('dialog', { name: 'Contre qui ?' })
-  await expect(list).toContainText('le premier de vous deux qui trouve gagne 200 points')
+  await expect(list).toContainText('200 points si tu trouves avant l’autre')
   await expect(list.getByRole('button')).toHaveCount(3)
   await whole(ana, 'duel-list-phone')
   await readable(ana)
@@ -127,6 +127,11 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await expect(ana.locator('.risks button')).toHaveCount(3)
   await expect(bob.locator('.risks button')).toHaveCount(0)
   await expect(host.locator('main .duel')).toContainText('Anastasia-Louise')
+  const rule = 'Anastasia-Louise gagne 200 points en trouvant avant Bob, qui défend sa place.'
+  await expect(host.getByText(rule)).toContainText('Les autres : une bonne réponse double le prochain gain.')
+  await expect(ana.getByText('Tu joues pour 200 points : trouve avant Bob.')).toBeVisible()
+  await expect(bob.getByText('Tu défends ta place contre Anastasia-Louise. Rien à gagner, rien à perdre.')).toBeVisible()
+  await expect(cleo.getByText('Bonne réponse = prochain gain doublé.')).toBeVisible()
   // The time to choose, not that of any intro.
   await expect(host.locator('.timer')).toContainText(/5\d\d|600/)
   await still(host)
@@ -150,10 +155,10 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await expect(host.locator('main .duel')).toContainText('Bob')
   await next()
   for (const phone of phones) await expect(phone.locator('.choice').first()).toBeEnabled()
-  for (const phone of [ana, bob]) {
-    await expect(phone.getByText('Tu joues le duel : 200 points pour le premier qui trouve.')).toBeVisible()
-  }
-  await expect(cleo.getByText('Tu joues pour les points normaux, sans risque.')).toBeVisible()
+  await expect(ana.getByText('Duel : 200 points pour toi.')).toBeVisible()
+  await expect(bob.getByText('Duel : tu défends ta place.')).toBeVisible()
+  await expect(bob.getByText('200')).toHaveCount(0)
+  await expect(cleo.getByText('Bonne réponse = prochain gain doublé.')).toBeVisible()
   for (const phone of phones) await reachable(phone)
   await expect(host.locator('.items li')).toHaveCount(4)
   await expect(host.locator('main .duel')).not.toContainText('A répondu')
@@ -164,6 +169,7 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await still(host)
   await whole(host, 'duel-question-host')
   await whole(cleo, 'duel-question-phone')
+  await whole(bob, 'duel-defends-phone')
   await readable(host, cleo)
   await button(bob, 'Danube').click()
   await button(cleo, 'Danube').click()
@@ -172,16 +178,47 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await expect(host.locator('.solution')).toBeVisible()
   await expect(host.locator('main .duel .side').last()).toContainText('Gagne le duel')
   await expect(host.locator('main .duel .side').first()).not.toContainText('Gagne le duel')
-  await expect(status(bob, 'Tu gagnes le duel !')).toBeVisible()
-  await expect(bob.locator('.verdict')).toContainText('+200')
+  await expect(status(bob, 'Tu gagnes le duel : tu gardes ta place !')).toBeVisible()
+  await expect(bob.locator('.verdict')).not.toContainText('+')
   for (const phone of [ana, cleo]) await expect(status(phone, 'Bob gagne le duel')).toBeVisible()
+  for (const page of [host, ...phones]) {
+    await expect(page.getByText('Prochain gain doublé : Cleo')).toBeVisible()
+  }
+  const notice = 'Duel : ton prochain gain sera doublé.'
+  await expect(status(cleo, notice)).toBeVisible()
+  for (const phone of [ana, bob]) await expect(phone.getByText(notice)).toHaveCount(0)
   await still(host)
   await whole(host, 'duel-reveal-host')
   await whole(bob, 'duel-reveal-phone')
-  await readable(host, ana, bob)
+  await whole(cleo, 'duel-doubled-phone')
+  await readable(host, ana, bob, cleo)
   await next()
   await expect(host.locator('header')).toContainText('Manche 2/2')
   await expect(host.locator('main .duel')).toHaveCount(0)
+
+  // The question that it is for, then its reveal.
+  await expect(status(cleo, notice)).toBeVisible()
+  await next()
+  await expect(host.locator('h1.question')).toBeVisible()
+  const badge = (phone: Page) => phone.locator('header').getByText('Duel ×2')
+  await expect(badge(cleo)).toBeVisible()
+  await next()
+  await expect(button(cleo, 'Vrai')).toBeEnabled()
+  await expect(badge(cleo)).toBeVisible()
+  for (const phone of [ana, bob]) await expect(badge(phone)).toHaveCount(0)
+  await whole(cleo, 'duel-next-question-phone')
+  await readable(cleo)
+  for (const phone of phones) await button(phone, 'Vrai').click()
+  await expect(host.locator('.solution')).toBeVisible()
+  const told = (page: Page) => page.getByRole('list', { name: 'Actions' }).getByRole('listitem')
+  const doubled = /^\s*Cleo double son gain grâce au duel : \+\d+\s*$/
+  for (const page of [host, cleo]) await expect(told(page)).toHaveText(doubled)
+  for (const phone of [ana, bob]) await expect(told(phone)).toHaveCount(0)
+  await expect(cleo.getByText(notice)).toHaveCount(0)
+  await expect(badge(cleo)).toHaveCount(0)
+  await still(host)
+  await whole(host, 'duel-double-told-host')
+  await whole(cleo, 'duel-double-told-phone')
   await button(host, 'Arrêter').click()
   await button(host, 'Oui').click()
   await expect(host.locator('.figures')).toContainText('1 duel')
@@ -190,14 +227,15 @@ test('[DUEL-23] a duel in French, from the button to its winner', async ({ brows
   await expect(cleo.locator('dl')).not.toContainText('Duels')
 })
 
-test('[DUEL-24] in English, in teams, with an action bought before', async ({ browser }) => {
+test('[DUEL-24] in English, in teams, with an action used before', async ({ browser }) => {
   test.setTimeout(120_000)
   const { host, code } = await open(browser, 'en')
   const phones: Page[] = []
-  const [reds, blues] = ['RedsMagnificents', 'BluesFantastical']
+  const [reds, blues, greens] = ['RedsMagnificents', 'BluesFantastical', 'GreensExtravagan']
   for (const [team, founder, other] of [
     [reds, 'Ana', 'Abe'],
     [blues, 'Bob', 'Bea'],
+    [greens, 'Gus', 'Gil'],
   ] as const) {
     const one = await join(browser, 'en', code, founder)
     const two = await join(browser, 'en', code, other)
@@ -208,55 +246,60 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
     phones.push(one, two)
   }
   for (const phone of phones) await phone.setViewportSize(small)
-  const [ana, abe, bob, bea] = phones as [Page, Page, Page, Page]
+  const [ana, abe, bob, bea, gus, gil] = phones as [Page, Page, Page, Page, Page, Page]
   const next = () => button(host, words.en.next).click()
-  await first(host, 'en', phones, [bob, bea])
+  await first(host, 'en', phones, [bob, bea, gus, gil])
 
   // An action during the last reveal of the round, before the ranking and the duel.
   const own = (phone: Page) => phone.locator('.action')
   const none = 'No effect during a duel.'
-  await expect(own(bob)).toContainText(none)
-  await own(bob).getByRole('button', { name: /^Double/ }).click()
-  await expect(own(bea).filter({ hasText: 'by Bob' })).toContainText(none)
+  await expect(own(gus)).toContainText(none)
+  await own(gus).getByRole('button', { name: /^Double/ }).click()
+  await expect(own(gil).filter({ hasText: 'by Gus' })).toContainText(none)
   await next()
   await button(abe, 'Ask for a duel').click()
   const list = abe.getByRole('dialog', { name: 'Against whom?' })
-  await expect(list).toContainText('the first team that is right wins 200 points')
+  await expect(list).toContainText('200 points if your team is right before the other one')
   await list.getByRole('button', { name: blues }).click()
   for (const page of [host, ...phones]) {
     await expect(page.getByText(`${reds} challenges ${blues} to a duel`)).toBeVisible()
   }
   await expect(button(ana, 'Ask for a duel')).toHaveCount(0)
-  await expect(own(bob)).toContainText(none)
+  await expect(own(gus)).toContainText(none)
   await next()
-  await expect(own(bob)).toContainText(none)
+  await expect(own(gus)).toContainText(none)
+  await expect(ana.getByText(`Your team plays for 200 points: be right before ${blues}.`)).toBeVisible()
+  await expect(bob.getByText(`Your team defends its place against ${reds}.`)).toBeVisible()
   for (const phone of [ana, abe]) {
     await expect(phone.getByRole('heading', { name: 'Choose the theme of the duel' })).toBeVisible()
   }
   await still(host)
   await whole(host, 'duel-teams-choice-host')
   await whole(ana, 'duel-teams-choice-phone')
+  await whole(gus, 'duel-teams-waiting-action-phone')
   await abe.locator('.risks button').last().click()
   await expect(ana.locator('.risks')).toHaveCount(0)
   await next()
   await expect(host.locator('h1.question')).toBeVisible()
   await next()
   await expect(ana.locator('.choice').first()).toBeEnabled()
-  await expect(ana.getByText('Your team plays the duel: 200 points')).toBeVisible()
+  await expect(ana.getByText('Duel: 200 points for your team.')).toBeVisible()
+  await expect(bob.getByText('Duel: your team defends its place.')).toBeVisible()
+  await expect(gus.getByText('Right answer = next gain doubled.')).toBeVisible()
   for (const phone of phones) {
     await expect(phone.getByText('One answer for the team: the most voted one')).toBeVisible()
   }
   await reachable(ana)
   await button(ana, 'Danube').click()
   // Not the whole team yet.
-  await expect(host.getByText('1/4 answers')).toBeVisible()
+  await expect(host.getByText('1/6 answers')).toBeVisible()
   await expect(host.locator('main .duel')).not.toContainText('Has answered')
   await button(abe, 'Rhin').click()
   await expect(host.locator('main .duel .side').first()).toContainText('Has answered')
   await still(host)
   await whole(host, 'duel-teams-question-host')
   await button(bob, 'Danube').click()
-  await button(bea, 'Danube').click()
+  for (const phone of [bea, gus, gil]) await button(phone, 'Danube').click()
   await expect(host.locator('.solution')).toBeVisible()
   for (const phone of [ana, abe]) await expect(status(phone, 'Your team wins the duel!')).toBeVisible()
   await expect(status(bob, `${reds} wins the duel`)).toBeVisible()
@@ -264,13 +307,19 @@ test('[DUEL-24] in English, in teams, with an action bought before', async ({ br
   await expect(abe.locator('.mates')).toContainText('+200')
   await expect(abe.locator('.decided')).toContainText('The team answered : Danube')
   await expect(abe.locator('.decided')).toContainText('Your answer : Rhin')
-  // Still there, for the next question.
-  await expect(own(bob).filter({ hasText: 'For the next question' })).toBeVisible()
-  await expect(own(bob)).not.toContainText(none)
+  for (const phone of [gus, gil]) {
+    const notice = status(phone, 'Duel: the next gain of your team will be doubled.')
+    await expect(notice).toContainText('Its Double action is given back.')
+    const double = own(phone).getByRole('button', { name: /^Double/ })
+    await expect(double).toBeDisabled()
+    await expect(double).toContainText('Already doubled by the duel')
+    await expect(own(phone)).not.toContainText(none)
+  }
   await still(host)
   await whole(host, 'duel-teams-reveal-host')
   await whole(ana, 'duel-teams-reveal-phone')
-  await readable(ana, bob)
+  await whole(gus, 'duel-teams-doubled-phone')
+  await readable(ana, bob, gus)
 })
 
 long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ browser }) => {
@@ -278,7 +327,7 @@ long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ bro
   const { host, code } = await open(browser, 'fr')
   const visitor = await browser.newPage({ locale: 'fr-FR', viewport: small })
   await visitor.goto(`/${code}`)
-  const told = 'un duel que ton équipe joue : la plus votée'
+  const told = /un duel : la plus votée/
   await expect(visitor.locator('.rules')).toContainText(told)
   await whole(visitor, 'duel-vote-rules-phone')
   const [reds, blues] = ['Les Rouges', 'Les Bleus']
@@ -317,8 +366,9 @@ long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ bro
 
   const once = 'Une réponse pour l’équipe : la plus votée, le premier vote départage.'
   for (const phone of phones) await expect(phone.locator('.choice').first()).toBeEnabled()
-  for (const phone of team) await expect(phone.getByText(once)).toBeVisible()
-  for (const phone of [bob, cleo, cid]) await expect(phone.getByText(once)).toHaveCount(0)
+  for (const phone of [...team, cleo, cid]) await expect(phone.getByText(once)).toBeVisible()
+  await expect(bob.getByText(once)).toHaveCount(0)
+  await whole(cleo, 'duel-vote-other-team-phone')
   await whole(ana, 'duel-vote-phone')
   for (const phone of phones) {
     await reachable(phone)
@@ -343,7 +393,7 @@ long('[DUEL-28] a team gives one answer in a duel, on every phone', async ({ bro
   }
   await expect(ana.locator('.decided')).toContainText('Ta réponse : Danube')
   await expect(alf.locator('.decided')).toContainText('Ta réponse : Rhin')
-  for (const phone of [bob, cleo]) await expect(phone.locator('.decided')).toHaveCount(0)
+  await expect(bob.locator('.decided')).toHaveCount(0)
   for (const phone of phones) await expect(status(phone, 'Personne ne gagne le duel')).toBeVisible()
   await whole(ana, 'duel-vote-reveal-phone')
   await readable(ana)
@@ -370,7 +420,8 @@ test('[DUEL-25] the setting, and the rules that the players read', async ({ brow
     await expect(rules).toContainText('Le dernier du classement')
     if (on) {
       await expect(rules).toContainText('Un duel pour le dernier : après chaque manche, il peut défier quelqu’un devant lui')
-      await expect(rules).toContainText('gagne 200 points')
+      await expect(rules).toContainText('Il gagne 200 points s’il trouve avant l’autre')
+      await expect(rules).toContainText('une bonne réponse double le prochain gain')
       await expect(rules).toContainText('Pendant un duel, une action attend la question d’après')
       await whole(visitor, 'duel-rules-phone')
     } else await expect(rules).not.toContainText(/duel/i)

@@ -794,17 +794,15 @@ describe('clips among the rest of a game', () => {
       ask(table)
       ;[500, 400, 300].forEach((points, i) => setScore(table, i, points))
       const buy = (i: number, what: 'double' | 'steal') => {
-        const { price } = view(table, i).offer!
-        const target = table.ids[0]!
-        const purchase = what === 'steal' ? { do: what, target, price } : { do: what, price }
+        const purchase = what === 'steal' ? { do: what, target: table.ids[0]! } : { do: what }
         expect(table.game.buy(table.ids[i]!, purchase)).toBeNull()
-        return price
       }
-      const [double, steal] = [buy(0, 'double'), buy(1, 'steal')]
+      buy(0, 'double')
+      buy(1, 'steal')
       const pick = rightIn(kind)
       ask(table, [0, pick, 2], [1, pick, 2], [2, pick, 2])
       // 150 each: doubled for the first one, half of which goes to the second one.
-      expect(everyone(table, gain), kind).toEqual([300 - 150 - double, 150 + 150 - steal, 150])
+      expect(everyone(table, gain), kind).toEqual([300 - 150, 150 + 150, 150])
     }
   })
 

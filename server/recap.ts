@@ -273,10 +273,9 @@ export function summarise(state: GameState, standings: Standing[], source: Sourc
     awards.push({ for: 'comeback', who: comeback.map(({ side }) => sideNamed(side)), from, to })
   }
 
-  const actions = all.flatMap((asked) => source.actions(asked))
-  const [action] = actions
-    .filter(({ points }) => points > 0)
-    .sort((a, b) => b.points - a.points || a.paid - b.paid)
+  const actions = all.flatMap((asked) => source.actions(asked)).filter(({ duel }) => !duel)
+  // When equal, the first.
+  const [action] = actions.filter(({ points }) => points > 0).sort((a, b) => b.points - a.points)
   if (action) awards.push({ for: 'action', action })
 
   const duels = all.flatMap(({ duel }) => duel ?? [])

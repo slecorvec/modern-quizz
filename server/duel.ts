@@ -20,6 +20,14 @@ export interface DuelPlayed extends Duel {
 /** Once revealed. `winner`: null when neither was right. */
 export interface DuelResult extends Duel {
   winner: string | null
+  /** The other sides that were right: their next gain is doubled. Absent from the older saved games. */
+  doubled?: string[]
+}
+
+/** The next gain of a side is doubled. `back`: the *double* that it had used for it has been given back. */
+export interface Doubled {
+  side: string
+  back?: true
 }
 
 /** The most sides that a phone is offered to challenge. */

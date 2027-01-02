@@ -370,8 +370,7 @@ describe('a game read from its journal', () => {
         // The first of the three that is still possible.
         const act = actions.find((kind) => offer?.actions[kind].why === null)
         if (!offer || !act) continue
-        const { price, targets } = offer
-        const purchase = act === 'double' ? { do: act, price } : { do: act, target: targets[0]!.id, price }
+        const purchase = act === 'double' ? { do: act } : { do: act, target: offer.targets[0]!.id }
         expect(table.game.buy(table.ids[i]!, purchase)).toBeNull()
       }
       if (n === 1 && table.state.round!.kind === 'risk') {
@@ -489,17 +488,16 @@ describe('the events of a game', () => {
     setScore(table, 0, 400)
     setScore(table, 2, 300)
     ask(table)
-    const { price } = table.game.playerView(table.ids[2]!)!.offer!
-    const steal = { do: 'steal' as const, target: teamId(table, 'Reds'), price }
+    const steal = { do: 'steal' as const, target: teamId(table, 'Reds') }
     table.game.buy(table.ids[2]!, steal)
     table.game.buy(table.ids[3]!, steal)
     expect(table.of('action')).toMatchObject([
-      { player: 'Bob', team: 'Blues', do: 'steal', target: 'Reds', price, free: false },
+      { player: 'Bob', team: 'Blues', do: 'steal', target: 'Reds', again: false },
     ])
     expect(table.of('refused')).toMatchObject([{ player: 'Bea', error: 'already-bought' }])
     ask(table, [0, four('Danube'), 2], [2, four('Danube'), 2])
     expect(table.of('reveal').at(-1).actions).toMatchObject([
-      { team: 'Blues', nick: 'Bob', target: 'Reds', paid: price, points: expect.any(Number) },
+      { team: 'Blues', nick: 'Bob', target: 'Reds', points: expect.any(Number) },
     ])
 
     while (phase(table) !== 'ranking') next(table)
@@ -591,7 +589,7 @@ it('[LOG-12] the settings of the draw and of the difficulty', async () => {
   await app.close()
 })
 
-it('[LOG-12] the theme of each question, the level and the free action', () => {
+it('[LOG-12] the theme of each question, the level and the actions again', () => {
   const own = { mixed: true, adaptive: true, questions: { truefalse: 3 } }
   const table = written({
     nicks: ['Ana', 'Bob'],
@@ -618,7 +616,7 @@ it('[LOG-12] the theme of each question, the level and the free action', () => {
   for (const { theme } of asked) expect(told).toContain(`theme ${theme}`)
   expect(told).toContain('the level goes from 2 to 2.5')
   expect(told).toContain('the level goes from 2.5 to 2')
-  expect(told).toContain('free actions for Bob')
+  expect(told).toContain('the actions again for Bob')
 })
 
 it('[VOTE-09] the votes of a team and what it answers', () => {
@@ -727,7 +725,7 @@ it('[DUEL-20] the duels', () => {
   const theme = duel()
   ask(table, [0, four('Danube'), 3], [1, four('Rhin'), 2], [2, four('Danube'), 25])
   const { key } = state.history.at(-1)!
-  expect(state.players.map(({ score }) => score)).toEqual([before[0]! + 200, before[1], before[2]! + 100])
+  expect(state.players.map(({ score }) => score)).toEqual([before[0]! + 200, before[1], before[2]])
   next(table)
   ask(table, [1, bool(true), 1], [2, bool(true), 1])
   setScore(table, 0, 0)
@@ -746,7 +744,7 @@ it('[DUEL-20] the duels', () => {
   ])
   expect(table.of('duel-theme')[0]).toMatchObject({ player: 'Ana', theme, drawn: false, keys: [key] })
   const reveal = table.of('reveal').find((line) => line.key === key)
-  expect(reveal.duel).toEqual({ challenger: 'Ana', opponent: 'Bob', winner: 'Ana' })
+  expect(reveal.duel).toEqual({ challenger: 'Ana', opponent: 'Bob', winner: 'Ana', doubled: ['Cleo'], returned: [] })
   // What the scores changed by, side by side.
   expect(JSON.stringify(reveal.sides)).toMatch(/"Ana".*200/)
 
@@ -756,6 +754,7 @@ it('[DUEL-20] the duels', () => {
   expect(told).toMatch(/DUEL Ana against Bob, before round 2, theme for Ana among \w+, \w+/)
   expect(told).toMatch(new RegExp(`Ana +chooses the theme ${theme} for the duel, question ${key}`))
   expect(told).toContain('duel: Ana wins')
+  expect(told).toContain('next gain doubled for Cleo')
   expect(told.match(/DUEL /g)).toHaveLength(2)
   expect(told).toMatch(/cancels/)
 
@@ -773,10 +772,10 @@ it('[DUEL-20] the duels', () => {
   next(reds)
   ask(reds, [0, four('Danube'), 1], [1, four('Rhin'), 2], [2, four('Rhin'), 3], [3, four('Danube'), 9])
   const last = reds.of('reveal').at(-1)
-  expect(last.duel).toEqual({ challenger: 'Reds', opponent: 'Bob', winner: 'Bob' })
+  expect(last.duel).toMatchObject({ challenger: 'Reds', opponent: 'Bob', winner: 'Bob' })
   expect(last.sides.map((side: Any) => [side.name, side.decided, side.points])).toEqual([
     ['Reds', 'Rhin', 0],
-    ['Bob', undefined, 200],
+    ['Bob', undefined, 0],
   ])
   expect(timeline(reds.folder, reds.state.code)).toMatch(/Reds: .*answer "Rhin"/)
 
