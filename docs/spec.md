@@ -562,7 +562,7 @@ The one of *Les 12 coups de midi*. Tiles: [round-types.md](round-types.md#myster
   loses points.
 - **[D]** At setup, *music and sounds*, *pictures* and *videos* are each switched on or off for the whole game:
   off, no question with one is asked, in any round, and the kinds of rounds made of them alone are not offered.
-  **[P]** *Year of a song* and *what happens next* are videos; *which video game* has pictures and sounds. *Fun
+  **[P]** All are on by default. *Year of a song* and *what happens next* are videos; *which video game* has pictures and sounds. *Fun
   with flags* and the mystery star have their own switch. Another setting keeps these questions in their own
   rounds.
 - **[P]** A game saved before these settings has every question in its own round.
@@ -668,7 +668,9 @@ status, are in [pack-format.md](pack-format.md).
   the phone with their versions, and whether it vibrates. No email, no IP address in the database, no tracker, no
   third-party request from the pages. **[D]** Exceptions, for the main screen only, never the phones: Deezer
   when the online blind test or *which video game* is on, YouTube, which may then use its cookies, when a
-  round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures.
+  round of clips is on, and the sites named in [section 9](#9-question-packs) for the hidden pictures; all of
+  them too when [the other rounds](#music-pictures-and-videos) welcome such questions, none when their music,
+  videos or pictures are switched off.
   **[P]** The main screen of a [tier list](#tier-list) asks Wikimedia for the pictures of the characters; the
   phones that vote on it never do.
 - **[P]** YouTube, which asks for it, and Deezer learn the domain of the site, never the address of the game;
