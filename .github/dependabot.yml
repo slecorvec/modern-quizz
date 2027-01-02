@@ -28,6 +28,8 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+        # On its own: another version may draw the text wider, and the screens then overflow.
+        exclude-patterns: ["@fontsource-variable/*"]
         update-types: [minor, patch]
   - package-ecosystem: docker
     directory: /
