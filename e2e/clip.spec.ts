@@ -680,6 +680,9 @@ usual('[CLIP-10] the setup says that YouTube is contacted', async ({ browser }) 
   for (const name of ['Quel film ?', 'Quelle année ?']) await page.getByLabel(name).uncheck()
   await expect(said).toBeVisible()
   await page.getByLabel('Et après ?').uncheck()
+  // Their questions still come in the other rounds: [MEDIA-21].
+  await expect(said).toBeVisible()
+  await page.getByLabel(w.guests).uncheck()
   await expect(said).toBeHidden()
 })
 
