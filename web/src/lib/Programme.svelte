@@ -126,7 +126,9 @@
     }
     .dense:not(.phone) li {
       break-inside: avoid;
-      margin-bottom: 0.6em;
+      margin-bottom: 0.4em;
+      /* The longest draws of twenty rounds fit too. */
+      padding-block: 0.35em;
     }
   }
 </style>
