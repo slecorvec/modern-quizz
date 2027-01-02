@@ -128,11 +128,19 @@ it('[ADMIN-03] no theme is settled during a pause', () => {
 it('[ADMIN-03] a pause leaves the time to choose the theme', () => {
   const t = started({ nicks: duo })
   toRanking(t)
+  pass(t, 5)
   t.game.admin({ do: 'pause' })
   pass(t, 20)
   t.game.admin({ do: 'resume' })
-  pass(t, 5)
+  // The ranking lasts 15 s there.
+  pass(t, 9.5)
+  expect(phase(t)).toBe('ranking')
   expect(t.state.themeChoice!.chosen).toBeNull()
+  const { chooser, options } = t.state.themeChoice!
+  t.game.chooseTheme(chooser!, options[1]!)
+  expect(t.state.themeChoice!.chosen).toBe(options[1])
+  pass(t, 1)
+  expect(t.state.round!.theme).toBe(options[1])
 })
 
 it('[FLOW-12] *Next* settles one of the themes offered', () => {
@@ -324,11 +332,21 @@ it('[BACK-12] the last side can still choose a theme, and keeps the one it has c
 
 it('[BACK-12] the theme drawn when nobody chooses', () => {
   const t = started({ nicks: duo, settings: { kinds: ['truefalse'], mixed: false, breaks: { ranking: 60 } } })
+  const saved: string[] = []
+  t.events.save.mockImplementation(() => void saved.push(JSON.stringify(t.state)))
   toRanking(t)
-  t.events.save.mockClear()
-  while (!t.state.themeChoice!.chosen) pass(t, 0.25)
-  expect(phase(t)).toBe('ranking')
-  expect(t.events.save).toHaveBeenCalled()
+  const { options } = t.state.themeChoice!
+  until(t, 'intro')
+  const { theme } = t.state.round!
+  expect(options).toContain(theme)
+  // The round has not been saved yet: the ranking comes back, with what was drawn.
+  const state = JSON.parse(saved.at(-1)!)
+  t.game.dispose()
+  const game = new Game(state, testLibrary(), defaultRules, t.events)
+  game.restore()
+  expect(state).toMatchObject({ phase: 'ranking', themeChoice: { options, chosen: theme } })
+  game.admin({ do: 'next' })
+  expect(state.round.theme).toBe(theme)
 })
 
 it('[BACK-12] during the podium', () => {

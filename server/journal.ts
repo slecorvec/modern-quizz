@@ -199,7 +199,7 @@ export function revealed(
   rules: Rules,
   { history, teams, players, round }: GameState,
   question: Playable,
-  { paid, moved }: { paid: (side: string) => number; moved: (side: string) => number },
+  moved: (side: string) => number,
 ): Fields {
   const { id, key, kind, double, deal, participants, outcomes, gains, finals, actions, words, duel, tokens, pot } =
     history.at(-1)!
@@ -248,9 +248,8 @@ export function revealed(
         ...(tokens?.includes(side.id) && { token: true }),
         points,
         bonus,
-        paid: paid(side.id),
         moved: moved(side.id),
-        change: delta + moved(side.id) - paid(side.id),
+        change: delta + moved(side.id),
         score: side.score,
       }
     }),
@@ -259,6 +258,8 @@ export function revealed(
         challenger: nameOf(duel.challenger),
         opponent: nameOf(duel.opponent),
         winner: nameOf(duel.winner),
+        doubled: duel.doubled?.map(nameOf),
+        returned: duel.returned?.map(({ team }) => nameOf(team)),
       },
     }),
     actions: actions?.map((action) => ({

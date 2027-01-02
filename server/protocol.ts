@@ -1,5 +1,6 @@
 import { roomCode } from '../shared/ballot.ts'
 import { longestWord, perLetter } from '../shared/letters.ts'
+import { media } from '../shared/media.ts'
 import { notices, vibrates } from '../shared/messages.ts'
 import { breakSteps, longestChain } from '../shared/rules.ts'
 import { longestName, tierListModes } from '../shared/tier-list.ts'
@@ -96,6 +97,7 @@ export const clientMessage = {
     object({ type: word('voted'), question: integer }),
     object({ type: word('progress'), question: integer, done: { type: 'integer', minimum: 0 } }),
     object({ type: word('theme'), theme: text(60) }),
+    object({ type: word('round'), kind: { enum: kinds } }),
     object({ type: word('duel'), do: word('ask'), target: text(40) }),
     object({ type: word('duel'), do: word('theme'), theme: text(60) }),
     object({ type: word('token'), on: { type: 'boolean' } }),
@@ -104,8 +106,8 @@ export const clientMessage = {
     object({ type: word('team'), do: word('join'), team: text(40) }),
     object({ type: word('team'), do: word('leave') }),
     object({ type: word('flag'), reason }, ['reason']),
-    object({ type: word('action'), do: word('double'), price: integer }),
-    object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
+    object({ type: word('action'), do: word('double') }),
+    object({ type: word('action'), do: { enum: attacks }, target: text(40) }),
     object({ type: word('lifeline'), question: integer, do: { enum: ['fifty', 'room'] } }),
     object({ type: word('lifeline'), question: integer, do: word('peek'), target: text(40) }),
     object(
@@ -159,8 +161,10 @@ export const gameSettings = object({
   tokens: { type: 'boolean' },
   pot: { type: 'boolean' },
   star: { type: 'boolean' },
+  media: list({ enum: media }, media.length),
+  guests: { type: 'boolean' },
   questions,
-}, ['without', 'ownMusic', 'mixed', 'adaptive', 'breaks', 'games', 'duels', 'tokens', 'pot', 'star', 'questions'])
+}, ['without', 'ownMusic', 'mixed', 'adaptive', 'breaks', 'games', 'duels', 'tokens', 'pot', 'star', 'media', 'guests', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

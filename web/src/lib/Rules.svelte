@@ -9,9 +9,11 @@
   let { options }: { options: Options } = $props()
 
   const rules = $derived(publicInfo()?.rules ?? defaultRules)
+  /** Those whose questions only come in other rounds included: they keep their own rules. */
+  const coming = $derived([...options.kinds, ...(options.guests ?? [])])
   const named = (kinds: Kind[], ...others: string[]) =>
     new Intl.ListFormat(i18n.lang).format([
-      ...kinds.filter((kind) => options.kinds.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
+      ...kinds.filter((kind) => coming.includes(kind)).map((kind) => t('quoted', { text: i18n.names.kinds[kind].name })),
       ...others,
     ])
   const bonus = $derived(share(rules.speedBonus.share))
@@ -22,7 +24,7 @@
   )
   const ladder = $derived(named(['ladder']))
   /** The rounds that the general rules are about: the ladder has its own. */
-  const others = $derived(options.kinds.filter((kind) => kind !== 'ladder'))
+  const others = $derived(coming.filter((kind) => kind !== 'ladder'))
   const letters = $derived(named(['letters']))
   /** Those where the best answer of a team is the one of a member. */
   const usual = $derived(others.filter((kind) => kind !== 'letters'))
@@ -109,7 +111,6 @@
       <li><b>{t('block')}</b> : {t('blockHelp')}</li>
     </ul>
     <p><b>{t('ruleActionsOnce')}</b> {t('ruleActionsFree')}</p>
-    <p>{t('ruleStake')}</p>
     {#if options.duels}<p>{t('ruleDuelActions')}</p>{/if}
     {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
   {/if}

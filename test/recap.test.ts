@@ -197,9 +197,7 @@ describe('awards', () => {
       return table
     }
     const buy = (table: Table, i: number, act: 'double' | 'steal', target = '') => {
-      const { price } = view(table, i).offer!
-      const id = target && teamId(table, target)
-      const purchase = act === 'double' ? { do: act, price } : { do: act, target: id, price }
+      const purchase = act === 'double' ? { do: act } : { do: act, target: teamId(table, target) }
       expect(table.game.buy(table.ids[i]!, purchase)).toBeNull()
     }
     const table = play()
@@ -300,10 +298,9 @@ it('[RECAP-21] the limits of the awards', () => {
   const table = risk(3, { nicks: people, teams, settings: { actions: true } })
   ask(table, [0, nothing, 1])
   for (const i of [0, 1, 2, 3, 4]) setScore(table, 2 * i, 500 - 100 * i)
-  // The first of the ranking pays the most.
-  for (const i of [0, 2]) {
-    const { price } = view(table, i).offer!
-    expect(table.game.buy(table.ids[i]!, { do: 'double', price })).toBeNull()
+  // They will move as many points: the first one used is named.
+  for (const i of [2, 0]) {
+    expect(table.game.buy(table.ids[i]!, { do: 'double' })).toBeNull()
   }
   ask(table, ...[0, 2, 4, 6, 8].map((i): Given => [i, right, 5]))
   stop(table)
@@ -513,8 +510,7 @@ it('[RECAP-13] whoever has been removed is not named', () => {
   const line = 'RRR'
   letters(table, [9, 8, 2, 7, 3, 4, 5], line, line, line, line, line, line, line)
   setScore(table, 4, 900)
-  const price = view(table, 4).offer!.price
-  expect(table.game.buy(table.ids[4]!, { do: 'double', price })).toBeNull()
+  expect(table.game.buy(table.ids[4]!, { do: 'double' })).toBeNull()
   ask(table, [4, right, 3], [0, right, 3])
   const remove = (i: number) => table.game.admin({ do: 'remove', player: table.ids[i]! })
   for (const i of [bob, 4, 5]) remove(i)

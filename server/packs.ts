@@ -196,7 +196,8 @@ const ownMedia = {
     local: (question: Question, file: string): Question | null => {
       if (question.type === 'game') return question.url === undefined ? null : { ...question, file, url: undefined }
       if (question.type !== 'picture' || (question.url ?? question.tmdb) === undefined) return null
-      return { ...question, file, url: undefined, tmdb: undefined }
+      const poster = question.tmdb === undefined ? {} : { poster: true as const }
+      return { ...question, ...poster, file, url: undefined, tmdb: undefined }
     },
   },
 }

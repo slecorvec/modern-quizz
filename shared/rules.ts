@@ -80,15 +80,13 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   if (!Number.isInteger(rules.teams.size) || rules.teams.size < 2) {
     throw new Error('rules.teams.size: a whole number, two or more, is expected')
   }
-  if (!Number.isInteger(rules.actions.step) || rules.actions.step < 1) {
-    throw new Error('rules.actions.step: a whole number, one or more, is expected')
-  }
   if (!Number.isInteger(rules.tokens.count)) throw new Error('rules.tokens.count: a whole number is expected')
   if (rules.tokens.gain < 1) throw new Error('rules.tokens.gain: one or more is expected')
   const { tiles, columns, share } = rules.star
   if (!Number.isInteger(tiles) || tiles < 1) throw new Error('rules.star.tiles: a whole number, one or more, is expected')
   if (!Number.isInteger(tiles / columns)) throw new Error('rules.star.columns: whole rows of tiles are expected')
   if (share > 1) throw new Error('rules.star.share: one at most is expected')
+  if (rules.guests.share > 0.5) throw new Error('rules.guests.share: a half at most is expected')
   for (const [difficulty, start] of Object.entries(rules.adaptive.start)) {
     const [least, most] = rules.adaptive.bounds[difficulty as Difficulty] as [number, number]
     if (start < least || start > most) {
@@ -99,12 +97,21 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   return rules
 }
 
-/** `actions.growth` is gone: a file that still has it must not stop the server. */
+/** What is gone from the rules: a file that still has it must not stop the server. */
+const retired: [group: string, key: string][] = [
+  ['actions', 'price'],
+  ['actions', 'last'],
+  ['actions', 'step'],
+  ['actions', 'growth'],
+  ['phases', 'themeChoice'],
+]
 function withoutRetired(custom: unknown): unknown {
-  const { actions } = (custom ?? {}) as { actions?: unknown }
-  if (typeof actions !== 'object' || actions === null || !('growth' in actions)) return custom
-  const { growth: _, ...others } = actions
-  return { ...(custom as object), actions: others }
+  return retired.reduce((rules, [group, key]) => {
+    const values = ((rules ?? {}) as Record<string, unknown>)[group]
+    if (typeof values !== 'object' || values === null || !(key in values)) return rules
+    const { [key]: _, ...others } = values as Record<string, unknown>
+    return { ...(rules as object), [group]: others }
+  }, custom)
 }
 
 function merge(base: unknown, custom: unknown, path: string): unknown {

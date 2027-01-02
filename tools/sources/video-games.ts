@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { normalise } from '../../shared/typed.ts'
-import { langs, type Clue, type Lang } from '../../shared/types.ts'
+import { clues, langs, type Lang } from '../../shared/types.ts'
 import type { Draft, Source } from '../source.ts'
 
+type Clue = (typeof clues)[number]
 const texts: Record<Clue, Record<Lang, string>> = {
   screenshot: { fr: 'De quel jeu vidéo vient cette image ?', en: 'Which video game is this picture from?' },
   artwork: { fr: 'De quel jeu vidéo est-ce l’illustration ?', en: 'Which video game is this the artwork of?' },

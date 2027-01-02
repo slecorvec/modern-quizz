@@ -104,6 +104,36 @@ describe('files of the server in the place of what is online', () => {
     expect(sameSubject(library, 'fr', star!)).toEqual(['my-pictures/steam'])
   })
 
+  it('[MEDIA-26] what choose your risk welcomes from these folders', () => {
+    const names = ['Ada', 'Bach', 'Curie', 'Darwin', 'Euler']
+    const questions = [
+      ...Array.from({ length: 12 }, (_, i) => ({ ...common, id: `own-${i}`, type: 'choice', answer: 'A', wrong: ['B', 'C', 'D'] })),
+      ...films.map((name, i) => clip(i, name)),
+      ...names.map((name, i) => picture(`person-${i}`, { url: commons, answer: name, text: 'Who is it?' })),
+      ...names.map((name, i) => picture(`poster-${i}`, { tmdb: i + 1, answer: `Film ${name}`, text: 'Which film is it?' })),
+    ]
+    const videos = write(temporary(), Object.fromEntries(films.map((_, i) => [`clip-${i}.mp4`, ''])))
+    const files = names.flatMap((_, i) => [[`person-${i}.jpg`, ''], [`poster-${i}.jpg`, '']])
+    const pictures = write(temporary(), Object.fromEntries(files))
+    const { library, problems } = loadLibrary([packsOf(questions)], undefined, false, { videos, pictures })
+    expect(problems).toEqual([])
+    const came = new Set<string>()
+    for (let i = 0; i < 30; i++) {
+      const packs = ['p', 'my-videos', 'my-pictures']
+      const table = started({ library, settings: { kinds: ['risk'], rounds: 1, themes: ['screen'], packs, mixed: true, guests: true } })
+      const { keys } = table.state.round!
+      expect(keys).toHaveLength(8)
+      for (const key of keys.filter((one) => one.includes('my-'))) {
+        const id = /(person|poster|clip)-\d/.exec(key)!
+        came.add(id[1]!)
+        expect(library.file('fr', key)).toBe(join(id[1] === 'clip' ? videos : pictures, `${id[0]}.${id[1] === 'clip' ? 'mp4' : 'jpg'}`))
+        expect(library.get('fr', key)).toMatchObject(id[1] === 'clip' ? { type: 'clip' } : { type: 'game', shows: 'picture', url: undefined })
+      }
+      table.game.dispose()
+    }
+    expect([...came].sort()).toEqual(['clip', 'person'])
+  })
+
   it('[OWN-03] without the folders nothing changes; one that was named and cannot be read is told', () => {
     const packs = packsOf([clip(0, 'Rocky')])
     const env = { DATA_DIR: temporary() }

@@ -389,6 +389,19 @@ Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades
 - **[P]** The question waits for its picture or sound, or is replaced, as in the *hidden picture* and the
   blind test.
 
+### Clear pictures
+
+**[D]** In *choose your risk*, the main screen can show a picture, clear from the first second: one taps who or
+what it is. See [which questions come where](spec.md#music-pictures-and-videos).
+
+- **[P]** They are the pictures of the packs of the [hidden picture](#hidden-picture): people, paintings, places,
+  animals, dishes, video games and Pokémon, in colour. Never a logo nor a poster, [files of the server](own-media.md)
+  included: the answer can be read on them.
+- **[P]** Limit, points and ways to answer of [which video game](#which-video-game). The wrong choices are
+  the answers of other pictures with the same question and theme, chosen as in the
+  [music blind test](#music-blind-test): four different answers are needed.
+- **[P]** A picture shown clear does not come back hidden in the same game, nor the other way round.
+
 ### Fun with flags
 
 **[D]** Everything about the flags of the world, drawn by the server, without a pack nor a theme. Four
@@ -469,10 +482,10 @@ is in the [specification](spec.md#mini-games). **[P]** Everything below:
 | | Value |
 | --- | --- |
 | Theme | 10 s to choose among three, then the theme stays at least 3 s on the screens |
-| Question | Limit and points of *choose your risk* |
-| First of the two who is right | 200 points, without a speed bonus. A team gives [one answer](spec.md#one-answer-for-the-team) |
-| The other one | 0 |
-| Any other player | 100 points when right, and up to 50 for speed; 0 when wrong |
+| Question | Limit of *choose your risk*. Each team gives [one answer](spec.md#one-answer-for-the-team) |
+| The side that asked, when it is the first of the two who is right | 200 points, without a speed bonus |
+| The side challenged, even when it wins | 0 |
+| Any other side that is right | No point now: its gain is doubled at the next question |
 
 ### Bonus tokens
 

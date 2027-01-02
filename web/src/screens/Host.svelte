@@ -1,10 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
+  import { canCome } from '../../../shared/media.ts'
   import { breaksOf, defaultRules, planTime, watchTime } from '../../../shared/rules.ts'
   import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
-  import { isClip, isPlayed } from '../../../shared/types.ts'
+  import { isClip, isPlayed, type Kind } from '../../../shared/types.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
@@ -21,6 +22,7 @@
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Last from '../lib/Last.svelte'
   import LettersBoard from '../lib/LettersBoard.svelte'
   import Example from '../lib/mini/Example.svelte'
   import Item from '../lib/mini/Item.svelte'
@@ -43,7 +45,7 @@
   import { music } from '../lib/music.svelte.ts'
   import { starPicture } from '../lib/star.svelte.ts'
   import { pictures } from '../lib/pictures.svelte.ts'
-  import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
+  import { guestName, publicInfo, Session, themeName } from '../lib/session.svelte.ts'
   import { sound } from '../lib/sound.svelte.ts'
 
   // The address never changes without a new page.
@@ -94,7 +96,7 @@
   const duel = $derived(phase === 'ranking' ? null : (view?.duel ?? null))
   const alone = $derived(view?.people.filter(({ team }) => !team) ?? [])
   const chooser = $derived(
-    view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.name ?? '',
+    view?.standings.find(({ id }) => id === (view.themeChoice ?? view.roundChoice)?.chooser)?.name ?? '',
   )
 
   const act = (action: AdminAction) => session.admin(action)
@@ -106,12 +108,12 @@
   // --- Blind test and clips
   const asked = $derived(phase !== 'reveal' && isPlayed(question?.kind) && !view?.picture ? question : null)
   /** A question with a video, not with a sound; a mini-game or a duel during the round has none. */
-  const filmed = $derived(isClip(view?.round?.kind) && !view?.interlude && !duel)
+  const filmed = $derived(isClip(question?.kind ?? view?.loads ?? view?.round?.kind) && !view?.interlude && !duel)
   const track = $derived(view?.track ?? null)
   const excerpt = $derived.by(() => {
     // What happens next: each scene has its own length.
     if (asked?.kind === 'witness') return track?.id === asked.id ? (track.length ?? 0) : 0
-    const kind = asked && view?.round?.kind
+    const kind = asked && (asked.kind as Kind)
     const own = kind && (publicInfo()?.rules ?? defaultRules).kinds[kind]
     return own && 'excerpt' in own ? own.excerpt : 0
   })
@@ -149,7 +151,7 @@
     // Unlike a sound, a video is seen while it loads: only when the game waits for it.
     if (!track || !onVideo(track) || !audible || !waiting || clip.held || !clip.box) return
     const { kinds } = publicInfo()?.rules ?? defaultRules
-    const kind = view?.round?.kind
+    const kind = question?.kind ?? view?.loads
     const share = kind === 'film' || kind === 'year' ? kinds[kind].start : 0
     untrack(() => {
       const { id } = track
@@ -253,7 +255,7 @@
   const image = $derived(pictures.get(drawn?.id))
 
   const needsFolder = $derived(
-    !!view?.settings.ownMusic && view.settings.kinds.includes('music'),
+    !!view?.settings.ownMusic && canCome(view.settings, 'music'),
   )
   const lacksFolder = $derived(track?.from === 'local' && !music.chosen)
   const musicProblem = $derived(
@@ -458,6 +460,8 @@
         {#if duel.theme}<span class="theme">{themeName(duel.theme)}</span>{/if}
       {:else if view.round && playing}
         <span>{i18n.names.kinds[view.round.kind].name}</span>
+        {const guest = $derived(guestName(view))}
+        {#if guest}<b>{guest}</b>{/if}
         {const theme = $derived(view.round.theme ?? question?.theme)}
         {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
         {#if view.round.double}<b class="double">{t('double')}</b>{/if}
@@ -481,9 +485,9 @@
       {#if filmed && phase && ['loading', 'reading', 'question', 'holding', 'sequel', 'reveal'].includes(phase)}
         <!-- Only an advertisement is worth a click, where the title is no secret. -->
         <Clip
-          cropped={view.round?.kind !== 'year' && phase !== 'sequel' && phase !== 'reveal'}
+          cropped={(question?.kind ?? view.loads) !== 'year' && phase !== 'sequel' && phase !== 'reveal'}
           away={!onScreen}
-          inert={view.round?.kind !== 'year' || phase !== 'loading'}
+          inert={view.loads !== 'year' || phase !== 'loading'}
         />
       {/if}
       {#if view.paused}
@@ -552,7 +556,12 @@
               {#each duel.options as theme (theme)}<span class="theme">{themeName(theme)}</span>{/each}
             </p>
           {/if}
-          <p>{t('duelRule', { n: (publicInfo()?.rules ?? defaultRules).duel.points })}</p>
+          <p>
+            {t(duel.doubles ? 'duelRule' : 'duelRuleAlone', {
+              ...{ n: (publicInfo()?.rules ?? defaultRules).duel.points },
+              ...{ name: duel.challenger.name, other: duel.opponent.name },
+            })}
+          </p>
         </div>
       {:else if phase === 'intro' && view.round}
         <div class="big">
@@ -610,8 +619,14 @@
       {:else if question}
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
         {#if duel}<Duel {duel} large />{/if}
-        {#if duel?.winner === null}<p class="wait"><b>{t('duelNobody')}</b></p>{/if}
-        {#if duel && phase === 'reveal'}<Next {view} />{/if}
+        {#if duel && phase === 'reveal'}
+          <!-- On one line when they fit: with the choices below, a television has no room left. -->
+          <div class="outcome">
+            {#if duel.winner === null}<p><b>{t('duelNobody')}</b></p>{/if}
+            {#if duel.doubled?.length}<p>{t('duelDoubles', { names: someOf(duel.doubled, mostLines) })}</p>{/if}
+            <Next {view} />
+          </div>
+        {/if}
         <h1
           class={['question', { small: phase === 'reveal' || phase === 'vote' || question.steps }]}
           bind:offsetHeight={above}
@@ -875,7 +890,15 @@
             </h2>
           {/if}
           <Next {view} />
-          {#if view.themeChoice?.chosen}
+          {#if view.last}<Last last={view.last} />{/if}
+          {#if view.roundChoice && !view.roundChoice.chosen}
+            <h2>{t('someoneChoosesRound', { nick: chooser })}</h2>
+            <p class="options">
+              {#each view.roundChoice.options as kind (kind)}
+                <span class="theme">{i18n.names.kinds[kind].name}</span>
+              {/each}
+            </p>
+          {:else if view.themeChoice?.chosen}
             <h1 class="pop">{themeName(view.themeChoice.chosen)}</h1>
           {:else if view.themeChoice}
             <h2>{t('someoneChooses', { nick: chooser })}</h2>
@@ -1355,6 +1378,13 @@
   .wait {
     text-align: center;
   }
+  .outcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.2em 1.5em;
+  }
   .crowd {
     display: flex;
     flex-wrap: wrap;
@@ -1604,11 +1634,17 @@
   .starred ~ .columns :global(ol) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 11em), 1fr));
   }
+  .starred ~ .columns :global(li) {
+    padding-block: 0.15em;
+  }
   .choice {
     display: grid;
     gap: 0.5em;
     text-align: center;
     justify-items: center;
+  }
+  .starred ~ .choice {
+    gap: 0.3em;
   }
   .options {
     display: flex;

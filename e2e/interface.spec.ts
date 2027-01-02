@@ -44,7 +44,7 @@ const test = base.extend<{ limits: { hints?: number }; baseURL: string }>({
     const folder = mkdtempSync(path(tmpdir(), 'quiz-interface-'))
     const config = readConfig({ ...process.env, DATA_DIR: folder })
     config.rules = mergeRules({
-      phases: { plan: 0, intro: 60, reading: 0.5, reveal: 60, ranking: 60, themeChoice: 60, resume: 1 },
+      phases: { plan: 0, intro: 60, reading: 0.5, reveal: 60, ranking: 60, resume: 1 },
       network: { droppedAfter: 3 },
       kinds: {
         risk: { questions: 1, limit: 60 },
@@ -574,7 +574,7 @@ test('[UI-13] one mood for the question, another one in between', async ({ brows
   for (let i = 0; i < 4; i++) await bobs.getByRole('button', { name: '+25' }).click()
   await button(host, 'Fermer').click()
   await next(host)
-  await expect(ana.getByText('Tu es dernier : choisis le prochain thème')).toBeVisible()
+  await expect(ana.getByText('Choisis le prochain thème')).toBeVisible()
   await expect.poll(() => seen(host, ana, bob)).toEqual(between)
   await quiet(bob)
   await ana.locator('.risks button').first().click()

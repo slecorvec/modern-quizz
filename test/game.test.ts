@@ -619,7 +619,7 @@ describe('the theme of the next round', () => {
     expect(chooserOf(table)).toBe(teamId(table, 'Blues'))
   })
 
-  it('[FLOW-12] is the first tap of the team, or is drawn after ten seconds', () => {
+  it('[FLOW-12] is the first tap of the team, or is drawn at the end of the ranking', () => {
     const table = teams()
     const [first, second] = table.state.themeChoice!.options
     table.game.chooseTheme(table.ids[1]!, second!)
@@ -630,13 +630,12 @@ describe('the theme of the next round', () => {
 
     toRanking(table)
     const { options } = table.state.themeChoice!
-    pass(table, 9.5)
+    // The ranking lasts 15 s there.
+    pass(table, 14.5)
     expect(table.state.themeChoice!.chosen).toBeNull()
     pass(table, 1)
-    const { chosen } = table.state.themeChoice!
-    expect(options).toContain(chosen)
-    until(table, 'intro')
-    expect(table.state.round!.theme).toBe(chosen)
+    expect(phase(table)).toBe('intro')
+    expect(options).toContain(table.state.round!.theme)
   })
 
   it('[FLOW-13] is offered among those that can fill the next round', () => {

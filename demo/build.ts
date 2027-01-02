@@ -35,6 +35,8 @@ const settings: Partial<Settings> = {
   ),
   tokens: true,
   star: false,
+  media: [],
+  guests: false,
   duels: false,
   pot: false,
   adaptive: false,

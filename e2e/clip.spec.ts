@@ -5,7 +5,7 @@ import { expect, type Browser, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
 import { miniGames } from '../shared/minigames.ts'
 import type { Kind, Question } from '../shared/types.ts'
-import { join, openGame, shoot, stillPhases, whole, withServer, words, type Extra } from './helpers.ts'
+import { join, kindNames, openGame, shoot, stillPhases, whole, withServer, words, type Extra } from './helpers.ts'
 import { video } from './video.ts'
 
 const w = words.fr
@@ -198,13 +198,15 @@ interface More {
   games?: boolean
   duels?: boolean
   tokens?: boolean
+  /** In the rounds of the other kinds. */
+  guests?: boolean
 }
 async function open(
   browser: Browser,
   kind: Kind,
-  { rounds = 1, without = ['Jouer en équipes'], games, duels, tokens }: More = {},
+  { rounds = 1, without = ['Jouer en équipes'], games, duels, tokens, guests }: More = {},
 ) {
-  const wanted: Extra[] = tokens ? ['tokens'] : []
+  const wanted: Extra[] = [...(tokens ? ['tokens' as const] : []), ...(guests ? ['guests' as const] : [])]
   const { host, code } = await openGame(browser, 'fr', rounds, without, [kind], undefined, false, games, duels, wanted)
   const requests = await youtube(host)
   await host.context().addInitScript(prepare)
@@ -288,6 +290,35 @@ async function measure(host: Page) {
     width: seen!.width,
   }
 }
+
+usual('[MEDIA-22] film clips in choose your risk', async ({ browser }) => {
+  const { host, ana } = await open(browser, 'risk', { without: ['Jouer en équipes', 'Musique et sons'], guests: true })
+  await begin(host)
+  let clips = 0
+  for (let n = 1; n <= 8 && clips < 2; n++) {
+    await expect(host.getByText(`Question ${n}/8`)).toBeVisible()
+    await expect(heading(host)).toBeVisible()
+    const filmed = (await heading(host).innerText()) === asked
+    await next(host)
+    await answering(ana)
+    if (filmed) {
+      clips++
+      await expect(host.locator('header')).toContainText(kindNames.fr.film)
+      await plays(host)
+      await expect(frame(host)).toBeVisible()
+      expect(await player(host)).toMatchObject({ muted: false, frames: 1 })
+      await expect(ana.locator('section button')).toHaveText([/^4 choix/, /^Réponse libre/, w.pass])
+    } else {
+      await expect(frame(host)).toHaveCount(0)
+      await expect(ana.getByRole('button', { name: /^2 choix/ })).toBeVisible()
+    }
+    await button(ana, w.pass).click()
+    await expect(host.getByText(w.answer)).toBeVisible()
+    if (filmed) await stops(host)
+    await next(host)
+  }
+  expect(clips).toBe(2)
+})
 
 usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ browser }) => {
   const { host, ana } = await open(browser, 'film')
@@ -653,6 +684,9 @@ usual('[CLIP-10] the setup says that YouTube is contacted', async ({ browser }) 
   for (const name of ['Quel film ?', 'Quelle année ?']) await page.getByLabel(name).uncheck()
   await expect(said).toBeVisible()
   await page.getByLabel('Et après ?').uncheck()
+  // Their questions still come in the other rounds: [MEDIA-21].
+  await expect(said).toBeVisible()
+  await page.getByLabel(w.guests).uncheck()
   await expect(said).toBeHidden()
 })
 
@@ -1082,8 +1116,10 @@ const filed = withServer({
         ...{ name: 'my-videos', title: 'My videos', author: '', licence: '', media: folder },
         questions: {
           fr: films.flatMap((answer, i): Question[] => {
+            const written = { theme: 'screen', difficulty: 1, text: `Question ${i}`, answer: 'Danube', wrong: ['Rhin', 'Elbe', 'Oder'] }
             const one = { theme: 'screen', difficulty: 1, media: 'own.webm', youtube: `film-00000${i}` }
             return [
+              { ...written, key: `my-videos/c-${i}`, type: 'choice' },
               { ...one, key: `my-videos/f-${i}`, type: 'clip', text: asked, answer },
               {
                 ...{ ...one, key: `my-videos/w-${i}`, type: 'witness', text: 'Et ensuite ?', answer: 'Il sonne' },
@@ -1097,7 +1133,7 @@ const filed = withServer({
   ),
   rules: {
     phases: { ...stillPhases, resume: 1 },
-    kinds: { film: { questions: 2, limit: 40, excerpt: 10 }, witness: { questions: 2 } },
+    kinds: { film: { questions: 2, limit: 40, excerpt: 10 }, witness: { questions: 2 }, risk: { questions: 3 } },
   },
 })
 const own = (page: Page) => page.locator('main video')
@@ -1118,6 +1154,29 @@ filed('[OWN-07] a film clip from a file of the server, without YouTube', async (
   expect(time).toBeGreaterThan(9.5)
   expect(time).toBeLessThan(10.6)
   await expect(own(host)).toBeHidden()
+  expect(requests).toEqual([])
+})
+
+filed('[MEDIA-27] a film from a file of the server, in choose your risk', async ({ browser }) => {
+  const { host, ana, requests } = await open(browser, 'risk', { without: ['Jouer en équipes'], guests: true })
+  await begin(host)
+  let clips = 0
+  for (let n = 1; n <= 3; n++) {
+    await expect(host.getByText(`Question ${n}/3`)).toBeVisible()
+    await expect(heading(host)).toBeVisible()
+    const filmed = (await heading(host).innerText()) === asked
+    await next(host)
+    await answering(ana)
+    if (filmed) {
+      clips++
+      await expect(own(host)).toBeVisible()
+      await expect.poll(async () => (await state(host)).time, { timeout: 15_000 }).toBeGreaterThan(2)
+    } else await expect(own(host)).toHaveCount(0)
+    await button(ana, w.pass).click()
+    await expect(host.getByText(w.answer)).toBeVisible()
+    if (n < 3) await next(host)
+  }
+  expect(clips).toBe(1)
   expect(requests).toEqual([])
 })
 

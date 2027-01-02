@@ -1,4 +1,5 @@
 import type { Category } from './letters.ts'
+import type { Medium } from './media.ts'
 import type { Puzzle } from './minigames.ts'
 import type { Sudoku } from './sudoku.ts'
 
@@ -82,9 +83,9 @@ export const fixedSize = (kind: Kind) => kind === 'ladder' || kind === 'chain'
 /** Kinds whose questions are played whatever the difficulty of the game: they have their own. */
 export const everyLevel = (kind: Kind | Interlude) =>
   kind === 'ladder' || kind === 'pair' || kind === 'chain'
-/** Kinds of rounds where a team gives a single answer, by majority. The two sides of a duel do too. */
+/** Where a team gives a single answer, by majority. */
 export const voted = (kind: Kind | Interlude) =>
-  kind === 'truefalse' || kind === 'pair' || kind === 'ladder'
+  kind === 'truefalse' || kind === 'pair' || kind === 'ladder' || kind === 'duel'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -195,7 +196,8 @@ export interface WitnessQuestion extends Filmed {
   wrong: string[]
 }
 export const clues = ['screenshot', 'artwork', 'logo', 'music', 'sound'] as const
-export type Clue = (typeof clues)[number]
+/** `picture`: a hidden picture, shown clear in *choose your risk*; in no pack. */
+export type Clue = (typeof clues)[number] | 'picture'
 /** Which video game: a clear picture, a logo that gets clearer, or a sound. One source, as `shows` wants. */
 export interface GameQuestion extends Common {
   type: 'game'
@@ -259,6 +261,8 @@ export interface PictureQuestion extends Common {
   url?: string
   /** Number of a film at TMDB: its poster. */
   tmdb?: number
+  /** Set by the server, which has the file of a poster: its title can be read on it. */
+  poster?: true
   effect?: 'blur' | 'silhouette' | 'brand'
   /** Author and licence, shown at the reveal. */
   credit?: string
@@ -375,6 +379,10 @@ export interface Settings {
   pot?: boolean
   /** A picture uncovered from one ranking to the next. Absent: none, as in older games. */
   star?: boolean
+  /** What questions may have besides their text. Absent: everything, as in older games. */
+  media?: Medium[]
+  /** Some of these questions come in the other rounds too. Absent: no, as in older games. */
+  guests?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }
@@ -413,10 +421,10 @@ export type Lifeline = (typeof lifelines)[number]
 export type Use = { do: 'fifty' | 'room' } | { do: 'peek'; target: string }
 
 export const attacks = ['steal', 'block'] as const
-/** What a team buys for the next question; the price is the one it was shown. */
+/** What a side does to the next question. */
 export type Purchase =
-  | { do: 'double'; price: number }
-  | { do: (typeof attacks)[number]; target: string; price: number }
+  | { do: 'double' }
+  | { do: (typeof attacks)[number]; target: string }
 export type Action = Purchase['do']
 export const actions = ['double', ...attacks] as const
 

@@ -243,7 +243,7 @@ describe('tracks', () => {
     })
     ask(table, [0, rightChoice, 2], [2, rightChoice, 3])
     const before = everyone(table, score)
-    expect(table.game.buy(table.ids[0]!, { do: 'double', price: 50 })).toBeNull()
+    expect(table.game.buy(table.ids[0]!, { do: 'double' })).toBeNull()
     table.playsMusic = false
     const { theme } = table.state.round!
     const refused = new Set<string>()

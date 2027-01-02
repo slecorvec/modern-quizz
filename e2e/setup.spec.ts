@@ -98,10 +98,14 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
     [w.pot, true],
     [w.star, true],
     ['Dernière manche doublée', true],
+    ['Musique et sons', true],
+    ['Images', true],
+    ['Vidéos', true],
+    [w.guests, true],
   ]
   await expect(page.getByLabel('Nombre de manches')).toHaveText('8')
   await expect(page.getByRole('radio', { name: 'Normale' })).toBeChecked()
-  for (const [name, checked] of options) await expect(page.getByLabel(name)).toBeChecked({ checked })
+  for (const [name, checked] of options) await expect(page.getByLabel(name, { exact: true })).toBeChecked({ checked })
 
   const { themes, packs } = realLibrary()
   const line = page.getByText(`Packs de questions : ${packs.length} sur ${packs.length}`)
@@ -119,7 +123,7 @@ test('[SETUP-02] the settings offered, and their first values', async ({ page })
   const boxes = Object.entries(offered).flatMap(([title, names]) =>
     names.map((name) => page.getByRole('group', { name: title }).getByLabel(starts(name))),
   )
-  boxes.push(...options.map(([name]) => page.getByLabel(name)))
+  boxes.push(...options.map(([name]) => page.getByLabel(name, { exact: true })))
   await expect(page.getByRole('group', { name: 'Types de manches' }).getByRole('checkbox')).toHaveCount(
     kinds.length,
   )

@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { isOn, mediumOf } from '../shared/media.ts'
 import { subKey } from '../shared/subthemes.ts'
 import { normalise } from '../shared/typed.ts'
 import {
@@ -45,6 +46,12 @@ type Name = Pick<AudioQuestion, 'theme' | 'artist' | 'answer'> & Pick<TitledQues
 const trackName = (lang: string, { type, theme, artist = '', answer }: Name) =>
   [type, lang, theme, normalise(artist), normalise(answer)].join('|')
 
+/** A hidden picture shown clear is another question, about the same picture. */
+const clear = 'clear:'
+export const clearKey = (key: string) => clear + key
+/** That of the question in its pack. */
+export const plainKey = (key: string) => (key.startsWith(clear) ? key.slice(clear.length) : key)
+
 /** Every question of the server, and the ones a given game may still use. */
 export class Library {
   readonly themes: Theme[]
@@ -53,6 +60,7 @@ export class Library {
   /** The tracks and the film clips that a pack describes, by each of their names. */
   private readonly tracks = new Map<string, TitledQuestion>()
   private readonly titles = new WeakMap<PlayedQuestion, string>()
+  private readonly clear = new Map<string, GameQuestion>()
   private readonly subthemes: Subthemes
 
   constructor(themes: Theme[], packs: Pack[]) {
@@ -77,12 +85,27 @@ export class Library {
   }
 
   get(lang: string, key: string): Question | undefined {
-    return this.byKey.get(`${lang}:${key}`)
+    return this.byKey.get(`${lang}:${key}`) ?? (key === plainKey(key) ? undefined : this.shownClear(lang, key))
+  }
+
+  /**
+   * Played as a screenshot of *which video game*. Neither a logo nor a poster: the answer can be read on
+   * them. A silhouette has its colours.
+   */
+  private shownClear(lang: string, key: string): GameQuestion | undefined {
+    const known = this.clear.get(`${lang}:${key}`)
+    if (known) return known
+    const question = this.get(lang, plainKey(key))
+    if (question?.type !== 'picture' || question.effect === 'brand') return undefined
+    if (question.tmdb !== undefined || question.poster) return undefined
+    const shown: GameQuestion = { ...question, key, type: 'game', shows: 'picture' }
+    this.clear.set(`${lang}:${key}`, shown)
+    return shown
   }
 
   /** The sound, the video or the picture of a question, when it is on the server. */
   file(lang: string, key: string): string | null {
-    const question = this.get(lang, key)
+    const question = this.get(lang, plainKey(key))
     if (question?.type !== 'audio' && question?.type !== 'picture' && question?.type !== 'game' && !filmed(question)) return null
     const { media, file } = question as Partial<Pick<GameQuestion, 'media' | 'file'>>
     const name = media ?? file
@@ -117,7 +140,8 @@ export class Library {
 
   /** The languages in which a track is known, and its level, when a pack describes it. */
   known(lang: string, question: TitledQuestion): { langs: string; difficulty: number } | null {
-    const described = this.tracks.get(trackName(lang, question))
+    const shown = question.type === 'game' && question.shows === 'picture'
+    const described = shown ? question : this.tracks.get(trackName(lang, question))
     if (!described) return null
     const known = langs.filter((other) => this.get(other, described.key))
     return { langs: known.join(), difficulty: described.difficulty }
@@ -155,6 +179,7 @@ export class Library {
           question.type === typeOf[kind] &&
           // Zero: a track taken from a file name.
           (!levels || !question.difficulty || levels.includes(question.difficulty)) &&
+          isOn(settings, mediumOf(question)) &&
           wanted(question) &&
           !used.has(question.key),
       )

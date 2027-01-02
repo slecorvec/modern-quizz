@@ -21,7 +21,7 @@ config.rules = mergeRules({
     ballots: 1000,
     ballotsPerAddress: 1000,
   },
-  phases: { plan: 0, intro: 1, reading: 1, reveal: 60, ranking: 60, themeChoice: 60, resume: 1 },
+  phases: { plan: 0, intro: 1, reading: 1, reveal: 60, ranking: 60, resume: 1 },
   kinds: {
     risk: { questions: 2 },
     truefalse: { questions: 2 },

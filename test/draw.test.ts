@@ -190,7 +190,7 @@ describe('rounds that draw from every theme', () => {
     }
   })
 
-  it('[DRAW-05] leave nobody a theme to choose, but keep the free actions', () => {
+  it('[DRAW-05] leave nobody a theme to choose, but give the last one its actions again', () => {
     const table = started({
       nicks: ['Ana', 'Bob', 'Cleo', 'Dan'],
       teams: { Reds: [0, 1], Blues: [2, 3] },

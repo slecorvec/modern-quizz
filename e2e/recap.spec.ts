@@ -74,8 +74,7 @@ function played({ teams, alone, library: own = library, plan: order = plan }: Ca
         const { offer } = game.playerView(buyer.id)!
         if (!offer || offer.actions[offer.targets[0] ? 'steal' : 'double'].why) continue
         const [target] = offer.targets
-        const { price } = offer
-        game.buy(buyer.id, target ? { do: 'steal', target: target.id, price } : { do: 'double', price })
+        game.buy(buyer.id, target ? { do: 'steal', target: target.id } : { do: 'double' })
       }
     }
     if (state.phase !== 'question') {
@@ -240,7 +239,9 @@ test('[RECAP-19] each phone tells its own game', async ({ browser }) => {
   const team = card(ana, 'Les Rouges')
   await expect(team.getByRole('row')).toHaveCount(4)
   await expect(team.getByRole('row').filter({ hasText: '★ Au top' })).toHaveCount(1)
-  await expect(team.getByRole('list', { name: 'Actions' }).first()).toContainText(/Mise : \d+/)
+  const actions = team.getByRole('list', { name: 'Actions' }).first()
+  await expect(actions).toContainText(/double|vole|bloque/)
+  await expect(actions).not.toContainText('Mise')
   await expect(ana.locator('main')).not.toContainText('Eve')
   await whole(ana, 'recap-team')
   await whole(farid, 'recap-alone')
