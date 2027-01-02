@@ -11,6 +11,7 @@ const places: Record<string, string[]> = {
   network: ['network', 'server', 'life', 'ballots'].map((name) => `test/${name}.test.ts`),
   e2e: readdirSync(join(root, 'e2e')).map((name) => `e2e/${name}`),
   ci: ['.github/workflows/ci.yml'],
+  desktop: ['desktop/app.spec.ts'],
 }
 const cases = [...read('docs/acceptance-tests.md').matchAll(/^\| ([A-Z0-9]+-\d+) \|.*\| (\w+) \|$/gm)]
 

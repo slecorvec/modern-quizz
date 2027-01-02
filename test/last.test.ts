@@ -369,6 +369,49 @@ it('[FLOW-27] a game saved before these choices goes on', () => {
   }
 })
 
+it('[FLOW-33] the side that was choosing is removed', () => {
+  const remove = (own: Table) => own.game.admin({ do: 'remove', player: own.ids[0]! })
+  const round = table(['truefalse', 'flags', 'risk', 'estimate', 'truefalse'])
+  expect(offered(round)).toHaveLength(3)
+  remove(round)
+  expect(host(round)).toMatchObject({ nextKind: 'flags', roundChoice: { chosen: 'flags' }, themeChoice: null, last: null })
+  expect(toNext(round).kind).toBe('flags')
+
+  // Where the round that is planned has a theme, drawn too.
+  const both = table(['truefalse', 'hints', 'risk', 'estimate', 'truefalse'])
+  remove(both)
+  expect(host(both)).toMatchObject({ roundChoice: { chosen: 'hints' }, themeChoice: { chosen: 'one' } })
+
+  const theme = table(['truefalse', 'risk', 'truefalse'])
+  expect(host(theme).themeChoice!.chosen).toBeNull()
+  remove(theme)
+  const { chosen } = host(theme).themeChoice!
+  expect(chosen).not.toBeNull()
+  expect(toNext(theme)).toMatchObject({ kind: 'risk', theme: chosen })
+  // Somebody else: the choice goes on.
+  const other = table(['truefalse', 'risk', 'truefalse'])
+  other.game.admin({ do: 'remove', player: other.ids[2]! })
+  expect(host(other).themeChoice!.chosen).toBeNull()
+})
+
+it('[FLOW-34] who is last, at each ranking', () => {
+  const own = table(['truefalse', 'estimate', 'timeline', 'truefalse'], { settings: { mixed: true } })
+  const named = () => [host(own).last?.side.name, view(own, 2).last?.side.name]
+  expect(named()).toEqual(['Ana', 'Ana'])
+  const again = (away: number[] = []) => {
+    next(own)
+    until(own, 'reveal')
+    ;[900, 100, 200].forEach((points, i) => setScore(own, i, points))
+    for (const i of away) own.away.add(i)
+    pass(own, away.length > 0 ? 6 : 0.25)
+    for (let i = 0; i < 99 && phase(own) !== 'ranking'; i++) next(own)
+  }
+  again()
+  expect(named()).toEqual(['Bob', 'Bob'])
+  again([0, 1, 2])
+  expect(named()).toEqual([undefined, undefined])
+})
+
 it('[FLOW-28] what has run out is neither offered nor announced', () => {
   const library = withQuestions(testLibrary(), (all) =>
     all.filter(({ type, theme }) => type === 'truefalse' || (type === 'estimate' && theme === 'one')),

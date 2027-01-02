@@ -1,6 +1,6 @@
 # Specification
 
-**Status: 1.13, 2027-01-02**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
+**Status: 1.14, 2027-01-02**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
 since. [Stages](#12-delivery-steps) 1 and 2 are implemented. **V1** is the Live use, without music, pictures
 or clips. Two marks keep the origin of each rule:
 
@@ -21,9 +21,10 @@ most. **[D]** It is fan-made: its rounds bear the real names of the shows, and t
 link with them.
 
 - **[D]** It is called Knowledge Party, in both languages. Its repository is still `modern-quizz`.
-- **[D]** No account, no app to install: a phone browser is enough.
+- **[D]** No account, no app to install for the players: a phone browser is enough.
 - **[D]** Anyone joins by scanning a QR code, always visible on the main screen, even during questions.
-- **[D]** Anyone can host it, like any open-source web app.
+- **[D]** Anyone can host it, like any open-source web app, or play without a server, with the
+  [desktop application](#desktop-application).
 - **[D]** The home page offers the two modes, the quiz and the [tier list](#tier-list), and a field to join
   either one with its code.
 - **[D]** The repository is in English and holds the app, this specification and the question packs, answers
@@ -313,7 +314,8 @@ ahead as much as the others. To adjust after real games.
 - **[P]** Players who arrived after the start are not counted as last, nor is a side with nobody connected at
   that moment: the next one above is. The first of the ranking is never the last: when only it is left to
   count, nobody is last, the app draws the theme, and nobody has the actions again. Alone in the game, a side
-  still chooses its themes and rounds.
+  still chooses its themes and rounds. When the side that is choosing is removed from the game, the app picks at
+  once.
 - In the same simulation, this advantage brings the scores together: with the actions again at each round, the
   strongest team wins 78 % of games instead of 82 %, and the gap between the first and the last falls by a
   fifth (1950 points instead of 2490).
@@ -739,6 +741,35 @@ status, are in [pack-format.md](pack-format.md).
 - **[P]** The CI checks fairness (section 5) and resuming (section 4) on simulated slow, lossy and interrupted
   connections.
 
+### Desktop application
+
+- **[D]** An application to install on Windows, macOS or Linux plays without any web server to set up. The phones
+  still use their browser.
+- **[P]** It holds the server and the questions, and its window is the main screen. The phones join it by the local
+  network, without HTTPS: on the same wifi as the computer, and they may go to sleep.
+- **[P]** The QR code holds the address of the computer on that network. With several, those of VPNs and virtual
+  machines come last, and a menu chooses another one. It is looked up again at each page.
+- **[P]** It takes port 8080, or another one when a program already has it, and keeps it the next times: the keys of
+  the games depend on it. Started twice, it shows the window
+  already open.
+- **[P]** The games are kept: closing the window, at any time, stops the server, and the next start finds them as after a
+  [restart](#4-joining-leaving-coming-back).
+- **[P]** The packs left out are named in a file of the data folder, since nobody sees what it prints.
+- **[P]** A link to another site opens in the browser of the computer. Other sites, those of the videos included,
+  are granted nothing but full screen.
+
+### Versions
+
+- **[D]** Each merge into `master` gives a version by itself: a tag, a changelog made from the merged titles, and
+  the files to install. Numbers start at 0: the first one is 0.1.0.
+- **[D]** The title of a pull request follows a rule, so that the changelog can sort it: the
+  [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+- **[P]** `feat` raises the second number, everything else the third. While the first is 0, a change that breaks
+  something raises the second too: leaving 0 is the owner's decision.
+- **[P]** The changelog is the page of the [releases](https://github.com/slecorvec/modern-quizz/releases). Merges made
+  less than one run of the CI apart can share a version, which names them all. The automatic updates of Dependabot
+  start no run: the next merge names them.
+
 ### Journal
 
 - **[D]** The journal of a game says everything that happened in it. A setting gives its level: **[P]** `off`
@@ -889,4 +920,4 @@ its criteria.
   finale, the 500-point entry threshold, power tokens (the [bonus tokens](#bonus-tokens) aside), jokers (the
   lifelines of the rising ladder aside) and sabotages, perfect round bonus, and answers judged aloud by a
   host.
-- **[P]** Player accounts, native apps, a public marketplace of packs.
+- **[P]** Player accounts, native phone apps, a public marketplace of packs.

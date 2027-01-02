@@ -20,6 +20,7 @@ test starts with the identifier of its case, for example `[TEAM-03] ...`.
 | `network` | A real server and real sockets, with a simulated network |
 | `e2e` | Real browsers: what a person sees and does |
 | `ci` | The container job of the CI |
+| `desktop` | The packaged desktop application, started by the CI on Windows, macOS and Linux |
 | `manual` | A person, with real devices |
 
 **In scope:** stage 1 of the [delivery steps](spec.md#12-delivery-steps), and the Live game with
@@ -440,7 +441,7 @@ a team is named.
 | BAC-18 | Duration of a round of 2 letters, then 3; the three shortcuts. Start a game with *categories* alone, without theme or pack; then with *true or false* and no theme | 419 s (128 + 2 × 145.5), then 564.5 s. 1, 2 and 3 letters. The first game starts, the second does not | G2, S8 | unit |
 | BAC-19 | On a phone: write a word that does not start with the letter, correct it, write "l'", fill two categories, reload, wait for the limit. Another player sends five words | A message under the word at once, and it cannot be sent; no message once corrected, nor for an article alone. The words survive the reload and are sent at the limit | R, G1 | e2e |
 | BAC-20 | On three phones, in French, play a question with unknown words; reload one phone in the middle of its votes; finish. Repeat in English | Each phone asks *valid* or *not valid* for the others' words, without a timer, shows its own words apart, and keeps its votes after the reload. The main screen shows the words being judged without a name, no countdown, how many have finished and who is waited for; then, per category, the words with who found them and those refused. Each phone shows its own words and points | R, G3 | e2e |
-| BAC-21 | Writing, vote and reveal with long words, eight players, five categories, at 320, 768 and 1920 px, in both languages; then seven of them lose their connection at the reveal | Nothing overflows sideways, no text is cut, touch targets are at least 48 px high. At 1920 × 1080, the main screen shows everything without scrolling | G3 | e2e |
+| BAC-21 | Writing, vote and reveal with long words that start with the widest letter drawn (M in French, W in English), the text of the main screen 0.1 px wider per character, eight players, five categories, at 320, 768 and 1920 px, in both languages; then seven of them lose their connection at the reveal | Nothing overflows sideways, no text is cut, touch targets are at least 48 px high. At 1920 × 1080, the main screen shows everything without scrolling | G3 | e2e |
 | BAC-22 | The rules on a phone with *categories* on, then off; with teams, then without | Points of a word alone and shared, no speed bonus, the vote; with teams, the team's best word in each category. Nothing of it when off | G3 | e2e |
 | BAC-23 | In an adaptive game, a round of *categories*, all accepted, then one all empty, up to the podium | Level unchanged. Each player has right, partly right, wrong or silent, but nothing counts in the share of right answers, streaks, fastest or hardest question | S8, G3 | unit |
 | BAC-24 | The journal and timeline of a question with known, accepted, refused and misfit words | Letter, categories, what each one wrote, words put to the vote and to whom, each vote, what became of each word, who wrote it and the points | S11 | unit |
@@ -803,13 +804,14 @@ questions are those of the kind of the round. An engine test whose settings do n
 | MEDIA-15 | Restart the server during the round intro, before a clear picture, and at its reveal; flag it, then a music, in *choose your risk*; read the journal and the count of answers of each question | The round has the same questions at the same places; the reveal is the same. The flag and the count are those of the picture in its pack | S11 | unit |
 | MEDIA-16 | In a round of *choose your risk*, right in its own questions and wrong in the welcomed ones; the same in *estimate* with the year of a song | In the summary, all are in the figures of the best kind of round under the name of the round | G3 | unit |
 | MEDIA-17 | The folder of the admin is announced with *choose your risk* alone and these questions welcomed; with the sound switched off; with these questions in their own rounds | The game waits for the folder, then plays its tracks; it does not wait, both times | S8 | unit |
-| MEDIA-18 | Ask for a duel with exactly the questions that the next round of *choose your risk* needs, welcomed ones apart; with one more | Refused; accepted, with an ordinary question, and the round after it is whole | S8 | unit |
+| MEDIA-18 | Ask for a duel with exactly the questions that the next round of *choose your risk* needs, welcomed ones apart; with one more. The same when it is not the first round of its kind, which needs a full round of its own questions; when it has the shared pot; in rounds of one theme; before a *rising ladder* that comes after it | Refused; accepted, with an ordinary question, and the round after it is whole. So it is each time | S8 | unit |
 | MEDIA-19 | Play whole games with the packs of the repository, every kind on: 1, 4, 8, 20 rounds, every theme mixed and one theme per round, in French and English; then each support off | The share, the places, no repetition and the supports off of the cases above, in every round. As many questions as the setup announces as exact | S8 | unit |
 | MEDIA-20 | Ask the server for a game with each list of supports, none of them, an unknown one, one twice; with and without the switch for the other rounds | Created, except for the unknown one and the double | S8 | network |
 | MEDIA-21 | On the setup page, switch off each support, then the other rounds, on a computer and on a phone of 320 px; *choose your risk* alone; create the game | The kinds made of it alone are shown as those without questions, and the counts and durations follow. Each of the four has its box. The own music is offered as long as a music can come; the sentence on YouTube is there as long as a video can. The game is created with these settings | S8, S10, G2 | e2e |
 | MEDIA-22 | Play *choose your risk* with a clear picture and a music, then with two film clips, on real screens | Both screens say what kind of question each one is, and the name of the round. The picture is clear as soon as the answers open; the page of the main screen has neither its address nor the choices. The music plays, and so does each clip, even after an ordinary question, which has no video. The phones give four choices or a free answer, and *Pass*. After it, an ordinary question is as usual | S8, R | e2e |
 | MEDIA-23 | Play *four hints* with a hidden picture, on real screens | The picture is blurred, less and less, and its kind is said; the phone has the field of the answer. The next question shows its hints | S8, R | e2e |
 | MEDIA-24 | Read the rules on a phone with *choose your risk* alone, these questions welcomed, then not | The penalties and the bonus of speed name the kinds that can come; then, only the round | G3 | e2e |
+| MEDIA-25 | A music comes in *choose your risk*: a duel has doubled the next gain of a player who is right, and another one steals it. In rounds of one theme, the last side puts such a round in the place of *fun with flags*, then chooses its theme | The gain of the music is doubled, and half of it stolen. The round has its two welcomed questions, of that theme | S7, S8 | unit |
 
 ## Fun with flags
 
@@ -896,6 +898,8 @@ questions are those of the kind of the round. An engine test whose settings do n
 | FLOW-30 | At the same ranking, main screen of 1920 × 1080 and the other phones, in French; the last one chooses the theme, then asks for a duel. In English, the last side is a team | They name the last side, and say in one line that it can choose the theme, ask for a duel and use its actions again; what is done leaves the line, and its result is shown. On the phones of the last side it stays in the card. The main screen does not scroll | G1, S12 | e2e |
 | FLOW-31 | *Fun with flags* planned next, other rounds after it: the last one chooses another round, then its theme, in French on a phone of 320 px | The card offers the rounds, the planned one marked; the main screen lists them and says who chooses. Both then announce the chosen round and its rule, and the card offers its themes. Nothing overflows | S7, G1, S12 | e2e |
 | FLOW-32 | Over the network, at a ranking with a round to choose: a phone that is not last sends a choice; the last one sends a kind that does not exist, a theme, then one of the rounds offered | Only the last one has an effect | S7, S10 | network |
+| FLOW-33 | The admin removes the last side while a round is to be chosen, then while a theme is | The planned round stays, or the theme is drawn, at once: no screen waits for a side that has left. Nobody is said to be last | S7 | unit |
+| FLOW-34 | Ana is last at a ranking, then first at the next one, where Bob is last; at a third one, nobody is connected | The screens name Ana, then Bob, then nobody | S7 | unit |
 
 ## Sub-themes
 
@@ -1165,6 +1169,30 @@ See also ADMIN-10, 17 and 18 for the [countdowns](#admin-controls), MUSIC-16 for
 | OPS-08 | At server start, one saved game is damaged, another dates from a version without an admin key | It starts, says which games it left out; the others are there | G6, I | network |
 | OPS-09 | Update the server, then reopen the page on a phone that knew the older version | The new version is shown: the page itself is always asked again | I | network |
 | OPS-10 | `rules.json` still has the time to choose a theme, `phases.themeChoice`, of an earlier version | The server starts, with the other values of the file | I | unit |
+
+## Desktop application
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| DESK-01 | Start the application with no setting, create a game in its window, then join at the address shown, as a phone does | The address is the one of the computer on its network, not `127.0.0.1`; the player appears in the window | S11 | desktop |
+| DESK-02 | The computer has several networks. Choose the last address of the menu while a game is on screen | The page shows that address, and the menu too | S11 | desktop |
+| DESK-03 | Close the window with a game under way, then start again | The application stops. The home page offers the game, and its player is still there | S11 | desktop |
+| DESK-04 | Start while another program of the computer has port 8080, for itself only. Create a game, quit, and start again with that port still taken | The window shows the application, on another port. The same one the second time, and the window still has the admin buttons of the game | S11 | desktop |
+| DESK-05 | Start it a second time | The second one stops at once; the window of the first comes to the front | S11 | desktop |
+| DESK-06 | Open a link to another site, then leave the page for another site. Then a page of another site asks for a permission, then for full screen | Each opens in the browser, and the window does not change. Refused, then granted | S11 | desktop |
+| DESK-07 | Install the published file on Windows, on a Mac and on Linux, allow it through the firewall, and play with a phone on the same wifi, *film clips* included | The installation follows [install.md](install.md); the phone joins, the clips play | S11, I | manual |
+| DESK-08 | A computer has a wifi, a cable, an interface that no network answered, a VPN, a virtual machine and containers. The way to the Internet is unknown, then by cable, then by the VPN | Wifi and cable come first, the one that leads to the Internet before the other; then the VPN and the virtual ones; never the interface without a network | S11 | unit |
+| DESK-09 | Start with a faulty pack in the data folder | `problems.txt`, in that folder, names it | S11, I | desktop |
+| DESK-10 | Quit while the first page still loads | It stops, without an error | S11 | desktop |
+
+## Versions
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| REL-01 | Merge, one version each time: the first title, then `fix`, `docs`, `chore`, `feat`, `feat!`, a `fix` whose description announces a `BREAKING CHANGE`, and a title without a type | 0.1.0, 0.1.1, 0.1.2, 0.1.3, 0.2.0, 0.3.0, 0.4.0, 0.4.1 | S11 | unit |
+| REL-02 | Several merges since the last version: read the notes | All of them, sorted by type, breaking changes first, without their descriptions, and none from before | S11 | unit |
+| REL-03 | Open pull requests whose titles follow the rule, among them those of Dependabot, or not | Accepted. Refused | S11 | unit |
+| REL-04 | Merge a pull request, then look at the releases | A new tag on that merge, its notes, and five files to install: one for Windows, two for macOS, two for Linux | S11 | manual |
 
 ## Demo
 

@@ -1,8 +1,5 @@
-import { join } from 'node:path'
-import { createApp } from './app.ts'
 import { readConfig, type Config } from './config.ts'
-import { loadLibrary } from './packs.ts'
-import { Store } from './store.ts'
+import { start } from './start.ts'
 
 let config: Config
 try {
@@ -11,19 +8,8 @@ try {
   console.error(`Configuration: ${(error as Error).message}`)
   process.exit(1)
 }
-const { library, problems } = loadLibrary(
-  config.packFolders,
-  config.musicFolder,
-  !!config.tmdbKey,
-)
-for (const problem of problems) console.warn(`Packs: ${problem}`)
-const count = library.packs.reduce(
-  (sum, { questions }) => sum + Object.values(questions).reduce((n, list) => n + list.length, 0),
-  0,
-)
-console.log(`${count} questions in ${library.packs.length} packs`)
 
-const app = await createApp(config, library, new Store(join(config.dataFolder, 'quiz.sqlite')))
+const app = await start(config)
 await app.http.listen({ port: config.port, host: config.host })
 console.log(`Listening on port ${config.port}`)
 
