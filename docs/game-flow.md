@@ -18,7 +18,7 @@ phase is a [setting](spec.md#tuning), not a constant.
 | Sequel | 4 to 32 s, in *what happens next* only | The rest of the scene | Own answer |
 | Reveal | [Set](#2-setup-and-lobby), 1 min | [Reveal screen](#reveal) | Own result, time, points, rank, actions |
 | [Interlude](#interludes) | 8 s, then as a question; its reveal lasts as long as a ranking | Its rule and an example, the progress of the sides, its ranking | Its rule, then the mini-game |
-| Round ranking | [Set](#2-setup-and-lobby), 2 min, and 10 s more while the [star](#mystery-star) is there | Full ranking, next game and its rule, next theme being chosen in rounds of one theme, duel asked for | Own rank, next game and its rule; theme choice, free actions and duel for the last |
+| Round ranking | [Set](#2-setup-and-lobby), 2 min, and 10 s more while the [star](#mystery-star) is there | Full ranking, next game and its rule, who is last and what they can do, next theme or round being chosen in rounds of one theme, duel asked for | The advantages of the last one first; own rank, next game and its rule |
 | [Duel](#duel), when asked for | 8 to 13 s, then as a question, with the break between two games | Who against whom, the theme, then the question | The same; the side that asked for it chooses the theme |
 | [Star](#mystery-star), when found, else at the end | 10 s | The whole picture, who it is, who has found it | The name, own points |
 | Podium | Admin closes | First three, full ranking, [summary](#summary-of-the-game) | Own rank and score, own summary |
@@ -106,18 +106,32 @@ A [mini-game](spec.md#mini-games) comes between the ranking of a round and the i
 
 A [duel](spec.md#duels) comes right after the ranking where it was asked for. **[P]**
 
-1. *Ranking*: on the phone of the last side, below the choice of the theme, *Ask for a duel* opens the list of
-   the opponents. Both screens then say who challenges whom.
+1. *Ranking*: *Ask for a duel* is among the [advantages of the last side](#advantages-of-the-last-side) and
+   opens the list of the opponents. Both screens then say who challenges whom.
 2. *Intro*: **[D]** both names are large on the main screen, with the rule. All phones show the three themes
    and who chooses. The one chosen is shown for 3 s at least, the intro lasting 8 s at least.
 3. *Reading* and *question*: **[D]** both names stay large above the question and its choices, each one marked
    once it has answered, never with what. **[P]** A team has answered when all its connected members have.
-4. *Reveal*: that of a question with four choices, as long as the break between two games. Both screens say who has won the duel.
+4. *Reveal*: that of a question with four choices, as long as the break between two games. Both screens say who has won the duel,
+   and which sides will have their next gain doubled.
 
-- **[D]** On the phones, the two sides see that they play the duel, the others that they play for normal
-  points. **[P]** The screens say *Duel* in the place of the number of the question.
+- **[D]** On the phones, the side that asked sees that it plays for 200 points, the one challenged that it defends
+  its place, the others that a right answer doubles their next gain. Then, until that question is over, the phones
+  of the sides concerned recall their double. **[P]** The screens say *Duel* in the place of the number of the question.
 - *Pause*, *Next*, *Skip* and *Flag* work as on a question; *Next* during the choice of the theme draws it,
   and after *Skip* the game goes on without the duel.
+
+### Advantages of the last side
+
+**[D]** At each round ranking, the phones of the last side open on a card, *You are last: your advantages*, above
+everything else. It is never hidden by *I'm ready*, nor below the [mystery star](#mystery-star).
+
+- **[P]** It holds, in this order: the choice of the [theme or of the round](spec.md#keeping-the-scores-close),
+  when there is one; *Ask for a duel*, when there is somebody to challenge; that the three actions can be used
+  again. What is done stays, with its result.
+- **[D]** The main screen names the last side and says what it can still do: choose the theme or the round, ask
+  for a duel. **[P]** The other phones say it in one line.
+- **[P]** On the smallest phone, 320 × 568, the title and the first button are visible without scrolling.
 
 ### Bonus token
 
@@ -296,14 +310,15 @@ and a mini-game, it only says that they have answered: it would be too long.
   is the one the server kept, to a tenth of a second; none for a pass. The points, unless zero, are the speed
   bonus in the gain: in a team, that of the answer that counted, doubled, stolen or blocked like the rest by
   the actions.
-- **[P]** Actions of the question: who did what to whom, and the points moved, or that the action is lost. The
-  main screen shows the eight that moved the most points, and how many others; the phones, those that the side
-  bought or suffered, and the change of its score, stake included.
+- **[P]** Actions of the question, doubles won at a duel among them: who did what to whom, and the points
+  moved, or that the action is lost. The main screen shows the eight that moved the most points, and how many
+  others; the phones, those that the side used or suffered, and the change of its score.
 - **[D]** Right after the result, before anything else, each phone that may act shows *Actions against the
   other players*, for the next question. **[P]** Always the three, each with what it does and its state:
-  price, *free*, already used, the points it needs, nobody ahead. Those not possible cannot be tapped. Attacks
+  how many times it can be used (twice when the last side has it again), already used, already doubled by a duel,
+  nobody ahead. Those not possible cannot be tapped. Attacks
   ask for the target, in two columns beyond six. New buttons cannot be tapped for half a second, so that a
-  double tap buys nothing. An action bought is shown up to its question.
+  double tap uses nothing. An action used is shown up to its question.
 
 ### Summary of the game
 
@@ -343,7 +358,7 @@ wrong: all but *estimate*, *year of a song*, *timeline*, *avoid the intruder*, *
   | Most accurate | The highest share of right answers among those given, to one percent; when equal, the most answers | 5 answers |
   | Longest streak | Right answers one after the other; a wrong one or a silence ends it | 3 in a row |
   | Comeback | The side that climbed the most places from the ranking of a round to that of a later one; when equal, the one that finished the climb the highest. At the start of the climb, equal scores share the best place. Whoever was removed since takes none | 2 places |
-  | Best action | The action that moved the most points; when equal, the cheapest, then the first | 1 point |
+  | Best action | The action that moved the most points; when equal, the first | 1 point |
   | Best of each team | The best performing member of each of the first four teams, below | |
 
 - the hardest and the easiest question, with the right answer and how many found it, out of the phones that
@@ -364,7 +379,7 @@ for the right answer it gave. Nobody is ever shown as the worst.
 - the points of each round, changes by the actions and the admin included: their sum is the score;
 - on the phones of the team only: right answers, average time and number of answers that counted of each
   member, the best one highlighted;
-- on the phones of the side only: the actions that it bought and suffered, with their stake and the points
+- on the phones of the side only: the actions that it used and suffered, with the points
   moved.
 
 The scores are saved at each ranking, since the questions do not tell everything: the admin corrects scores,
@@ -389,21 +404,21 @@ rules file:
 - a wrong answer costs 25 points, in which rounds; passing costs nothing; the last round counts double, losses
   included, when there are several;
 - **[P]** mini-games come between two rounds, and nothing can be lost in them;
-- the duel: who can ask for one and when, what the first of the two wins, what the others play for, no
-  actions;
+- the duel: who can ask for one and when, what that side wins, that the other one only defends its place, that
+  a right answer doubles the next gain of the others, no actions;
 - **[P]** the bonus tokens (how many, what one does, when, one per round), the mystery star (one name per
   ranking, a wrong one costs nothing), the shared pot (how it is shared, speed does not count);
 - **[D]** in teams: the best answer counts, a quarter less for each wrong one, in the rounds where an answer
   can be wrong; 25 points lost once when nobody is right; one answer for the team in *true or false*, *this
-  one, that one or both*, the *rising ladder* and a duel that it plays: the most voted wins, the first vote
+  one, that one or both*, the *rising ladder* and a duel: the most voted wins, the first vote
   decides when equal, passing leaves the choice to the others;
 - *categories*: no speed bonus, 20 points for a word that nobody else has, 10 otherwise, the players judge the
   unknown words; in teams, the best word in each category counts;
-- **[D]** the last of the ranking, team or lone player, chooses the next theme, in rounds of one theme only,
-  and has its actions for free, once each per round; **[P]** said when there are teams or actions;
-- **[D]** the actions: what each one does, and that a thief must score; bought during the reveal for the next
-  question, one at a time, by the first member who taps in a team, each once per game; the stake is never
-  given back, and is lower for those behind; only somebody ahead can be attacked. **[P]** Not said when the
+- **[D]** the last of the ranking, team or lone player, chooses the next theme, or the next round when it has no
+  theme, in rounds of one theme only, and has the three actions again at each round; **[P]** said when there are teams or actions;
+- **[D]** the actions: what each one does, and that a thief must score; free, used during the reveal for the next
+  question, one at a time, by the first member who taps in a team, each once per game; only somebody ahead can
+  be attacked. **[P]** Not said when the
   *rising ladder* is the only kind of round;
 - the *rising ladder*: no speed bonus, no actions, a mistake brings back to the last safe level, stopping
   keeps the points.
@@ -477,7 +492,7 @@ rules file:
 | Pause / Resume | See below. **[P]** The space bar does the same |
 | Next | Ends the current phase now. **[P]** During a question, only the answers already received count |
 | Pace | **[D]** Changes the two [breaks](spec.md#8-content-and-settings) during the game: see below |
-| Skip | Cancels the question, even once revealed: nobody wins or loses points, stakes are given back |
+| Skip | Cancels the question, even once revealed: nobody wins or loses points, actions and doubles are given back |
 | Flag | Marks the last revealed question for review |
 | Sound | Mutes or unmutes this main screen; next to it, its volume |
 | Test the sound | In the lobby: see [Sounds](#sounds) |
@@ -526,7 +541,7 @@ rules file:
 | Known phone comes back | Same player, same score, without typing anything |
 | Equal scores | **[P]** The shortest average time on right answers is ahead; a partly right one does not count, nor those of the mini-games, the duels and the *chain of memory* |
 | Everybody at zero at the start | **[P]** No action before the first question is revealed |
-| Team that disappears, its last member removed, or lone player removed, after an action was bought by it or against it | **[P]** The action is cancelled, and can be used again; its stake is given back |
+| Team that disappears, its last member removed, or lone player removed, after an action was used by it or against it | **[P]** The action is cancelled, and can be used again |
 | Player joins during a question | **[P]** Plays from the next one, alone, from zero |
 | Side of a [duel](spec.md#duels) disconnected | **[P]** The duel goes on without it: the server draws the theme, the other one can still win. An absent side is not offered as an opponent |
 | Side of a duel removed | **[P]** Before the duel, the last side can pick another opponent. Once it has begun, until its reveal, it is cancelled as by *Skip* |
@@ -546,7 +561,7 @@ rules file:
 | Nobody connected, or every page hidden | **[P]** The game pauses by itself after 30 seconds; during a break, only once it is over |
 
 **[P]** Server restart: the game is saved after each question, and whenever a player joins, a team changes, an
-action is bought, a theme is chosen, a lifeline is used or the admin corrects a score, lobby included. When
+action is used, a theme or a round is chosen, a lifeline is used or the admin corrects a score, lobby included. When
 the server comes back, phones reconnect alone, the interrupted question is cancelled as by *Skip*, and the
 game waits, paused, for the admin. A vote of *categories* is not cancelled: the words are saved when it opens,
 and it starts again from the beginning once resumed. A saved game that cannot be read is left out, and the

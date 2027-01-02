@@ -1,6 +1,6 @@
 # Specification
 
-**Status: 1.12, 2027-01-01**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
+**Status: 1.13, 2027-01-02**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
 since. [Stages](#12-delivery-steps) 1 and 2 are implemented. **V1** is the Live use, without music, pictures
 or clips. Two marks keep the origin of each rule:
 
@@ -196,7 +196,7 @@ Points of each round: [round-types.md](round-types.md#numbers-for-each-round).
   [draws from every theme](#draw-of-the-questions)), unless a single one is left.
 - **[D]** The *rising ladder* has [its own points](round-types.md#rising-ladder), won when a side leaves it.
 - **[D]** The last round counts double: on or off, chosen by the admin, **[P]** on by default. Gains and
-  losses are doubled, not the price of actions. Nothing is doubled in a game of one round, nor in one that
+  losses are doubled. Nothing is doubled in a game of one round, nor in one that
   ends, for want of questions, before the last round planned.
 
 ### Tuning
@@ -237,14 +237,14 @@ application.
 - **[P]** In *true or false* and *this one, that one or both*, the team scores its answer with the time of the
   first vote for it: value and speed bonus, or the penalty once. The other votes change nothing. Only blank
   votes, or none: 0.
-- **[P]** In a [duel](#duels), the two sides that play it vote too; the other teams keep the usual rule.
+- **[P]** In a [duel](#duels), every team votes, whether it plays the duel or not.
 - **[P]** What is said of a player (right answers, streak, average time) and the
   [adaptive difficulty](#adaptive-difficulty) follow each one's vote, not the team's answer.
 
 ### Actions
 
-Bought during the reveal, for the next question, in the following round if need be. Nothing can be bought
-after the last question of the game.
+Used during the reveal, for the next question, in the following round if need be. None after the last question
+of the game.
 
 | Action | Effect | Can be lost when |
 | --- | --- | --- |
@@ -254,25 +254,19 @@ after the last question of the game.
 
 - **[D]** A *side* is a team or a lone player: both act and are attacked, even in a game without teams.
   **[P]** Actions need the setting on and two sides in the game, late arrivals and absent ones included.
-- **[D]** An action is a stake, paid with the side's own points. A side can use each of the three once per
-  game, **[P]** whatever the target, and whoever buys in a team. The price does not rise with the uses: the
-  limit prevents repetition.
-- **[D]** Any member of a team can buy, one action per side and per question: the first tap decides, **[P]**
+- **[D]** Actions are free, for everybody: no side pays anything. A side can use each of the three once per
+  game, **[P]** whatever the target, and whoever uses it in a team; **[D]** the last side of a ranking
+  [has them again](#keeping-the-scores-close).
+- **[D]** Any member of a team can act, one action per side and per question: the first tap decides, **[P]**
   and cannot be undone.
-- **[D]** The price is half for the last side, full for the first. Only a side ahead can be attacked, so the
-  leader can only double. **[P]** Price = 50 × rank (1 for the first, down to 0.5 for the last, evenly spread
-  among all the sides), rounded up to a multiple of 5. A side that cannot pay cannot buy.
-- **[P]** Rank, price and "ahead" are those of the moment of buying, equal scores included, whatever the admin
-  corrects later. The price is shown before: a tap that comes when it has risen, or when the target is no
-  longer ahead, is refused with a message; if it has fallen, the side pays the lower one.
-- **[P]** The stake is never given back, even after a correct answer, unless the question is cancelled, never
-  comes because the game is stopped, or loses a side that the action concerns: the side can then use the
-  action again, free or not.
-- **[P]** The stake leaves the score at the reveal of its question, before the points: a score going down
-  earlier would tell who has bought. If a correction has left less than the stake, the side pays what it has.
-- **[P]** A side suffers at most one attack per question: the second attacker is told so, pays nothing and can
-  buy something else. A phone offers 30 targets at most, those just ahead, best first: offering the best of
-  all would send everybody against the same few.
+- **[D]** Only a side ahead can be attacked, so the leader can only double. **[P]** "Ahead" is that of the
+  moment of the tap, equal scores included, whatever the admin corrects later: when the target is no longer
+  ahead, the tap is refused with a message.
+- **[P]** An action is used up even when it brings nothing, unless the question is cancelled, never comes
+  because the game is stopped, or loses a side that the action concerns: the side can then use it again.
+- **[P]** A side suffers at most one attack per question: the second attacker is told so, uses up nothing and
+  can choose something else. A phone offers 30 targets at most, those just ahead, best first: offering the best
+  of all would send everybody against the same few.
 - **[P]** Crossed actions apply in this order: each side's own gain; *double*; then *block* and *steal*,
   computed on that own gain. Points won by stealing cannot be blocked or stolen in turn, so a thief whose own
   gain is blocked or stolen still steals. Example: a side doubles 100 into 200; another one steals 100 from
@@ -281,35 +275,48 @@ after the last question of the game.
   target loses. A target that did not answer has no gain: the attack is lost. A thief that did not answer
   steals nothing, but a side that is wrong or silent still blocks.
 - **[P]** Nobody, not even the admin, is told of an action before the [reveal](game-flow.md#reveal). The side
-  itself sees on its phones what was bought, the price and, in a team, by whom.
-- **[D]** No actions in the *rising ladder*, which has its own lifelines. **[P]** Nothing can be bought for
-  it. The side that was last before it keeps its free actions for the round after; without such a round,
-  nobody is told of them. An action already bought when a ladder comes, because the round it was for has ended
-  without a question, is given back.
+  itself sees on its phones what was used and, in a team, by whom.
+- **[D]** No actions in the *rising ladder*, which has its own lifelines. **[P]** Nothing can be used for
+  it. The side that was last before it keeps the actions that it has again for the round after; without such a
+  round, nobody is told of them. An action already used when a ladder comes, because the round it was for has
+  ended without a question, is given back.
+- **[P]** A game saved when actions had a price goes on with free ones. What was paid before stays paid, and is
+  still told and given back as it was.
 
 A rough simulation compared these rules: four uneven teams, right 70, 60, 50 and 40 times out of 100, 8 rounds
 of 6 questions, the last one doubled, actions at random as soon as possible. The strongest team wins 82 % of
-games without actions, 81 % with each action once per game: acting more than the others brings it nothing. To
-adjust after real games.
+games without actions, and as many with each action once per game for everybody: alone, free actions help those
+ahead as much as the others. To adjust after real games.
 
 ### Keeping the scores close
 
 - **[D]** After each round, the last side of the whole ranking, a team counting as one player, gets an
-  advantage: **[P]** the choice of the next theme; **[D]** free actions; a [duel](#duels) if it asks for one.
-- **[P]** *Theme*, only with *one round = one theme*: a choice among up to three that have enough questions
-  for the next kind of round. After ten seconds, the app picks. No choice before *fun with flags*,
-  *categories* or a rising ladder, which have no theme.
-- **[D]** *Free actions*: each of the three once, again at each round, until the next ranking. Before the
-  first ranking, nobody is last. **[P]** They do not use up the paid ones, and follow the other rules. Unused,
-  they are lost when the next ranking comes, unless a rising ladder has just been played. One given back with
-  a cancelled question can be used again, but a side never holds two of the same.
+  advantage: the choice of what comes next; the three actions again; a [duel](#duels) if it asks for one.
+  **[D]** Its phones show these advantages first, above the rest of the ranking, and the main screen says who
+  has them.
+- **[D]** *Theme*, only with *one round = one theme*: **[P]** a choice among up to three that have enough
+  questions for the next kind of round. It is open as long as the ranking; when that ends without a choice, the
+  app picks.
+- **[P]** *Round*: in such a game, when the next kind of round has no theme to choose (*fun with flags*,
+  *categories*, or a kind with questions in a single theme), the last side first chooses which of the rounds
+  left comes now: the one planned, or up to two others. The two rounds change places, and the programme shows
+  it: the game keeps the same rounds. Then it chooses the theme, if the round chosen has several.
+  - Never a round that would follow one of the same kind, here or at the place of the other, unless the plan
+    already does.
+  - A *rising ladder* never moves, nor does the last round when it is doubled; the shared pot moves with its
+    round. With nothing else to offer, there is no choice, as before.
+  - A round whose choice would leave no question for the duel already asked for is not offered.
+- **[D]** *Actions again*: each of the three once more, again at each round, until the next ranking. Before the
+  first ranking, nobody is last. **[P]** They are used before those of the game, and follow the other rules.
+  Unused, they are lost when the next ranking comes, unless a rising ladder has just been played. One given back
+  with a cancelled question can be used again, but a side never has two of the same kind again.
 - **[P]** Players who arrived after the start are not counted as last, nor is a side with nobody connected at
   that moment: the next one above is. The first of the ranking is never the last: when only it is left to
-  count, nobody is last, the app draws the theme, and nobody gets free actions. Alone in the game, a side
-  still chooses its themes.
-- In the same simulation, this advantage brings the scores together: with the free actions, the strongest team
-  wins 77 % of games instead of 81 %, and the gap between the first and the last falls by a fifth (1900 points
-  instead of 2450; 2550 without any action).
+  count, nobody is last, the app draws the theme, and nobody has the actions again. Alone in the game, a side
+  still chooses its themes and rounds.
+- In the same simulation, this advantage brings the scores together: with the actions again at each round, the
+  strongest team wins 78 % of games instead of 82 %, and the gap between the first and the last falls by a
+  fifth (1950 points instead of 2490).
 
 ## 8. Content and settings
 
@@ -318,10 +325,12 @@ adjust after real games.
   comics, video games to recognise from a screenshot, an artwork, a logo, a music or a sound. Very short
   [mini-games](#mini-games) come between them.
 - **[D]** The admin first switches on or off: teams, last round doubled, mini-games, duels, bonus tokens,
-  shared pot, mystery star, each theme and [sub-theme](#sub-themes), each kind of round. **[P]** Also set:
+  shared pot, mystery star, [music, pictures and videos](#music-pictures-and-videos), each theme and
+  [sub-theme](#sub-themes), each kind of round. **[P]** Also set:
   actions, difficulty, language, packs, number of rounds (8 by default, 20 at most). The page:
   [game-flow.md](game-flow.md#2-setup-and-lobby).
-- On by default: **[D]** duels, mystery star when a picture is available; **[P]** teams and actions, each set
+- On by default: **[D]** duels, mystery star when a picture is available, [music, pictures and videos in the
+  other rounds](#music-pictures-and-videos); **[P]** teams and actions, each set
   without the other, mini-games, shared pot. **[P]** Bonus tokens are off. A game saved without the setting of
   the duels, tokens, pot or star has none.
 - **[D]** Two breaks are set too: after each question, 1 minute by default; between two games (after a round,
@@ -383,8 +392,8 @@ Rules and numbers: [round-types.md](round-types.md#mini-games). Screens:
 - **[P]** The app generates them: nothing to write, no knowledge nor language needed. They are the same for
   all, and harder with the difficulty of the game. They score by progress, not only when finished, and nothing
   is ever lost.
-- **[P]** Actions, free ones included, apply to a mini-game when it comes next; the phones say so before the
-  purchase. Before a *rising ladder*, they can be bought for the mini-game, still not for the ladder.
+- **[P]** Actions apply to a mini-game when it comes next; the phones say so before the tap. Before a *rising
+  ladder*, they can be used for the mini-game, still not for the ladder.
 - **[P]** No phone receives a solution before the end, but a mini-game shows what it takes to solve it, and a
   memory game sends what must be remembered: a player who reads the messages of the page can cheat. Accepted,
   as in [section 5](#5-fair-response-time-on-an-uneven-network). The server checks the answers and counts the
@@ -399,7 +408,7 @@ The duel of *Tout le monde veut prendre sa place*. Numbers: [round-types.md](rou
 
 - **[D]** At each round ranking, the last side can challenge a side ahead, for nothing. The duel is one
   question with four choices, right after the ranking, before the next round, **[P]** and before the mini-game
-  if there is one. The last side is the one that [has the free actions](#keeping-the-scores-close): when
+  if there is one. The last side, and it alone, is the one that [has the actions again](#keeping-the-scores-close): when
   nobody is last, no duel.
 - **[D]** In a team, the first member who taps decides, **[P]** and it cannot be undone. A phone offers twelve
   opponents at most: those just ahead who are connected, best first.
@@ -412,29 +421,37 @@ The duel of *Tout le monde veut prendre sa place*. Numbers: [round-types.md](rou
 - **[D]** The question was not used before in the game, and has the difficulty of the game. **[P]** It is one
   of *choose your risk*, even when that kind is off, as near as possible to the
   [adaptive level](#adaptive-difficulty), which it does not change.
-- **[D]** The two sides play for double points: **[P]** 200 for the first who is right, by the time measured
-  on the phones, not by the arrival of the answers. The other wins and loses nothing; neither right, nobody
-  wins. At exactly the same time, the side that asked wins.
+- **[D]** The side that asked wins 200 points if it is the first of the two who is right, **[P]** by the time
+  measured on the phones, not by the arrival of the answers; at exactly the same time, it wins. **[D]** The side
+  that it challenges only defends its place: it wins nothing, even when it wins the duel, and nobody loses
+  anything. **[P]** Neither right, nobody wins the duel.
 - **[D]** In a team, the whole side plays. **[P]** It gives [one answer](#one-answer-for-the-team), by
   majority, with the time of the first vote for it. Why: with its first right answer, a team whose members
   tapped the four choices always had the right one.
-- **[D]** The other players answer too, for the points of a question with four choices, speed bonus included,
-  without penalty. **[P]** In a team, wrong answers still lower the gain.
+- **[D]** The other sides answer too, for no point at once: each one that is right has its gain doubled at the
+  next question. **[P]** A team is right when [its vote](#one-answer-for-the-team) is, else spreading over the
+  four choices would always win. This double:
+  - applies as the action *double*, but is not one: it uses up nothing, and works with the actions off. It
+    never doubles a loss, can be stolen or blocked, and the reveal tells it apart;
+  - is for the next question that the actions would be for, a mini-game included; a *rising ladder* leaves it
+    for the question after;
+  - does not add to *double*, which its side cannot use for that question: one used before the duel is given
+    back, and the phones say so. *Steal* and *block* stay possible;
+  - is given back with a cancelled question, for the one after; else it is lost when its side is wrong or silent.
 - **[P]** A duel is an *interlude* too: not counted among the rounds nor the questions, never doubled, its
   points in the score at once and in those of the round that follows.
-- **[P]** [Actions](#actions) do not apply to a duel: neither paid, nor lost. Those bought before it are for
-  the next question of the game after it, even if the duel is cancelled, and the phones say so. The last side
-  can still use its free actions at the reveal of the duel.
+- **[P]** [Actions](#actions) do not apply to a duel. Those used before it are for the next question of the game
+  after it, even if the duel is cancelled, and the phones say so. Every side can still act at the reveal of the
+  duel.
 - **[P]** No duel is offered when it would take a question that the next round, or a *rising ladder* to come,
   needs.
 - **[P]** Cancelled by the admin, a restart of the server while it is played, or the removal of one of its
-  sides, a duel gives no point and does not come back; the next chance is the ranking after the next round. If
+  sides, a duel gives no point nor double and does not come back; the next chance is the ranking after the next round. If
   a side is removed before it begins, the last side can pick somebody else.
 - In the [simulation](#actions), with a duel at each ranking against a side ahead drawn at random, the
-  strongest team wins 80 % of games instead of 77 %, and the gap between the first and the last goes back up
-  from 1900 points to 2150. The last side, right 40 times out of 100, wins 32 % of its duels. A duel is a
-  chance to come back at once, but over a game it brings more to those ahead: hence the choice of the theme by
-  the last side, which the simulation does not count, its players being as good at every theme.
+  strongest team wins 77 % of games, as without duels, the gap between the first and the last stays the same
+  (1950 points), and the first place changes hands more often. When the side challenged won the 200 points too,
+  a duel helped those ahead: 80 %, and a gap of 2170.
 
 ### Bonus tokens
 
@@ -469,6 +486,7 @@ Shares: [round-types.md](round-types.md#shared-pot). Screens: [game-flow.md](gam
   false* its [vote](#one-answer-for-the-team) decides.
 - **[P]** *Choose your risk* has nothing to choose, since every way to answer would be worth the same: the
   four choices come at once, on both screens.
+- **[P]** No [music, picture or video](#music-pictures-and-videos) comes in it.
 - **[P]** [Actions](#actions) apply to the share as to any gain. So does a [bonus token](#bonus-tokens), after
   the limit of 150: the result is rounded once.
 
@@ -519,6 +537,35 @@ The one of *Les 12 coups de midi*. Tiles: [round-types.md](round-types.md#myster
 - **[P]** The theme stays the unit of the draw: with a single sub-theme on, it comes as often as another; with
   none, it is off.
 - **[P]** A game saved without this setting has every sub-theme on.
+
+### Music, pictures and videos
+
+- **[D]** A music, a picture or a video is a way to ask, not only a round of its own: such questions also come in
+  the other rounds. The rounds made of them alone (*music blind test*, *film clips*, *hidden picture*…) stay.
+- **[P]** Which ones come where:
+
+  | Round | Welcomes |
+  | --- | --- |
+  | *Choose your risk* | Questions of the *music blind test*, *film clips* and *which video game*, and [clear pictures](round-types.md#clear-pictures) |
+  | *Four hints* | Those of the *hidden picture* |
+  | *Estimate* | Those of the *year of a song* |
+
+  They come even when the round that they are from is off. The other rounds stay as they are, and so do the
+  duel, the *rising ladder* and the [shared pot](#shared-pot).
+- **[P]** A welcomed question keeps the rules of its own round: ways to answer, limit, points, screens, team
+  rule. The round keeps its name and its number of questions. Both screens say what kind of question it is.
+- **[P]** One question in four, rounded, and one at least in a round of three questions or more; never the first
+  one, nor two in a row, since each has to load. They follow the other rules of the draw: themes and
+  sub-themes that are on, the theme of a round of one theme, the level, never twice in a game.
+- **[P]** Without a fitting one, the round has an ordinary question instead. Never one that a round to come
+  needs. One that cannot be played is replaced by another one of its kind, then by an ordinary question; nobody
+  loses points.
+- **[D]** At setup, *music and sounds*, *pictures* and *videos* are each switched on or off for the whole game:
+  off, no question with one is asked, in any round, and the kinds of rounds made of them alone are not offered.
+  **[P]** *Year of a song* and *what happens next* are videos; *which video game* has pictures and sounds. *Fun
+  with flags* and the mystery star have their own switch. Another setting keeps these questions in their own
+  rounds.
+- **[P]** A game saved before these settings has every question in its own round.
 
 ### Draw of the questions
 
@@ -705,8 +752,8 @@ status, are in [pack-format.md](pack-format.md).
     of an [adaptive](#adaptive-difficulty) game, with the questions drawn again;
   - each answer in clear, with the time claimed by the phone and the time counted, or why it does not count;
     at the reveal, the verdict of each player, what each side wins or loses and why;
-  - the actions and lifelines, bought or refused; the bonus tokens, placed, taken back or given back; the
-    theme, and who chose it; the ranking after each round, and who gets the free actions;
+  - the actions and lifelines, used or refused; the doubles won at a duel; the bonus tokens, placed, taken back or given back; the
+    theme, and who chose it; the ranking after each round, and who gets the actions again;
   - every command of the admin; pauses and flags; the music, clips and pictures that could not be played, and the
     second of its video where each clip begins; the breaks ended by the players, all ready; the podium and the
     end;
@@ -740,7 +787,7 @@ its criteria.
    2. *Simple teams*: the team score follows section 7, checked by unit tests.
    3. *Estimate, timeline*, **[D]** *small sudoku*, *categories*: one full game with every kind of round. Then
       the [mini-games](#mini-games), the sudoku among them.
-   4. *Actions*: each action, their order and their price are unit tested, crossed cases included.
+   4. *Actions*: each action and their order are unit tested, crossed cases included.
    5. **[D]** *Avoid the intruder*, *this one, that one or both*, *chain of memory*: one full game with them.
    6. **[D]** *Rising ladder*: safe levels, lifelines and teams are unit tested; one ladder is played on
       screen.
