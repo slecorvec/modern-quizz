@@ -90,7 +90,8 @@
   }
   dl {
     display: grid;
-    grid-template-columns: minmax(6em, 22%) minmax(0, 1fr);
+    /* The names of the categories may take two lines: the words need the width more. */
+    grid-template-columns: minmax(6em, 18%) minmax(0, 1fr);
     align-items: center;
     gap: 0.35em 0.8em;
     margin: 0;
