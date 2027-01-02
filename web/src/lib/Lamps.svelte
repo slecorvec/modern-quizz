@@ -1,11 +1,17 @@
 <script lang="ts">
   /** The timer: a row of studio lamps going out one after the other. */
-  let { left, total }: { left: number; total: number } = $props()
+  interface Props {
+    left: number
+    total: number
+    /** Not running yet: unseen, but its room is kept. */
+    waiting?: boolean
+  }
+  let { left, total, waiting = false }: Props = $props()
   const count = $derived(Math.max(1, Math.min(30, Math.round(total))))
   const lit = $derived(Math.ceil((left / total) * count))
 </script>
 
-<div class={['lamps', { last: left <= 5 }]} role="timer" aria-label="{Math.ceil(left)} s">
+<div class={['lamps', { last: left <= 5, waiting }]} role="timer" aria-label="{Math.ceil(left)} s">
   <span class="bulbs" aria-hidden="true">
     {#each { length: count }, i (i)}<i class={{ lit: i < lit }}></i>{/each}
   </span>
@@ -17,6 +23,9 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+  }
+  .waiting {
+    visibility: hidden;
   }
   .bulbs {
     flex: 1;
