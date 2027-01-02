@@ -7,6 +7,10 @@ my-packs/*
 !my-packs/README.md
 my-music/*
 !my-music/README.md
+my-videos/*
+!my-videos/README.md
+my-pictures/*
+!my-pictures/README.md
 test-results/
 playwright-report/
 .env

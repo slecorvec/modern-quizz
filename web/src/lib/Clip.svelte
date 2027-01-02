@@ -37,7 +37,8 @@
     position: absolute;
     inset: 0;
   }
-  .box :global(iframe) {
+  .box :global(iframe),
+  .box :global(video) {
     display: block;
     width: 100%;
     height: 100%;

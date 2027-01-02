@@ -97,17 +97,20 @@ All statuses are played. A question found wrong is corrected or removed from the
 | `pair` | This one, that one or both | `options`: two labels (30), `answer`: `a`, `b` or `both`; `subtheme` is required: it names the group |
 | `chain` | Chain of memory | `steps`: seven `text` (100) + `answer` (40) + `accept` (optional), in the order asked; `text` is the title of the chain |
 | `picture` | Hidden picture | `file`, `url` or `tmdb`, `effect` (`blur` by default, `silhouette` or `brand`), `answer`, `accept`, `credit` |
-| `clip` | Film clips | `youtube`, `start` (optional), `answer`, `accept`, `wrong` (three, optional) |
+| `clip` | Film clips | `youtube` or `media`, `start` (optional), `answer`, `accept`, `wrong` (three, optional) |
 | `game` | Which video game | `shows` (`screenshot`, `artwork`, `logo`, `music` or `sound`), `answer`, `accept`, `wrong` (three, optional); then `file` or `url`, and `credit`, for a picture, as in `picture`; `media` or `deezer`, and `start` (optional), for a music or a sound, as in `audio` |
-| `year` | Year of a song | `youtube`, `start` (optional), `answer` (year, 1000 to 2100), `tolerance` (optional, 2 by default) |
-| `witness` | What happens next | `youtube`, `start`, `cut`, `end`, `answer`, `wrong` (three): see [below](#writing-a-what-happens-next-question) |
+| `year` | Year of a song | `youtube` or `media`, `start` (optional), `answer` (year, 1000 to 2100), `tolerance` (optional, 2 by default) |
+| `witness` | What happens next | `youtube` or `media`, `start`, `cut`, `end`, `answer`, `wrong` (three): see [below](#writing-a-what-happens-next-question) |
 
 - `accept` lists other right answers (initials, usual name, surname alone, original title).
   Small typing errors are not listed: the [tolerance](round-types.md#typed-answers) covers them.
 - `answer` in `audio` is the title of the song, with its `artist`; without `artist`, it is what the
   text asks for: a film, a series, a game, a country.
 - `youtube` is the identifier of a video of YouTube, its 11 characters. It is played online, never
-  downloaded.
+  downloaded. `media` is the name of a video of the `media` folder of the pack instead (`mp4`,
+  `m4v`, `webm`): one of them, not both. Every instant is in seconds of that video.
+- `start` of a `clip` or `year` with `media`, when absent, is the beginning of a file of a minute at
+  most.
 - `start` of a `clip` or `year`, when absent, is 30 % of the duration that the player gives: the end of
   a trailer often shows its title.
 - `wrong` in `clip` or `game`, when absent, is taken from the others of the same type and theme.
@@ -217,7 +220,8 @@ computer of the admin. The name of a folder, at any depth, says what is asked:
 - A title that a pack knows too, such as `The Elder Scrolls V Skyrim - Dragonborn.mp3`, also accepts
   the other names of that pack: "Skyrim".
 
-[music.md](music.md) says where to find music, and which command cuts the excerpts.
+[music.md](music.md) says where to find music, and which command cuts the excerpts. Videos and
+pictures have their folders too, with other names: see [own-media.md](own-media.md).
 
 ## Themes
 

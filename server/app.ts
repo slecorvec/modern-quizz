@@ -11,7 +11,7 @@ import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMessage, ErrorCode, ServerMessage } from '../shared/messages.ts'
 import { pictureHosts, posterHost } from '../shared/pictures.ts'
-import type { Question, Settings } from '../shared/types.ts'
+import { filmed, type Question, type Settings } from '../shared/types.ts'
 import { Ballots, type Seat } from './ballots.ts'
 import type { Config } from './config.ts'
 import { drawingOf } from './flags.ts'
@@ -57,6 +57,11 @@ const soundTypes: Record<string, string> = {
   '.opus': 'audio/ogg',
   '.flac': 'audio/flac',
   '.wav': 'audio/wav',
+}
+const videoTypes: Record<string, string> = {
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.webm': 'video/webm',
 }
 const pictureTypes: Record<string, string> = {
   '.jpg': 'image/jpeg',
@@ -292,7 +297,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     themes: library.themes,
     rules: config.rules,
     // TMDB asks for a sentence on the page.
-    posters: posters !== null,
+    posters: posters !== null || library.packs.some((pack) => pack.posters),
   }))
 
   /** What the setup screen needs: never the questions themselves. */
@@ -314,6 +319,14 @@ export async function createApp(config: Config, library: Library, store: Store):
       extracted: pack.extracted,
       // The languages in which it has a picture for the mystery star.
       stars: Object.keys(pack.questions).filter((lang) => starsOf(pack, lang).length > 0),
+      // The types of question for which the main screen contacts YouTube.
+      youtube: [
+        ...new Set(
+          Object.values(pack.questions)
+            .flat()
+            .flatMap((one) => (filmed(one) && one.media === undefined ? one.type : [])),
+        ),
+      ],
       counts: Object.entries(pack.questions).flatMap(([lang, list]) => {
         const counts = new Map<string, number>()
         for (const question of list) {
@@ -331,7 +344,7 @@ export async function createApp(config: Config, library: Library, store: Store):
         })
       }),
     }))
-    return { packs }
+    return { packs, folders: config.folders }
   })
 
   /** Whoever creates a game gets its key, and is its admin. */
@@ -374,7 +387,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     return found ?? reply.code(409).send({ error: 'too-late' })
   })
 
-  /** Blind test: the file of the question to come, for the main screen only. */
+  /** Blind test and clips: the file of the question to come, for the main screen only. */
   const filesPerMinute = {
     max: limits.filesPerMinute,
     timeWindow: minute,
@@ -388,7 +401,7 @@ export async function createApp(config: Config, library: Library, store: Store):
     if (!file || !existsSync(file)) return reply.code(404).send({ error: 'not-found' })
     return reply
       .header('cache-control', 'no-store')
-      .type(soundTypes[extname(file).toLowerCase()] ?? 'application/octet-stream')
+      .type({ ...soundTypes, ...videoTypes }[extname(file).toLowerCase()] ?? 'application/octet-stream')
       .send(createReadStream(file))
   })
 

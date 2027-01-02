@@ -11,13 +11,16 @@ services:
       PROXIES: ${PROXIES:-}
       TMDB_KEY: ${TMDB_KEY:-}
       PACKS_DIR: /packs
-      MUSIC_DIR: /music
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
       - quiz-data:/data
       - ./my-packs:/packs:ro
-      - ./my-music:/music:ro
+      # Optional: your own media, in the place of those online. Uncomment what you have; another
+      # folder of the server, or of a NAS, can replace the one before the colon (docs/own-media.md).
+      # - ./my-music:/data/music:ro
+      # - ./my-videos:/data/videos:ro
+      # - ./my-pictures:/data/pictures:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

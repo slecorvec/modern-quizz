@@ -12,6 +12,7 @@
     difficulties,
     everyLevel,
     fixedSize,
+    folderKinds,
     isClip,
     kinds,
     langs,
@@ -20,6 +21,7 @@
     questionless,
     typeOf,
     type Difficulty,
+    type Folders,
     type Kind,
     type Lang,
     type Settings,
@@ -36,6 +38,9 @@
   import { adminKey, day, i18n, number, recall, remember, t } from '../lib/i18n.svelte.ts'
   import { publicInfo, themeName } from '../lib/session.svelte.ts'
 
+  /** The packs that the server makes of files, in the place of those online. */
+  const ownNames = ['my-music', 'my-videos', 'my-pictures']
+
   interface Setup {
     packs: {
       name: string
@@ -46,6 +51,8 @@
       extracted?: string
       /** The languages in which it has a picture for the mystery star. */
       stars: string[]
+      /** The types of question that it plays from YouTube. */
+      youtube: string[]
       counts: {
         lang: string
         type: string
@@ -58,6 +65,7 @@
         count: number
       }[]
     }[]
+    folders: Folders
   }
 
   let problem = $state('')
@@ -262,6 +270,18 @@
     if (kind !== 'music' || !settings.ownMusic) return known
     return Math.max(known, settings.themes.some((theme) => folderThemes.includes(theme) && !isOff(theme, rest)) ? 1 : 0)
   }
+  /** The packs made of the files of the server, and what it could not read at startup. */
+  const ownPacks = $derived((setup?.packs ?? []).flatMap(({ name }) => (ownNames.includes(name) ? name : [])))
+  const unreachable = $derived(folderKinds.filter((kind) => setup?.folders[kind] === 'unreachable'))
+  const mediaTip = $derived(
+    ownPacks.length > 0 ? 'tipServerMedia' : unreachable.length > 0 ? 'tipNoAccess' : 'tipNoServerMedia',
+  )
+  function setServerMedia(on: boolean) {
+    const others = settings.packs.filter((name) => !ownPacks.includes(name))
+    settings.packs = on ? [...others, ...ownPacks] : others
+  }
+  const fromYoutube = (kind: Kind) =>
+    setup!.packs.some(({ name, youtube }) => settings.packs.includes(name) && youtube.includes(typeOf[kind]))
   /** What a game asks in all, with each of the three shortcuts. */
   const totals = $derived.by(() => {
     const playable = new Map(
@@ -453,6 +473,17 @@
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}
             </label>
+            {#if setup.folders.music || setup.folders.videos || setup.folders.pictures}
+              <label class={['chip', { empty: ownPacks.length === 0 }]} data-tip={t(mediaTip)}>
+                <input
+                  type="checkbox"
+                  disabled={ownPacks.length === 0}
+                  checked={ownPacks.some((name) => settings.packs.includes(name))}
+                  onchange={({ currentTarget }) => setServerMedia(currentTarget.checked)}
+                />
+                {t('serverMedia')}
+              </label>
+            {/if}
             {#if settings.kinds.includes('music')}
               <label class="chip" data-tip={t('tipOwnMusic')}>
                 <input
@@ -464,6 +495,13 @@
               </label>
             {/if}
           </div>
+          {#if unreachable.length > 0}
+            <p class="problem" role="status">
+              {t('noAccess', {
+                list: new Intl.ListFormat(i18n.lang).format(unreachable.map((kind) => t(`folder_${kind}`))),
+              })}
+            </p>
+          {/if}
         </div>
         <div class="stack content">
           <fieldset>
@@ -576,7 +614,7 @@
         </div>
         <div class="stack bottom">
           <div class="line end">
-            {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0)}
+            {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0 && fromYoutube(kind))}
               <small>{t('fromYoutube')}</small>
             {/if}
             {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}

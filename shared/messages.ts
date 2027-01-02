@@ -87,8 +87,8 @@ export interface PictureView {
 export interface TrackView {
   /** Of its question. */
   id: number
-  from: 'server' | 'deezer' | 'local' | 'youtube'
-  /** The number at Deezer, the video at YouTube, or the path in the folder of the admin. */
+  from: 'server' | 'deezer' | 'local' | 'youtube' | 'video'
+  /** The number at Deezer, the video at YouTube, or the path in the folder of the admin; null: the server has it. */
   ref: string | null
   /** In seconds; null: for the main screen to choose. */
   start: number | null

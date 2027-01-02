@@ -583,7 +583,9 @@ it('[PACK-05] a folder of packs next to the application', () => {
   expect(loadLibrary([join(folder, 'themes.json')]).problems).toEqual([expect.stringMatching(/themes/)])
 
   const missing = join(folder, 'nowhere')
-  expect(() => configWith('{}', { PACKS_DIR: missing })).toThrow(missing)
+  const without = configWith('{}', { PACKS_DIR: missing })
+  expect(without.packFolders).not.toContain(missing)
+  expect(without.problems).toEqual([expect.stringContaining(missing)])
 })
 
 function configWith(rulesFile: string, env: Record<string, string> = {}) {

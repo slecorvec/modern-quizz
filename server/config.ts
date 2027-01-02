@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, statSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mergeRules, type Rules } from '../shared/rules.ts'
+import type { FolderKind, Folders } from '../shared/types.ts'
 import { logLevels, type LogLevel } from './journal.ts'
 
 export interface Config {
@@ -11,8 +12,15 @@ export interface Config {
   host: string
   dataFolder: string
   packFolders: string[]
-  /** Sound files for the blind test. */
+  /** Sound files for the blind test. Empty, like the two others: there is none. */
   musicFolder: string
+  /** Videos and pictures that take the place of those online. */
+  videosFolder: string
+  picturesFolder: string
+  /** Told to whoever creates a game, without any path. */
+  folders: Folders
+  /** The folders that cannot be read, for the log. */
+  problems: string[]
   webFolder: string
   rules: Rules
   /** Key of TMDB, for the film posters: neither written anywhere nor sent to a screen. */
@@ -34,24 +42,40 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   }
   const dataFolder = env['DATA_DIR'] ?? join(root, 'data')
   mkdirSync(join(dataFolder, 'packs'), { recursive: true })
-  const ownPacks = env['PACKS_DIR'] ? [env['PACKS_DIR']] : []
-  for (const folder of ownPacks) {
-    if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
-      throw new Error(`PACKS_DIR: ${folder} is not a folder`)
+  const folders: Folders = {}
+  const problems: string[] = []
+  /** The path of a folder of the host, empty when it cannot be read: the game does without it. */
+  const folderOf = (kind: FolderKind, usual = '') => {
+    const variable = `${kind.toUpperCase()}_DIR`
+    const folder = env[variable] || usual
+    if (!folder) return ''
+    try {
+      readdirSync(folder)
+      folders[kind] = 'read'
+      return folder
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException
+      // Nobody asked for it.
+      if (!env[variable] && code === 'ENOENT') return ''
+      folders[kind] = 'unreachable'
+      problems.push(`${variable}: ${folder} cannot be read (${code}), the game does without it`)
+      return ''
     }
   }
-  const musicFolder = env['MUSIC_DIR'] ?? join(dataFolder, 'music')
-  if (env['MUSIC_DIR'] && !statSync(musicFolder, { throwIfNoEntry: false })?.isDirectory()) {
-    throw new Error(`MUSIC_DIR: ${musicFolder} is not a folder`)
-  }
+  const ownPacks = folderOf('packs')
+  const mediaFolder = (kind: FolderKind) => folderOf(kind, join(dataFolder, kind))
   const tmdbKey = env['TMDB_KEY']?.trim()
   return {
     publicUrl,
     port: number(env, 'PORT', 8080),
     host: env['HOST'] ?? '0.0.0.0',
     dataFolder,
-    packFolders: [join(root, 'packs'), join(dataFolder, 'packs'), ...ownPacks],
-    musicFolder,
+    packFolders: [join(root, 'packs'), join(dataFolder, 'packs'), ...(ownPacks ? [ownPacks] : [])],
+    musicFolder: mediaFolder('music'),
+    videosFolder: mediaFolder('videos'),
+    picturesFolder: mediaFolder('pictures'),
+    folders,
+    problems,
     webFolder: join(root, 'web', 'dist'),
     rules: readRules(join(dataFolder, 'rules.json')),
     ...(tmdbKey && { tmdbKey }),
