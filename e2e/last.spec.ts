@@ -79,7 +79,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 664]] as const) {
     expect(smallThemes).toContain(await first.innerText())
 
     // Above the rank and the star; the duel after the theme, the actions after the duel.
-    const tops = [title, first, button(ana, 'Lancer un duel'), ana.getByText('Tes trois actions sont de nouveau là'), ana.locator('.huge'), ana.getByRole('heading', { name: 'Étoile mystérieuse' })]
+    const tops = [title, first, button(ana, 'Lancer un duel'), ana.getByText('Tu retrouves tes trois actions'), ana.locator('.huge'), ana.getByRole('heading', { name: 'Étoile mystérieuse' })]
     const places = []
     for (const one of tops) places.push((await one.boundingBox())!.y)
     expect(places).toEqual(places.toSorted((a, b) => a - b))
@@ -141,7 +141,7 @@ test('[FLOW-30] the last side is a team, in English', async ({ browser }) => {
   const [ana, abe, bob] = phones as [Page, Page, Page]
   for (const phone of [ana, abe]) {
     await expect(phone.getByRole('heading', { name: 'Your team is last: its advantages' })).toBeVisible()
-    await expect(card(phone)).toContainText('The three actions of your team are back for the next round, once each.')
+    await expect(card(phone)).toContainText('Your team has its three actions again for the next round.')
   }
   for (const screen of [host, bob]) {
     await expect(screen.getByText('Last place: Reds. Can still choose the next theme, ask for a duel, and use the three actions again.')).toBeVisible()

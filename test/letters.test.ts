@@ -279,11 +279,10 @@ describe('answers and points', () => {
     write(table, ['Lion'], [], [])
     until(table, 'reveal')
     ;[300, 300, 300].forEach((from, i) => setScore(table, i, from))
-    expect(table.game.buy(table.ids[2]!, { do: 'block', price: 1000, target: table.ids[1]! } as never)).toBeNull()
+    expect(table.game.buy(table.ids[2]!, { do: 'block', target: table.ids[1]! })).toBeNull()
     force(table, 'L', 'animal,city,firstname,object,food')
     ask(table, [0, words('Loup'), 1], [1, words('Lapin', 'Lyon'), 1], [2, words('', '', '', 'Lampe'), 1])
-    // Cleo has won 20, and a block costs 25.
-    expect([0, 1, 2].map((i) => gain(table, i))).toEqual([20, 0, -5])
+    expect([0, 1, 2].map((i) => gain(table, i))).toEqual([20, 0, 20])
   })
 
   it('[BAC-27] with the actions, and doubled', () => {
@@ -298,11 +297,10 @@ describe('answers and points', () => {
     setScore(table, 1, 200)
     setScore(table, 2, 100)
     const buy = (i: number, what: 'double' | 'steal', target?: number) =>
-      table.game.buy(table.ids[i]!, { do: what, price: 1000, target: table.ids[target ?? 0]! } as never)
+      table.game.buy(table.ids[i]!, what === 'double' ? { do: what } : { do: what, target: table.ids[target ?? 0]! })
     expect(buy(0, 'double')).toBeNull()
     expect(buy(2, 'steal', 1)).toBeNull()
-    const paid = [300, 200, 100].map((from, i) => from - score(table, i))
-    expect(paid).toEqual([0, 0, 0])
+    expect([0, 1, 2].map((i) => score(table, i))).toEqual([300, 200, 100])
     force(table, 'L', list)
     ask(table, [0, words('Loup', 'Lille', 'Lucie'), 1], [1, words('Lapin', 'Lyon'), 1], [2, words('', '', '', 'Lampe'), 1])
     const [ana, bob, cleo] = table.game.hostView().actions!.map(({ do: kind, points }) => [kind, points]).concat([[]])
@@ -823,7 +821,7 @@ describe('in a game', () => {
     expect([score(table, 0), score(table, 1)]).toEqual([220, 200])
   })
 
-  it('[BAC-28] no theme, no choice before it, and the free actions of the last side', () => {
+  it('[BAC-28] no theme, no choice before it, and the last side has its actions again', () => {
     for (let game = 0; game < 10; game++) {
       const table = lobby({
         nicks: ['Ana', 'Bob', 'Cleo'],

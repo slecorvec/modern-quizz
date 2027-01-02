@@ -45,7 +45,7 @@
     "reach": 1
   },
   "teams": { "size": 5, "wrongCost": 0.25, "floor": 0.25 },
-  "actions": { "price": 50, "last": 0.5, "step": 5, "stolen": 0.5 },
+  "actions": { "stolen": 0.5 },
   "minigames": {
     "points": 100,
     "limits": {

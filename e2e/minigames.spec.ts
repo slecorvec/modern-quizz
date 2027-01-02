@@ -329,7 +329,7 @@ only('sums')('[MINI-24] a double tap answers one item only', async ({ browser })
   }
 })
 
-only('odd')('[MINI-29] announced in the ranking, and to who buys an action', async ({ browser }) => {
+only('odd')('[MINI-29] announced in the ranking, and to who uses an action', async ({ browser }) => {
   const { host, code } = await openGame(browser, 'fr', 2, ['Jouer en équipes'], ['truefalse'], undefined, true, true)
   const [ana, bob] = [await join(browser, 'fr', code, 'Ana'), await join(browser, 'fr', code, 'Bob')]
   await button(host, w.start).click()

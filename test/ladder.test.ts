@@ -698,7 +698,7 @@ describe('in teams', () => {
     expect(climbOf(table, 3).peek!.saw).toBe(indexOf(table, 'Rhin'))
   })
 
-  it('[LADDER-25] no action before nor during the ladder, and the free ones are kept', () => {
+  it('[LADDER-25] no action before nor during the ladder, and those again are kept', () => {
     const table = planned(() => twoTeams(4), 'truefalse', 'truefalse', 'ladder', 'truefalse')
     toRound(table, 1)
     for (const i of [0, 1, 2, 3]) setScore(table, i, i < 2 ? 300 : 200)
@@ -707,7 +707,7 @@ describe('in teams', () => {
       table.game.admin({ do: 'next' })
     }
     expect(view(table, 0).offer).toBeNull()
-    expect(table.game.buy(table.ids[0]!, { do: 'double', price: 99 })).toBe('action-refused')
+    expect(table.game.buy(table.ids[0]!, { do: 'double' })).toBe('action-refused')
     until(table, 'ranking')
     expect(view(table, 0).nextKind).toBe('ladder')
     expect([0, 2].map((i) => view(table, i).freeAction)).toEqual([false, true])
@@ -716,34 +716,33 @@ describe('in teams', () => {
     setScore(table, 0, 100)
     ask(table, [1, nothing, 5], [3, nothing, 5])
     expect(view(table, 0).offer).not.toBeNull()
-    expect(view(table, 2).offer!.actions).toMatchObject({ steal: { free: true }, block: { free: true } })
+    expect(view(table, 2).offer!.actions).toMatchObject({ steal: { left: 2 }, block: { left: 2 } })
     until(table, 'ranking')
     expect([0, 2].map((i) => view(table, i).freeAction)).toEqual([true, true])
   })
 
-  it('[ACTION-51] free actions used at the last reveal of the ladder, the others are kept', () => {
+  it('[ACTION-51] one of the actions again is used at the last reveal of the ladder, the others are kept', () => {
     const table = planned(() => twoTeams(4), 'truefalse', 'ladder', 'truefalse')
     setScore(table, 0, 300)
     until(table, 'ranking')
     expect(view(table, 0).nextKind).toBe('ladder')
     ask(table, [0, nothing, 5], [2, nothing, 5])
     // Blues use one of theirs, then are ahead of Reds.
-    const free = (i: number) =>
-      actions.filter((act) => view(table, i).offer!.actions[act].free)
-    expect([free(0), free(2)]).toEqual([[], [...actions]])
-    expect(table.game.buy(table.ids[2]!, { do: 'double', price: 0 })).toBeNull()
+    const again = (i: number) => actions.filter((act) => view(table, i).offer!.actions[act].left === 2)
+    expect([again(0), again(2)]).toEqual([[], [...actions]])
+    expect(table.game.buy(table.ids[2]!, { do: 'double' })).toBeNull()
     setScore(table, 2, 1000)
     until(table, 'ranking')
-    expect(view(table, 2).bought).toMatchObject({ do: 'double', free: true })
+    expect(view(table, 2).bought).toMatchObject({ do: 'double' })
     until(table, 'question')
     ask(table)
-    expect([free(0), free(2)]).toEqual([[...actions], ['steal', 'block']])
+    expect([again(0), again(2)]).toEqual([[...actions], ['steal', 'block']])
   })
 
   const alone = (kinds: Kind[]) => () =>
     started({ nicks: ['Ana', 'Bob'], settings: { kinds, rounds: 4, actions: true } })
 
-  it('[LADDER-37] the free actions of a lone player are kept through the ladder', () => {
+  it('[LADDER-37] the actions again of a lone player are kept through the ladder', () => {
     const table = planned(alone(['truefalse', 'ladder']), 'truefalse', 'ladder', 'truefalse')
     setScore(table, 0, 300)
     until(table, 'ranking')
@@ -755,12 +754,11 @@ describe('in teams', () => {
     expect([0, 1].map((i) => view(table, i).freeAction)).toEqual([true, true])
   })
 
-  it('[LADDER-38] nothing is bought for a ladder by accident, nor promised after the last round', () => {
+  it('[LADDER-38] no action is used for a ladder by accident, nor promised after the last round', () => {
     const table = planned(alone(['truefalse', 'ladder']), 'truefalse', 'ladder', 'truefalse')
     setScore(table, 0, 300)
     until(table, 'reveal')
-    const { price } = view(table, 0).offer!
-    expect(table.game.buy(table.ids[0]!, { do: 'double', price })).toBeNull()
+    expect(table.game.buy(table.ids[0]!, { do: 'double' })).toBeNull()
     // The rest of the round goes away, as when no excerpt can be played.
     table.state.round!.keys.length = table.state.round!.index + 1
     until(table, 'ranking')
@@ -940,14 +938,13 @@ describe('around the ladder', () => {
     expect(score(revealed, 0)).toBe(100)
   })
 
-  it('[LADDER-35] an action bought at the last reveal, then the question is cancelled', () => {
+  it('[LADDER-35] an action used at the last reveal, then the question is cancelled', () => {
     const table = planned(() => twoTeams(2), 'ladder', 'truefalse')
     for (const [i, points] of [[0, 1000], [2, 500]] as const) setScore(table, i, points)
     climb(table, 1, 0, 2)
     ask(table, [1, nothing, 5], [3, nothing, 5])
     const target = teamId(table, 'Reds')
-    const { price } = view(table, 2).offer!
-    expect(table.game.buy(table.ids[2]!, { do: 'steal', target, price })).toBeNull()
+    expect(table.game.buy(table.ids[2]!, { do: 'steal', target })).toBeNull()
     expect(table.state.bought).toHaveLength(1)
     table.game.admin({ do: 'skip' })
     expect(table.state.bought).toEqual([])

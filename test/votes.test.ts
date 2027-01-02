@@ -109,15 +109,14 @@ describe('what a team answers', () => {
     until(table, 'reveal')
     const reds = teamId(table, 'Reds')
     const buy = (i: number, purchase: { do: 'double' } | { do: 'steal'; target: string }) => {
-      const { price } = view(table, i).offer!
-      expect(table.game.buy(table.ids[i]!, { ...purchase, price })).toBeNull()
-      return price
+      expect(table.game.buy(table.ids[i]!, purchase)).toBeNull()
     }
-    const paid = [buy(0, { do: 'double' }), buy(2, { do: 'steal', target: reds })]
+    buy(0, { do: 'double' })
+    buy(2, { do: 'steal', target: reds })
     ask(table, [0, yes, 2], [1, no, 3], [2, yes, 2])
     // 75, doubled, of which half is stolen.
-    expect(gain(table, 0) + paid[0]!).toBe(75)
-    expect(gain(table, 2) + paid[1]!).toBe(75 + 75)
+    expect(gain(table, 0)).toBe(75)
+    expect(gain(table, 2)).toBe(75 + 75)
   })
 
   it('[VOTE-03] whatever is voted for', () => {

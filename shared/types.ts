@@ -76,9 +76,9 @@ export const fixedSize = (kind: Kind) => kind === 'ladder' || kind === 'chain'
 /** Kinds whose questions are played whatever the difficulty of the game: they have their own. */
 export const everyLevel = (kind: Kind | Interlude) =>
   kind === 'ladder' || kind === 'pair' || kind === 'chain'
-/** Kinds of rounds where a team gives a single answer, by majority. The two sides of a duel do too. */
+/** Where a team gives a single answer, by majority. */
 export const voted = (kind: Kind | Interlude) =>
-  kind === 'truefalse' || kind === 'pair' || kind === 'ladder'
+  kind === 'truefalse' || kind === 'pair' || kind === 'ladder' || kind === 'duel'
 
 export const langs = ['fr', 'en'] as const
 export type Lang = (typeof langs)[number]
@@ -403,10 +403,10 @@ export type Lifeline = (typeof lifelines)[number]
 export type Use = { do: 'fifty' | 'room' } | { do: 'peek'; target: string }
 
 export const attacks = ['steal', 'block'] as const
-/** What a team buys for the next question; the price is the one it was shown. */
+/** What a side does to the next question. */
 export type Purchase =
-  | { do: 'double'; price: number }
-  | { do: (typeof attacks)[number]; target: string; price: number }
+  | { do: 'double' }
+  | { do: (typeof attacks)[number]; target: string }
 export type Action = Purchase['do']
 export const actions = ['double', ...attacks] as const
 

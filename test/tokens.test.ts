@@ -304,12 +304,12 @@ it('[TOKEN-09] actions apply to the gain as multiplied', () => {
     ask(own)
     ;[500, 400, 300].forEach((points, i) => setScore(own, i, points))
     const buyer = thief ? 1 : 0
-    const deed = thief ? { do: 'steal' as const, target: own.ids[0]!, price: 500 } : { do: 'double' as const, price: 500 }
+    const deed = thief ? { do: 'steal' as const, target: own.ids[0]! } : { do: 'double' as const }
     expect(own.game.buy(own.ids[buyer]!, deed)).toBeNull()
     ask(own, [0, right, 2], [1, right, 2])
-    const { points, paid } = own.state.history.at(-1)!.actions![0]!
+    const { points } = own.state.history.at(-1)!.actions![0]!
     expect(points).toBe(thief ? 57 : 113)
-    expect(gain(own, 0)).toBe(thief ? 113 - 57 : 226 - paid)
+    expect(gain(own, 0)).toBe(thief ? 113 - 57 : 226)
   }
 })
 

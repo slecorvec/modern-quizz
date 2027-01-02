@@ -80,9 +80,6 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   if (!Number.isInteger(rules.teams.size) || rules.teams.size < 2) {
     throw new Error('rules.teams.size: a whole number, two or more, is expected')
   }
-  if (!Number.isInteger(rules.actions.step) || rules.actions.step < 1) {
-    throw new Error('rules.actions.step: a whole number, one or more, is expected')
-  }
   if (!Number.isInteger(rules.tokens.count)) throw new Error('rules.tokens.count: a whole number is expected')
   if (rules.tokens.gain < 1) throw new Error('rules.tokens.gain: one or more is expected')
   const { tiles, columns, share } = rules.star
@@ -101,6 +98,9 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
 
 /** What is gone from the rules: a file that still has it must not stop the server. */
 const retired: [group: string, key: string][] = [
+  ['actions', 'price'],
+  ['actions', 'last'],
+  ['actions', 'step'],
   ['actions', 'growth'],
   ['phases', 'themeChoice'],
 ]

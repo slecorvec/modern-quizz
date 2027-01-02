@@ -362,7 +362,7 @@ describe('small sudoku', () => {
     expect(gain(table, 0)).toBe(100)
   })
 
-  it('[SUDOKU-06] no theme before it, but the free actions of the last team', () => {
+  it('[SUDOKU-06] no theme before it, but the last team has its actions again', () => {
     for (let game = 0; game < 10; game++) {
       const table = lobby({
         nicks: players(4),

@@ -180,11 +180,10 @@ it('[POT-06] actions apply to the share', () => {
     const own = table({ settings: { actions: true } })
     ask(own)
     ;[500, 400, 300].forEach((points, i) => setScore(own, i, points))
-    const purchase = deed === 'double' ? { do: deed, price: 500 } : { do: deed, target: own.ids[0]!, price: 500 }
+    const purchase = deed === 'double' ? { do: deed } : { do: deed, target: own.ids[0]! }
     expect(own.game.buy(own.ids[1]!, purchase)).toBeNull()
     ask(own, [0, right, 1], [1, right, 1], [2, right, 1])
-    const { paid } = own.state.history.at(-1)!.actions![0]!
-    return [gain(own, 0), gain(own, 1) + paid, gain(own, 2)]
+    return [gain(own, 0), gain(own, 1), gain(own, 2)]
   }
   expect(buy('double')).toEqual([100, 200, 100])
   expect(buy('steal')).toEqual([50, 150, 100])
