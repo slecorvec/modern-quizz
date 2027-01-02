@@ -17,6 +17,11 @@ icon: desktop/icon.png
 publish: null
 win:
   target: [nsis]
+# No .blockmap next to the installers: it only serves automatic updates.
+nsis:
+  differentialPackage: false
+dmg:
+  writeUpdateInfo: false
 mac:
   target:
     - target: dmg
