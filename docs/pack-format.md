@@ -124,7 +124,7 @@ All statuses are played. A question found wrong is corrected or removed from the
 - A `picture` must not show its answer in writing, whole or in part (sign, poster, inscription), unless
   its `effect` is `brand`: take the question out in each language, and put its `id` in `skip`. To check one, run a text
   recognition on an enlarged copy, then look at it, enlarged where there may be a sign: it misses the small ones.
-  Checked so, on 2027-01-01: 168 of the 599 pictures of Wikimedia in our packs, among them 77 of the 107 places.
+  Checked so, on 2027-01-02: every picture of Wikimedia in our packs, except the `brand` logos.
 - `effect`: `silhouette` needs a picture with a transparent background; `brand` is for a logo, which often holds
   its name: it gets clearer, but is never clear before the reveal.
 - `wrong` in `audio` holds "Artist – Title" labels for a song. When it is absent, the app
