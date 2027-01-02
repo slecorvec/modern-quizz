@@ -8,7 +8,7 @@ import type {
   PlayerView,
 } from '../../../shared/messages.ts'
 import type { Rules } from '../../../shared/rules.ts'
-import type { Answer, Purchase, Use } from '../../../shared/types.ts'
+import type { Answer, Kind, Purchase, Use } from '../../../shared/types.ts'
 import { device } from './device.ts'
 import { i18n, recall, remember, t } from './i18n.svelte.ts'
 import { loadFlags } from './pictures.svelte.ts'
@@ -185,6 +185,9 @@ export class Session {
   }
   chooseTheme(theme: string) {
     this.client.send({ type: 'theme', theme })
+  }
+  chooseRound(kind: Kind) {
+    this.client.send({ type: 'round', kind })
   }
   challenge(target: string) {
     this.error = null

@@ -63,7 +63,7 @@ test('[UI-10] the rules where one joins, then behind a button', async ({ browser
     /la meilleure réponse de l’équipe compte pour tous/,
     /Chaque erreur enlève 25 % du gain dans « Questions pour un champion »\./,
     /Une réponse pour l’équipe dans « Vrai ou faux » : la plus votée, le premier vote départage\. Passer laisse le choix aux autres/,
-    /Le dernier du classement choisit le prochain thème et a ses actions gratuites/,
+    /Le dernier du classement choisit le prochain thème, ou la prochaine manche quand elle n’a pas de thème, et retrouve ses trois actions à chaque manche/,
     /Actions envers les autres joueurs À acheter pendant les résultats, pour la question suivante, une à la fois\. En équipe, le premier qui touche décide/,
     /Doubler : gain × 2/,
     /Voler : 50 % du gain d’un adversaire devant, à condition de marquer/,
@@ -110,7 +110,7 @@ test('[UI-11] the rules only speak of what is switched on', async ({ browser }) 
 
   const { code: teams } = await openGame(browser, 'fr', 1, [setting], ['risk'])
   await visitor.goto(`/${teams}`)
-  await expect(rules(visitor)).toContainText('Le dernier du classement choisit le prochain thème.')
+  await expect(rules(visitor)).toContainText('Le dernier du classement choisit le prochain thème, ou la prochaine manche quand elle n’a pas de thème.')
   expect(await text(visitor)).toContain(`dans « ${names.risk} »`)
   expect(await text(visitor)).not.toMatch(/action|mise|Voler/i)
   // One round, with the box checked.

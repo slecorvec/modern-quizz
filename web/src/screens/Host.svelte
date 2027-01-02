@@ -21,6 +21,7 @@
   import Lamps from '../lib/Lamps.svelte'
   import Ladder from '../lib/Ladder.svelte'
   import LangSwitch from '../lib/LangSwitch.svelte'
+  import Last from '../lib/Last.svelte'
   import LettersBoard from '../lib/LettersBoard.svelte'
   import Example from '../lib/mini/Example.svelte'
   import Item from '../lib/mini/Item.svelte'
@@ -94,7 +95,7 @@
   const duel = $derived(phase === 'ranking' ? null : (view?.duel ?? null))
   const alone = $derived(view?.people.filter(({ team }) => !team) ?? [])
   const chooser = $derived(
-    view?.standings.find(({ id }) => id === view.themeChoice?.chooser)?.name ?? '',
+    view?.standings.find(({ id }) => id === (view.themeChoice ?? view.roundChoice)?.chooser)?.name ?? '',
   )
 
   const act = (action: AdminAction) => session.admin(action)
@@ -874,7 +875,15 @@
             </h2>
           {/if}
           <Next {view} />
-          {#if view.themeChoice?.chosen}
+          {#if view.last}<Last last={view.last} />{/if}
+          {#if view.roundChoice && !view.roundChoice.chosen}
+            <h2>{t('someoneChoosesRound', { nick: chooser })}</h2>
+            <p class="options">
+              {#each view.roundChoice.options as kind (kind)}
+                <span class="theme">{i18n.names.kinds[kind].name}</span>
+              {/each}
+            </p>
+          {:else if view.themeChoice?.chosen}
             <h1 class="pop">{themeName(view.themeChoice.chosen)}</h1>
           {:else if view.themeChoice}
             <h2>{t('someoneChooses', { nick: chooser })}</h2>
@@ -1603,11 +1612,17 @@
   .starred ~ .columns :global(ol) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 11em), 1fr));
   }
+  .starred ~ .columns :global(li) {
+    padding-block: 0.15em;
+  }
   .choice {
     display: grid;
     gap: 0.5em;
     text-align: center;
     justify-items: center;
+  }
+  .starred ~ .choice {
+    gap: 0.3em;
   }
   .options {
     display: flex;
