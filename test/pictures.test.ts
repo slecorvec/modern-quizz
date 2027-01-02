@@ -305,7 +305,9 @@ describe('the pack of the repository', () => {
   it('[PICT-20] no picture on which the answer was read, nor its return with an import', () => {
     const ids = [
       ...['Q160236-monument', 'Q127429-monument', 'Q13205-monument', 'Q7604504-monument'],
-      ...['Q160112-monument', 'Q636537-painting'],
+      ...['Q160112-monument', 'Q636537-painting', 'Q890678-painting', 'Q674846-painting'],
+      ...['Q3869871-painting', 'Q192783-dish', 'Q212193-dish', 'Q208729-dish', 'Q6584-dish'],
+      ...['Q215707-dish', 'Q1615-person', 'Q1189-person'],
     ]
     const { skip } = JSON.parse(readFileSync(join(folder, 'pictures', 'pack.json'), 'utf8')) as { skip: string[] }
     expect(skip).toEqual(expect.arrayContaining(ids))
