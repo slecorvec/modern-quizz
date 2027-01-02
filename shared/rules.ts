@@ -89,6 +89,7 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   if (!Number.isInteger(tiles) || tiles < 1) throw new Error('rules.star.tiles: a whole number, one or more, is expected')
   if (!Number.isInteger(tiles / columns)) throw new Error('rules.star.columns: whole rows of tiles are expected')
   if (share > 1) throw new Error('rules.star.share: one at most is expected')
+  if (rules.guests.share > 0.5) throw new Error('rules.guests.share: a half at most is expected')
   for (const [difficulty, start] of Object.entries(rules.adaptive.start)) {
     const [least, most] = rules.adaptive.bounds[difficulty as Difficulty] as [number, number]
     if (start < least || start > most) {

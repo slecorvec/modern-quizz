@@ -32,6 +32,7 @@ import type {
 import { chainLength, chainTimes, judgeSteps } from '../shared/chain.ts'
 import { pairChoices } from '../shared/pair.ts'
 import { categoryNames, perLetter } from '../shared/letters.ts'
+import { canCome, guestKinds, guestsIn, hosts, isOn, kindIn } from '../shared/media.ts'
 import { playFits, readMini } from '../shared/minigames.ts'
 import { levelsOf, planKinds, sizeOf } from '../shared/plan.ts'
 import { breaksOf, planTime, readingOf, rewind, type Rules } from '../shared/rules.ts'
@@ -75,7 +76,7 @@ import {
   type DuelPlayed,
   type DuelResult,
 } from './duel.ts'
-import { drawFrom, gapTo, templateOf, wrongTitles, type Title } from './draw.ts'
+import { drawFrom, gapTo, mix, templateOf, wrongTitles, type Title } from './draw.ts'
 import { drawGroup, groupOf, largestGroups } from './groups.ts'
 import { drawFlags, isStory, readFlag } from './flags.ts'
 import {
@@ -114,7 +115,7 @@ import {
   type Word,
 } from './letters.ts'
 import { firstLevel, nextLevel } from './level.ts'
-import type { Library } from './library.ts'
+import { clearKey, plainKey, type Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 import { counts, summarise, type Summary } from './recap.ts'
 import { freeAt, offerOf, paidBefore, priceAt, readFree } from './rights.ts'
@@ -131,6 +132,8 @@ const maxTargets = 30
 const leastTracks = 4
 /** The rounds whose questions wait for the main screen: it must have their excerpt or their picture. */
 const waits = (kind: Kind | Interlude | undefined) => isPlayed(kind) || kind === 'picture'
+/** Where questions come from: those of a kind of rounds, or its hidden pictures, shown clear. */
+type Source = Kind | 'clear'
 /** The pages between two questions or two games, where each player can say that they are ready. */
 const breaks: Phase[] = ['plan', 'reveal', 'ranking']
 /** Beyond, each tap is not told to all the phones, only to the main screen. */
@@ -212,6 +215,8 @@ interface Asked {
   id?: number
   key: string
   kind: Kind | Interlude
+  /** The kind of its round, when this one has welcomed it. */
+  host?: Kind
   double: boolean
   deal: Deal | null
   outcomes: Record<string, Outcome>
@@ -358,6 +363,9 @@ export interface GameEvents {
 }
 
 type Titles = Map<string, Map<string, TitledQuestion>>
+/** Where the wrong choices of a question come from: its theme; for a picture, those that ask the same. */
+const shelf = ({ theme, text, ...question }: TitledQuestion) =>
+  question.type === 'game' && question.shows === 'picture' ? `${theme}|${text}` : theme
 
 const played = (question: Playable | undefined): question is PlayedQuestion =>
   !!question && (question.type === 'audio' || question.type === 'game' || 'youtube' in question)
@@ -414,9 +422,9 @@ export class Game {
    * What can be offered as choices in each kind, by theme then by title: at the levels of the game, then
    * at all.
    */
-  private readonly titlesByKind = new Map<Kind, { own: Titles; all: Titles }>()
+  private readonly titlesByKind = new Map<Source, { own: Titles; all: Titles }>()
   /** What is left for each kind, and how many questions had been used then: this only shrinks. */
-  private readonly stock = new Map<Kind, { used: number; questions: Question[] }>()
+  private readonly stock = new Map<Source, { used: number; questions: Question[] }>()
   private ownTracks = new Map<string, AudioQuestion>()
   /** Null until it is asked for. */
   private startable: boolean | null = null
@@ -813,7 +821,7 @@ export class Game {
       const all = waited.every(({ id }) => (this.ready.get(id) ?? 0) >= state.current!.id)
       // A late excerpt does not give more time to the phones.
       const over = Date.now() >= this.loadingSince + this.rules.network.readyWait * 1000
-      if ((all || (over && waits(state.round?.kind))) && !this.needsTrack()) {
+      if ((all || (over && waits(this.kindAsked()))) && !this.needsTrack()) {
         this.enterReading()
       }
     } else if (state.phase === 'question') {
@@ -902,7 +910,7 @@ export class Game {
   }
 
   /** What is left to ask: during a game, only what is used is taken away. */
-  private available(kind: Kind): Question[] {
+  private available(kind: Source): Question[] {
     const { length } = this.state.used
     const known = this.stock.get(kind)
     if (known?.used === length) return known.questions
@@ -913,38 +921,57 @@ export class Game {
 
   private unused(questions: Question[]): Question[] {
     const used = this.used()
-    const titles = this.titlesOf(used)
+    const marks = this.marksOf(used)
     const groups = this.groupsOf(used)
     return questions.filter(
       (one) =>
-        !used.has(one.key) &&
-        !(played(one) && titles.has(this.titleOf(one))) &&
+        !this.marks(one).some((mark) => marks.has(mark)) &&
         (one.type !== 'pair' || !groups.has(groupOf(one))),
     )
   }
 
-  private readStock(kind: Kind): Question[] {
+  /** What two questions of a game never have in common: what is played or shown, whatever its question. */
+  private marks(question: Question): string[] {
+    const url = 'url' in question ? question.url : undefined
+    return [plainKey(question.key), ...(url ? [url] : []), ...(played(question) ? [this.titleOf(question)] : [])]
+  }
+
+  private marksOf(keys: Iterable<string>) {
+    return new Set([...keys].flatMap((key) => {
+      const question = this.find(key)
+      return question && 'theme' in question ? this.marks(question) : plainKey(key)
+    }))
+  }
+
+  /** In the packs, used or not. */
+  private stocked(source: Source, levels: readonly number[]): Question[] {
     const { settings } = this.state
-    const used = this.used()
-    const questions = this.library.available(settings, kind, used, this.levels())
+    const clear = source === 'clear'
+    const known = this.library.available(settings, clear ? 'picture' : source, new Set(), levels)
+    return clear ? known.flatMap(({ key }) => this.library.get(settings.lang, clearKey(key)) ?? []) : known
+  }
+
+  private ownMusic(): AudioQuestion[] {
+    const { settings } = this.state
+    return isOn(settings, 'sound') ? [...this.ownTracks.values()].filter(this.library.wanted(settings)) : []
+  }
+
+  private readStock(kind: Source): Question[] {
     // A group of which a part has been played does not come back.
-    if (kind === 'pair') return this.unused(questions)
-    if (!isPlayed(kind)) return questions
-    const wanted = this.library.wanted(settings)
-    const own = [...this.ownTracks.values()].filter(
-      (one) => kind === 'music' && wanted(one) && !used.has(one.key),
-    )
+    const questions = this.unused(this.stocked(kind, this.levels()))
+    if (kind !== 'clear' && !isPlayed(kind)) return questions
+    const own = kind === 'music' ? this.unused(this.ownMusic()) as AudioQuestion[] : []
     // One track or one clip per title, from a file rather than online.
     const online = (one: PlayedQuestion) => Number(one.type === 'audio' && one.deezer !== undefined)
     // Of several questions on the same video or the same game, any may be the one that is kept.
-    const theirs = ['year', 'witness', 'videogame'].includes(kind) ? shuffle(questions) : questions
+    const theirs = ['year', 'witness', 'videogame', 'clear'].includes(kind) ? shuffle(questions) : questions
     const all = [...own, ...(theirs as PlayedQuestion[])].sort((a, b) => online(a) - online(b))
-    const titles = this.titlesOf(used)
+    const titles = new Set<string>()
     return all.filter((question) => {
       const title = this.titleOf(question)
       if (titles.has(title)) return false
       if (titled(question)) {
-        const { size } = this.titles(kind).own.get(question.theme)!
+        const { size } = this.titles(kind).own.get(shelf(question))!
         if (!question.wrong && size < leastTracks) return false
       }
       titles.add(title)
@@ -971,7 +998,7 @@ export class Game {
   }
 
   /** What can be offered as choices: the tracks or the clips already played included. */
-  private titles(kind: Kind) {
+  private titles(kind: Source) {
     // Neither the settings nor the tracks change during a game: they are read once.
     let titles = this.titlesByKind.get(kind)
     if (!titles) {
@@ -982,14 +1009,12 @@ export class Game {
     return titles
   }
 
-  private readTitles(kind: Kind, levels: readonly number[]): Titles {
-    const { settings } = this.state
-    const known = this.library.available(settings, kind, new Set(), levels)
-    const own = kind === 'music' ? [...this.ownTracks.values()].filter(this.library.wanted(settings)) : []
+  private readTitles(kind: Source, levels: readonly number[]): Titles {
+    const own = kind === 'music' ? this.ownMusic() : []
     const themes: Titles = new Map()
-    for (const question of [...known, ...own] as TitledQuestion[]) {
-      const titles = themes.get(question.theme) ?? new Map<string, TitledQuestion>()
-      themes.set(question.theme, titles)
+    for (const question of [...this.stocked(kind, levels), ...own] as TitledQuestion[]) {
+      const titles = themes.get(shelf(question)) ?? new Map<string, TitledQuestion>()
+      themes.set(shelf(question), titles)
       const title = this.titleOf(question)
       if (!titles.has(title)) titles.set(title, question)
     }
@@ -1069,12 +1094,13 @@ export class Game {
     state.lastTheme = theme ?? state.lastTheme
     state.round = { kind, theme, keys, index: 0, size: keys.length }
     if (state.pot === state.roundIndex) this.openPot(state.round)
+    if (!state.round.pot) this.welcome(state.round, this.size(kind))
     if (kind === 'ladder') {
       this.giveBack()
       state.round.climbs = Object.fromEntries(this.sides().map(({ id }) => [id, newClimb()]))
     }
     const { pot } = state.round
-    this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), pot, keys })
+    this.log('round', { round: state.roundIndex + 1, kind, theme, double: this.isDouble(), pot, keys: state.round.keys })
     this.deal()
     this.enter('intro', rules.phases.intro)
     this.events.prepare(this.questionView()!)
@@ -1202,14 +1228,26 @@ export class Game {
     const { settings, plan, roundIndex } = this.state
     if (!settings.duels) return false
     const next = this.kindOfRound(roundIndex + 1)
-    const needed = next === 'risk' ? this.size('risk') : 0
-    if (!next || this.available('risk').length <= needed) return false
+    if (!next) return false
+    const size = this.size('risk')
+    const left = this.available('risk').length
+    if (left === 0 || (next === 'risk' && left <= size && left <= size - this.guestsAhead())) return false
     const steps = this.rules.kinds.ladder.questions
     const ladder = plan.indexOf('ladder', roundIndex + 1)
     if (ladder < 0) return true
     // What it leaves to the rounds before the ladder. Without a whole ladder there is none to come.
     const before = plan.slice(roundIndex + 1, ladder).filter((kind) => kind === 'risk').length
-    return this.available('ladder').length !== steps + before * this.size('risk')
+    const spared = settings.guests ? guestsIn(this.rules, size) : 0
+    const after = this.available('ladder').length - steps
+    return after < before * (size - spared) || after > before * size
+  }
+
+  /** How many questions the next round, of *choose your risk*, will not take from those with choices. */
+  private guestsAhead(): number {
+    const { settings, pot, roundIndex } = this.state
+    // In a round of one theme, it depends on this theme, which may still be to choose.
+    if (!settings.mixed || pot === roundIndex + 1) return 0
+    return this.drawGuests('risk', null, [], guestsIn(this.rules, this.size('risk'))).length
   }
 
   /** Whom the last side can challenge: the best one first. */
@@ -1382,7 +1420,7 @@ export class Game {
     const { used, round, settings } = this.state
     const keys = [...used, ...(round?.keys ?? [])]
     const pictures = keys.flatMap((key) => {
-      const question = this.find(key)
+      const question = this.find(plainKey(key))
       return question?.type === 'picture' ? sameSubject(this.library, settings.lang, question) : []
     })
     return [...keys, ...pictures]
@@ -1626,13 +1664,14 @@ export class Game {
 
   /** Null: from every theme. `asked`: the questions of the round that are already played. */
   private drawQuestions(
-    kind: Kind,
+    kind: Source,
     theme: string | null,
     count: number,
     asked: string[] = [],
+    allowed: (question: Question) => boolean = () => true,
   ): string[] {
     const { level = null, history } = this.state
-    const pool = this.available(kind).filter((one) => theme === null || one.theme === theme)
+    const pool = this.available(kind).filter((one) => (theme === null || one.theme === theme) && allowed(one))
     const seen = new Map<string, number>()
     for (const { key } of history) {
       const past = this.themeOf(this.find(key))
@@ -1641,11 +1680,70 @@ export class Game {
     if (kind === 'pair') return drawGroup(pool, count, seen).map(({ key }) => key)
     return drawFrom(pool, count, {
       asked: asked.flatMap((key) => (this.find(key) as Question | undefined) ?? []),
-      level: everyLevel(kind) ? null : level,
+      level: kind !== 'clear' && everyLevel(kind) ? null : level,
       reach: this.rules.adaptive.reach,
       seen,
       rising: kind === 'risk',
     }).map(({ key }) => key)
+  }
+
+  /**
+   * Some questions of a round, from that one on, give their place to others, with a music, a picture or a
+   * video. `places`: of those drawn before, which these replace.
+   */
+  private welcome(round: Round, size: number, from = 0, places?: number[]) {
+    const { kind, theme } = round
+    const asked = round.keys.slice(0, from)
+    const guests = this.drawGuests(kind, theme, asked, places?.length ?? guestsIn(this.rules, size))
+    if (guests.length === 0) return
+    let own = this.drawQuestions(kind as Kind, theme, size - guests.length, [...asked, ...guests])
+    // Too few of its own questions: it is a shorter round, not one of music.
+    while (!places && guests.length > guestsIn(this.rules, own.length + guests.length)) guests.pop()
+    const questions = (keys: string[]) => keys.map((key) => this.find(key) as Question)
+    const mixed = mix(questions(own), questions(guests), kind === 'risk', places)
+    round.keys = [...asked, ...mixed.map(({ key }) => key)]
+  }
+
+  /** The kinds that a round welcomes, in turn. */
+  private drawGuests(kind: Kind | Interlude, theme: string | null, asked: string[], count: number): string[] {
+    const { settings } = this.state
+    if (!settings.guests || count === 0) return []
+    const seen = asked.map((key) => this.sourceOf(this.find(key), kind))
+    const times = (source: Source) => seen.filter((one) => one === source).length
+    const sources = shuffle(hosts[kind] ?? [])
+      .map((one): Source => (kind === 'risk' && one === 'picture' ? 'clear' : one))
+      .sort((a, b) => times(a) - times(b))
+    const guests: string[] = []
+    while (guests.length < count && sources.length > 0) {
+      const source = sources.shift()!
+      const round = [...asked, ...guests]
+      const [key] = this.drawQuestions(source, theme, 1, round, this.spare(round))
+      if (key === undefined) continue
+      guests.push(key)
+      sources.push(source)
+    }
+    return guests
+  }
+
+  private sourceOf(question: Playable | undefined, round = this.state.round!.kind): Source {
+    if (question?.type === 'game' && question.shows === 'picture') return 'clear'
+    return kindIn(round, question) as Kind
+  }
+
+  /** Is it neither in these questions, nor one that the rounds to come need? */
+  private spare(taken: string[]): (question: Question) => boolean {
+    const { plan, roundIndex, settings } = this.state
+    const marks = this.marksOf(taken)
+    const coming = plan.slice(roundIndex + 1).filter((kind) => waits(kind))
+    for (const kind of new Set(coming)) {
+      const left = this.available(kind).filter((one) => !this.marks(one).some((mark) => marks.has(mark)))
+      const needed = this.size(kind) * coming.filter((one) => one === kind).length
+      const themes = Map.groupBy(left, ({ theme }) => (settings.mixed ? '' : theme))
+      for (const questions of themes.values()) {
+        if (questions.length <= needed) for (const one of questions) for (const mark of this.marks(one)) marks.add(mark)
+      }
+    }
+    return (question) => !this.marks(question).some((mark) => marks.has(mark))
   }
 
   private themeOf(question: Playable | undefined): string | null {
@@ -1699,12 +1797,18 @@ export class Game {
     return this.find(this.state.current!.key)!
   }
 
-  private limit(deal = this.state.current?.deal) {
+  /** The kind of the running question, or of the next one: not that of its round when this one welcomes it. */
+  private kindAsked(): Kind | Interlude | undefined {
+    const { current, round } = this.state
+    return round?.kind && kindIn(round.kind, current ? this.find(current.key) : undefined)
+  }
+
+  private limit(deal = this.state.current?.deal, kind = this.kindAsked()!) {
     if (deal?.count) return chainTimes(this.rules, deal.count).limit
-    const { round, interlude } = this.state
+    const { interlude } = this.state
     const { kinds, minigames } = this.rules
     if (interlude?.kind === 'mini') return minigames.limits[interlude.game]
-    return kinds[round!.kind === 'duel' ? 'risk' : (round!.kind as Kind)].limit
+    return kinds[kind === 'duel' ? 'risk' : (kind as Kind)].limit
   }
 
   /** Seconds before the answers open: a chain of memory shows its questions, *what happens next* its scene. */
@@ -1712,7 +1816,7 @@ export class Game {
     const count = this.state.current!.deal?.count
     const question = this.question()
     if (question.type === 'witness') return question.cut - question.start
-    return count ? chainTimes(this.rules, count).reading : readingOf(this.rules, this.state.round!.kind)
+    return count ? chainTimes(this.rules, count).reading : readingOf(this.rules, this.kindAsked()!)
   }
 
   /** Draws the order of the choices or of the items, once: every screen shows the same one. */
@@ -1744,7 +1848,7 @@ export class Game {
     } else if (question.type === 'flag') {
       deal = { choices: shuffle([question.answer, ...question.wrong]), two: [] }
     }
-    state.used.push(key)
+    state.used.push(...new Set([key, plainKey(key)]))
     state.current = {
       id: state.nextId++,
       key,
@@ -1760,13 +1864,13 @@ export class Game {
   }
 
   private otherTitles(question: TitledQuestion): string[] {
-    const { settings, used, round } = this.state
-    const { own, all } = this.titles(round!.kind as Kind)
+    const { settings, used } = this.state
+    const { own, all } = this.titles(this.sourceOf(question))
     const known = (one: TitledQuestion) => this.library.known(settings.lang, one)
     const right = this.titleOf(question)
     const played = this.titlesOf(used)
-    const playable = own.get(question.theme)
-    const titles = [...all.get(question.theme)!].flatMap(([title, one]): Title[] => {
+    const playable = own.get(shelf(question))
+    const titles = [...all.get(shelf(question))!].flatMap(([title, one]): Title[] => {
       if (title === right) return []
       const label = labelOf(one)
       const rank = played.has(title) ? 2 : playable?.has(title) ? 0 : 1
@@ -1814,7 +1918,7 @@ export class Game {
   /** The admin has said that the music is on their computer, and has not chosen its folder. */
   private waitsForFolder(): boolean {
     const { settings, tracks } = this.state
-    return !!settings.ownMusic && settings.kinds.includes('music') && !tracks?.length
+    return !!settings.ownMusic && canCome(settings, 'music') && !tracks?.length
   }
 
   private plan(): Kind[] {
@@ -1824,7 +1928,7 @@ export class Game {
 
   private needsTrack(): boolean {
     const { current } = this.state
-    if (!waits(this.state.round?.kind) || !current) return false
+    if (!waits(this.kindAsked()) || !current) return false
     return !(this.track?.id === current.id && this.track.ok)
   }
 
@@ -1834,7 +1938,7 @@ export class Game {
     const { state, rules } = this
     const { readyWait, trackWait, clipWait } = rules.network
     // An advertisement may come before a clip.
-    const most = isClip(state.round!.kind) ? clipWait : trackWait
+    const most = isClip(this.kindAsked()) ? clipWait : trackWait
     if (state.endsAt! < this.loadingSince + most * 1000) {
       this.enterUntil('loading', this.loadingSince + Math.max(readyWait, most) * 1000)
     } else {
@@ -1846,8 +1950,7 @@ export class Game {
   /** Said by the main screen: a failure as early as the reveal before, a success once it matters. */
   markTrack(id: number, ok: boolean, start?: number) {
     const { state } = this
-    const kind = this.state.round?.kind
-    if (!waits(kind) || state.current?.id !== id) return
+    if (!waits(this.kindAsked()) || state.current?.id !== id) return
     this.log(this.pictureView() ? 'picture' : 'excerpt', { question: id, key: state.current.key, ok, start }, ok && start === undefined ? 'debug' : 'info')
     if (state.phase === 'reading' || state.phase === 'question') {
       // Reloaded or stuck in the middle of the question: nobody hears or sees it any more.
@@ -1882,21 +1985,33 @@ export class Game {
     this.track = null
   }
 
-  /** Nobody has heard or seen it: another one, of the same kind, and theme if there is one, takes its place. */
+  /**
+   * Nobody has heard or seen it: another one, of the same kind, and theme if there is one, takes its place.
+   * In a round that only welcomes it, one of this round when there is none.
+   */
   private replaceTrack(failed = true) {
     const { state } = this
     const round = state.round!
     if (failed) this.failures++
-    const drawn = this.titlesOf(round.keys)
-    const theme = this.themeOf(this.find(round.keys[round.index]!))
-    const others = this.available(round.kind as Kind).filter(
-      (one) => !round.keys.includes(one.key) && !(played(one) && drawn.has(this.titleOf(one))),
-    )
-    const same = others.filter((one) => one.theme === theme)
+    const lost = this.find(round.keys[round.index]!) as Question
+    const source = this.sourceOf(lost)
+    const welcomed = source !== round.kind
+    const drawn = this.marksOf(round.keys)
+    const spare = welcomed ? this.spare(round.keys) : (one: Question) => !this.marks(one).some((mark) => drawn.has(mark))
+    const others = this.available(source).filter(spare)
+    const same = others.filter((one) => one.theme === lost.theme)
     const pool = same.length > 0 || round.theme !== null ? same : others
     const { level = null } = state
     const { reach } = this.rules.adaptive
-    const [other] = this.failures < maxFailures ? drawFrom(pool, 1, { level, reach }) : []
+    let [other] = this.failures < maxFailures ? drawFrom(pool, 1, { level, reach }) : []
+    if (!other && welcomed) {
+      this.failures = 0
+      const own = this.available(round.kind as Kind).filter(
+        (one) => !round.keys.includes(one.key) && [null, one.theme].includes(round.theme),
+      )
+      // As difficult, where the difficulty rises.
+      ;[other] = drawFrom(own, 1, { level: level ?? (lost.difficulty || null), reach })
+    }
     this.log('replaced', { question: state.current!.id, key: state.current!.key, by: other?.key ?? null })
     if (other) round.keys[round.index] = other.key
     else if (this.failures < maxFailures) round.keys.splice(round.index, 1)
@@ -1915,7 +2030,7 @@ export class Game {
   /** Where the main screen finds the excerpt of the running question, or of the next one. */
   private trackView(): TrackView | null {
     const { current, phase } = this.state
-    if (!isPlayed(this.state.round?.kind) || !current || !running.includes(phase)) return null
+    if (!isPlayed(this.kindAsked()) || !current || !running.includes(phase)) return null
     const question = this.question() as PlayedQuestion
     const { start = null } = question
     const { id } = current
@@ -1986,7 +2101,7 @@ export class Game {
 
   private enterLoading() {
     this.loadingSince = Date.now()
-    if (waits(this.state.round!.kind)) {
+    if (waits(this.kindAsked())) {
       const { current } = this.state
       if (this.track?.id === current!.id && !this.track.ok) return this.replaceTrack()
     }
@@ -2321,7 +2436,8 @@ export class Game {
     const asked: Asked = {
       id: current!.id,
       key: current!.key,
-      kind: round!.kind,
+      kind: this.kindAsked()!,
+      ...(this.kindAsked() !== round!.kind && { host: round!.kind as Kind }),
       double,
       deal: current!.deal,
       outcomes,
@@ -2454,7 +2570,7 @@ export class Game {
     )
     const outcomes = Object.values(asked.outcomes)
     const { difficulty } = state.settings
-    state.level = nextLevel(this.rules, difficulty, level, this.limit(asked.deal), outcomes, silent.length)
+    state.level = nextLevel(this.rules, difficulty, level, this.limit(asked.deal, asked.kind), outcomes, silent.length)
     asked.shift = state.level - level
     if (!asked.shift) return
     this.redraw(state.round!.index + 1)
@@ -2477,7 +2593,9 @@ export class Game {
       round.kind === 'flags'
         ? this.drawFlags(count, asked)
         : this.drawQuestions(round.kind as Kind, round.theme, count, asked)
+    const places = round.keys.slice(from).flatMap((key, i) => (kindIn(round.kind, this.find(key)) === round.kind ? [] : i))
     round.keys = [...asked, ...others]
+    this.welcome(round, count, from, places)
   }
 
   /** Gives a side what its answers are worth. */
@@ -2523,7 +2641,7 @@ export class Game {
     if (readSudoku(key) || readLetters(key) || readMini(key) || this.ownTracks.has(key)) return
     if (this.find(key)?.type === 'flag' && !isStory(key)) return
     const right = outcomes.filter(({ verdict }) => verdict === 'right' || verdict === 'close')
-    this.events.asked(key, times * outcomes.length, times * right.length)
+    this.events.asked(plainKey(key), times * outcomes.length, times * right.length)
   }
 
   private cancel(side: Side, asked: Asked) {
@@ -3358,7 +3476,7 @@ export class Game {
       answer: inClear(answer, asked.deal) ?? undefined,
       reason,
     })
-    flags[by] = this.events.flagged(asked.key, reason, flags[by], answer && inWords(answer, asked.deal))
+    flags[by] = this.events.flagged(plainKey(asked.key), reason, flags[by], answer && inWords(answer, asked.deal))
   }
 
   private stepsOf({ key, deal }: Pick<Asked, 'key' | 'deal'>) {
@@ -3410,7 +3528,7 @@ export class Game {
     const { state } = this
     if (!state.current || !state.round) return null
     const question = this.question()
-    const { kind } = state.round
+    const kind = this.kindAsked()!
     const { deal } = state.current
     return {
       id: state.current.id,
@@ -3509,11 +3627,12 @@ export class Game {
 
   options(): Options {
     const { settings, plan } = this.state
-    const { kinds, teams, actions, lastDouble, rounds, mixed = false, games = false, duels = false, tokens = false, pot = false, star = false } = settings
+    const { teams, actions, lastDouble, rounds, mixed = false, games = false, duels = false, tokens = false, pot = false, star = false } = settings
+    const kinds = settings.kinds.filter((kind) => canCome(settings, kind))
     // The plan is made at the start; nothing is doubled in a game of one round.
     // Nor is there a ranking before another round.
     const several = (plan.length || rounds) > 1
-    return { kinds, teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several, tokens, pot: pot && (plan.length > 0 ? this.state.pot !== undefined && (this.mainRound()?.pot || this.sides().length >= leastSides) : kinds.some((kind) => potKinds.includes(kind))),
+    return { kinds, guests: guestKinds(settings), teams, actions, lastDouble: lastDouble && several, mixed, games, duels: duels && several, tokens, pot: pot && (plan.length > 0 ? this.state.pot !== undefined && (this.mainRound()?.pot || this.sides().length >= leastSides) : kinds.some((kind) => potKinds.includes(kind))),
       star: star && (plan.length > 0 ? !!this.state.star : hasRankings(this.rules, rounds)) }
   }
 
@@ -3532,7 +3651,7 @@ export class Game {
         kind: revealed.kind,
         theme: themeless(revealed.kind) ? null : this.themeOf(source),
         text: source.text,
-        limit: this.limit(revealed.deal),
+        limit: this.limit(revealed.deal, revealed.kind),
         ...(source.type === 'choice' && { choices: revealed.deal!.choices }),
         ...this.shown(source, revealed.deal),
         ...(source.type === 'flag' && this.flagView(source, revealed.id!, revealed.deal!, true)),
@@ -3576,6 +3695,7 @@ export class Game {
       solution,
       actions: revealed && this.actionViews(revealed),
       ladder: this.ladderView(),
+      loads: state.phase === 'loading' ? this.kindAsked()! : null,
       nextKind: state.phase === 'ranking' || (state.phase === 'reveal' && this.playsBetween()) ? this.kindOfRound(state.roundIndex + 1) : null,
       themeChoice: state.phase === 'ranking' ? state.themeChoice : null,
       plan: state.phase === 'plan' ? this.steps() : null,

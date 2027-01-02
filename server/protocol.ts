@@ -1,5 +1,6 @@
 import { roomCode } from '../shared/ballot.ts'
 import { longestWord, perLetter } from '../shared/letters.ts'
+import { media } from '../shared/media.ts'
 import { notices, vibrates } from '../shared/messages.ts'
 import { breakSteps, longestChain } from '../shared/rules.ts'
 import { longestName, tierListModes } from '../shared/tier-list.ts'
@@ -159,8 +160,10 @@ export const gameSettings = object({
   tokens: { type: 'boolean' },
   pot: { type: 'boolean' },
   star: { type: 'boolean' },
+  media: list({ enum: media }, media.length),
+  guests: { type: 'boolean' },
   questions,
-}, ['without', 'ownMusic', 'mixed', 'adaptive', 'breaks', 'games', 'duels', 'tokens', 'pot', 'star', 'questions'])
+}, ['without', 'ownMusic', 'mixed', 'adaptive', 'breaks', 'games', 'duels', 'tokens', 'pot', 'star', 'media', 'guests', 'questions'])
 
 export const maxTracks = 500
 /** The files of the admin's folder: their names only. */

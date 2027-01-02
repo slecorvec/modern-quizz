@@ -118,6 +118,45 @@ function arrange(drawn: Question[], before: Question | undefined, rising: boolea
   return arranged
 }
 
+/** Every way to choose that many places among these, never two in a row. */
+function choices(places: number[], count: number): number[][] {
+  if (count === 0) return [[]]
+  return places.flatMap((place, i) => {
+    const after = places.slice(i + 1).filter((other) => other > place + 1)
+    return choices(after, count - 1).map((others) => [place, ...others])
+  })
+}
+
+/**
+ * Puts the questions that a round welcomes among its own: never the first one, nor two in a row, and where
+ * they disturb the order the least. `places`: those of the questions that they take the place of.
+ */
+export function mix(own: Question[], guests: Question[], rising: boolean, places?: number[]): Question[] {
+  const count = own.length + guests.length
+  const sorted = rising ? guests.toSorted((a, b) => a.difficulty - b.difficulty) : guests
+  const from = places ?? [...Array(count).keys()].slice(1)
+  const mixed = shuffle(choices(from, guests.length)).map((chosen) => {
+    const left = [...own]
+    return Array.from({ length: count }, (_, i) => {
+      const at = chosen.indexOf(i)
+      return at < 0 ? left.shift()! : sorted[at]!
+    })
+  })
+  /** How far from the easiest to the hardest: a track without a level suits them all. */
+  const disorder = (list: Question[]) => {
+    let sum = 0
+    for (const [i, { difficulty }] of list.entries()) {
+      for (const after of list.slice(i + 1)) {
+        if (after.difficulty && difficulty > after.difficulty) sum += difficulty - after.difficulty
+      }
+    }
+    return sum
+  }
+  const alike = (list: Question[]) =>
+    list.filter((one, i) => i > 0 && one.theme === list[i - 1]!.theme).length
+  return [(list: Question[]) => (rising ? disorder(list) : 0), alike].reduce(least, mixed)[0]!
+}
+
 /** Blind test and film clips: a title that can be offered as a wrong choice. */
 export interface Title {
   question: TitledQuestion

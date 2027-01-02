@@ -1,6 +1,7 @@
 import { QuizClient, type Socket } from '../../../shared/client.ts'
 import type {
   AdminAction,
+  CommonView,
   ErrorCode,
   HostView,
   Notice,
@@ -8,7 +9,7 @@ import type {
   PlayerView,
 } from '../../../shared/messages.ts'
 import type { Rules } from '../../../shared/rules.ts'
-import type { Answer, Purchase, Use } from '../../../shared/types.ts'
+import type { Answer, Kind, Purchase, Use } from '../../../shared/types.ts'
 import { device } from './device.ts'
 import { i18n, recall, remember, t } from './i18n.svelte.ts'
 import { loadFlags } from './pictures.svelte.ts'
@@ -42,6 +43,11 @@ export async function loadInfo() {
 export const publicInfo = () => info
 export const themeName = (id: string) =>
   info?.themes.find((theme) => theme.id === id)?.[i18n.lang] ?? id
+/** What kind of question it is, when its round has welcomed it from another one. */
+export const guestName = ({ round, question, interlude, duel }: CommonView) => {
+  if (!round || !question || interlude || duel || question.kind === round.kind) return null
+  return question.shows === 'picture' ? t('clearPicture') : i18n.names.kinds[question.kind as Kind].name
+}
 export const subthemeName = (theme: string, sub: string) =>
   info?.themes
     .find(({ id }) => id === theme)

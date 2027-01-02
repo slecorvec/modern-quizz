@@ -199,6 +199,9 @@ With the [mystery star](spec.md#mystery-star) switched on. **[P]**
 - **[D]** Each option, level of difficulty, kind of round (with its rule), theme, sub-theme and pack explains
   what it does in a small box, when the mouse stays on it or the keyboard reaches it. **[P]** Escape closes
   it. It takes no click, and a finger never opens it, not to get in the way of a tap.
+- **[P]** *Music and sounds*, *pictures* and *videos* each have their [switch](spec.md#music-pictures-and-videos),
+  and a fourth one lets them come in the other rounds too; all are on at first. A kind of round made only of what
+  is off looks like one without questions. The folder of the admin is offered as long as a music can come.
 - **[D]** On a computer screen of 1600 × 900, the whole setup is visible without scrolling, **[P]** in the 760
   pixels that the browser leaves to the page.
 - **[P]** The packs, their licences and sources, rarely changed or read, are folded in one line, closed at

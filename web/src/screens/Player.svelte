@@ -44,7 +44,7 @@
   import { vibration } from '../lib/vibration.svelte.ts'
   import Vibrations from '../lib/Vibrations.svelte'
   import { i18n, number, ordinal, recall, remember, share, sharedOut, someOf, t } from '../lib/i18n.svelte.ts'
-  import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
+  import { guestName, publicInfo, Session, themeName } from '../lib/session.svelte.ts'
 
   // The address never changes without a new page.
   // svelte-ignore state_referenced_locally
@@ -672,9 +672,9 @@
           <span class="progress">{@render at()}{t('question', { n: view.progress.index + 1, total: view.progress.total })}</span>
         </span>
         <!-- The theme of a whole round is given at its intro. -->
-        {#if !view.round?.theme && question?.theme}
-          <small class="own-theme">{themeName(question.theme)}</small>
-        {/if}
+        {const own = $derived(view.round?.theme || !question?.theme ? null : themeName(question.theme))}
+        {const about = $derived([guestName(view), own].filter(Boolean).join(' · '))}
+        {#if about}<small class="own-theme">{about}</small>{/if}
       {:else if view.plan}
         {const total = $derived(view.plan.filter(({ kind }) => kind).length)}
         <b class="soft progress number">{total === 1 ? t('planRound1') : t('planRounds', { n: total })}</b>
@@ -756,12 +756,13 @@
     <section class="center">
       <h1>{t('paused')}</h1>
       {#if view.paused.auto}
+        {const asks = $derived(question?.kind ?? view.loads ?? view.round?.kind)}
         {const lacks = $derived(
-          view.round?.kind === 'picture'
+          asks === 'picture'
             ? 'pausedPicture'
-            : view.round?.kind === 'videogame'
+            : asks === 'videogame'
               ? 'pausedGame'
-            : isClip(view.round?.kind)
+            : isClip(asks)
               ? 'pausedClip'
               : 'pausedMusic',
         )}

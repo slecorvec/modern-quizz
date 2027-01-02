@@ -7,6 +7,7 @@
     sizeOf,
     sizesFor,
   } from '../../../shared/plan.ts'
+  import { canCome, isOn, media, type Medium } from '../../../shared/media.ts'
   import { breaksOf, defaultRules } from '../../../shared/rules.ts'
   import {
     difficulties,
@@ -55,6 +56,8 @@
         difficulty: number
         /** Of *this one, that one or both* only. */
         group?: number
+        /** Absent from a written question. */
+        medium?: Medium
         count: number
       }[]
     }[]
@@ -77,6 +80,8 @@
     teams: true,
     actions: true,
     ownMusic: false,
+    media: [...media],
+    guests: true,
     mixed: true,
     adaptive: true,
     games: true,
@@ -169,8 +174,8 @@
     for (const kind of kinds) byKind.set(kind, new Map())
     for (const pack of setup?.packs ?? []) {
       if (!settings.packs.includes(pack.name)) continue
-      for (const { lang, type, theme, sub, difficulty, count } of pack.counts) {
-        if (isOff(theme, sub)) continue
+      for (const { lang, type, theme, sub, difficulty, medium = null, count } of pack.counts) {
+        if (isOff(theme, sub) || !isOn(settings, medium)) continue
         const kind = kinds.find((k) => typeOf[k] === type)!
         const near = difficulty === 0 || everyLevel(kind) || levels.includes(difficulty)
         if (lang !== settings.lang || !near) continue
@@ -186,8 +191,8 @@
     const counts = new Map<string, number>()
     for (const pack of setup?.packs ?? []) {
       if (!settings.packs.includes(pack.name)) continue
-      for (const { lang, theme, sub, difficulty, count } of pack.counts) {
-        if (!sub || lang !== settings.lang) continue
+      for (const { lang, theme, sub, difficulty, medium = null, count } of pack.counts) {
+        if (!isOn(settings, medium) || !sub || lang !== settings.lang) continue
         if (difficulty > 0 && !levels.includes(difficulty)) continue
         counts.set(subKey(theme, sub), (counts.get(subKey(theme, sub)) ?? 0) + count)
       }
@@ -259,7 +264,7 @@
     if (questionless(kind)) return 1
     if (kind === 'ladder') return ladder
     // What is in the folder is only known once it is chosen, on the main screen.
-    if (kind !== 'music' || !settings.ownMusic) return known
+    if (kind !== 'music' || !settings.ownMusic || !isOn(settings, 'sound')) return known
     return Math.max(known, settings.themes.some((theme) => folderThemes.includes(theme) && !isOff(theme, rest)) ? 1 : 0)
   }
   /** What a game asks in all, with each of the three shortcuts. */
@@ -398,6 +403,31 @@
             {/each}
           </fieldset>
 
+          <fieldset>
+            <legend>{t('mediaIn')}</legend>
+            {#each media as medium (medium)}
+              <label class="chip" data-tip={t(`tipMedia_${medium}`)}>
+                <input
+                  type="checkbox"
+                  checked={isOn(settings, medium)}
+                  onchange={() => (settings.media = toggle(settings.media!, medium))}
+                />
+                {t(`media_${medium}`)}
+              </label>
+            {/each}
+            <label
+              class="chip"
+              data-tip={t('tipMediaGuests', {
+                risk: i18n.names.kinds.risk.name,
+                hints: i18n.names.kinds.hints.name,
+                estimate: i18n.names.kinds.estimate.name,
+              })}
+            >
+              <input type="checkbox" bind:checked={settings.guests} />
+              {t('mediaGuests')}
+            </label>
+          </fieldset>
+
           <div class="options">
             <label class="chip" data-tip={t('tipAdaptive')}>
               <input type="checkbox" bind:checked={settings.adaptive} />
@@ -453,7 +483,7 @@
               <input type="checkbox" bind:checked={settings.lastDouble} />
               {t('lastDouble')}
             </label>
-            {#if settings.kinds.includes('music')}
+            {#if canCome(settings, 'music')}
               <label class="chip" data-tip={t('tipOwnMusic')}>
                 <input
                   type="checkbox"
@@ -576,7 +606,7 @@
         </div>
         <div class="stack bottom">
           <div class="line end">
-            {#if settings.kinds.some((kind) => isClip(kind) && themesOf(kind) > 0)}
+            {#if kinds.some((kind) => isClip(kind) && canCome(settings, kind) && themesOf(kind) > 0)}
               <small>{t('fromYoutube')}</small>
             {/if}
             {#if minutes === 0}<strong>{t('notEnough')}</strong>{/if}

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { AdminAction } from '../../../shared/messages.ts'
+  import { canCome } from '../../../shared/media.ts'
   import { breaksOf, defaultRules, planTime, watchTime } from '../../../shared/rules.ts'
   import { hintsAt } from '../../../shared/scoring.ts'
   import { readTrack } from '../../../shared/tracks.ts'
-  import { isClip, isPlayed } from '../../../shared/types.ts'
+  import { isClip, isPlayed, type Kind } from '../../../shared/types.ts'
   import Actions from '../lib/Actions.svelte'
   import Axis from '../lib/Axis.svelte'
   import Badge from '../lib/Badge.svelte'
@@ -43,7 +44,7 @@
   import { music } from '../lib/music.svelte.ts'
   import { starPicture } from '../lib/star.svelte.ts'
   import { pictures } from '../lib/pictures.svelte.ts'
-  import { publicInfo, Session, themeName } from '../lib/session.svelte.ts'
+  import { guestName, publicInfo, Session, themeName } from '../lib/session.svelte.ts'
   import { sound } from '../lib/sound.svelte.ts'
 
   // The address never changes without a new page.
@@ -106,12 +107,12 @@
   // --- Blind test and clips
   const asked = $derived(phase !== 'reveal' && isPlayed(question?.kind) && !view?.picture ? question : null)
   /** A question with a video, not with a sound; a mini-game or a duel during the round has none. */
-  const filmed = $derived(isClip(view?.round?.kind) && !view?.interlude && !duel)
+  const filmed = $derived(isClip(question?.kind ?? view?.loads ?? view?.round?.kind) && !view?.interlude && !duel)
   const track = $derived(view?.track ?? null)
   const excerpt = $derived.by(() => {
     // What happens next: each scene has its own length.
     if (asked?.kind === 'witness') return track?.id === asked.id ? (track.length ?? 0) : 0
-    const kind = asked && view?.round?.kind
+    const kind = asked && (asked.kind as Kind)
     const own = kind && (publicInfo()?.rules ?? defaultRules).kinds[kind]
     return own && 'excerpt' in own ? own.excerpt : 0
   })
@@ -148,7 +149,7 @@
     // Unlike a sound, a video is seen while it loads: only when the game waits for it.
     if (track?.from !== 'youtube' || !audible || !waiting || clip.held || !clip.box) return
     const { kinds } = publicInfo()?.rules ?? defaultRules
-    const kind = view?.round?.kind
+    const kind = question?.kind ?? view?.loads
     const share = kind === 'film' || kind === 'year' ? kinds[kind].start : 0
     untrack(() => {
       const { id } = track
@@ -252,7 +253,7 @@
   const image = $derived(pictures.get(drawn?.id))
 
   const needsFolder = $derived(
-    !!view?.settings.ownMusic && view.settings.kinds.includes('music'),
+    !!view?.settings.ownMusic && canCome(view.settings, 'music'),
   )
   const lacksFolder = $derived(track?.from === 'local' && !music.chosen)
   const musicProblem = $derived(
@@ -457,6 +458,8 @@
         {#if duel.theme}<span class="theme">{themeName(duel.theme)}</span>{/if}
       {:else if view.round && playing}
         <span>{i18n.names.kinds[view.round.kind].name}</span>
+        {const guest = $derived(guestName(view))}
+        {#if guest}<b>{guest}</b>{/if}
         {const theme = $derived(view.round.theme ?? question?.theme)}
         {#if theme}<span class="theme">{themeName(theme)}</span>{/if}
         {#if view.round.double}<b class="double">{t('double')}</b>{/if}
@@ -480,9 +483,9 @@
       {#if filmed && phase && ['loading', 'reading', 'question', 'holding', 'sequel', 'reveal'].includes(phase)}
         <!-- Only an advertisement is worth a click, where the title is no secret. -->
         <Clip
-          cropped={view.round?.kind !== 'year' && phase !== 'sequel' && phase !== 'reveal'}
+          cropped={(question?.kind ?? view.loads) !== 'year' && phase !== 'sequel' && phase !== 'reveal'}
           away={!onScreen}
-          inert={view.round?.kind !== 'year' || phase !== 'loading'}
+          inert={view.loads !== 'year' || phase !== 'loading'}
         />
       {/if}
       {#if view.paused}

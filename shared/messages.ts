@@ -254,7 +254,10 @@ export interface TokenView {
 export type Options = Pick<
   Settings,
   'kinds' | 'teams' | 'actions' | 'lastDouble' | 'mixed' | 'games' | 'duels' | 'tokens' | 'pot' | 'star'
->
+> & {
+  /** Kinds that are not among these, whose questions come in other rounds. */
+  guests?: Kind[]
+}
 
 /** Somebody named in the summary of the game: a player, or a side. */
 export interface Named {
@@ -408,6 +411,8 @@ export interface CommonView {
   /** A duel comes, or may come, before the next question: actions do not apply to it. */
   duelAhead: boolean
   question: QuestionView | null
+  /** The kind of the question that is about to come: it may wait for a music, a picture or a video. */
+  loads: Kind | Interlude | null
   /** Set only once the question is closed. */
   solution: Solution | null
   /**

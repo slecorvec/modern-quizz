@@ -9,6 +9,7 @@ import fastifyStatic from '@fastify/static'
 import { Ajv } from 'ajv'
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { WebSocketServer, type WebSocket } from 'ws'
+import { mediumOf } from '../shared/media.ts'
 import type { ClientMessage, ErrorCode, ServerMessage } from '../shared/messages.ts'
 import { pictureHosts, posterHost } from '../shared/pictures.ts'
 import type { Question, Settings } from '../shared/types.ts'
@@ -319,14 +320,15 @@ export async function createApp(config: Config, library: Library, store: Store):
         for (const question of list) {
           const { type, theme, difficulty } = question
           const sub = library.subOf(lang, question) ?? ''
-          const key = `${type}|${theme}|${difficulty}|${sub}|${groupOf(question)}`
+          const key = `${type}|${theme}|${difficulty}|${sub}|${groupOf(question)}|${mediumOf(question) ?? ''}`
           counts.set(key, (counts.get(key) ?? 0) + 1)
         }
         return [...counts].map(([key, count]) => {
-          const [type, theme, difficulty, sub, group] = key.split('|')
+          const [type, theme, difficulty, sub, group, medium] = key.split('|')
           return {
             ...{ lang, type, theme, ...(sub && { sub }), difficulty: Number(difficulty), count },
             ...(group && { group: Number(group) }),
+            ...(medium && { medium }),
           }
         })
       }),

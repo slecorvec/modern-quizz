@@ -1,4 +1,5 @@
 import type { Category } from './letters.ts'
+import type { Medium } from './media.ts'
 import type { Puzzle } from './minigames.ts'
 import type { Sudoku } from './sudoku.ts'
 
@@ -185,7 +186,8 @@ export interface WitnessQuestion extends Filmed {
   wrong: string[]
 }
 export const clues = ['screenshot', 'artwork', 'logo', 'music', 'sound'] as const
-export type Clue = (typeof clues)[number]
+/** `picture`: a hidden picture, shown clear in *choose your risk*; in no pack. */
+export type Clue = (typeof clues)[number] | 'picture'
 /** Which video game: a clear picture, a logo that gets clearer, or a sound. One source, as `shows` wants. */
 export interface GameQuestion extends Common {
   type: 'game'
@@ -365,6 +367,10 @@ export interface Settings {
   pot?: boolean
   /** A picture uncovered from one ranking to the next. Absent: none, as in older games. */
   star?: boolean
+  /** What questions may have besides their text. Absent: everything, as in older games. */
+  media?: Medium[]
+  /** Some of these questions come in the other rounds too. Absent: no, as in older games. */
+  guests?: boolean
   /** Of a round of each kind, when it is not the one of the rules. */
   questions?: Partial<Record<Kind, number>>
 }
