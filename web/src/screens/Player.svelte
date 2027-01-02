@@ -1555,6 +1555,10 @@
     font-weight: 700;
     line-height: 1.1;
   }
+  /* As high as the theme beside it: the place in the game is just above. */
+  .own-theme .double {
+    padding-block: 0;
+  }
   /* Upright, a line of its own: long names do not fit next to the rest. */
   @media (orientation: portrait) {
     header:has(.own-theme) {
