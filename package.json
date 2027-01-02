@@ -47,7 +47,7 @@
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
     "git-cliff": "^2.14.2",
-    "svelte": "^5.63.0",
+    "svelte": "^5.64.0",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
     "uqr": "^0.1.3",
