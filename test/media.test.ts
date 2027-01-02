@@ -608,29 +608,93 @@ describe('the rest of the game', () => {
     expect(guestsOf(table)).toHaveLength(2)
   })
 
-  it('[MEDIA-18] a duel leaves enough to the next round', () => {
-    const nicks = ['Ana', 'Bob']
-    const offered = (count: number) => {
-      const some = withQuestions(library, (all) => all.filter((one) => one.type === 'clip' || one.type === 'truefalse' || (one.type === 'choice' && one.theme !== 'three' && place(one.key) < count / 2)))
-      for (let i = 0; i < 40; i++) {
-        const table = started({ nicks, library: some, settings: set({ kinds: ['truefalse', 'risk'], rounds: 2, duels: true }) })
-        if (table.state.plan[1] !== 'risk') {
-          table.game.dispose()
-          continue
-        }
-        setScore(table, 0, 100)
-        until(table, 'ranking')
-        return { table, can: table.game['canDuel']() }
+  describe('a duel leaves enough to the rounds to come', () => {
+    /** At the first ranking, with so many questions with choices, all at the level of the game. */
+    const at = (count: number, plan: Kind[], over: Partial<Settings> = {}, pot?: number) => {
+      let kept = 0
+      const some = withQuestions(library, (all) => all.filter((one) => one.type === 'clip' || one.type === 'truefalse' || (one.type === 'choice' && kept++ < count)))
+      const table = started({ nicks: ['Ana', 'Bob', 'Cleo'], library: some, settings: set({ kinds: ['truefalse'], rounds: plan.length, duels: true, ...over }) })
+      table.state.settings.kinds = [...new Set(plan)]
+      table.state.plan = plan
+      if (pot !== undefined) table.state.pot = pot
+      pass(table, 0.25)
+      setScore(table, 1, 100)
+      setScore(table, 2, 200)
+      for (let i = 0; i < 99 && phase(table) !== 'ranking'; i++) {
+        pass(table, 0.25)
+        table.game.admin({ do: 'next' })
       }
-      throw new Error('never in this order')
+      return table
     }
-    // Eight questions, of which two are clips.
-    const just = offered(6)
-    expect(just.can).toBe(false)
-    const more = offered(8)
-    expect(more.can).toBe(true)
-    toRound(more.table, 1)
-    expect(more.table.state.round!.keys).toHaveLength(8)
+    const offered = (table: Table) => table.game.hostView().last?.can.includes('duel') ?? false
+    /** The duel is played, then the round that had been announced. */
+    const played = (table: Table) => {
+      const { nextKind } = table.game.hostView()
+      expect(table.game.challenge(table.state.last!, table.ids[2]!)).toBeNull()
+      for (let i = 0; i < 99 && table.state.roundIndex < 1; i++) table.game.admin({ do: 'next' })
+      expect(table.events.log.mock.calls.filter(([name]) => name === 'duel-theme')).toHaveLength(1)
+      expect(table.state.round!.kind).toBe(nextKind)
+      return table.state.round!.keys
+    }
+
+    it('[MEDIA-18] the first round of its kind', () => {
+      // Eight questions, of which two are clips.
+      expect(offered(at(6, ['truefalse', 'risk']))).toBe(false)
+      const more = at(7, ['truefalse', 'risk'])
+      expect(offered(more)).toBe(true)
+      expect(played(more)).toHaveLength(8)
+    })
+
+    it('[MEDIA-18] another round of its kind, a shared pot, a round of one theme', () => {
+      // As if the first round had been one.
+      const again: Kind[] = ['risk', 'risk']
+      expect(at(8, again).game.hostView().nextKind).toBe('risk')
+      expect(offered(at(8, again))).toBe(false)
+      expect(offered(at(9, again))).toBe(true)
+      expect(played(at(9, again))).toHaveLength(8)
+      for (const [over, pot] of [[{ pot: true }, 1], [{ mixed: false }, undefined]] as const) {
+        for (const count of [7, 8]) expect(offered(at(count, ['truefalse', 'risk'], over, pot)), `${count} ${pot}`).toBe(false)
+        expect(offered(at(9, ['truefalse', 'risk'], over, pot))).toBe(true)
+      }
+    })
+
+    it('[MEDIA-18] a rising ladder after it', () => {
+      // Fifteen for the ladder, and six to eight for the round.
+      for (const count of [21, 22, 23]) expect(offered(at(count, ['truefalse', 'risk', 'ladder'])), `${count}`).toBe(false)
+      expect(offered(at(24, ['truefalse', 'risk', 'ladder']))).toBe(true)
+    })
+  })
+
+  it('[MEDIA-25] the double of a duel, and an action, on a music', () => {
+    const table = started({ nicks: ['Ana', 'Bob'], library: withOnly('audio'), settings: set({ actions: true }) })
+    reach(table, 'audio')
+    table.state.doubled = [{ side: table.ids[1]! }]
+    table.state.bought = [{ team: table.ids[0]!, do: 'steal', target: table.ids[1]!, free: false, by: table.ids[0]!, nick: 'Ana' }]
+    const before = everyone(table, score)
+    ask(table, [0, right, 1], [1, right, 1])
+    expect(everyone(table, gain)).toEqual([150 + 150, 300 - 150])
+    expect(everyone(table, score)).toEqual(before.map((points, i) => points + [300, 150][i]!))
+  })
+
+  it('[MEDIA-25] a round put in the place of another one', () => {
+    const table = started({ nicks: ['Ana', 'Bob'], library, settings: set({ kinds: ['truefalse'], rounds: 4, mixed: false }) })
+    table.state.settings.kinds = ['truefalse', 'flags', 'risk']
+    table.state.plan = ['truefalse', 'flags', 'risk', 'truefalse']
+    pass(table, 0.25)
+    setScore(table, 1, 100)
+    for (let i = 0; i < 99 && phase(table) !== 'ranking'; i++) {
+      pass(table, 0.25)
+      table.game.admin({ do: 'next' })
+    }
+    const last = table.ids[0]!
+    table.game.chooseRound(last, 'risk')
+    const theme = table.state.themeChoice!.options[1]!
+    table.game.chooseTheme(last, theme)
+    toRound(table, 1)
+    expect(table.state.round).toMatchObject({ kind: 'risk', theme })
+    expect(table.state.round!.keys).toHaveLength(8)
+    expect(guestsOf(table)).toHaveLength(2)
+    for (const key of table.state.round!.keys) expect(find(table, key).theme).toBe(theme)
   })
 
   it('[MEDIA-24] the kinds whose rules apply', () => {

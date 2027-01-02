@@ -1101,6 +1101,8 @@ export class Game {
               : this.drawQuestions(kind, theme, this.size(kind))
     state.roundIndex++
     state.themeChoice = null
+    // The next ranking names another one, or nobody.
+    state.last = null
     state.roundChoice = null
     state.lastTheme = theme ?? state.lastTheme
     state.round = { kind, theme, keys, index: 0, size: keys.length }
@@ -1255,9 +1257,11 @@ export class Game {
 
   /** How many questions the next round, of *choose your risk*, will not take from those with choices. */
   private guestsAhead(): number {
-    const { settings, pot, roundIndex } = this.state
+    const { settings, plan, pot, roundIndex } = this.state
     // In a round of one theme, it depends on this theme, which may still be to choose.
     if (!settings.mixed || pot === roundIndex + 1) return 0
+    // After the first round of a kind, another one takes its place without a full round of its own questions.
+    if (plan.indexOf('risk') !== roundIndex + 1) return 0
     return this.drawGuests('risk', null, [], guestsIn(this.rules, this.size('risk'))).length
   }
 
@@ -2892,6 +2896,15 @@ export class Game {
     this.events.changed()
   }
 
+  /** The side that was choosing has been removed. */
+  private forgetChoice() {
+    const { state } = this
+    const gone = (choice?: { chooser: string | null; chosen: string | null } | null) =>
+      !!choice && !choice.chosen && !this.sides().some(({ id }) => id === choice.chooser)
+    if (gone(state.roundChoice)) this.settleRound(state.roundChoice!.options[0]!.kind)
+    if (gone(state.themeChoice)) this.settleTheme()
+  }
+
   private settleTheme() {
     const choice = this.state.themeChoice!
     choice.chosen = shuffle(choice.options)[0]!
@@ -3028,6 +3041,7 @@ export class Game {
         this.dropEmptyTeams()
         this.forgetActions()
         this.forgetDuel()
+        this.forgetChoice()
         this.going.delete(action.player)
         this.checkProgress()
         break

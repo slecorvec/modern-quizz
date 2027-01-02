@@ -313,7 +313,8 @@ ahead as much as the others. To adjust after real games.
 - **[P]** Players who arrived after the start are not counted as last, nor is a side with nobody connected at
   that moment: the next one above is. The first of the ranking is never the last: when only it is left to
   count, nobody is last, the app draws the theme, and nobody has the actions again. Alone in the game, a side
-  still chooses its themes and rounds.
+  still chooses its themes and rounds. When the side that is choosing is removed from the game, the app picks at
+  once.
 - In the same simulation, this advantage brings the scores together: with the actions again at each round, the
   strongest team wins 78 % of games instead of 82 %, and the gap between the first and the last falls by a
   fifth (1950 points instead of 2490).
