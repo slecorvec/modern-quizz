@@ -573,6 +573,21 @@ it('[DUEL-31] the next gain, whatever comes next', () => {
   ask(ladder, [2, bool(true), 10])
   expect(gain(ladder, 2)).toBe(100)
 
+  // A second duel before the question that the first one doubles.
+  for (const pick of [wrong, right]) {
+    const twice = climbing()
+    duelWon(twice, 2)
+    ask(twice, [2, nothing, 2])
+    toRanking(twice, scores)
+    expect(challenge(twice, 0, 1)).toBeNull()
+    next(twice)
+    ask(twice, [0, right, 1], [2, pick, 2])
+    expect(doubled(twice)).toEqual(['Cleo'])
+    ask(twice, [2, bool(true), 10])
+    expect(gain(twice, 2)).toBe(100)
+    expect(played(twice)).toEqual([['Cleo', 'double', 'duel', 50]])
+  }
+
   const end = table({ nicks: four4, settings: { rounds: 2 } })
   end.state.plan = ['truefalse', 'ladder']
   toDuel(end, scores)
@@ -681,6 +696,27 @@ it('[DUEL-34] a cancelled question gives the double back, a cancelled duel takes
   }
 })
 
+it('[DUEL-34] a double of the last side, given back then used again by a cancelled duel', () => {
+  const own = risky()
+  // Cleo is the last one of the first round, where no duel is asked for.
+  toRanking(own, [200, 400, 100, 300])
+  expect(view(own, 2).freeAction).toBe(true)
+  next(own)
+  while (phase(own) !== 'reveal' || own.game['nextRound']() === 1) next(own)
+  scores.forEach((points, i) => setScore(own, i, points))
+  expect(use(own, 2, 'double')).toBeNull()
+  next(own)
+  challenge(own, 0, 1)
+  next(own)
+  duelWon(own, 2)
+  expect(view(own, 2).doubled).toMatchObject({ back: true })
+  own.game.admin({ do: 'skip' })
+  expect(view(own, 2).bought).toMatchObject({ do: 'double' })
+  ask(own, ...all())
+  expect(gain(own, 2)).toBe(200)
+  expect(view(own, 2).offer!.actions.double).toEqual({ left: 1, why: null })
+})
+
 it('[DUEL-35] survives a restart, and the end of its side', () => {
   const again = (own: Table) => {
     const back = reopen(own)
@@ -715,6 +751,7 @@ it('[DUEL-35] survives a restart, and the end of its side', () => {
   duelWon(gone, 2, 3)
   gone.game.admin({ do: 'remove', player: gone.ids[2]! })
   expect(doubled(gone)).toEqual(['Dan'])
+  expect(gone.state.doubled).toHaveLength(1)
   ask(gone, [3, right, 25])
   expect(played(gone)).toEqual([['Dan', 'double', 'duel', 100]])
   while (phase(gone) !== 'podium') next(gone)
@@ -1024,6 +1061,14 @@ it('[DUEL-16] cancelled, stopped, or hurried by the admin', () => {
   expect(phase(stopped)).toBe('podium')
   expect(everyone(stopped, score)).toEqual([100, 200, 300])
   expect(host(stopped).duel).toBeNull()
+  const after = table()
+  toQuestion(after)
+  ask(after, [2, right, 2])
+  next(after)
+  until(after, 'question')
+  expect(view(after, 2).doubled).not.toBeNull()
+  after.game.admin({ do: 'stop' })
+  expect(view(after, 2).doubled).toBeNull()
 
   const hurried = table()
   toDuel(hurried)

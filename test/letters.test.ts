@@ -821,7 +821,7 @@ describe('in a game', () => {
     expect([score(table, 0), score(table, 1)]).toEqual([220, 200])
   })
 
-  it('[BAC-28] no theme, no choice before it, and the free actions of the last side', () => {
+  it('[BAC-28] no theme, no choice before it, and the last side has its actions again', () => {
     for (let game = 0; game < 10; game++) {
       const table = lobby({
         nicks: ['Ana', 'Bob', 'Cleo'],

@@ -3038,7 +3038,7 @@ export class Game {
     }
     const actions = asked.actions ?? []
     asked.actions = []
-    this.giveBack(actions.filter(({ duel }) => !duel))
+    this.giveBack(actions)
     this.doubleNext(actions.flatMap(({ duel, team }) => (duel && this.nameOf(team) ? [team] : [])))
   }
 

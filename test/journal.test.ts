@@ -589,7 +589,7 @@ it('[LOG-12] the settings of the draw and of the difficulty', async () => {
   await app.close()
 })
 
-it('[LOG-12] the theme of each question, the level and the free action', () => {
+it('[LOG-12] the theme of each question, the level and the actions again', () => {
   const own = { mixed: true, adaptive: true, questions: { truefalse: 3 } }
   const table = written({
     nicks: ['Ana', 'Bob'],
