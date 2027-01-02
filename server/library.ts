@@ -5,6 +5,7 @@ import { normalise } from '../shared/typed.ts'
 import {
   difficulties,
   everyLevel,
+  filmed,
   langs,
   titled,
   typeOf,
@@ -35,6 +36,8 @@ export interface Pack {
   extracted?: string
   /** Where the files of its blind test and of its pictures are. */
   media?: string
+  /** It has posters of films that may come from TMDB, as files. */
+  posters?: boolean
   /** Questions by language. */
   questions: Record<string, Question[]>
 }
@@ -93,16 +96,17 @@ export class Library {
     const known = this.clear.get(`${lang}:${key}`)
     if (known) return known
     const question = this.get(lang, plainKey(key))
-    if (question?.type !== 'picture' || question.effect === 'brand' || question.tmdb !== undefined) return undefined
+    if (question?.type !== 'picture' || question.effect === 'brand') return undefined
+    if (question.tmdb !== undefined || question.poster) return undefined
     const shown: GameQuestion = { ...question, key, type: 'game', shows: 'picture' }
     this.clear.set(`${lang}:${key}`, shown)
     return shown
   }
 
-  /** The sound file or the picture of a question, when it is on the server. */
+  /** The sound, the video or the picture of a question, when it is on the server. */
   file(lang: string, key: string): string | null {
     const question = this.get(lang, plainKey(key))
-    if (question?.type !== 'audio' && question?.type !== 'picture' && question?.type !== 'game') return null
+    if (question?.type !== 'audio' && question?.type !== 'picture' && question?.type !== 'game' && !filmed(question)) return null
     const { media, file } = question as Partial<Pick<GameQuestion, 'media' | 'file'>>
     const name = media ?? file
     const pack = name && this.packs.find(({ questions }) => questions[lang]?.includes(question))
@@ -128,7 +132,7 @@ export class Library {
   titleOf(lang: string, question: PlayedQuestion): string {
     let title = this.titles.get(question)
     if (title === undefined) {
-      const name = titled(question) ? trackName(lang, question) : `youtube|${question.youtube}`
+      const name = titled(question) ? trackName(lang, question) : `video|${question.youtube ?? question.media}`
       this.titles.set(question, (title = this.tracks.get(name)?.key ?? name))
     }
     return title

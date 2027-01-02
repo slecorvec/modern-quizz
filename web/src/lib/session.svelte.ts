@@ -24,7 +24,7 @@ export interface PublicInfo {
   publicUrl: string | null
   themes: (Name & { subthemes?: Name[] })[]
   rules: Rules
-  /** Whether the server asks TMDB for the posters of films. */
+  /** Whether the posters of films may come from TMDB. */
   posters?: boolean
 }
 

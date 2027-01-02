@@ -155,7 +155,7 @@ async function serve(rules: Rules = quick, folder = temporary(), port = 0, setup
     host: '127.0.0.1',
     dataFolder: folder,
     packFolders: [],
-    musicFolder: '',
+    ...{ musicFolder: '', videosFolder: '', picturesFolder: '', folders: {}, problems: [] },
     webFolder: join(folder, 'none'),
     rules,
     keepDays: 30,
@@ -1953,6 +1953,37 @@ describe.concurrent('access', () => {
     host.client.send({ type: 'track', question: id, ok: true })
     await host.phase('reading')
     for (const text of phones[0].heard) expect(text).not.toMatch(/"track"|\.mp3/)
+  })
+
+  it('[OWN-08] a video of the server is for the main screen alone', async ({ expect }) => {
+    const [packs, videos] = [temporary(), temporary()]
+    writeFileSync(join(packs, 'themes.json'), '[{"id":"screen","fr":"S","en":"S"}]')
+    mkdirSync(join(packs, 'p'))
+    writeFileSync(join(packs, 'p', 'pack.json'), '{"title":"P","author":"A","licence":"0BSD"}')
+    const questions = ['Rocky', 'Alien', 'Vertigo', 'Heat', 'Jaws'].map((answer, i) => ({
+      ...{ id: `q${i}`, type: 'clip', theme: 'screen', difficulty: 1, text: 'What?', answer, status: 'checked' },
+      youtube: `video-0000${i}`,
+    }))
+    writeFileSync(join(packs, 'p', 'questions.fr.json'), JSON.stringify({ questions }))
+    for (const { id, answer } of questions.slice(0, 4)) writeFileSync(join(videos, `${id}.mp4`), `scene of ${answer}`)
+    const { library } = loadLibrary([packs], undefined, false, { videos })
+    const over: Partial<Settings> = { kinds: ['film'], themes: ['screen'], packs: ['my-videos'] }
+    const { app, code, key, host, phones } = await gather(['Ana'], over, quick, { library })
+    // The setup only speaks of YouTube for the pack that still plays from there.
+    const { packs: offered } = (await app.http.inject('/api/setup')).json<{ packs: { name: string; youtube: string[] }[] }>()
+    expect(offered.map(({ name, youtube }) => [name, youtube])).toEqual([['p', ['clip']], ['my-videos', []]])
+    host.admin({ do: 'start' })
+    await until(() => host.host!.track !== null, 'the track is known')
+    const { id, from, ref } = host.host!.track!
+    expect([from, ref]).toEqual(['video', null])
+    const ask = (admin?: string, question = id) =>
+      app.http.inject({ url: `/api/games/${code}/track/${question}`, headers: admin ? { 'x-quiz-key': admin } : {} })
+    const reply = await ask(key)
+    expect(reply).toMatchObject({ statusCode: 200, headers: { 'content-type': 'video/mp4' } })
+    expect(reply.body).toMatch(/^scene of \w+$/)
+    for (const admin of ['wrong', phones[0].key!, undefined]) expect((await ask(admin)).statusCode).toBe(403)
+    expect((await ask(key, id + 1)).statusCode).toBe(404)
+    for (const text of phones[0].heard) expect(text).not.toMatch(/"track"|\.mp4|scene of/)
   })
 
   /** A pack `p` with pictures only, from a folder of its own. */

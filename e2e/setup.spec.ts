@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { Library } from '../server/library.ts'
 import { offeredKinds, questionless } from '../shared/types.ts'
 import {
   choose,
@@ -490,4 +491,43 @@ test('[SETUP-17] a box never leaves a small screen, and a finger opens none', as
   await expect(option).toBeChecked()
   await phone.waitForTimeout(800)
   await expect(phone.getByRole('tooltip')).toHaveCount(0)
+})
+
+const nowhere = { MUSIC_DIR: '/nowhere', VIDEOS_DIR: '/nowhere' }
+const serverMedia = (page: Page) => page.getByLabel('Mes médias sont sur le serveur')
+
+withServer({ library: smallLibrary(), folders: nowhere })(
+  '[OWN-10] folders of the server that cannot be read: a warning, and nothing to tick',
+  async ({ page }) => {
+    await openSetup(page)
+    await expect(serverMedia(page)).toBeDisabled()
+    await expect(serverMedia(page)).not.toBeChecked()
+    await expect(page.getByText(/inaccessibles/)).toContainText('inaccessibles : musiques et vidéos.')
+    // The music of this computer does not depend on them.
+    await expect(page.getByLabel('Ma musique est sur cet ordinateur')).toBeEnabled()
+    await whole(page, 'setup-no-access')
+    await page.getByRole('button', { name: w.create }).click()
+    await expect(page.getByRole('button', { name: w.start })).toBeVisible()
+  },
+)
+
+const small = smallLibrary()
+const ownPack = { ...small.packs[0]!, name: 'my-videos', title: 'My videos' }
+withServer({ library: new Library(small.themes, [...small.packs, ownPack]), folders: { VIDEOS_DIR: import.meta.dirname } })(
+  '[OWN-10] the media of the server, all at once',
+  async ({ page }) => {
+    await openSetup(page)
+    await expect(serverMedia(page)).toBeChecked()
+    await expect(page.getByText(/inaccessibles/)).toHaveCount(0)
+    await page.locator('footer summary').click()
+    await serverMedia(page).uncheck()
+    await expect(page.getByLabel('My videos')).not.toBeChecked()
+    await serverMedia(page).check()
+    await expect(page.getByLabel('My videos')).toBeChecked()
+  },
+)
+
+test('[OWN-10] nothing about the folders of a server that has none', async ({ page }) => {
+  await openSetup(page)
+  await expect(serverMedia(page)).toHaveCount(0)
 })

@@ -1,8 +1,12 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
 import { miniGames } from '../shared/minigames.ts'
 import type { Kind, Question } from '../shared/types.ts'
 import { join, kindNames, openGame, shoot, stillPhases, whole, withServer, words, type Extra } from './helpers.ts'
+import { video } from './video.ts'
 
 const w = words.fr
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -1100,3 +1104,96 @@ for (const kind of ['film', 'witness'] as const) {
     await whole(cleo, `clip-actions-${kind}-phone`)
   })
 }
+
+/** The same rounds from files of the server: the real player of the browser, on a video of 24 s. */
+const folder = mkdtempSync(path.join(tmpdir(), 'quiz-videos-'))
+writeFileSync(path.join(folder, 'own.webm'), video(24))
+const filed = withServer({
+  library: new Library(
+    [{ id: 'screen', fr: 'Films et séries', en: 'Films and series' }],
+    [
+      {
+        ...{ name: 'my-videos', title: 'My videos', author: '', licence: '', media: folder },
+        questions: {
+          fr: films.flatMap((answer, i): Question[] => {
+            const written = { theme: 'screen', difficulty: 1, text: `Question ${i}`, answer: 'Danube', wrong: ['Rhin', 'Elbe', 'Oder'] }
+            const one = { theme: 'screen', difficulty: 1, media: 'own.webm', youtube: `film-00000${i}` }
+            return [
+              { ...written, key: `my-videos/c-${i}`, type: 'choice' },
+              { ...one, key: `my-videos/f-${i}`, type: 'clip', text: asked, answer },
+              {
+                ...{ ...one, key: `my-videos/w-${i}`, type: 'witness', text: 'Et ensuite ?', answer: 'Il sonne' },
+                ...{ wrong: ['Il dort', 'Il miaule', 'Il repart'], start: 0, cut: 9, end: 14 },
+              },
+            ]
+          }),
+        },
+      },
+    ],
+  ),
+  rules: {
+    phases: { ...stillPhases, resume: 1 },
+    kinds: { film: { questions: 2, limit: 40, excerpt: 10 }, witness: { questions: 2 }, risk: { questions: 3 } },
+  },
+})
+const own = (page: Page) => page.locator('main video')
+const state = (page: Page) =>
+  own(page).evaluate((video: HTMLVideoElement) => ({ time: video.currentTime, paused: video.paused, muted: video.muted }))
+
+filed('[OWN-07] a film clip from a file of the server, without YouTube', async ({ browser }) => {
+  const { host, ana, requests } = await open(browser, 'film')
+  await begin(host)
+  await expect(heading(host)).toHaveText(asked)
+  await expect(own(host)).toBeVisible()
+  expect(await state(host)).toEqual({ time: 0, paused: true, muted: false })
+  await next(host)
+  await answering(ana)
+  await expect.poll(async () => (await state(host)).time, { timeout: 15_000 }).toBeGreaterThan(5)
+  await expect.poll(async () => (await state(host)).paused, { timeout: 15_000 }).toBe(true)
+  const { time } = await state(host)
+  expect(time).toBeGreaterThan(9.5)
+  expect(time).toBeLessThan(10.6)
+  await expect(own(host)).toBeHidden()
+  expect(requests).toEqual([])
+})
+
+filed('[MEDIA-27] a film from a file of the server, in choose your risk', async ({ browser }) => {
+  const { host, ana, requests } = await open(browser, 'risk', { without: ['Jouer en équipes'], guests: true })
+  await begin(host)
+  let clips = 0
+  for (let n = 1; n <= 3; n++) {
+    await expect(host.getByText(`Question ${n}/3`)).toBeVisible()
+    await expect(heading(host)).toBeVisible()
+    const filmed = (await heading(host).innerText()) === asked
+    await next(host)
+    await answering(ana)
+    if (filmed) {
+      clips++
+      await expect(own(host)).toBeVisible()
+      await expect.poll(async () => (await state(host)).time, { timeout: 15_000 }).toBeGreaterThan(2)
+    } else await expect(own(host)).toHaveCount(0)
+    await button(ana, w.pass).click()
+    await expect(host.getByText(w.answer)).toBeVisible()
+    if (n < 3) await next(host)
+  }
+  expect(clips).toBe(1)
+  expect(requests).toEqual([])
+})
+
+filed('[OWN-07] what happens next from a file of the server: the scene, then its sequel', async ({ browser }) => {
+  const { host, ana, requests } = await open(browser, 'witness')
+  await begin(host)
+  await expect(own(host)).toBeVisible()
+  await expect.poll(async () => (await state(host)).time, { timeout: 15_000 }).toBeGreaterThan(4)
+  await expect(button(ana, w.pass)).toBeEnabled({ timeout: 15_000 })
+  // Each page has its own clock: the phone may be ahead.
+  await expect.poll(async () => (await state(host)).paused).toBe(true)
+  const { time } = await state(host)
+  expect(time).toBeGreaterThan(8.5)
+  expect(time).toBeLessThan(9.6)
+  await button(ana, 'Il sonne').click()
+  await expect.poll(async () => (await state(host)).time, { timeout: 20_000 }).toBeGreaterThan(12)
+  await expect(host.locator('.solution')).toContainText('Il sonne', { timeout: 15_000 })
+  expect((await state(host)).time).toBeLessThan(14.6)
+  expect(requests).toEqual([])
+})

@@ -104,10 +104,15 @@ source.
 
 ## On the server
 
-With Docker Compose, put the excerpts in `my-music`, next to `compose.yaml`, then:
+With Docker Compose, put the excerpts in `my-music`, next to `compose.yaml`, and uncomment its line
+there. Then:
 
 ```sh
-docker compose restart
+docker compose up -d     # the first time
+docker compose restart   # after another change
 ```
 
 The log names the files that were left out. Five hundred excerpts take about 250 MB.
+
+`MUSIC_DIR` can also be a folder elsewhere, or on a NAS, whose access is
+[up to the administrator](own-media.md#a-folder-elsewhere-or-on-the-network).

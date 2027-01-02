@@ -765,6 +765,23 @@ A *picture* is a file of a pack, an address, or a film poster. The main screen s
 | PICT-22 | Play the logo of a brand | The blur only goes down, and is 6 % of the width at least until the reveal, where the logo is clear | R | e2e |
 | PICT-23 | Read the hidden pictures of the pack `decades` | All are logos, played as the one of a brand | S9, R | unit |
 
+## Your own media
+
+A *file* is named after the identifier of a question that plays or shows something online.
+
+| ID | Situation and action | Expected result | Spec | Level |
+| --- | --- | --- | --- | --- |
+| OWN-01 | Start the server with a folder of videos: one for each of four films, at any depth, one for a *what happens next*, one that matches no question, one of another format | The five questions leave their pack for *My videos*, in both languages; the instants count from the start of the file; the two others are reported | S9 | unit |
+| OWN-02 | The same with pictures: of Steam, of a game, a poster without a key of TMDB, one named after a question that plays a sound | In *My pictures*, and no address is left for the main screen; the last one is reported | S9 | unit |
+| OWN-03 | Without the folders; with each of the four variables that names a missing folder, then a file; with a folder in the data folder | Nothing changes, nothing is reported; the server starts without them, the log names each variable once; the folder is read | S9, I | unit |
+| OWN-04 | A pack with videos in its `media` folder; with `youtube` too, with neither, a missing file, a path out of the folder | Played, at the instants of the file; each fault is reported and leaves out only its question | S9, K | unit |
+| OWN-05 | Cut the films of a library: named by file, by folder, in another language, the sequels in a folder named after a film that is wanted, an extra in the folder of another, an unreadable one, one too short; again | One excerpt per film found, under the name that the server reads; the others and what is not a film are listed; nothing is made twice | S9 | unit |
+| OWN-06 | Copy the pictures online: one, a page in place of a picture, a poster with and without a key, a free one, a site that refuses twice | The pictures alone, the free one only when asked for; after two refusals, nothing more is asked | S9 | unit |
+| OWN-07 | Play a film, then a *what happens next*, from files | The video plays its excerpt, the scene then its sequel, and YouTube is never contacted | S9, S10 | e2e |
+| OWN-08 | Ask for the video of the running question with the game's key, a wrong key, a phone's, another question's number; ask what the setup needs | The file, then refusals; the phones learn nothing of it; only the pack that still plays from YouTube says so | S10 | network |
+| OWN-09 | Name a folder of videos without the permission to read it; one with such a folder inside | The server starts without it, and the log says why; only the files of the one inside are missing, and the log names it | S9, I | unit |
+| OWN-10 | Open the setup of a server that could not read two of its folders; that has a pack of its own media; that has no such folder | A warning names them, *Mes médias sont sur le serveur* is greyed and disabled, and the game can still be created; the button switches these packs on and off together; no button | S9, I | e2e |
+
 ## Which video game
 
 A *picture* is a screenshot, an artwork or a logo; a *sound* is a music or a sound of the game.
@@ -812,6 +829,8 @@ questions are those of the kind of the round. An engine test whose settings do n
 | MEDIA-23 | Play *four hints* with a hidden picture, on real screens | The picture is blurred, less and less, and its kind is said; the phone has the field of the answer. The next question shows its hints | S8, R | e2e |
 | MEDIA-24 | Read the rules on a phone with *choose your risk* alone, these questions welcomed, then not | The penalties and the bonus of speed name the kinds that can come; then, only the round | G3 | e2e |
 | MEDIA-25 | A music comes in *choose your risk*: a duel has doubled the next gain of a player who is right, and another one steals it. In rounds of one theme, the last side puts such a round in the place of *fun with flags*, then chooses its theme | The gain of the music is doubled, and half of it stolen. The round has its two welcomed questions, of that theme | S7, S8 | unit |
+| MEDIA-26 | In *choose your risk*, welcome what comes from folders of the server: films, people, posters | The films and the people come, clear, from their files, and nothing is asked online. A poster never comes | S8, S9, R | unit |
+| MEDIA-27 | The same with a film, on real screens | The video plays from its file, in its question only, and YouTube is never contacted | S8, S10 | e2e |
 
 ## Fun with flags
 
@@ -1072,7 +1091,7 @@ otherwise, and everybody answers in time.
 | PACK-02 | Check questions with 140 or 141 characters of text, 200 or 201 of explanation, difficulty 0, 1, 5 or 6, an unknown status, no identifier, two wrong choices, three hints, a text as the answer of a `truefalse` | 140, 200, 1 and 5 accepted; all others refused | K | unit |
 | PACK-03 | Put a valid pack folder, an invalid one and a zipped one in `packs` of the data folder, then restart | The valid one can be chosen and played. No invalid question is ever played; the log names the faulty pack | K, I | network |
 | PACK-04 | A pack has French and English questions with the same identifiers, and the three statuses | Only the language chosen at setup is used; all statuses can be drawn | S9, G3, K | unit |
-| PACK-05 | `PACKS_DIR` names a folder, a git clone, with a new pack, a pack named like one of ours, and a new theme. Then the folder cannot be read. Then it does not exist | The new pack is played, the other replaces ours, the theme exists, nothing else is reported. Then the log names the folder. Then the server refuses to start and names the folder | S9, K, I | unit |
+| PACK-05 | `PACKS_DIR` names a folder, a git clone, with a new pack, a pack named like one of ours, and a new theme. Then another folder of packs cannot be read. Then the one named does not exist | The new pack is played, the other replaces ours, the theme exists, nothing else is reported. Then the log names the folder. Then the server starts without it, and the log names the folder | S9, K, I | unit |
 | PACK-06 | Import from each source, from a saved answer of its site, into a new folder | Every question follows the format, in the right theme, with the source's licence, attribution and right answer. Dates are exact to the year. The right answer is never among the wrong choices, nor in the text of a *who* question | S9, K | unit |
 | PACK-07 | Correct one imported question, remove two others, add the text of one and the identifier of the other to `skip`, import again | The correction stays, removed questions do not return, none comes twice. The licence is the source's | S9, K | unit |
 | PACK-08 | Import questions that are too long, lack three wrong choices, have the same choice twice or a wrong choice that would pass for the right answer when typed, or are in the pack under another identifier | Left out and counted, with the reason | S9, K | unit |

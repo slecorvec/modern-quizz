@@ -45,8 +45,8 @@ phones can reach: without HTTPS, everything works except keeping the screens awa
 
 ### With Docker Compose
 
-1. Copy [`compose.yaml`](../compose.yaml) to the server, with empty `my-packs` and
-   `my-music` folders and a `.env` file next to it:
+1. Copy [`compose.yaml`](../compose.yaml) to the server, with an empty `my-packs`
+   folder and a `.env` file next to it:
 
    ```sh
    PUBLIC_URL=https://quiz.example.org
@@ -98,7 +98,7 @@ server, nor the machines around it. It also limits the requests of each address,
 cookies of the domain away from it, such as the session of a single sign-on. It takes Docker 28 or
 later, and Traefik in a container of the same server.
 
-1. Copy both files, with empty `my-packs` and `my-music` folders and this `.env` next to them:
+1. Copy both files, with an empty `my-packs` folder and this `.env` next to them:
 
    ```sh
    QUIZ_HOST=quiz.example.org
@@ -127,8 +127,9 @@ its limits: tell Traefik to trust it (`forwardedHeaders.trustedIPs`), set the `d
 | Variable | Default | Role |
 | --- | --- | --- |
 | `PUBLIC_URL` | address of the main screen | Address written in the QR code. |
-| `PACKS_DIR` | none | One more folder of [question packs](pack-format.md). Compose sets it. |
-| `MUSIC_DIR` | `music` in the data folder | Folder of [music](music.md) for the blind test. Compose sets it. |
+| `PACKS_DIR` | none | One more folder of [question packs](pack-format.md). Compose sets it. When a folder named here, or in the three variables below, cannot be read, the application [starts without it](own-media.md#a-folder-elsewhere-or-on-the-network) and the setup shows a warning. |
+| `MUSIC_DIR` | `music` in the data folder | Folder of [music](music.md) for the blind test. |
+| `VIDEOS_DIR`, `PICTURES_DIR` | `videos` and `pictures` in the data folder | Folders of [videos and pictures](own-media.md) that take the place of those online. |
 | `TMDB_KEY` | none | Key of TMDB, for the [film posters](#film-posters). Without it, there are no questions on posters. |
 | `KEEP_DAYS` | `30` | Days before a game nobody touches any more is deleted. |
 | `LOG_LEVEL` | `info` | What the [journal of the games](#journal-of-the-games) holds: `off`, `info` or `debug`. |
@@ -146,9 +147,15 @@ Put your packs, one folder each ([format](pack-format.md)), in the `my-packs` fo
 
 ## Your own music
 
-Put the files of the blind test in the `my-music` folder next to `compose.yaml`, under
-[names that say what they are](pack-format.md#a-folder-of-music), then `docker compose restart`.
+Put the files of the blind test in a `my-music` folder next to `compose.yaml`, under
+[names that say what they are](pack-format.md#a-folder-of-music), uncomment its line in
+`compose.yaml`, then `docker compose up -d`; after another change, `docker compose restart`.
 [music.md](music.md) says where to find them, and how to do with or without Deezer.
+
+## Your own videos and pictures
+
+The scenes, the film posters and the pictures of games that the app takes online can be files of
+yours, in `my-videos` and `my-pictures` folders, optional too: see [own-media.md](own-media.md).
 
 ## Without YouTube
 

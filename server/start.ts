@@ -10,7 +10,9 @@ export async function start(config: Config, warn = (text: string) => console.war
     config.packFolders,
     config.musicFolder,
     !!config.tmdbKey,
+    { videos: config.videosFolder, pictures: config.picturesFolder },
   )
+  for (const problem of config.problems) warn(`Folders: ${problem}`)
   for (const problem of problems) warn(`Packs: ${problem}`)
   const count = library.packs.reduce(
     (sum, { questions }) => sum + Object.values(questions).reduce((n, list) => n + list.length, 0),

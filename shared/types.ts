@@ -63,6 +63,12 @@ export const engineOf: Record<Kind, Engine> = {
 }
 /** Kinds whose questions wait for something that the main screen plays: a sound or a video. */
 export const clipKinds = ['film', 'year', 'witness'] as const satisfies readonly Kind[]
+/** The folders that the host may fill. */
+export const folderKinds = ['packs', 'music', 'videos', 'pictures'] as const
+export type FolderKind = (typeof folderKinds)[number]
+/** What the server found at startup; a folder that nobody set up is absent. */
+export type Folders = Partial<Record<FolderKind, 'read' | 'unreachable'>>
+
 export const isClip = (kind: Kind | Interlude | undefined) => clipKinds.some((one) => one === kind)
 /** `videogame`: a sound sometimes, a picture otherwise. */
 export const isPlayed = (kind: Kind | Interlude | undefined) => kind === 'music' || kind === 'videogame' || isClip(kind)
@@ -151,13 +157,17 @@ export interface AudioQuestion extends Common {
   /** In seconds. */
   start?: number
 }
-/** A video of YouTube, played online by the main screen. */
+/** A video that the main screen plays: one of YouTube, online, or a file of the server. */
 interface Filmed extends Common {
-  /** Its eleven characters. */
-  youtube: string
+  /** Its eleven characters. Kept beside `media` when a file takes its place. */
+  youtube?: string
+  /** In the media folder of the pack. It is the one played when both are there. */
+  media?: string
   /** In seconds; a share of the video by default, except in a witness question, which always says it. */
   start?: number
 }
+export const filmed = (question: { type: string } | undefined): question is ClipQuestion | YearQuestion | WitnessQuestion =>
+  question?.type === 'clip' || question?.type === 'year' || question?.type === 'witness'
 /** Film clips: what the video comes from. */
 export interface ClipQuestion extends Filmed {
   type: 'clip'
@@ -251,6 +261,8 @@ export interface PictureQuestion extends Common {
   url?: string
   /** Number of a film at TMDB: its poster. */
   tmdb?: number
+  /** Set by the server, which has the file of a poster: its title can be read on it. */
+  poster?: true
   effect?: 'blur' | 'silhouette' | 'brand'
   /** Author and licence, shown at the reveal. */
   credit?: string

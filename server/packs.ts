@@ -1,14 +1,16 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { basename, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Ajv } from 'ajv'
 import { allowedPicture } from '../shared/pictures.ts'
 import { readTrack, trackQuestion } from '../shared/tracks.ts'
 import { normalise } from '../shared/typed.ts'
 import {
+  filmed,
   isSound,
   langs,
   type AudioQuestion,
+  type ClipQuestion,
   type GameQuestion,
   type ListQuestion,
   type OrderQuestion,
@@ -44,6 +46,10 @@ export function questionFault(question: unknown): string | undefined {
     }
   }
   const { type } = question as Question
+  if (filmed(question as Question)) {
+    const { youtube, media } = question as Partial<ClipQuestion>
+    if ((youtube === undefined) === (media === undefined)) return '/ needs either youtube or media'
+  }
   if (type === 'list') {
     const { fits, intruder } = question as ListQuestion
     if (new Set([...fits, intruder].map(normalise)).size <= fits.length) {
@@ -89,9 +95,14 @@ export interface LoadReport {
 /**
  * Loads every pack of the given folders, and the folder of music when there is one. A bad question is
  * left out, never fatal. `posters`: the server can ask TMDB for them; without it, the questions that need
- * one do not exist.
+ * one do not exist. `own`: the folders whose files take the place of videos and pictures online.
  */
-export function loadLibrary(folders: string[], music?: string, posters = false): LoadReport {
+export function loadLibrary(
+  folders: string[],
+  music?: string,
+  posters = false,
+  own: { videos?: string; pictures?: string } = {},
+): LoadReport {
   const problems: string[] = []
   const themes = new Map<string, Theme>()
   const packs = new Map<string, Pack>()
@@ -120,8 +131,13 @@ export function loadLibrary(folders: string[], music?: string, posters = false):
       }
     }
   }
-  const own = music && loadMusic(music, problems)
-  if (own) packs.set(own.name, own)
+  for (const kind of ['videos', 'pictures'] as const) {
+    const folder = own[kind]
+    const pack = folder && takePlace(kind, folder, [...packs.values()], problems)
+    if (pack) packs.set(pack.name, pack)
+  }
+  const sounds = music && loadMusic(music, problems)
+  if (sounds) packs.set(sounds.name, sounds)
   for (const pack of packs.values()) {
     for (const [lang, questions] of Object.entries(pack.questions)) {
       pack.questions[lang] = questions.filter((question) => {
@@ -134,27 +150,97 @@ export function loadLibrary(folders: string[], music?: string, posters = false):
     }
   }
   const library = new Library([...themes.values()], [...packs.values()])
-  if (!own) return { library, problems }
-  for (const [lang, questions] of Object.entries(own.questions)) {
-    own.questions[lang] = questions.map((one) => library.withNames(lang, one as AudioQuestion))
+  if (!sounds) return { library, problems }
+  for (const [lang, questions] of Object.entries(sounds.questions)) {
+    sounds.questions[lang] = questions.map((one) => library.withNames(lang, one as AudioQuestion))
   }
   return { library: new Library(library.themes, library.packs), problems }
 }
 
+/** The files of a folder of media, at any depth. Null without a folder. */
+function filesIn(folder: string, problems: string[]): string[] | null {
+  const inside = (path: string): string[] | null => {
+    try {
+      return readdirSync(join(folder, path), { withFileTypes: true }).flatMap((entry) => {
+        const own = path + entry.name
+        if (entry.isDirectory()) return inside(`${own}/`) ?? []
+        // The explanations, and the lists of what the tools did not find.
+        return entry.name.startsWith('.') || /\.(?:md|txt)$/.test(own) ? [] : [own]
+      })
+    } catch (error) {
+      // One folder that cannot be read does not take the others away.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') problems.push((error as Error).message)
+      return null
+    }
+  }
+  return inside('')?.sort() ?? null
+}
+
+/** What a file of the server can take the place of; null for a question that has nothing online. */
+const ownMedia = {
+  videos: {
+    title: 'My videos',
+    files: /\.(?:mp4|m4v|webm)$/i,
+    /** The file holds the excerpt alone: its instants are counted from its start. */
+    local: (question: Question, media: string): Question | null => {
+      if (!filmed(question) || question.youtube === undefined) return null
+      if (question.type !== 'witness') return { ...question, media, start: undefined }
+      const { start, cut, end } = question
+      const from = (time: number) => Math.round((time - start) * 1000) / 1000
+      return { ...question, media, start: 0, cut: from(cut), end: from(end) }
+    },
+  },
+  pictures: {
+    title: 'My pictures',
+    files: /\.(?:jpe?g|png|webp)$/i,
+    local: (question: Question, file: string): Question | null => {
+      if (question.type === 'game') return question.url === undefined ? null : { ...question, file, url: undefined }
+      if (question.type !== 'picture' || (question.url ?? question.tmdb) === undefined) return null
+      const poster = question.tmdb === undefined ? {} : { poster: true as const }
+      return { ...question, ...poster, file, url: undefined, tmdb: undefined }
+    },
+  },
+}
+
+/**
+ * Files named after a question, `<id>.mp4` or `<id>.jpg`: that question leaves its pack for one of the
+ * server's own, which plays the file. The pack online can then be switched off without losing it.
+ */
+function takePlace(kind: keyof typeof ownMedia, folder: string, packs: Pack[], problems: string[]): Pack | null {
+  const { title, files, local } = ownMedia[kind]
+  const name = `my-${kind}`
+  const found = filesIn(folder, problems)
+  if (!found) return null
+  const byId = new Map<string, string>()
+  for (const path of found) if (files.test(path)) byId.set(basename(path, extname(path)), path)
+  const used = new Set<string>()
+  let posters = false
+  const questions: Pack['questions'] = {}
+  for (const pack of packs) {
+    for (const [lang, all] of Object.entries(pack.questions)) {
+      const own = (questions[lang] ??= [])
+      pack.questions[lang] = all.filter((question) => {
+        const id = question.key.slice(pack.name.length + 1)
+        const path = byId.get(id)
+        const key = `${name}/${id}`
+        const moved = path !== undefined && !own.some((one) => one.key === key) ? local(question, path) : null
+        if (!moved) return true
+        used.add(path!)
+        posters ||= question.type === 'picture' && question.tmdb !== undefined
+        own.push({ ...moved, key })
+        return false
+      })
+    }
+  }
+  const ignored = found.filter((path) => !used.has(path))
+  if (ignored.length > 0) problems.push(`${name}: ${ignored.length} files left out, for example ${ignored[0]!}`)
+  return used.size > 0 ? { name, title, author: '', licence: '', media: folder, posters, questions } : null
+}
+
 /** Sound files simply put in a folder: their names say what they are. */
 function loadMusic(folder: string, problems: string[]): Pack | null {
-  let files: string[]
-  try {
-    files = readdirSync(folder, { recursive: true, withFileTypes: true })
-      .filter((entry) => !entry.isDirectory() && !entry.name.startsWith('.'))
-      .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/'))
-      // The explanations, and what tools/music.ts did not find.
-      .filter((path) => !/\.(?:md|txt)$/.test(path))
-      .sort()
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') problems.push((error as Error).message)
-    return null
-  }
+  const files = filesIn(folder, problems)
+  if (!files) return null
   const name = 'my-music'
   const known = files.map((path) => ({ path, track: readTrack(path) }))
   const ignored = known.filter(({ track }) => !track)

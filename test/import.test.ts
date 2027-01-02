@@ -300,7 +300,7 @@ async function accepted(lang: 'fr' | 'en') {
   return Object.fromEntries(
     pack.questions[lang]!.map((question) => {
       const { youtube, answer, accept = [] } = question as ClipQuestion
-      return [youtube.replace(/_+$/, ''), { answer, accept }]
+      return [youtube!.replace(/_+$/, ''), { answer, accept }]
     }),
   )
 }

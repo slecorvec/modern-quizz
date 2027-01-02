@@ -48,6 +48,7 @@ import {
   isSound,
   isPlayed,
   everyLevel,
+  filmed,
   questionless,
   lifelines,
   themeless,
@@ -378,7 +379,7 @@ const shelf = ({ theme, text, ...question }: TitledQuestion) =>
   question.type === 'game' && question.shows === 'picture' ? `${theme}|${text}` : theme
 
 const played = (question: Playable | undefined): question is PlayedQuestion =>
-  !!question && (question.type === 'audio' || question.type === 'game' || 'youtube' in question)
+  !!question && (question.type === 'audio' || question.type === 'game' || filmed(question))
 
 interface Presence {
   lastSeen: number
@@ -970,7 +971,7 @@ export class Game {
     if (kind !== 'clear' && !isPlayed(kind)) return questions
     const own = kind === 'music' ? this.unused(this.ownMusic()) as AudioQuestion[] : []
     // One track or one clip per title, from a file rather than online.
-    const online = (one: PlayedQuestion) => Number(one.type === 'audio' && one.deezer !== undefined)
+    const online = (one: PlayedQuestion) => Number(one.media === undefined && ((one.type === 'audio' && one.deezer !== undefined) || filmed(one)))
     // Of several questions on the same video or the same game, any may be the one that is kept.
     const theirs = ['year', 'witness', 'videogame', 'clear'].includes(kind) ? shuffle(questions) : questions
     const all = [...own, ...(theirs as PlayedQuestion[])].sort((a, b) => online(a) - online(b))
@@ -2093,12 +2094,13 @@ export class Game {
     const question = this.question() as PlayedQuestion
     const { start = null } = question
     const { id } = current
-    if (question.type === 'witness') {
+    if (filmed(question)) {
+      const { media, youtube = null } = question
+      const source = media === undefined ? { from: 'youtube' as const, ref: youtube } : { from: 'video' as const, ref: null }
+      if (question.type !== 'witness') return { id, ...source, start }
       const { cut, end } = question
-      const [length, sequel] = [cut - question.start, end - cut]
-      return { id, from: 'youtube', ref: question.youtube, start, length, sequel }
+      return { id, ...source, start, length: cut - question.start, sequel: end - cut }
     }
-    if ('youtube' in question) return { id, from: 'youtube', ref: question.youtube, start }
     if (question.type === 'game' && !isSound(question.shows)) return null
     const { deezer, local } = question as AudioQuestion
     if (deezer !== undefined) return { id, from: 'deezer', ref: String(deezer), start }

@@ -247,6 +247,7 @@ describe('over real sockets', () => {
     const folder = mkdtempSync(join(tmpdir(), 'quiz-ballots-'))
     const config = {
       ...{ publicUrl: null, port: 0, host: '127.0.0.1', dataFolder: folder, packFolders: [], musicFolder: folder },
+      ...{ videosFolder: '', picturesFolder: '', folders: {}, problems: [] },
       ...{ webFolder: join(folder, 'none'), rules: mergeRules({ tierList: { grace: 0.3 } }), keepDays: 30 },
       ...{ logLevel: 'off', proxies: 0 },
     } satisfies Config

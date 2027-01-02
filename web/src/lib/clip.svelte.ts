@@ -1,4 +1,5 @@
 import type { TrackView } from '../../../shared/messages.ts'
+import { FilePlayer } from './file-player.ts'
 
 /** What is used of the IFrame API: https://developers.google.com/youtube/iframe_api_reference */
 interface Player {
@@ -34,6 +35,8 @@ const patience = 10_000
 const step = 1.1
 /** A time that stands still for that long: an advertisement, or a video that does not come. */
 const stuck = 3000
+/** A file longer than this, in seconds, is more than an excerpt: it does not start at the beginning. */
+const wholeVideo = 60
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 let api: Promise<Api> | null = null
@@ -59,9 +62,38 @@ const openApi = () =>
     document.head.append(script)
   })
 
+interface Events {
+  onReady: () => void
+  onError: () => void
+}
+const youtubePlayer = (Player: Api['Player'], place: HTMLElement, video: string, events: Events) =>
+  new Player(place, {
+    host: youtube,
+    videoId: video,
+    width: '100%',
+    height: '100%',
+    playerVars: {
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      rel: 0,
+      iv_load_policy: 3,
+      playsinline: 1,
+      origin: location.origin,
+    },
+    events,
+  })
+
+/** The excerpt that the server has, for the main screen only. */
+async function fileOf(id: number, code: string, key: string, signal: AbortSignal): Promise<Blob> {
+  const reply = await fetch(`/api/games/${code}/track/${id}`, { headers: { 'x-quiz-key': key }, signal })
+  if (!reply.ok) throw new Error('missing')
+  return reply.blob()
+}
+
 /**
- * Clips: the main screen starts each video, silent, before its question, then plays its excerpt from
- * the right instant. A single player at a time, never hidden while it runs.
+ * Clips: the main screen starts each video, of YouTube or of the server, silent, before its question,
+ * then plays its excerpt from the right instant. A single player at a time, never hidden while it runs.
  */
 class Clip {
   /** Where the player goes, given by its component. */
@@ -78,6 +110,8 @@ class Clip {
   private player: Player | null = null
   /** Changes with each video, so that the end of an old preparation changes nothing. */
   private turn = {}
+  /** Stops the download of a file that is no longer wanted. */
+  private download = new AbortController()
   private asked: number | null = null
   private broken = false
   /** Of the excerpt, in seconds of the video. */
@@ -91,20 +125,25 @@ class Clip {
 
   /**
    * `share`: where in the video the excerpt starts, when the track does not say it. False when it cannot
-   * be played; null when there is nothing new to say.
+   * be played; null when there is nothing new to say. `code` and `key`: of the game, for a file of the server.
    */
-  async load({ id, ref, start }: TrackView, share: number): Promise<boolean | null> {
+  async load({ id, from: source, ref, start }: TrackView, share: number, code: string, key: string): Promise<boolean | null> {
     if (id === this.asked || !this.box) return null
     this.drop()
     this.asked = id
     const { turn } = this
     const mine = () => this.turn === turn
     try {
-      const { Player } = await (api ??= openApi())
+      const file = source === 'video' ? await fileOf(id, code, key, this.download.signal) : null
+      const Player = file ? null : (await (api ??= openApi())).Player
       if (!mine()) return null
-      const player = await this.open(Player, id, ref!, mine)
+      const player = await this.open(
+        (place, events) => (file ? new FilePlayer(place, file, events) : youtubePlayer(Player!, place, ref!, events)),
+        id,
+        mine,
+      )
       if (!player) return null
-      const from = await this.warm(player, start, share, id, mine)
+      const from = await this.warm(player, start, (length) => (!file || (length > wholeVideo && length < Infinity) ? length * share : 0), id, mine)
       if (from === null) return null
       this.start = from
     } catch {
@@ -117,29 +156,14 @@ class Clip {
     return true
   }
 
-  private async open(Player: Api['Player'], id: number, video: string, mine: () => boolean) {
+  private async open(make: (place: HTMLElement, events: Events) => Player, id: number, mine: () => boolean) {
     const place = document.createElement('div')
     this.box!.replaceChildren(place)
     this.shown = id
     let ready = false
-    const player = (this.player = new Player(place, {
-      host: youtube,
-      videoId: video,
-      width: '100%',
-      height: '100%',
-      playerVars: {
-        controls: 0,
-        disablekb: 1,
-        fs: 0,
-        rel: 0,
-        iv_load_policy: 3,
-        playsinline: 1,
-        origin: location.origin,
-      },
-      events: {
-        onReady: () => (ready = true),
-        onError: () => mine() && (this.broken = true),
-      },
+    const player = (this.player = make(place, {
+      onReady: () => (ready = true),
+      onError: () => mine() && (this.broken = true),
     }))
     for (const late = performance.now() + patience; !ready; await wait(50)) {
       if (!mine()) return null
@@ -156,7 +180,7 @@ class Clip {
   private async warm(
     player: Player,
     start: number | null,
-    share: number,
+    startIn: (duration: number) => number,
     id: number,
     mine: () => boolean,
   ): Promise<number | null> {
@@ -178,7 +202,7 @@ class Clip {
       if (held || player.getPlayerState() !== running) continue
       const duration = player.getDuration()
       if (start === null && !(duration > 0)) continue
-      const from = start ?? duration * share
+      const from = start ?? startIn(duration)
       const time = player.getCurrentTime()
       const off = time - from - at
       if (sought && off > step && off < 5) {
@@ -263,6 +287,8 @@ class Clip {
   /** Nothing is left of the video. */
   drop() {
     this.turn = {}
+    this.download.abort()
+    this.download = new AbortController()
     try {
       this.player?.destroy()
     } catch {

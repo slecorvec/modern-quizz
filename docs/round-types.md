@@ -395,8 +395,8 @@ Pokémon. **[P]** The logos of the 1990s and the 2000s too, in the pack `decades
 what it is. See [which questions come where](spec.md#music-pictures-and-videos).
 
 - **[P]** They are the pictures of the packs of the [hidden picture](#hidden-picture): people, paintings, places,
-  animals, dishes, video games and Pokémon, in colour. Never a logo nor a poster, on which the answer can be
-  read.
+  animals, dishes, video games and Pokémon, in colour. Never a logo nor a poster, [files of the server](own-media.md)
+  included: the answer can be read on them.
 - **[P]** Limit, points and ways to answer of [which video game](#which-video-game). The wrong choices are
   the answers of other pictures with the same question and theme, chosen as in the
   [music blind test](#music-blind-test): four different answers are needed.
