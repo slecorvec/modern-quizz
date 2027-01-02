@@ -584,7 +584,7 @@ status, are in [pack-format.md](pack-format.md).
 - **[D]** Music and film clips are **never** in the repository; **[P]** freely licensed pictures
   can be, with their credit.
 - **[D]** Pictures under copyright (film posters, video games, Pokémon) are accepted if public online, but
-  never in the repository nor on the server. A pack only holds their address; the browser of the main screen
+  never in the repository. A pack only holds their address; the browser of the main screen
   loads them during the game, like the excerpts of Deezer, but for the [mystery star](#mystery-star), with
   free pictures only. **[P]** Four hosts are allowed, in the code: the two of Wikimedia (whole files, reduced
   copies), credited at the reveal, the files of GitHub, for the pictures of PokéAPI, and the public pictures
@@ -608,11 +608,19 @@ status, are in [pack-format.md](pack-format.md).
 - **[D]** The terms of Deezer, read on 2026-12-29, only allow excerpts through its own widget, which shows the
   title. The blind test departs from them, on the owner's decision, and so does **[P]** *which video game*;
   to respect them, switch their packs off, or delete `packs/deezer` and `packs/which-game`.
-- **[D]** Clips are played online, from YouTube, by the browser of the admin, whose settings apply (Premium,
-  ad blocker). Nothing is downloaded: a pack only holds the identifiers of videos. The terms of YouTube forbid
-  hiding any part of its player. *Film clips* and *what happens next*, unlike *year of a song*, crop it until
-  the answers are in, because the title would give the answer, on the owner's decision; to respect them, switch
-  their packs off or delete `packs/youtube-films` and `packs/youtube-next`.
+- **[D]** Clips are played online, from YouTube, by the browser of the admin, whose settings apply
+  (Premium, ad blocker). The app and its tools download none: a pack only holds the identifiers of
+  videos. The terms of YouTube forbid hiding any part of its player. *Film clips* and *what happens
+  next*, unlike *year of a song*, crop it until the answers are in, because the title would give the
+  answer, on the owner's decision; to respect them, switch their packs off or delete
+  `packs/youtube-films` and `packs/youtube-next`.
+- **[D]** Whatever a licence keeps out of the repository, and that the app takes online, can come
+  from a folder of the server instead: sounds, videos and pictures ([own-media.md](own-media.md)).
+  Its administrator fills it, answers for the rights, and gives the app access to it, on the server
+  or on the network: without the folder that it was told to read, the app starts all the same, and
+  the setup shows a warning. **[P]** A video or a picture has the identifier of its question as its
+  name, and its question then belongs to a pack of the server, *My videos* or *My pictures*: the
+  online packs can be switched off without losing it.
 - Before a public event, its organiser checks the rights: see
   [prior-art.md](prior-art.md#music-and-film-clips).
 
@@ -630,8 +638,9 @@ status, are in [pack-format.md](pack-format.md).
   and in no other: the host trusts it with the games that this browser administers. The server itself asks for
   the picture of the [mystery star](#mystery-star), to `upload.wikimedia.org` only, with nothing about the
   game or its players.
-- **[P]** The server gives its music files to the main screen of a game only, one at a time, when their
-  question comes. Anyone can create a game, though: prefer excerpts to whole songs.
+- **[P]** The server gives its files of music, videos and pictures to the main screen of a game
+  only, one at a time, when their question comes. Anyone can create a game, though: prefer excerpts
+  to whole songs or scenes.
 - **[P]** Session data are deleted automatically, 30 days after closing by default.
 - **[D]** Everything that happens in a game is written in its [journal](#journal). **[P]** With its nicknames,
   team names and answers, it is deleted after the same number of days as the game. It never holds the key of

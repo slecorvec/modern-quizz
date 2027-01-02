@@ -29,6 +29,7 @@ together, from S to D, blindly or in a tournament, with the votes of the phones.
 - [Game flow](docs/game-flow.md)
 - [Pack format](docs/pack-format.md)
 - [Music of the blind test](docs/music.md)
+- [Your own sounds, videos and pictures](docs/own-media.md)
 - [Acceptance tests](docs/acceptance-tests.md)
 - [Existing projects](docs/prior-art.md)
 

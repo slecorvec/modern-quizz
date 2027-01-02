@@ -53,7 +53,7 @@ export function sameSubject(library: Library, lang: string, star: PictureQuestio
   return library.packs
     .flatMap(({ questions }) => questions[lang] ?? [])
     .flatMap((one) =>
-      one.type === 'picture' && (one.url === star.url || names(one).some((name) => known.has(name))) ? one.key : [],
+      one.type === 'picture' && ((one.url !== undefined && one.url === star.url) || names(one).some((name) => known.has(name))) ? one.key : [],
     )
 }
 

@@ -123,10 +123,11 @@
   const listening = $derived(phase === 'question' && asked !== null && asked.kind !== 'witness')
   const audible = $derived(sound.on && !sound.blocked)
   const start = $derived(publicInfo()?.rules.kinds.music.start ?? 0)
+  const onVideo = ({ from }: { from: string }) => from === 'youtube' || from === 'video'
   $effect(() => {
     // The tab that has the sound loads the excerpt; the folder may be chosen later.
     void music.chosen
-    if (!track || track.from === 'youtube' || !audible) return
+    if (!track || onVideo(track) || !audible) return
     untrack(() => {
       const { id } = track
       void music.load(track, code, session.key, start).then((ok) => {
@@ -146,13 +147,13 @@
   })
   $effect(() => {
     // Unlike a sound, a video is seen while it loads: only when the game waits for it.
-    if (track?.from !== 'youtube' || !audible || !waiting || clip.held || !clip.box) return
+    if (!track || !onVideo(track) || !audible || !waiting || clip.held || !clip.box) return
     const { kinds } = publicInfo()?.rules ?? defaultRules
     const kind = view?.round?.kind
     const share = kind === 'film' || kind === 'year' ? kinds[kind].start : 0
     untrack(() => {
       const { id } = track
-      void clip.load(track, share).then((ok) => {
+      void clip.load(track, share, code, session.key).then((ok) => {
         if (ok === null) return
         // In the middle of its question, nothing can replace it any more.
         const over = !ok && phase !== 'loading'

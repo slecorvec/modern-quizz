@@ -21,6 +21,7 @@
     "changelog": "git-cliff --config .github/cliff.toml",
     "import": "node tools/import.ts",
     "journal": "node server/timeline.ts",
+    "media": "node tools/media.ts",
     "music": "node tools/music.ts",
     "words": "node tools/words.ts",
     "demo": "node demo/build.ts",
