@@ -403,31 +403,6 @@
             {/each}
           </fieldset>
 
-          <fieldset>
-            <legend>{t('mediaIn')}</legend>
-            {#each media as medium (medium)}
-              <label class="chip" data-tip={t(`tipMedia_${medium}`)}>
-                <input
-                  type="checkbox"
-                  checked={isOn(settings, medium)}
-                  onchange={() => (settings.media = toggle(settings.media!, medium))}
-                />
-                {t(`media_${medium}`)}
-              </label>
-            {/each}
-            <label
-              class="chip"
-              data-tip={t('tipMediaGuests', {
-                risk: i18n.names.kinds.risk.name,
-                hints: i18n.names.kinds.hints.name,
-                estimate: i18n.names.kinds.estimate.name,
-              })}
-            >
-              <input type="checkbox" bind:checked={settings.guests} />
-              {t('mediaGuests')}
-            </label>
-          </fieldset>
-
           <div class="options">
             <label class="chip" data-tip={t('tipAdaptive')}>
               <input type="checkbox" bind:checked={settings.adaptive} />
@@ -606,6 +581,30 @@
         </div>
         <div class="stack bottom">
           <div class="line end">
+            <fieldset class="media">
+              <legend>{t('mediaIn')}</legend>
+              {#each media as medium (medium)}
+                <label class="chip" data-tip={t(`tipMedia_${medium}`)}>
+                  <input
+                    type="checkbox"
+                    checked={isOn(settings, medium)}
+                    onchange={() => (settings.media = toggle(settings.media!, medium))}
+                  />
+                  {t(`media_${medium}`)}
+                </label>
+              {/each}
+              <label
+                class="chip"
+                data-tip={t('tipMediaGuests', {
+                  risk: i18n.names.kinds.risk.name,
+                  hints: i18n.names.kinds.hints.name,
+                  estimate: i18n.names.kinds.estimate.name,
+                })}
+              >
+                <input type="checkbox" bind:checked={settings.guests} />
+                {t('mediaGuests')}
+              </label>
+            </fieldset>
             {#if kinds.some((kind) => isClip(kind) && canCome(settings, kind) && themesOf(kind) > 0)}
               <small>{t('fromYoutube')}</small>
             {/if}
@@ -802,6 +801,9 @@
   .end button {
     margin-left: auto;
   }
+  .media {
+    font-size: 1rem;
+  }
   footer {
     display: grid;
     gap: 0.25rem;
@@ -895,10 +897,12 @@
         gap: 0.55rem;
       }
       /* The name of a short choice is on its line: a floating legend is laid out as any other element. */
-      .columns > .stack:first-child fieldset {
+      .columns > .stack:first-child fieldset,
+      .media {
         align-items: center;
       }
-      .columns > .stack:first-child legend {
+      .columns > .stack:first-child legend,
+      .media legend {
         float: left;
         margin: 0 0.35rem 0 0;
       }

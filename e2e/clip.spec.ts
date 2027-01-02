@@ -2,7 +2,7 @@ import { expect, type Browser, type Page } from '@playwright/test'
 import { Library } from '../server/library.ts'
 import { miniGames } from '../shared/minigames.ts'
 import type { Kind, Question } from '../shared/types.ts'
-import { join, openGame, shoot, stillPhases, whole, withServer, words, type Extra } from './helpers.ts'
+import { join, kindNames, openGame, shoot, stillPhases, whole, withServer, words, type Extra } from './helpers.ts'
 
 const w = words.fr
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -194,13 +194,15 @@ interface More {
   games?: boolean
   duels?: boolean
   tokens?: boolean
+  /** In the rounds of the other kinds. */
+  guests?: boolean
 }
 async function open(
   browser: Browser,
   kind: Kind,
-  { rounds = 1, without = ['Jouer en équipes'], games, duels, tokens }: More = {},
+  { rounds = 1, without = ['Jouer en équipes'], games, duels, tokens, guests }: More = {},
 ) {
-  const wanted: Extra[] = tokens ? ['tokens'] : []
+  const wanted: Extra[] = [...(tokens ? ['tokens' as const] : []), ...(guests ? ['guests' as const] : [])]
   const { host, code } = await openGame(browser, 'fr', rounds, without, [kind], undefined, false, games, duels, wanted)
   const requests = await youtube(host)
   await host.context().addInitScript(prepare)
@@ -284,6 +286,35 @@ async function measure(host: Page) {
     width: seen!.width,
   }
 }
+
+usual('[MEDIA-22] film clips in choose your risk', async ({ browser }) => {
+  const { host, ana } = await open(browser, 'risk', { without: ['Jouer en équipes', 'Musique et sons'], guests: true })
+  await begin(host)
+  let clips = 0
+  for (let n = 1; n <= 8 && clips < 2; n++) {
+    await expect(host.getByText(`Question ${n}/8`)).toBeVisible()
+    await expect(heading(host)).toBeVisible()
+    const filmed = (await heading(host).innerText()) === asked
+    await next(host)
+    await answering(ana)
+    if (filmed) {
+      clips++
+      await expect(host.locator('header')).toContainText(kindNames.fr.film)
+      await plays(host)
+      await expect(frame(host)).toBeVisible()
+      expect(await player(host)).toMatchObject({ muted: false, frames: 1 })
+      await expect(ana.locator('section button')).toHaveText([/^4 choix/, /^Réponse libre/, w.pass])
+    } else {
+      await expect(frame(host)).toHaveCount(0)
+      await expect(ana.getByRole('button', { name: /^2 choix/ })).toBeVisible()
+    }
+    await button(ana, w.pass).click()
+    await expect(host.getByText(w.answer)).toBeVisible()
+    if (filmed) await stops(host)
+    await next(host)
+  }
+  expect(clips).toBe(2)
+})
 
 usual('[CLIP-03] a film question, from its excerpt to the phones', async ({ browser }) => {
   const { host, ana } = await open(browser, 'film')
