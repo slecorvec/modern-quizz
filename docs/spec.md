@@ -1,6 +1,6 @@
 # Specification
 
-**Status: 1.13, 2027-01-02**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
+**Status: 1.14, 2027-01-02**, from version 1.0, validated by the owner on 2026-12-27, and their decisions
 since. [Stages](#12-delivery-steps) 1 and 2 are implemented. **V1** is the Live use, without music, pictures
 or clips. Two marks keep the origin of each rule:
 
