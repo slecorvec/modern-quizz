@@ -104,8 +104,8 @@ export const clientMessage = {
     object({ type: word('team'), do: word('join'), team: text(40) }),
     object({ type: word('team'), do: word('leave') }),
     object({ type: word('flag'), reason }, ['reason']),
-    object({ type: word('action'), do: word('double'), price: integer }),
-    object({ type: word('action'), do: { enum: attacks }, target: text(40), price: integer }),
+    object({ type: word('action'), do: word('double') }),
+    object({ type: word('action'), do: { enum: attacks }, target: text(40) }),
     object({ type: word('lifeline'), question: integer, do: { enum: ['fifty', 'room'] } }),
     object({ type: word('lifeline'), question: integer, do: word('peek'), target: text(40) }),
     object(

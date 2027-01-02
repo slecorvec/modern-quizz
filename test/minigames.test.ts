@@ -522,15 +522,11 @@ describe('playing', () => {
     setScore(own, 1, 900)
     setScore(own, 2, 800)
     for (const i of [0, 1, 2]) expect(view(own, i).nextInterlude).toMatchObject({ game: 'sums' })
-    const price = (i: number) => view(own, i).offer!.price
     const target = view(own, 0).me.side
     const buy = (i: number, act: 'double' | 'steal' | 'block') => {
-      const price_ = price(i)
-      const what = act === 'double' ? { do: act, price: price_ } : { do: act, target, price: price_ }
-      expect(own.game.buy(own.ids[i]!, what)).toBeNull()
-      return price_
+      expect(own.game.buy(own.ids[i]!, act === 'double' ? { do: act } : { do: act, target })).toBeNull()
     }
-    return { own, price, buy }
+    return { own, buy }
   }
   it('[MINI-12] double and steal', () => {
     const { own, buy } = beforeMini()
@@ -539,15 +535,12 @@ describe('playing', () => {
     toMini(own)
     expect(mini(own)).toBe('sums')
     ask(own, [0, perfect, 1], [1, perfect, 1], [2, perfect, 1])
-    expect(host(own).actions!.map((one) => [one.do, one.paid])).toEqual(
-      expect.arrayContaining([['steal', 40], ['double', 25]]),
-    )
-    // The stakes: 50 × 0.75, rounded up, for the second one, 50 × 0.5 for the last.
-    expect(everyone(own, gain)).toEqual([75, 150 + 75 - 40, 300 - 25])
+    expect(host(own).actions!.map((one) => one.do)).toEqual(['steal', 'double'])
+    expect(everyone(own, gain)).toEqual([75, 150 + 75, 300])
     expect(view(own, 1).nextInterlude).toBeNull()
     expect(view(own, 1).offer!.actions).toMatchObject({ steal: { why: 'used' }, double: { why: null } })
-    // The last one has free actions since the ranking: the one paid for is used up all the same.
-    expect(view(own, 2).offer!.actions).toMatchObject({ double: { free: true }, steal: { free: true } })
+    // The last one has the three again since the ranking: the one used before is used up all the same.
+    expect(view(own, 2).offer!.actions).toMatchObject({ double: { left: 1 }, steal: { left: 2 } })
   })
   it('[MINI-12] block', () => {
     const { own, buy } = beforeMini()
@@ -555,9 +548,9 @@ describe('playing', () => {
     toMini(own)
     ask(own, [0, perfect, 1], [2, perfect, 1])
     expect(gain(own, 0)).toBe(0)
-    expect(gain(own, 2)).toBe(150 - 25)
+    expect(gain(own, 2)).toBe(150)
   })
-  it('[MINI-12] nothing is paid for a mini-game that is cancelled', () => {
+  it('[MINI-12] given back with a mini-game that is cancelled', () => {
     const { own, buy } = beforeMini()
     buy(1, 'steal')
     buy(2, 'double')
@@ -592,7 +585,7 @@ describe('playing', () => {
     ask(own)
     for (const i of [0, 1]) setScore(own, i, 1000)
     expect(view(own, 0)).toMatchObject({ nextInterlude: { game: 'sums' }, offer: { actions: { double: { why: null } } } })
-    expect(own.game.buy(own.ids[0]!, { do: 'double', price: view(own, 0).offer!.price })).toBeNull()
+    expect(own.game.buy(own.ids[0]!, { do: 'double' })).toBeNull()
     while (!mini(own)) next(own)
     ask(own, [0, perfect, 1])
     expect(host(own).actions).toHaveLength(1)
@@ -653,7 +646,7 @@ describe('playing', () => {
         } else ask(own, [0, bool(false), 1], [1, bool(true), 1])
         if (view(own, 0).nextInterlude?.game === 'odd') {
           setScore(own, 0, 500)
-          expect(own.game.buy(own.ids[0]!, { do: 'double', price: view(own, 0).offer!.price })).toBeNull()
+          expect(own.game.buy(own.ids[0]!, { do: 'double' })).toBeNull()
         }
       }
       next(own)

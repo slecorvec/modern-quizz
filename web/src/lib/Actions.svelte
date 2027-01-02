@@ -13,16 +13,16 @@
 
 {#if list.length > 0}
   <ul aria-label={t('actions')}>
-    {#each shown as { do: kind, team, target, free, paid, points }}
+    {#each shown as { do: kind, team, target, duel, paid, points }}
       <li>
         {#if team.badge !== null}<Badge badge={team.badge} />{/if}
         <span>
-          {t(`${kind}${points > 0 ? 'Done' : 'Lost'}`, {
+          {t(`${duel ? 'duelDouble' : kind}${points > 0 ? 'Done' : 'Lost'}`, {
             team: team.name,
             target: target?.name ?? '',
             n: points,
           })}
-          <small>{free ? t('free') : t('stake', { n: paid })}</small>
+          {#if paid}<small>{t('stake', { n: paid })}</small>{/if}
         </span>
       </li>
     {/each}

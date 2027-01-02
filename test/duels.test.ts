@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Game, type GameState } from '../server/game.ts'
 import { Library } from '../server/library.ts'
-import { miniKey } from '../shared/minigames.ts'
+import { miniKey, readMini } from '../shared/minigames.ts'
 import { mergeRules } from '../shared/rules.ts'
-import { offeredKinds, type Kind, type Question, type Settings } from '../shared/types.ts'
+import { offeredKinds, type Action, type Kind, type Question, type Settings } from '../shared/types.ts'
 import {
   ask,
   bool,
@@ -38,6 +38,7 @@ const right = four('Danube')
 const wrong = four('Rhin')
 const rules = mergeRules({ kinds: { truefalse: { questions: 2 } } })
 type Options = NonNullable<Parameters<typeof started>[0]>
+type Given = Parameters<typeof ask>[1]
 
 /** Rounds of two questions of true or false, with duels. */
 function table(options: Options = {}): Table {
@@ -83,6 +84,15 @@ function toQuestion(own: Table, scores?: number[]) {
   toDuel(own, scores)
   until(own, 'question')
 }
+/** An action of a player, against the side of another one. */
+function use(own: Table, i: number, act: Action, target?: number) {
+  return own.game.buy(own.ids[i]!, act === 'double' ? { do: act } : { do: act, target: sideId(own, target!) })
+}
+/** At the reveal of a duel: whose next gain it doubles. */
+const doubled = (own: Table) => host(own).duel!.doubled!.map(({ name }) => name)
+/** What the actions, and the duels, did at this reveal. */
+const played = (own: Table) =>
+  host(own).actions!.map(({ do: act, team, duel, points }) => [team.name, act, duel ? 'duel' : 'action', points])
 const options = (own: Table) => host(own).duel!.options
 const choose = (own: Table, i: number, theme = options(own)[0]!) =>
   own.game.chooseDuelTheme(own.ids[i]!, theme)
@@ -246,23 +256,23 @@ it('[DUEL-04] the one who asked for it chooses the theme, for ten seconds', () =
 
 // --- Points --------------------------------------------------------------------------------
 
-it('[DUEL-05] the first of the two who is right wins 200 points', () => {
-  const cases: [Choose, number, Choose, number, number[]][] = [
-    [right, 3, right, 4, [200, 0]],
-    [right, 4, right, 3, [0, 200]],
-    [right, 3, right, 3, [200, 0]],
-    [wrong, 1, right, 9, [0, 200]],
-    [right, 25, wrong, 1, [200, 0]],
-    [wrong, 1, wrong, 2, [0, 0]],
-    [nothing, 1, nothing, 2, [0, 0]],
+it('[DUEL-05] the first of the two who is right wins, and only the one who asked has points', () => {
+  const cases: [Choose, number, Choose, number, 'challenger' | 'opponent' | null][] = [
+    [right, 3, right, 4, 'challenger'],
+    [right, 4, right, 3, 'opponent'],
+    [right, 3, right, 3, 'challenger'],
+    [wrong, 1, right, 9, 'opponent'],
+    [right, 25, wrong, 1, 'challenger'],
+    [wrong, 1, wrong, 2, null],
+    [nothing, 1, nothing, 2, null],
   ]
-  for (const [mine, at, theirs, after, gains] of cases) {
+  for (const [mine, at, theirs, after, winner] of cases) {
     const own = table()
     toQuestion(own)
     ask(own, [0, mine, at], [1, theirs, after])
-    expect([gain(own, 0), gain(own, 1)]).toEqual(gains)
-    expect([score(own, 0), score(own, 1)]).toEqual([100 + gains[0]!, 200 + gains[1]!])
-    const winner = gains[0] ? 'challenger' : gains[1] ? 'opponent' : null
+    const won = winner === 'challenger' ? 200 : 0
+    expect([gain(own, 0), gain(own, 1)]).toEqual([won, 0])
+    expect([score(own, 0), score(own, 1)]).toEqual([100 + won, 200])
     expect(host(own).duel!.winner).toBe(winner)
     expect(view(own, 0).result!.bonus).toBe(0)
   }
@@ -276,7 +286,8 @@ it('[DUEL-05] the first of the two who is right wins 200 points', () => {
   pass(own, 1)
   own.game.answer(own.ids[1]!, id, right(own), 3)
   until(own, 'reveal')
-  expect([gain(own, 0), gain(own, 1)]).toEqual([0, 200])
+  expect([gain(own, 0), gain(own, 1)]).toEqual([0, 0])
+  expect(host(own).duel!.winner).toBe('opponent')
 
   // Neither with a score of zero.
   const poor = table()
@@ -287,19 +298,31 @@ it('[DUEL-05] the first of the two who is right wins 200 points', () => {
   expect([score(poor, 0), score(poor, 1)]).toEqual([0, 0])
 })
 
-it('[DUEL-06] the others play for normal points, without penalty', () => {
+it('[DUEL-06] the others win nothing, but have their next gain doubled when right', () => {
   const nicks = ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve', 'Fay']
   const own = table({ nicks, teams: { Reds: [4, 5] }, settings: { teams: true } })
   const scores = [100, 700, 600, 500, 400]
   toQuestion(own, scores)
-  ask(own, [0, wrong, 1], [1, wrong, 1], [2, right, 2], [3, right, 25], [4, right, 25], [5, wrong, 1])
-  expect(everyone(own, gain)).toEqual([0, 0, 150, 100, 75, 75])
+  ask(own, [0, wrong, 1], [1, wrong, 1], [2, right, 2], [3, right, 25], [4, right, 2], [5, wrong, 3])
+  expect(everyone(own, gain)).toEqual([0, 0, 0, 0, 0, 0])
+  expect(everyone(own, score)).toEqual([100, 700, 600, 500, 400, 400])
+  expect(doubled(own)).toEqual(['Reds', 'Cleo', 'Dan'])
+  const notice = { back: false, later: false }
+  expect(everyone(own, (_, i) => view(own, i).doubled)).toEqual([null, null, ...Array(4).fill(notice)])
 
   const lost = table({ nicks, teams: { Reds: [4, 5] }, settings: { teams: true } })
   toQuestion(lost, scores)
-  ask(lost, [2, wrong, 2], [4, wrong, 3], [5, wrong, 1])
+  ask(lost, [2, wrong, 2], [4, right, 3], [5, wrong, 2])
   expect(everyone(lost, gain)).toEqual([0, 0, 0, 0, 0, 0])
   expect(everyone(lost, score)).toEqual([100, 700, 600, 500, 400, 400])
+  expect(doubled(lost)).toEqual([])
+  expect(everyone(lost, (_, i) => view(lost, i).doubled)).toEqual(Array(6).fill(null))
+
+  const all = table({ nicks, teams: { Reds: [4, 5] }, settings: { teams: true } })
+  toQuestion(all, scores)
+  ask(all, [0, right, 2], [1, right, 2], [4, wrong, 3], [5, wrong, 2])
+  // Neither for the two sides of the duel, right or not.
+  expect(doubled(all)).toEqual([])
 })
 
 it('[DUEL-07] the whole team plays the duel', () => {
@@ -344,7 +367,8 @@ it('[DUEL-07] the whole team plays the duel', () => {
   expect(slow.game.challenge(slow.ids[0]!, teamId(slow, 'Blues'))).toBeNull()
   next(slow)
   ask(slow, [0, wrong, 1], [1, right, 5], [2, right, 6], [3, right, 4], [4, nothing, 2])
-  expect(everyone(slow, gain)).toEqual([0, 0, 0, 200, 200])
+  expect(everyone(slow, gain)).toEqual([0, 0, 0, 0, 0])
+  expect(host(slow).duel!.winner).toBe('opponent')
   expect(slow.state.history.at(-1)!.gains[teamId(slow, 'Reds')]!.seconds).toBe(5)
 })
 
@@ -392,59 +416,60 @@ it('[DUEL-27] a team gives one answer: spreading over the choices does not win',
   until(gone, 'reveal')
   expect(host(gone).duel!.winner).toBeNull()
 
-  // The usual rule: the best answer, 100, lowered by 25 % for each wrong one.
-  const spread = duel([5, right, 25], [6, wrong, 1])
-  expect(gain(spread, 5)).toBe(75)
-  expect(view(spread, 5).result!.decided).toBeUndefined()
+  // The team that is not in the duel gives one answer too.
+  const late = duel([5, right, 25], [6, wrong, 1])
+  expect(doubled(late)).toEqual([])
+  expect(view(late, 5).result).toMatchObject({ verdict: 'wrong', decided: { mode: 'four' } })
+  expect(doubled(duel([5, right, 1], [6, wrong, 2]))).toEqual(['Greens'])
 })
 
 it('[DUEL-08] actions are for the question after the duel', () => {
   for (const cancelled of [false, true]) {
     const own = table({ nicks: ['Ana', 'Bob', 'Cleo', 'Dan'], settings: { actions: true } })
-    const target = sideId(own, 1)
+    const everybody = (pick: Choose): Given[] => [0, 1, 2, 3].map((i) => [i, pick, pick === right ? i + 2 : 10])
     ask(own)
-    setScore(own, 1, 500)
     // In the middle of a round, no duel can come.
     expect(view(own, 1)).toMatchObject({ duelAhead: false })
     while (phase(own) !== 'reveal' || own.game['nextRound']() === 0) next(own)
-    ;[100, 500, 600, 150].forEach((points, i) => setScore(own, i, points))
+    ;[600, 500, 300, 150].forEach((points, i) => setScore(own, i, points))
     pass(own, 0.25)
     expect(view(own, 1)).toMatchObject({ duelAhead: true })
-    const buy = (i: number, act: 'double' | 'block') => {
-      const { price, actions } = view(own, i).offer!
-      const cost = actions[act].free ? 0 : price
-      const what = act === 'double' ? { do: act, price: cost } : { do: act, target, price: cost }
-      expect(own.game.buy(own.ids[i]!, what)).toBeNull()
-    }
-    buy(1, 'double')
-    buy(3, 'block')
+    expect(use(own, 1, 'double')).toBeNull()
+    expect(use(own, 2, 'block', 0)).toBeNull()
     next(own)
-    expect(view(own, 0).freeAction).toBe(true)
-    challenge(own, 0, 1)
+    expect(view(own, 3).freeAction).toBe(true)
+    challenge(own, 3, 0)
     next(own)
     expect(view(own, 1)).toMatchObject({ duelAhead: true, bought: { do: 'double' } })
-    expect(view(own, 3)).toMatchObject({ duelAhead: true, bought: { do: 'block' } })
+    expect(view(own, 2)).toMatchObject({ duelAhead: true, bought: { do: 'block' } })
     until(own, 'question')
     if (cancelled) {
       own.game.admin({ do: 'skip' })
       expect(view(own, 1).bought).toMatchObject({ do: 'double' })
-      expect(view(own, 3).bought).toMatchObject({ do: 'block' })
+      expect(view(own, 2).bought).toMatchObject({ do: 'block' })
     } else {
-      ask(own, [0, right, 3], [1, right, 2], [2, right, 25], [3, right, 25])
-      expect(everyone(own, gain)).toEqual([0, 200, 100, 100])
+      // Ana, the quickest, wins nothing.
+      ask(own, ...everybody(right))
+      expect(everyone(own, gain)).toEqual([0, 0, 0, 0])
       expect(host(own).actions).toEqual([])
-      expect(view(own, 1)).toMatchObject({ duelAhead: false, bought: { do: 'double' }, offer: null })
-      expect(view(own, 0).offer!.actions.double).toMatchObject({ free: true, why: null })
-      buy(0, 'double')
+      expect(view(own, 2)).toMatchObject({ duelAhead: false, bought: { do: 'block' }, offer: null })
+      expect(everyone(own, (_, i) => view(own, i).offer !== null)).toEqual([true, true, false, true])
+      expect(use(own, 3, 'double')).toBeNull()
       next(own)
     }
     const before = everyone(own, score)
-    ask(own, [0, bool(true), 10], [1, bool(true), 10], [2, bool(true), 10], [3, bool(true), 10])
-    const [ana, bob, cleo, dan] = everyone(own, gain)
-    expect(host(own).actions!.map((action) => action.do).sort()).toEqual(['block', 'double', ...(cancelled ? [] : ['double'])])
-    // The stakes, by rank among four: 50 × 5/6 for the second one, 50 × 4/6 for the third, both rounded up.
-    expect([ana, bob, cleo, dan]).toEqual([cancelled ? 50 : 100, -45, 50, 50 - 35])
-    expect(everyone(own, score)).toEqual(before.map((points, i) => points + [ana, bob, cleo, dan][i]!))
+    ask(own, ...everybody(bool(true)))
+    // Cleo too was right in the duel, and blocks Ana all the same.
+    const gains = [0, 100, ...(cancelled ? [50, 50] : [100, 100])]
+    expect(everyone(own, gain)).toEqual(gains)
+    expect(everyone(own, score)).toEqual(before.map((points, i) => points + gains[i]!))
+    // The double of Bob is an action only when the duel has been cancelled.
+    const told = host(own).actions!.map(({ do: act, team, duel }) => [team.name, act, !!duel])
+    expect(new Set(told)).toEqual(new Set([
+      ['Bob', 'double', !cancelled],
+      ['Cleo', 'block', false],
+      ...(cancelled ? [] : [['Cleo', 'double', true], ['Dan', 'double', false]]),
+    ]))
   }
 })
 
@@ -457,6 +482,257 @@ it('[SCORE-07] the time of a duel separates nobody', () => {
   for (const i of [0, 1, 2]) setScore(own, i, 300)
   expect(host(own).duel!.winner).not.toBeNull()
   expect([0, 1, 2].map((i) => view(own, i).me.rank)).toEqual([3, 1, 2])
+})
+
+// --- The double of the other sides ----------------------------------------------------------
+
+/** Four players, a round of *choose your risk* after the duel; each gives the same answer at the limit: 100 points. */
+const four4 = ['Ana', 'Bob', 'Cleo', 'Dan']
+function risky(options: Options = {}) {
+  const { settings, ...others } = options
+  return table({
+    nicks: four4,
+    rules: mergeRules({ kinds: { risk: { questions: 2 }, truefalse: { questions: 2 } } }),
+    settings: { kinds: ['risk'], actions: true, ...settings },
+    ...others,
+  })
+}
+const scores = [100, 400, 300, 200]
+/** The reveal of a duel of Ana against Bob that Ana wins, these other players being right. */
+function duelWon(own: Table, ...others: number[]) {
+  if (!playing(own)) toDuel(own, scores)
+  ask(own, [0, right, 1], ...others.map((i): Given => [i, right, 2]))
+}
+const all = (pick: Choose = right, seconds = 25) => [0, 1, 2, 3].map((i): Given => [i, pick, seconds])
+const perfect: Choose = ({ state }) => ({ mode: 'mini', play: readMini(state.current!.key)!.right.flat() })
+
+it('[DUEL-30] the next gain of the others who are right is doubled, once', () => {
+  for (const actions of [false, true]) {
+    const won = [[2, right, 2], [3, right, 25], [4, wrong, 25]] as Given[]
+    const lost = [[2, wrong, 2]] as Given[]
+    for (const [given, cleo, greens] of [[won, 300, 150], [lost, -25, 0]] as const) {
+      const own = risky({ nicks: [...four4, 'Eve'], teams: { Greens: [3, 4] }, settings: { actions, teams: true } })
+      toDuel(own, scores)
+      ask(own, [0, right, 1], [2, right, 2], [3, right, 2], [4, right, 3])
+      expect(doubled(own).sort()).toEqual(['Cleo', 'Greens'])
+      expect(view(own, 0).doubled).toBeNull()
+      next(own)
+      until(own, 'question')
+      for (const i of [2, 3, 4]) expect(view(own, i).doubled).toEqual({ back: false, later: false })
+      const before = [score(own, 2), score(own, 3)]
+      ask(own, ...given)
+      expect([gain(own, 2), gain(own, 3)]).toEqual([cleo, greens])
+      expect([score(own, 2), score(own, 3)]).toEqual([before[0]! + cleo, before[1]! + greens])
+      expect(played(own).sort()).toEqual([
+        ['Cleo', 'double', 'duel', Math.max(0, cleo / 2)],
+        ['Greens', 'double', 'duel', greens / 2],
+      ])
+      expect(view(own, 2).doubled).toBeNull()
+      ask(own, [2, right, 2])
+      expect(gain(own, 2)).toBe(150)
+      expect(host(own).actions).toEqual([])
+    }
+  }
+})
+
+it('[DUEL-31] the next gain, whatever comes next', () => {
+  const mini = table({ nicks: four4 })
+  mini.state.interludes = [{ kind: 'mini', game: 'sums', keys: [miniKey('sums', 'normal', 1)], round: 1 }]
+  duelWon(mini, 2)
+  ask(mini, [2, perfect, 1])
+  expect(host(mini).interlude).not.toBeNull()
+  expect(gain(mini, 2)).toBe(300)
+  ask(mini, [2, bool(true), 10])
+  expect(gain(mini, 2)).toBe(50)
+
+  const climbing = () => {
+    const own = table({ nicks: four4, settings: { actions: true } })
+    own.state.plan = ['truefalse', 'ladder', 'truefalse']
+    return own
+  }
+  const plain = climbing()
+  duelWon(plain)
+  const usual = score(plain, 2)
+  ask(plain, [2, right, 2])
+  ask(plain, [2, nothing, 2])
+  const climbed = score(plain, 2) - usual
+  expect(climbed).toBeGreaterThan(0)
+
+  const ladder = climbing()
+  duelWon(ladder, 2)
+  expect(doubled(ladder)).toEqual(['Cleo'])
+  const later = { back: false, later: true }
+  expect(view(ladder, 2).doubled).toEqual(later)
+  const from = score(ladder, 2)
+  ask(ladder, [2, right, 2])
+  expect(host(ladder).actions ?? []).toEqual([])
+  expect(view(ladder, 2).doubled).toEqual(later)
+  ask(ladder, [2, nothing, 2])
+  expect(view(ladder, 2).doubled).toEqual({ back: false, later: false })
+  expect(score(ladder, 2) - from).toBe(climbed)
+  ask(ladder, [2, bool(true), 10])
+  expect(gain(ladder, 2)).toBe(100)
+
+  const end = table({ nicks: four4, settings: { rounds: 2 } })
+  end.state.plan = ['truefalse', 'ladder']
+  toDuel(end, scores)
+  expect(host(end).duel!.doubles).toBe(false)
+  duelWon(end, 2)
+  expect(doubled(end)).toEqual([])
+  for (; phase(end) !== 'podium'; next(end)) expect(view(end, 2).doubled).toBeNull()
+
+  const last = table({ nicks: four4, settings: { rounds: 2, lastDouble: true } })
+  toDuel(last, scores)
+  expect(host(last).duel!.doubles).toBe(true)
+  duelWon(last, 2)
+  ask(last, [2, bool(true), 10])
+  expect(gain(last, 2)).toBe(200)
+
+  // Nobody else plays: nothing to promise.
+  const two = table({ nicks: ['Ana', 'Bob'] })
+  toDuel(two, [100, 200])
+  expect(host(two).duel!.doubles).toBe(false)
+})
+
+it('[DUEL-32] never adds to the action, which is given back', () => {
+  const own = risky()
+  while (phase(own) !== 'reveal' || own.game['nextRound']() === 0) next(own)
+  scores.forEach((points, i) => setScore(own, i, points))
+  expect(use(own, 2, 'double')).toBeNull()
+  expect(use(own, 3, 'steal', 2)).toBeNull()
+  next(own)
+  challenge(own, 0, 1)
+  next(own)
+  expect(view(own, 2)).toMatchObject({ bought: { do: 'double' }, doubled: null })
+  duelWon(own, 2, 3)
+  expect(view(own, 2)).toMatchObject({ bought: null, doubled: { back: true, later: false } })
+  expect(view(own, 3)).toMatchObject({ bought: { do: 'steal' }, doubled: { back: false } })
+  expect(view(own, 2).offer!.actions.double.why).toBe('duel')
+  expect(use(own, 2, 'double')).toBe('action-refused')
+  expect(use(own, 2, 'steal', 1)).toBeNull()
+  ask(own, ...all())
+  // Cleo: 200, of which Dan takes half, and half of Bob's 100. Dan: 200 and 100.
+  expect(everyone(own, gain)).toEqual([100, 50, 150, 300])
+  expect(view(own, 2).offer!.actions).toMatchObject({ double: { why: null, left: 1 }, steal: { why: 'used' } })
+  expect(use(own, 2, 'double')).toBeNull()
+  ask(own, ...all())
+  expect(gain(own, 2)).toBe(200)
+
+  const other = risky()
+  duelWon(other, 2)
+  expect(view(other, 2).doubled).toEqual({ back: false, later: false })
+  expect(use(other, 2, 'double')).toBe('action-refused')
+})
+
+it('[DUEL-33] the doubled gain can be stolen or blocked', () => {
+  const gains = (act: Action, who: number, target: number) => {
+    const own = risky()
+    duelWon(own, 2)
+    setScore(own, 0, 100)
+    expect(use(own, who, act, target)).toBeNull()
+    ask(own, ...all())
+    return everyone(own, gain)
+  }
+  expect(gains('steal', 3, 2)).toEqual([100, 100, 100, 200])
+  expect(gains('block', 3, 2)).toEqual([100, 100, 0, 100])
+  expect(gains('steal', 2, 1)).toEqual([100, 50, 250, 100])
+})
+
+it('[DUEL-34] a cancelled question gives the double back, a cancelled duel takes it back', () => {
+  const before = risky()
+  duelWon(before, 2)
+  next(before)
+  until(before, 'question')
+  before.game.admin({ do: 'skip' })
+  expect(view(before, 2).doubled).toEqual({ back: false, later: false })
+  ask(before, ...all())
+  expect(gain(before, 2)).toBe(200)
+
+  const after = risky({ rules: mergeRules({ kinds: { risk: { questions: 4 } } }) })
+  duelWon(after, 2)
+  ask(after, ...all())
+  const from = score(after, 2)
+  expect(use(after, 2, 'double')).toBeNull()
+  after.game.admin({ do: 'skip' })
+  expect(score(after, 2)).toBe(from - 200)
+  expect(view(after, 2)).toMatchObject({ bought: null, doubled: { back: true, later: false } })
+  ask(after, ...all())
+  expect(gain(after, 2)).toBe(200)
+  expect(played(after)).toEqual([['Cleo', 'double', 'duel', 100]])
+  expect(use(after, 2, 'double')).toBeNull()
+
+  for (const acts of [false, true]) {
+    const own = risky()
+    while (phase(own) !== 'reveal' || own.game['nextRound']() === 0) next(own)
+    scores.forEach((points, i) => setScore(own, i, points))
+    expect(use(own, 2, 'double')).toBeNull()
+    next(own)
+    challenge(own, 0, 1)
+    next(own)
+    duelWon(own, 2)
+    if (acts) expect(use(own, 2, 'block', 1)).toBeNull()
+    own.game.admin({ do: 'skip' })
+    expect(view(own, 2)).toMatchObject({ doubled: null, bought: { do: acts ? 'block' : 'double' } })
+    ask(own, ...all())
+    expect([gain(own, 1), gain(own, 2)]).toEqual(acts ? [0, 100] : [100, 200])
+    expect(played(own)).toEqual([['Cleo', acts ? 'block' : 'double', 'action', 100]])
+    const { double, block } = view(own, 2).offer!.actions
+    expect([double.why, block.why]).toEqual(acts ? [null, 'used'] : ['used', null])
+  }
+})
+
+it('[DUEL-35] survives a restart, and the end of its side', () => {
+  const again = (own: Table) => {
+    const back = reopen(own)
+    back.game.admin({ do: 'resume' })
+    return back
+  }
+  const notice = { back: false, later: false }
+  let own = risky()
+  duelWon(own, 2)
+  own = again(own)
+  expect(doubled(own)).toEqual(['Cleo'])
+  expect(view(own, 2).doubled).toEqual(notice)
+  next(own)
+  until(own, 'question')
+  // That one is cancelled.
+  own = again(own)
+  expect(view(own, 2).doubled).toEqual(notice)
+  ask(own, ...all())
+  expect(gain(own, 2)).toBe(200)
+
+  let ladder = table({ nicks: four4 })
+  ladder.state.plan = ['truefalse', 'ladder', 'truefalse']
+  duelWon(ladder, 2)
+  ask(ladder, [2, nothing, 2])
+  until(ladder, 'ranking')
+  ladder = again(ladder)
+  expect(view(ladder, 2).doubled).toEqual(notice)
+  ask(ladder, [2, bool(true), 10])
+  expect(gain(ladder, 2)).toBe(100)
+
+  const gone = risky()
+  duelWon(gone, 2, 3)
+  gone.game.admin({ do: 'remove', player: gone.ids[2]! })
+  expect(doubled(gone)).toEqual(['Dan'])
+  ask(gone, [3, right, 25])
+  expect(played(gone)).toEqual([['Dan', 'double', 'duel', 100]])
+  while (phase(gone) !== 'podium') next(gone)
+
+  // As the version before wrote it: Cleo won points, and nothing was doubled.
+  let old = risky()
+  duelWon(old, 2)
+  const last = old.state.history.at(-1)!
+  delete old.state.doubled
+  delete last.duel!.doubled
+  delete last.duel!.returned
+  old = again(old)
+  expect(doubled(old)).toEqual([])
+  expect(view(old, 2)).toMatchObject({ doubled: null, result: { verdict: 'right' } })
+  ask(old, ...all())
+  expect(gain(old, 2)).toBe(100)
+  old = reopen(old)
+  while (phase(old) !== 'podium') next(old)
 })
 
 // --- Its place in the game ------------------------------------------------------------------
@@ -498,7 +774,7 @@ it('[DUEL-10] neither doubled nor counted among the rounds and the questions', (
   }
   until(own, 'question')
   ask(own, [0, right, 3], [2, right, 25])
-  expect([gain(own, 0), gain(own, 2)]).toEqual([200, 100])
+  expect([gain(own, 0), gain(own, 2)]).toEqual([200, 0])
   expect(own.state.history.at(-1)).toMatchObject({ kind: 'duel', round: 1, double: false })
   next(own)
   expect(host(own)).toMatchObject({ progress: { index: 0, total: 2 }, round: { index: 1, double: true } })
@@ -655,7 +931,7 @@ it('[DUEL-14] a side is away', () => {
   pass(own, 10.5)
   expect(host(own).duel!.theme).not.toBeNull()
   ask(own, [1, right, 3], [2, nothing, 3])
-  expect(gain(own, 1)).toBe(200)
+  expect(host(own).duel!.winner).toBe('opponent')
 
   const left = table()
   toQuestion(left)
@@ -713,7 +989,7 @@ it('[DUEL-15] a side is removed', () => {
     ask(told, [0, right, 3], [1, wrong, 3], [2, right, 25])
     gone(told)
     expect(phase(told)).toBe('reveal')
-    expect(gain(told, 2)).toBe(100)
+    expect(view(told, 2).doubled).toEqual({ back: false, later: false })
     if (removed) expect(score(told, 0)).toBe(300)
     next(told)
     expect(host(told)).toMatchObject({ phase: 'intro', round: { index: 1 } })
@@ -732,6 +1008,8 @@ it('[DUEL-16] cancelled, stopped, or hurried by the admin', () => {
     own.game.admin({ do: 'skip' })
     expect(everyone(own, score)).toEqual([100, 200, 300])
     expect(host(own)).toMatchObject({ phase: 'intro', duel: null, round: { index: 1 } })
+    // Cleo was right: her next gain is not doubled any more.
+    expect(everyone(own, (_, i) => view(own, i).doubled)).toEqual([null, null, null])
     // The right time of a cancelled answer does not separate equal scores either.
     expect(own.state.players.map(({ rightCount }) => rightCount)).toEqual([0, 0, 0])
     while (phase(own) !== 'ranking') {
@@ -795,21 +1073,21 @@ it('[DUEL-17] the server restarts', () => {
     }
     if (when === 'choice' || when === 'intro') {
       ask(own, [1, right, 3])
-      expect(gain(own, 1)).toBe(200)
+      expect(host(own).duel!.winner).toBe('opponent')
       next(own)
     }
     if (when === 'reveal') next(own)
     expect(host(own), when).toMatchObject({ phase: 'intro', duel: null, round: { index: 1, theme } })
   }
 
-  // An action bought before the duel waits for the question after it.
+  // An action used before the duel waits for the question after it.
   for (const when of ['reading', 'question']) {
     let own = table({ settings: { actions: true } })
     ask(own)
     next(own)
     ask(own)
     ;[100, 200, 300].forEach((points, i) => setScore(own, i, points))
-    expect(own.game.buy(own.ids[1]!, { do: 'double', price: 40 })).toBeNull()
+    expect(own.game.buy(own.ids[1]!, { do: 'double' })).toBeNull()
     next(own)
     expect(challenge(own, 0, 1)).toBeNull()
     next(own)
@@ -819,7 +1097,7 @@ it('[DUEL-17] the server restarts', () => {
     expect(host(own).duel).toBeNull()
     expect(view(own, 1).bought, when).toMatchObject({ do: 'double' })
     ask(own, [1, bool(true), 10])
-    expect(score(own, 1)).toBe(200 - 40 + 100)
+    expect(score(own, 1)).toBe(200 + 100)
   }
 
   // The questions of the duel have left the packs meanwhile.

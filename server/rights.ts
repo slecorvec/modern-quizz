@@ -1,10 +1,10 @@
 import type { Offer, SideView } from '../shared/messages.ts'
-import type { Rules } from '../shared/rules.ts'
 import { actions, type Action } from '../shared/types.ts'
 
 /**
- * What a side may do between two questions: buy each action once per game, and, when it was the last
- * of the ranking, use each one once more for nothing, until the next ranking.
+ * What a side may do between two questions: use each action once per game, and, when it was the last of
+ * the ranking, each one once more until the next ranking. Those are `free` in the saved games, which date
+ * from when the others had a price.
  */
 
 /** Of a side, at a ranking: whoever is last has them all; the others lose theirs, unless kept. */
@@ -15,41 +15,29 @@ export const readFree = (saved: Action[] | boolean | undefined): Action[] =>
   typeof saved === 'object' ? saved : freeAt(saved === true)
 
 /**
- * What each side has already paid for, since the start of the game. A cancelled question keeps no
- * action: the right comes back with the stake.
+ * Which ones of the game each side has already used. A cancelled question keeps no action: the right comes
+ * back. Neither those of the last side nor what a duel doubles use up anything.
  */
-export function paidBefore(history: { actions?: { team: string; do: Action; free: boolean }[] }[]) {
-  const paid = new Set<string>()
+export function usedBefore(history: { actions?: { team: string; do: Action; free: boolean; duel?: true }[] }[]) {
+  const all = new Set<string>()
   for (const { actions: played = [] } of history) {
-    for (const { team, do: kind, free } of played) if (!free) paid.add(`${team} ${kind}`)
+    for (const { team, do: kind, free, duel } of played) if (!free && !duel) all.add(`${team} ${kind}`)
   }
-  return (side: string, kind: Action) => paid.has(`${side} ${kind}`)
+  return (side: string, kind: Action) => all.has(`${side} ${kind}`)
 }
 
-/** `at`: the place in the ranking, from 0. */
-export function priceAt(rules: Rules, at: number, sides: number): number {
-  const { price, last, step } = rules.actions
-  const rank = 1 - ((1 - last) * at) / (sides - 1)
-  // Without the noise of the divisions, which would add a step.
-  return Math.ceil(Number(((price * rank) / step).toFixed(6))) * step
-}
-
+/** `doubled`: the next gain of the side already is, by a duel. */
 export function offerOf(
-  price: number,
-  score: number,
   targets: SideView[],
-  gifts: Action[],
+  again: Action[],
   used: (kind: Action) => boolean,
+  doubled: boolean,
 ): Offer {
   const state = (kind: Action) => {
-    const free = gifts.includes(kind)
+    const left = (again.includes(kind) ? 1 : 0) + (used(kind) ? 0 : 1)
     const alone = kind !== 'double' && targets.length === 0
-    const why = !free && used(kind) ? 'used' : alone ? 'first' : !free && price > score ? 'dear' : null
-    return { free, why } as const
+    const why = kind === 'double' && doubled ? 'duel' : left === 0 ? 'used' : alone ? 'first' : null
+    return { left, why } as const
   }
-  return {
-    price,
-    actions: { double: state('double'), steal: state('steal'), block: state('block') },
-    targets,
-  }
+  return { actions: { double: state('double'), steal: state('steal'), block: state('block') }, targets }
 }

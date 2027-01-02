@@ -109,7 +109,6 @@
       <li><b>{t('block')}</b> : {t('blockHelp')}</li>
     </ul>
     <p><b>{t('ruleActionsOnce')}</b> {t('ruleActionsFree')}</p>
-    <p>{t('ruleStake')}</p>
     {#if options.duels}<p>{t('ruleDuelActions')}</p>{/if}
     {#if ladder}<p>{t('ruleLadderActions', { kind: ladder })}</p>{/if}
   {/if}

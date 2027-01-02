@@ -148,35 +148,33 @@ export interface ThemeChoice {
 /** An action once its question is revealed. */
 export interface ActionView {
   do: Action
-  /** Who has bought it, a lone player too. */
+  /** Who has used it, a lone player too. */
   team: SideView
   target: SideView | null
-  free: boolean
-  /** Less than the price when the score has been corrected since. */
-  paid: number
+  /** Not an action, but what a duel doubles. */
+  duel?: true
+  /** In the games that date from when actions had a price, what this one has cost. */
+  paid?: number
   /** What it moved: zero when it is lost. */
   points: number
 }
 
 /** What a side can do for the next question. */
 export interface Offer {
-  /** Of what is not free. */
-  price: number
   /**
-   * `why` it is not possible: already used in this game, nobody ahead, or not enough points; null when
-   * it is.
+   * `left`: how many times each one can be used. `why` it is not possible: already used, nobody ahead, or
+   * the next gain already doubled by a duel; null when it is.
    */
-  actions: Record<Action, { free: boolean; why: 'used' | 'first' | 'dear' | null }>
+  actions: Record<Action, { left: number; why: 'used' | 'first' | 'duel' | null }>
   /** The sides just ahead, the best one first. */
   targets: SideView[]
 }
 
+/** The name dates from when actions had a price. */
 export interface BoughtView {
   do: Action
   target: SideView | null
-  price: number
-  free: boolean
-  /** Nickname of the buyer. */
+  /** Nickname of who tapped. */
   by: string
 }
 
@@ -322,7 +320,7 @@ export interface PlayerRecap {
   duels: { won: number; lost: number; nobody: number } | null
   /** Null for a player alone. */
   team: { mates: Mate[] } | null
-  /** Bought or suffered by the side. */
+  /** Used or suffered by the side. */
   actions: ActionView[]
 }
 
@@ -336,6 +334,10 @@ export interface DuelView {
   theme: string | null
   /** Only at the reveal; null: neither was right. */
   winner?: 'challenger' | 'opponent' | null
+  /** A right answer of another side, if there is any, doubles its next gain: not when only a ladder is left. */
+  doubles: boolean
+  /** Only at the reveal: whose next gain is doubled. */
+  doubled?: SideView[]
   /** Who has answered the running question, never what: for the main screen only. */
   answered?: { challenger: boolean; opponent: boolean }
 }
@@ -515,8 +517,13 @@ export interface PlayerView extends CommonView {
   offer: Offer | null
   /** The action of the side for the question to come: its own phones only. */
   bought: BoughtView | null
-  /** The side has free actions left. */
+  /** The side was the last of a ranking, and has actions again. */
   freeAction: boolean
+  /**
+   * A duel doubles the next gain of the side, until that question is over. `back`: the *double* that it had
+   * used for it is given back. `later`: not before the end of a rising ladder.
+   */
+  doubled: { back: boolean; later: boolean } | null
   /** Whom the side can challenge, now, the best one first; null when it cannot. */
   rivals: SideView[] | null
   /** Null without bonus tokens. */

@@ -1049,9 +1049,9 @@ describe.concurrent('the summary of the game', () => {
     }
     await answer([ana, bob, cleo, eve])
     await until(() => ana.player!.offer !== null, 'the offer')
-    ana.client.send({ type: 'action', do: 'double', price: ana.player!.offer!.price })
+    ana.client.send({ type: 'action', do: 'double' })
     await until(() => bob.player!.bought !== null, 'bought')
-    eve.client.send({ type: 'action', do: 'double', price: eve.player!.offer!.price })
+    eve.client.send({ type: 'action', do: 'double' })
     await until(() => eve.player!.bought !== null, 'bought by a lone player')
     await answer([bob, cleo, eve])
     await Promise.all(phones.map((phone) => phone.phase('podium')))
@@ -1678,11 +1678,11 @@ describe.concurrent('actions', () => {
     const marks = [host, ...phones].map(({ heard }) => heard.length)
     const known = others.map((screen) => structuredClone(screen.client.view!))
 
-    bob.client.send({ type: 'action', do: 'steal', target: ids.Reds, price: 40 })
+    bob.client.send({ type: 'action', do: 'steal', target: ids.Reds })
     const blues = () => [bob.player!.bought, bea.player!.bought]
     await until(() => blues().every(Boolean), 'both Blues see it')
     const reds = { id: ids.Reds, name: 'Reds', members: ['Ana', 'Abe'] }
-    const seen = { do: 'steal', target: reds, price: 40, free: false, by: 'Bob' }
+    const seen = { do: 'steal', target: reds, by: 'Bob' }
     expect(blues()).toMatchObject([seen, seen])
     await bea.opened()
     expect(blues()).toMatchObject([seen, seen])
@@ -1690,7 +1690,7 @@ describe.concurrent('actions', () => {
     const done = () => phones.every(({ player }) => (player!.actions?.length ?? 0) > 0)
     await until(done, 'the reveal is everywhere')
 
-    /** Everything received since the purchase, up to the reveal of its question. */
+    /** Everything received since the tap, up to the reveal of its question. */
     const since = (screen: Screen) => {
       const messages = screen.messages().slice(marks[[host, ...phones].indexOf(screen)]!)
       const end = messages.findIndex((message) => {
@@ -1704,7 +1704,7 @@ describe.concurrent('actions', () => {
     const viewsOf = (screen: Screen) =>
       since(screen).flatMap((message) => (message.type === 'view' ? [message.view] : []))
     for (const [i, screen] of others.entries()) {
-      expect(JSON.stringify(since(screen))).not.toMatch(/"do":|"steal"|"price":40|"by":/)
+      expect(JSON.stringify(since(screen))).not.toMatch(/"do":|"steal"|"by":/)
       const views = viewsOf(screen)
       expect(views.map(({ phase }) => phase)).toContain('question')
       for (const received of views) {
@@ -1727,39 +1727,37 @@ describe.concurrent('actions', () => {
     }
 
     // The three teams were right within two seconds: 150 points each.
-    expect(scoresOf(host)).toEqual({ Reds: 375, Blues: 385, Greens: 250 })
+    expect(scoresOf(host)).toEqual({ Reds: 375, Blues: 425, Greens: 250 })
     for (const { view } of [host, ...phones].map(({ client }) => client)) {
       expect(view!.actions).toMatchObject([
-        { do: 'steal', team: { name: 'Blues' }, target: { name: 'Reds' }, paid: 40, points: 75 },
+        { do: 'steal', team: { name: 'Blues' }, target: { name: 'Reds' }, points: 75 },
       ])
     }
   })
 
-  it('[ACTION-33] taps at the same instant buy one action, and one attack per target', async ({
+  it('[ACTION-33] taps at the same instant use one action, and one attack per target', async ({
     expect,
   }) => {
     const { host, phones, ids } = await three(3)
     const [, , bob, bea, gus, gil] = phones
     const first = host.host!.progress!.index
-    bob.client.send({ type: 'action', do: 'steal', target: ids.Reds, price: 40 })
-    bea.client.send({ type: 'action', do: 'double', price: 40 })
+    bob.client.send({ type: 'action', do: 'steal', target: ids.Reds })
+    bea.client.send({ type: 'action', do: 'double' })
     await until(() => [bob, bea].every(({ player }) => player!.bought), 'bought')
     await wait(100)
     const { bought } = bob.player!
-    expect(bought!.price).toBe(40)
     expect([['Bob', 'steal'], ['Bea', 'double']]).toContainEqual([bought!.by, bought!.do])
     expect(bea.player!.bought).toEqual(bought)
     await reveal(host, first + 1)
-    // Nobody answers: only the stake moves, once.
+    // Nobody answers: nothing moves.
     expect(host.host!.actions).toHaveLength(1)
-    expect(scoresOf(host)).toEqual({ Reds: 300, Blues: 160, Greens: 100 })
+    expect(scoresOf(host)).toEqual({ Reds: 300, Blues: 200, Greens: 100 })
     await until(() => phones.every(({ player }) => player!.offer !== null), 'the offers')
 
-    expect([bob.player!.offer!.price, gus.player!.offer!.price]).toEqual([40, 25])
     expect(phones.flatMap(({ errors }) => errors)).toEqual([])
     // Whoever was first in the team, this one has not been used.
-    bob.client.send({ type: 'action', do: 'block', target: ids.Reds, price: 40 })
-    gus.client.send({ type: 'action', do: 'block', target: ids.Reds, price: 25 })
+    bob.client.send({ type: 'action', do: 'block', target: ids.Reds })
+    gus.client.send({ type: 'action', do: 'block', target: ids.Reds })
     const answered = ({ player, errors }: Screen) => player!.bought !== null || errors.length > 0
     await until(() => [bob, gus].every(answered), 'both answered')
     await wait(100)
@@ -1774,11 +1772,7 @@ describe.concurrent('actions', () => {
     ])
     await reveal(host, first + 2)
     expect(host.host!.actions).toHaveLength(1)
-    expect(scoresOf(host)).toEqual(
-      winner === bob
-        ? { Reds: 300, Blues: 120, Greens: 100 }
-        : { Reds: 300, Blues: 160, Greens: 75 },
-    )
+    expect(scoresOf(host)).toEqual({ Reds: 300, Blues: 200, Greens: 100 })
   })
 })
 

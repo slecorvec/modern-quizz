@@ -72,6 +72,7 @@ import {
 import {
   maxRivals,
   winnerOf,
+  type Doubled,
   type DuelPlayed,
   type DuelResult,
 } from './duel.ts'
@@ -117,7 +118,7 @@ import { firstLevel, nextLevel } from './level.ts'
 import type { Library } from './library.ts'
 import { makeKey, makeRecovery, nickKey, shuffle } from './random.ts'
 import { counts, summarise, type Summary } from './recap.ts'
-import { freeAt, offerOf, paidBefore, priceAt, readFree } from './rights.ts'
+import { freeAt, offerOf, readFree, usedBefore } from './rights.ts'
 import { drawStar, sameSubject, type Star } from './star.ts'
 import { tokenOn, tokensLeft, type Token } from './tokens.ts'
 import { decide } from './votes.ts'
@@ -145,7 +146,7 @@ interface Side {
   /** Total time and number of right answers: the average separates equal scores. */
   rightSeconds: number
   rightCount: number
-  /** The actions that cost it nothing until the next ranking; `true` in the older saved games. */
+  /** The actions that it has again until the next ranking; `true` in the older saved games. */
   free?: Action[] | boolean
 }
 
@@ -164,23 +165,25 @@ interface Team extends Side {
   badge: number
 }
 
-/** An action, for the question to come. */
+/** An action, for the question to come: the name dates from when they had a price. */
 interface Bought {
   /** Who acts, a lone player too: the name dates from when only teams could, and is in the saved games. */
   team: string
   do: Action
   target: string | null
-  price: number
+  /** One of those that the last side has again. */
   free: boolean
   by: string
-  /** Of the buyer, who may leave. */
+  /** Of who tapped, who may leave. */
   nick: string
 }
 
 /** The same, once its question is revealed. */
 interface Played extends Bought {
-  /** Less than the price when the score has been corrected since. */
-  paid: number
+  /** In the older games: what it has cost. */
+  paid?: number
+  /** Not an action, but what a duel doubles. */
+  duel?: true
   /** What it moved: zero when it is lost. */
   points: number
 }
@@ -228,7 +231,8 @@ interface Asked {
    */
   round?: number
   actions?: Played[]
-  duel?: DuelResult
+  /** `returned`: the *double* given back to the sides whose next gain it doubles. */
+  duel?: DuelResult & { returned?: Bought[] }
   /** What each side decided, null for silence: on the rising ladder, and for the teams where they vote. */
   finals?: Record<string, Answer | null>
   /** Rising ladder: the climbs before that question. */
@@ -318,6 +322,8 @@ export interface GameState {
   history: Asked[]
   /** For the question to come. */
   bought: Bought[]
+  /** Whose gain a duel doubles, at that question. Absent from the games saved before. */
+  doubled?: Doubled[]
   themeChoice: {
     chooser: string | null
     options: string[]
@@ -512,7 +518,7 @@ export class Game {
     this.log('restarted', { phase: state.phase, cancelled: interrupted })
     state.paused = null
     if (asking.includes(state.phase)) {
-      // Those bought before a duel are for the question after it.
+      // Those used before a duel are for the question after it.
       if (!this.duelPlayed()) this.giveBack()
       this.redo(state.current?.before)
     }
@@ -1298,27 +1304,65 @@ export class Game {
 
   /**
    * The first of the two wins, a team by its vote: otherwise it would only have to spread over the choices.
-   * The others play for the points of a choice, and lose nothing.
+   * Only the side that asked wins points. The next gain of the others who are right is doubled.
    */
-  private scoreDuel(asked: Asked, question: Playable) {
+  private scoreDuel(asked: Asked) {
     const duel = asked.duel!
     const times = new Map<string, number>()
-    for (const side of [duel.challenger, duel.opponent]) {
-      const [first] = this.votes(side, asked.outcomes)
-      if (this.members(side).length > 0) (asked.finals ??= {})[side] = first?.answer ?? null
-      if (first && asked.outcomes[first.id]!.verdict === 'right') times.set(side, first.seconds)
+    for (const { id } of this.sides()) {
+      const [first] = this.votes(id, asked.outcomes)
+      if (this.members(id).length > 0) (asked.finals ??= {})[id] = first?.answer ?? null
+      if (first && asked.outcomes[first.id]!.verdict === 'right') times.set(id, first.seconds)
     }
     duel.winner = winnerOf(duel, (side) => times.get(side) ?? null)
     for (const side of this.sides()) {
-      if (side.id !== duel.challenger && side.id !== duel.opponent) {
-        this.score(side, asked, question)
-        continue
-      }
-      const seconds = times.get(side.id) ?? null
-      const points = side.id === duel.winner ? this.rules.duel.points : 0
+      const points = side.id === duel.challenger && side.id === duel.winner ? this.rules.duel.points : 0
       side.score += points
-      asked.gains[side.id] = { points, bonus: 0, seconds, delta: points }
+      asked.gains[side.id] = { points, bonus: 0, seconds: times.get(side.id) ?? null, delta: points }
     }
+    const right = [...times.keys()].filter((id) => id !== duel.challenger && id !== duel.opponent)
+    // One that already waits stays as it is: they do not add up.
+    duel.doubled = this.actionsNext() ? right.filter((id) => !this.isDoubled(id)) : []
+    duel.returned = this.doubleNext(duel.doubled)
+  }
+
+  private isDoubled = (id: string) => !!this.state.doubled?.some(({ side }) => side === id)
+
+  /** The next gain of these sides is doubled, and only once: returns the *double* that they had used for it. */
+  private doubleNext(sides: string[]): Bought[] {
+    const { state } = this
+    const back = state.bought.filter((action) => action.do === 'double' && sides.includes(action.team))
+    this.giveBack(back)
+    const fresh = sides.filter((id) => !this.isDoubled(id))
+    const given = fresh.map((side): Doubled => ({ side, ...(back.some(({ team }) => team === side) && { back: true }) }))
+    state.doubled = [...(state.doubled ?? []), ...given]
+    return back
+  }
+
+  /** Cancelled at its reveal: nothing is doubled, and the *double* given back applies again, unless its side has acted since. */
+  private undoDuel({ doubled = [], returned = [] }: NonNullable<Asked['duel']>) {
+    const { state } = this
+    state.doubled = state.doubled?.filter(({ side }) => !doubled.includes(side))
+    for (const action of returned) {
+      const side = this.sides().find(({ id }) => id === action.team)
+      if (!side || state.bought.some(({ team }) => team === side.id)) continue
+      state.bought.push(action)
+      if (action.free) side.free = readFree(side.free).filter((kind) => kind !== action.do)
+    }
+  }
+
+  /**
+   * When the actions next apply: to what is played or comes now, or only after a rising ladder, which has
+   * none. Null when nothing else is left.
+   */
+  private actionsNext(): 'now' | 'later' | null {
+    const { phase, round, roundIndex, plan } = this.state
+    if (!round) return null
+    const playing = (['intro', 'vote', ...asking].includes(phase) && !this.duelPlayed()) || this.goesOn()
+    if (round.climbs ? !playing && this.nextInterlude() : playing || this.nextInterlude()) return 'now'
+    const [next, ...others] = plan.slice(roundIndex + 1).map((_, i) => this.kindOfRound(roundIndex + 1 + i))
+    if (next && next !== 'ladder' && !playing) return 'now'
+    return [next, ...others].some((kind) => kind && kind !== 'ladder') ? 'later' : null
   }
 
   /** After a lone player, or the last member of a team, has been removed. */
@@ -1345,10 +1389,14 @@ export class Game {
     const opponent = this.sideView((played ?? state.duel)?.opponent ?? null)
     // Removed since; or asked for at a ranking, and the star is shown first.
     if (!challenger || !opponent || state.phase === 'star') return null
-    const view: DuelView = { challenger, opponent, options: played?.options ?? [], theme: played?.theme ?? null }
+    const view: DuelView = {
+      ...{ challenger, opponent, options: played?.options ?? [], theme: played?.theme ?? null },
+      doubles: this.sides().length > 2 && this.actionsNext() !== null,
+    }
     if (state.phase === 'reveal') {
       const winner = state.history.at(-1)!.duel?.winner
       view.winner = !winner ? null : winner === challenger.id ? 'challenger' : 'opponent'
+      view.doubled = (state.doubled ?? []).flatMap(({ side }) => this.sideView(side) ?? [])
     }
     return view
   }
@@ -2330,27 +2378,27 @@ export class Game {
       flagged: false,
       round: this.playsBetween() ? state.interlude!.round : state.roundIndex,
       // They are for the question after a duel.
-      actions: duel ? [] : state.bought.map((action) => ({ ...action, paid: 0, points: 0 })),
+      actions: duel ? [] : this.toPlay(),
       ...(this.boosted().length > 0 && { tokens: this.boosted() }),
       ...(duel && { duel: { challenger: duel.challenger, opponent: duel.opponent, winner: null } }),
       ...(words && { words }),
     }
     if (round!.pot) asked.pot = this.countShares(asked, question)
     if (!duel) state.bought = []
+    // A ladder has no action: what a duel doubles waits for the question after it.
+    if (!duel && !round!.climbs) state.doubled = []
     state.history.push(asked)
-    this.pay(asked)
     if (round!.climbs) this.climb(asked, question as ChoiceQuestion)
     else if (words) for (const side of this.sides()) this.scoreWords(side, asked)
-    else if (duel) this.scoreDuel(asked, question)
+    else if (duel) this.scoreDuel(asked)
     else for (const side of this.sides()) this.score(side, asked, question)
     this.play(asked)
-    const paid = (side: string) => this.stake(side, asked)
     const lines = words?.map((word) => ({
       ...this.wordLine(question as LettersQuestion, word),
       points: this.pointsOfWord(asked)(word),
     }))
     this.log('reveal', {
-      ...revealed(rules, state, question, { paid, moved: (side) => this.moved(side, asked) }),
+      ...revealed(rules, state, question, (side) => this.moved(side, asked)),
       ...(lines && { words: lines }),
     })
     const answered = Object.values(outcomes)
@@ -2501,10 +2549,8 @@ export class Game {
     )
     const { seconds, counted } = result
     const shares = asked.pot && seconds !== null ? asked.pot : 0
-    const worth = shares ? potShare(this.rules, shares, boost) : result.points
+    const points = shares ? potShare(this.rules, shares, boost) : result.points
     const bonus = shares ? 0 : result.bonus
-    // Nobody loses anything in a duel.
-    const points = asked.duel ? Math.max(0, worth) : worth
     const before = side.score
     side.score = Math.max(0, before + points)
     asked.gains[side.id] = { points, bonus, seconds, delta: side.score - before }
@@ -2587,9 +2633,9 @@ export class Game {
               endsAt,
             }
     }
-    // Nobody is there just after a restart: the free actions already given are kept.
+    // Nobody is there just after a restart: whoever has the actions again keeps them.
     if (present.length > 0) {
-      // Nothing could be bought during a ladder: the actions given before it are not lost.
+      // No action was possible during a ladder: those given before it are not lost.
       const kept = (side: Side) => (state.round?.kind === 'ladder' ? readFree(side.free) : [])
       for (const side of ranked) side.free = freeAt(side === last, kept(side))
       // So is the duel, asked for or not.
@@ -2634,6 +2680,7 @@ export class Game {
     this.resumeRound()
     this.settleClimbs()
     this.state.bought = []
+    this.state.doubled = []
     this.state.current = null
     this.state.themeChoice = null
     this.state.duel = null
@@ -2824,6 +2871,7 @@ export class Game {
       this.unpause()
       const last = state.history.at(-1)!
       this.takeBack(last)
+      if (last.duel) this.undoDuel(last.duel)
       for (const side of this.sides()) this.cancel(side, last)
       this.count(last.key, Object.values(last.outcomes), -1)
       last.outcomes = {}
@@ -2850,7 +2898,7 @@ export class Game {
     return this.state.settings.actions && this.sides().length > 1
   }
 
-  /** The next round is a ladder, and the last one: nothing can be bought any more. */
+  /** The next round is a ladder, and the last one: no action is possible any more. */
   private endsOnLadder(): boolean {
     const { phase, roundIndex } = this.state
     if (phase !== 'ranking' || this.kindOfRound(roundIndex + 1) !== 'ladder') return false
@@ -2864,9 +2912,9 @@ export class Game {
     return this.kindOfRound(roundIndex + 1) ? roundIndex + 1 : null
   }
 
-  /** What each side can buy, now. */
+  /** What each side can do, now. */
   private offers(): Map<string, Offer> {
-    const { state, rules } = this
+    const { state } = this
     const offers = new Map<string, Offer>()
     if (state.phase !== 'reveal' || !this.withActions()) return offers
     const next = this.nextRound()
@@ -2874,15 +2922,14 @@ export class Game {
     const kind = next === state.roundIndex ? this.mainRound()!.kind : this.kindOfRound(next)
     // The ladder has its lifelines instead. They apply to an interlude, when it comes first.
     if (kind === 'ladder' && !this.nextInterlude()) return offers
-    const paid = paidBefore(state.history)
+    const before = usedBefore(state.history)
     const sides = this.ranked()
     const views = sides.map(({ id }) => this.sideView(id)!)
     sides.forEach((side, i) => {
       if (state.bought.some((action) => action.team === side.id)) return
       const targets = views.slice(Math.max(0, i - maxTargets), i)
-      const used = (kind: Action) => paid(side.id, kind)
-      const price = priceAt(rules, i, sides.length)
-      offers.set(side.id, offerOf(price, side.score, targets, readFree(side.free), used))
+      const used = (kind: Action) => before(side.id, kind)
+      offers.set(side.id, offerOf(targets, readFree(side.free), used, this.isDoubled(side.id)))
     })
     return offers
   }
@@ -2899,16 +2946,15 @@ export class Game {
     }
     const offer = this.offers().get(side.id)
     if (!offer || offer.actions[purchase.do].why) return 'action-refused'
-    const { free } = offer.actions[purchase.do]
-    const price = free ? 0 : offer.price
-    if (price > purchase.price) return 'action-refused'
+    // Those that the side has again go first: they are lost at the next ranking.
+    const free = readFree(side.free).includes(purchase.do)
     const target = purchase.do === 'double' ? null : purchase.target
     if (target !== null) {
       if (!offer.targets.some((entry) => entry.id === target)) return 'action-refused'
       if (state.bought.some((action) => action.target === target)) return 'target-taken'
     }
-    state.bought.push({ team: side.id, do: purchase.do, target, price, free, by: id, nick: player.nick })
-    this.log('action', { ...this.who(id), do: purchase.do, target: this.nameOf(target), price, free })
+    state.bought.push({ team: side.id, do: purchase.do, target, free, by: id, nick: player.nick })
+    this.log('action', { ...this.who(id), do: purchase.do, target: this.nameOf(target), again: free })
     if (free) side.free = readFree(side.free).filter((kind) => kind !== purchase.do)
     this.events.save()
     this.events.told(player.team ? this.members(player.team).map((mate) => mate.id) : [id])
@@ -2930,18 +2976,22 @@ export class Game {
     const sides = this.sides()
     const exists = (side: string | null) => side === null || sides.some(({ id }) => id === side)
     this.giveBack(this.state.bought.filter(({ team, target }) => !exists(team) || !exists(target)))
+    this.state.doubled = this.state.doubled?.filter(({ side }) => exists(side))
   }
 
-  private pay(asked: Asked) {
-    const sides = this.sides()
-    for (const action of asked.actions!) {
-      const side = sides.find(({ id }) => id === action.team)!
-      action.paid = Math.min(side.score, action.price)
-      side.score -= action.paid
-    }
+  /** What applies to the question being revealed: the actions, and the gains that a duel doubles. */
+  private toPlay(): Played[] {
+    const { bought, doubled = [], round } = this.state
+    const won = round!.climbs ? [] : doubled
+    return [
+      ...bought.map((action) => ({ ...action, points: 0 })),
+      ...won.map(({ side }): Played => {
+        return { team: side, do: 'double', target: null, free: false, duel: true, by: side, nick: '', points: 0 }
+      }),
+    ]
   }
 
-  /** Computed on each side's own gain: the order in which they were bought does not matter. */
+  /** Computed on each side's own gain: the order in which they were used does not matter. */
   private play(asked: Asked) {
     const own = (id: string) => Math.max(0, asked.gains[id]?.points ?? 0)
     const doubled = (id: string) => asked.actions!.some((a) => a.do === 'double' && a.team === id)
@@ -2957,10 +3007,11 @@ export class Game {
     for (const side of this.sides()) side.score += this.moved(side.id, asked)
   }
 
-  /** What the actions changed in the score of a side, its stake left out. */
+  /** What the actions changed in the score of a side; in the older games, what its own has cost too. */
   private moved(id: string, { actions = [] }: Asked): number {
     let sum = 0
     for (const action of actions) {
+      if (action.team === id) sum -= action.paid ?? 0
       if (action.target === id) sum -= action.points
       if (action.team === id && action.do !== 'block') sum += action.points
     }
@@ -2980,36 +3031,39 @@ export class Game {
     return Math.round((gain.bonus * kept) / gain.points)
   }
 
-  private stake(id: string, { actions = [] }: Asked): number {
-    return actions.find(({ team }) => team === id)?.paid ?? 0
-  }
-
   /** The question is cancelled after its reveal. The own gains are taken back next. */
   private takeBack(asked: Asked) {
     for (const side of this.sides()) {
-      side.score += this.stake(side.id, asked) - this.moved(side.id, asked)
+      side.score -= this.moved(side.id, asked)
     }
     const actions = asked.actions ?? []
     asked.actions = []
-    this.giveBack(actions)
+    this.giveBack(actions.filter(({ duel }) => !duel))
+    this.doubleNext(actions.flatMap(({ duel, team }) => (duel && this.nameOf(team) ? [team] : [])))
   }
 
   private actionViews({ actions = [] }: Asked): ActionView[] {
-    return actions.flatMap(({ do: kind, team, target, free, paid, points }) => {
+    return actions.flatMap(({ do: kind, team, target, duel, paid, points }) => {
       const by = this.sideView(team)
       const against = this.sideView(target)
       // A side removed since has no name any more.
       if (!by || (target !== null && !against)) return []
-      return [{ do: kind, team: by, target: against, free, paid, points }]
+      return [{ do: kind, team: by, target: against, ...(duel && { duel }), ...(paid && { paid }), points }]
     })
   }
 
   private boughtView(side: string): BoughtView | null {
     const action = this.state.bought.find((entry) => entry.team === side)
     if (!action) return null
-    const { do: kind, target, price, free, by, nick } = action
+    const { do: kind, target, by, nick } = action
     const name = this.byId(by)?.nick ?? nick
-    return { do: kind, target: this.sideView(target), price, free, by: name }
+    return { do: kind, target: this.sideView(target), by: name }
+  }
+
+  private doubledView(id: string): PlayerView['doubled'] {
+    const own = this.state.doubled?.find(({ side }) => side === id)
+    const when = own && this.actionsNext()
+    return when ? { back: !!own.back, later: when === 'later' } : null
   }
 
   // --- Rising ladder -----------------------------------------------------------------------
@@ -3539,7 +3593,7 @@ export class Game {
       }
       solution = this.solution(source, revealed.deal)
     }
-    // A duel comes before a mini-game: the actions already bought are for that one.
+    // A duel comes before a mini-game: the actions already used are for that one.
     const before =
       ['reveal', 'ranking'].includes(state.phase) || (state.phase === 'intro' && !!this.duelPlayed())
     return {
@@ -3638,8 +3692,7 @@ export class Game {
       result: last && {
         verdict,
         ...(player.team && decided !== undefined && { decided }),
-        points:
-          (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last) - this.stake(side.id, last),
+        points: (last.gains[side.id]?.delta ?? 0) + this.moved(side.id, last),
         bonus: this.speedBonus(side.id, last),
         seconds: outcome && outcome.verdict !== 'none' ? outcome.seconds : null,
         ...(outcome?.answer.mode === 'chain' && {
@@ -3663,6 +3716,7 @@ export class Game {
       bought: this.boughtView(side.id),
       rivals: this.rivalsOf(side),
       freeAction: this.withActions() && readFree(side.free).length > 0 && !this.endsOnLadder(),
+      doubled: this.doubledView(side.id),
       token: this.tokenView(id, side.id),
       climb,
       podium: over ? standings.slice(0, 3) : null,

@@ -551,7 +551,12 @@
               {#each duel.options as theme (theme)}<span class="theme">{themeName(theme)}</span>{/each}
             </p>
           {/if}
-          <p>{t('duelRule', { n: (publicInfo()?.rules ?? defaultRules).duel.points })}</p>
+          <p>
+            {t(duel.doubles ? 'duelRule' : 'duelRuleAlone', {
+              ...{ n: (publicInfo()?.rules ?? defaultRules).duel.points },
+              ...{ name: duel.challenger.name, other: duel.opponent.name },
+            })}
+          </p>
         </div>
       {:else if phase === 'intro' && view.round}
         <div class="big">
@@ -609,8 +614,14 @@
       {:else if question}
         {#if view.ladder}<Ladder ladder={view.ladder} />{/if}
         {#if duel}<Duel {duel} large />{/if}
-        {#if duel?.winner === null}<p class="wait"><b>{t('duelNobody')}</b></p>{/if}
-        {#if duel && phase === 'reveal'}<Next {view} />{/if}
+        {#if duel && phase === 'reveal'}
+          <!-- On one line when they fit: with the choices below, a television has no room left. -->
+          <div class="outcome">
+            {#if duel.winner === null}<p><b>{t('duelNobody')}</b></p>{/if}
+            {#if duel.doubled?.length}<p>{t('duelDoubles', { names: someOf(duel.doubled, mostLines) })}</p>{/if}
+            <Next {view} />
+          </div>
+        {/if}
         <h1
           class={['question', { small: phase === 'reveal' || phase === 'vote' || question.steps }]}
           bind:offsetHeight={above}
@@ -1353,6 +1364,13 @@
   }
   .wait {
     text-align: center;
+  }
+  .outcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.2em 1.5em;
   }
   .crowd {
     display: flex;

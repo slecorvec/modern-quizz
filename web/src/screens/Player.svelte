@@ -117,18 +117,30 @@
   const dueling = $derived(
     !!duel && [duel.challenger.id, duel.opponent.id].includes(view?.me.side ?? ''),
   )
-  /** The side that asked for the duel, before the theme is known. */
-  const choosing = $derived(!!duel && !duel.theme && duel.challenger.id === view?.me.side)
-  const duelStake = $derived(
-    !dueling
-      ? t('duelNotYours')
-      : t(view?.me.team ? 'duelYoursTeam' : 'duelYours', { n: rules.duel.points }),
-  )
+  /** The side that asked for the duel: it chooses the theme, and it alone can win points. */
+  const asker = $derived(!!duel && duel.challenger.id === view?.me.side)
+  const choosing = $derived(asker && !duel!.theme)
+  const duelStake = $derived.by(() => {
+    if (!dueling) return t(duel?.doubles ? 'duelNotYours' : 'duelForNothing')
+    const key = asker ? 'duelYours' : 'duelDefends'
+    const { name } = duel![asker ? 'opponent' : 'challenger']
+    return t(view?.me.team ? `${key}Team` : key, { n: rules.duel.points, name })
+  })
+  /** The same during the question, where a small phone has little room. */
+  const duelShort = $derived.by(() => {
+    if (!dueling) return duelStake
+    const end = asker ? 'Plays' : 'Holds'
+    return t(view?.me.team ? `duelTeam${end}` : `duel${end}`, { n: rules.duel.points })
+  })
   const duelEnd = $derived.by(() => {
     if (!duel || duel.winner === undefined || !view) return ''
     if (duel.winner === null) return t('duelNobody')
     const { id, name } = duel[duel.winner]
-    if (id === view.me.side) return t(view.me.team ? 'duelWinnerTeam' : 'duelWinnerMe')
+    if (id === view.me.side) {
+      // The side challenged wins nothing else.
+      if (!asker) return t(view.me.team ? 'duelKeptTeam' : 'duelKept')
+      return t(view.me.team ? 'duelWinnerTeam' : 'duelWinnerMe')
+    }
     const slower = dueling && !view.me.team && view.result?.verdict === 'right'
     return t(slower ? 'duelSlower' : 'duelWinner', { name })
   })
@@ -314,9 +326,7 @@
   )
 
   function buy(kind: Action, target = '') {
-    const it = view?.offer
-    const price = !it || it.actions[kind].free ? 0 : it.price
-    session.buy(kind === 'double' ? { do: kind, price } : { do: kind, target, price })
+    session.buy(kind === 'double' ? { do: kind } : { do: kind, target })
     attack = null
   }
 
@@ -570,14 +580,22 @@
   </div>
 {/snippet}
 
-{#snippet price(points: number, free: boolean)}
-  <b class="number">{free ? t('free') : t('stake', { n: points })}</b>
+<!-- What a duel doubles, until that question is over. -->
+{#snippet doubled()}
+  {#if view?.doubled}
+    {const { back, later } = $derived(view.doubled)}
+    {const team = $derived(view.me.team ? 'Team' : '')}
+    <p role="status">
+      <b>{t(`${later ? 'doubledLater' : 'doubledNext'}${team}`, { kind: t('quoted', { text: i18n.names.kinds.ladder.name }) })}</b>
+      {#if back}{t(`doubleBack${team}`)}{/if}
+    </p>
+  {/if}
 {/snippet}
 
-<!-- What the side has bought: on its own phones only. -->
+<!-- What the side has used: on its own phones only. -->
 {#snippet bought()}
   {#if view?.bought}
-    {const { do: kind, target, price: paid, free, by } = $derived(view.bought)}
+    {const { do: kind, target, by } = $derived(view.bought)}
     <div class="card action" role="status">
       <h2>{t('actionsTitle')}</h2>
       <p class="soft">
@@ -587,10 +605,7 @@
         <b>{t(names[kind])}</b>
         {#if target}{@render side(target)}{/if}
       </p>
-      <p>
-        {@render price(paid, free)}
-        {#if view.me.team}<span class="soft">{t('boughtBy', { nick: by })}</span>{/if}
-      </p>
+      {#if view.me.team}<p class="soft">{t('boughtBy', { nick: by })}</p>{/if}
     </div>
   {/if}
 {/snippet}
@@ -600,16 +615,16 @@
   {name}
 {/snippet}
 
-<!-- One action, with its state: what it costs, or why it is not possible. -->
+<!-- One action, with its state: how many times it can be used, or why it is not possible. -->
 {#snippet deed(it: Offer, kind: Action, help: string)}
-  {const { free, why } = $derived(it.actions[kind])}
+  {const { left: times, why } = $derived(it.actions[kind])}
   <button
     disabled={!settled || why !== null}
     onclick={() => (kind === 'double' ? buy(kind) : (attack = kind))}
   >
     <b>{t(names[kind])}</b>
-    <span class={['state', { free: free && !why }]}>
-      {#if why}{t(`no_${why}`, { n: it.price })}{:else}{@render price(it.price, free)}{/if}
+    <span class={['state', { more: times > 1 && !why }]}>
+      {#if why}{t(`no_${why}`)}{:else}<b class="number">{times === 1 ? t('timesLeft1') : t('timesLeft', { n: times })}</b>{/if}
     </span>
     <small>{help}</small>
   </button>
@@ -623,7 +638,6 @@
     </p>
     {#if attack}
       <p><b>{t(names[attack])}</b> : {t('whom')}</p>
-      <p>{@render price(it.price, it.actions[attack].free)}</p>
       <div class={['targets', { many: it.targets.length > 6 }]}>
         {#each it.targets as target (target.id)}
           <button disabled={!settled} onclick={() => attack && buy(attack, target.id)}>
@@ -657,8 +671,16 @@
       {#snippet at()}
         {#if view.round}<b>{t('round', { n: view.round.index + 1, total: view.round.total })}</b>{/if}
       {/snippet}
+      <!-- On a line of its own on a small phone: with what a duel doubles, all that a question has room for. -->
+      {#snippet own(theme: string | null = null)}
+        {const won = $derived(view.doubled && !view.doubled.later)}
+        {#if theme || won}
+          <small class="own-theme">{theme ? themeName(theme) : ''} {#if won}<b class="double">{t('duel')} ×2</b>{/if}</small>
+        {/if}
+      {/snippet}
       {#if view.interlude}
         <span class="soft progress number">{@render at()}<span>{t('miniGame')}</span></span>
+        {@render own()}
       {:else if duel && view.phase !== 'podium'}
         <span class="soft progress number">{@render at()}<span>{t('duel')}</span></span>
         {#if duel.theme}<small class="own-theme">{themeName(duel.theme)}</small>{/if}
@@ -672,9 +694,7 @@
           <span class="progress">{@render at()}{t('question', { n: view.progress.index + 1, total: view.progress.total })}</span>
         </span>
         <!-- The theme of a whole round is given at its intro. -->
-        {#if !view.round?.theme && question?.theme}
-          <small class="own-theme">{themeName(question.theme)}</small>
-        {/if}
+        {@render own(view.round?.theme ? null : question?.theme)}
       {:else if view.plan}
         {const total = $derived(view.plan.filter(({ kind }) => kind).length)}
         <b class="soft progress number">{total === 1 ? t('planRound1') : t('planRounds', { n: total })}</b>
@@ -881,6 +901,7 @@
           />
         {/if}
       {/if}
+      {@render doubled()}
       {@render bought()}
     </section>
   {:else if view.phase === 'loading'}
@@ -913,9 +934,7 @@
       {#if question.flag}<p class="flag"><Banner address={question.flag} /></p>{/if}
       {#if duel && view.playing && !session.answered}
         <!-- Who wins has been said before the question: a small phone has no room for it here. -->
-        <p class="soft">
-          {dueling && view.me.team ? t('duelTeamPlays', { n: rules.duel.points }) : duelStake}
-        </p>
+        <p class="soft">{duelShort}</p>
       {/if}
       {#if pot && view.playing && !session.answered}<p class="soft">{potTitle}</p>{/if}
 
@@ -1084,7 +1103,7 @@
       {:else if taken === 'typed'}
         {@render field(worth.typed)}
       {:else}
-        {#if dueling}{@render oneAnswer()}{/if}
+        {#if duel}{@render oneAnswer()}{/if}
         <div class="choices">
           {#each question.choices! as choice, i (i)}
             {#if taken === 'four' || question.two!.includes(i)}
@@ -1181,7 +1200,9 @@
       {#if duel}
         <Duel {duel} />
         <p role="status"><b>{duelEnd}</b></p>
+        {#if duel.doubled?.length}<p>{t('duelDoubles', { names: someOf(duel.doubled) })}</p>{/if}
       {/if}
+      {@render doubled()}
       {#if view.shared}<p role="status"><b>{sharedOut(view.shared)}</b></p>{/if}
       {@render bought()}
       {#if view.offer}{@render offer(view.offer)}{/if}
@@ -1367,6 +1388,7 @@
           <b>{t('duelAsked', { name: view.duel.challenger.name, other: view.duel.opponent.name })}</b>
         </p>
       {/if}
+      {@render doubled()}
       {@render bought()}
       {#if view.themeChoice?.chosen}
         <p class="soft">{t('nextTheme')}</p>
@@ -1715,7 +1737,7 @@
     justify-self: end;
     text-align: right;
   }
-  .state.free {
+  .state.more {
     background: var(--lamp);
     color: var(--on-lamp);
     border-radius: 99px;
