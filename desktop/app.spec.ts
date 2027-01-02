@@ -168,6 +168,8 @@ test('[DESK-06] another site opens in the browser, and is granted nothing', asyn
   expect(await permission()).toBe('granted')
   // The same computer under another name is another site.
   await app.evaluate(({ BrowserWindow }, url) => BrowserWindow.getAllWindows()[0]!.loadURL(url), page.url().replace('localhost', '127.0.0.1'))
+  // Electron knows of the new page before the test does.
+  await page.waitForURL(/127\.0\.0\.1/)
   expect(await permission()).toBe('denied')
   await page.evaluate(() => document.documentElement.requestFullscreen())
   expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true)
