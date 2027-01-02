@@ -174,7 +174,8 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
       return [who, `FLAGS the question ${key}${asked ? ` (${text(asked)})` : ''}${own === undefined ? '' : `, having answered ${text(own)}`}${why}`]
     }
     case 'ranking': {
-      const choice = f['chooser'] ? `, theme for ${f['chooser']} among ${words(f['options'])}` : ''
+      const among = f['rounds'] ? `round for ${f['chooser']} among ${words(f['rounds'])}` : `theme for ${f['chooser']} among ${words(f['options'])}`
+      const choice = f['chooser'] ? `, ${among}` : ''
       const free = f['free'] ? `, free actions for ${f['free']}` : ''
       const duel = f['duel'] ? `, a duel offered to ${f['duel']}` : ''
       const star = f['star'] ? `. Star: ${f['star'].left} tiles, ${f['star'].points} points` : ''
@@ -182,6 +183,19 @@ function tell(line: Line): [who: string, what: string, details?: string[]] {
     }
     case 'level':
       return [who, `the level goes from ${f['from']} to ${f['to']}`, [`questions: ${words(f['keys'])}`]]
+    case 'next-round': {
+      const { round, kind, planned, options = [] } = f
+      const from = planned === round ? 'as planned' : `in exchange with round ${planned}`
+      return [
+        who,
+        f['drawn'] ? `keeps round ${round} as planned: ${kind}` : `chooses ${kind} for round ${round}, ${from}`,
+        [
+          ...(planned === round ? [] : [`rounds: ${words(f['plan'])}`]),
+          ...(f['pot'] ? [`shared pot: round ${f['pot']}`] : []),
+          ...(options.length > 1 ? [`themes: ${words(options)}`] : []),
+        ],
+      ]
+    }
     case 'theme':
       return [who, f['drawn'] ? `draws the theme ${f['theme']}` : `chooses the theme ${f['theme']}`]
     case 'duel-theme': {

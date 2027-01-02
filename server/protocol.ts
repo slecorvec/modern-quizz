@@ -96,6 +96,7 @@ export const clientMessage = {
     object({ type: word('voted'), question: integer }),
     object({ type: word('progress'), question: integer, done: { type: 'integer', minimum: 0 } }),
     object({ type: word('theme'), theme: text(60) }),
+    object({ type: word('round'), kind: { enum: kinds } }),
     object({ type: word('duel'), do: word('ask'), target: text(40) }),
     object({ type: word('duel'), do: word('theme'), theme: text(60) }),
     object({ type: word('token'), on: { type: 'boolean' } }),

@@ -656,6 +656,8 @@ export async function createApp(config: Config, library: Library, store: Store):
         return game.markProgress(player, message.question, message.done)
       case 'theme':
         return game.chooseTheme(player, message.theme)
+      case 'round':
+        return game.chooseRound(player, message.kind)
       case 'duel': {
         if (message.do === 'theme') return game.chooseDuelTheme(player, message.theme)
         const problem = game.challenge(player, message.target)

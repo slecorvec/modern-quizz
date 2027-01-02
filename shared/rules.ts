@@ -99,12 +99,18 @@ export function mergeRules(custom: unknown, base: Rules = defaultRules): Rules {
   return rules
 }
 
-/** `actions.growth` is gone: a file that still has it must not stop the server. */
+/** What is gone from the rules: a file that still has it must not stop the server. */
+const retired: [group: string, key: string][] = [
+  ['actions', 'growth'],
+  ['phases', 'themeChoice'],
+]
 function withoutRetired(custom: unknown): unknown {
-  const { actions } = (custom ?? {}) as { actions?: unknown }
-  if (typeof actions !== 'object' || actions === null || !('growth' in actions)) return custom
-  const { growth: _, ...others } = actions
-  return { ...(custom as object), actions: others }
+  return retired.reduce((rules, [group, key]) => {
+    const values = ((rules ?? {}) as Record<string, unknown>)[group]
+    if (typeof values !== 'object' || values === null || !(key in values)) return rules
+    const { [key]: _, ...others } = values as Record<string, unknown>
+    return { ...(rules as object), [group]: others }
+  }, custom)
 }
 
 function merge(base: unknown, custom: unknown, path: string): unknown {

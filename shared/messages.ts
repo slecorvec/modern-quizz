@@ -142,8 +142,17 @@ export interface ThemeChoice {
   chooser: string | null
   options: string[]
   chosen: string | null
-  endsAt: number
 }
+
+/** Before it, when the next round has no theme to choose: which one comes now, the planned one first. */
+export interface RoundChoice {
+  chooser: string
+  options: Kind[]
+  chosen: Kind | null
+}
+
+/** What the last side of a ranking can still do. */
+export type Advantage = 'round' | 'theme' | 'duel' | 'actions'
 
 /** An action once its question is revealed. */
 export interface ActionView {
@@ -418,6 +427,9 @@ export interface CommonView {
   ladder: LadderView | null
   nextKind: Kind | null
   themeChoice: ThemeChoice | null
+  roundChoice: RoundChoice | null
+  /** At a ranking; null when nobody is last. */
+  last: { side: SideView; can: Advantage[] } | null
   /** The steps of the game: on its own page, then on the main screen at each ranking. */
   plan: PlanStep[] | null
   /** Null outside of a break, where there is something to wait for. */
@@ -639,6 +651,7 @@ export type ClientMessage =
   /** Mini-game: how many answers the player has given so far. */
   | { type: 'progress'; question: number; done: number }
   | { type: 'theme'; theme: string }
+  | { type: 'round'; kind: Kind }
   | { type: 'duel'; do: 'ask'; target: string }
   | { type: 'duel'; do: 'theme'; theme: string }
   /** Places a bonus token on the round, or takes it back. */
