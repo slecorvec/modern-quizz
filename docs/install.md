@@ -1,9 +1,48 @@
 # Installing
 
+Two ways: an [application](#on-a-computer-without-a-server) on the computer connected to the big screen, for a game at
+home, or a [server](#with-docker-compose), for an address that works from anywhere.
+
+## On a computer, without a server
+
+Download the file of your system, always the last version:
+
+| System | File |
+| --- | --- |
+| Windows | [Knowledge-Party-win-x64.exe](https://github.com/slecorvec/modern-quizz/releases/latest/download/Knowledge-Party-win-x64.exe) |
+| Mac, Apple chip | [Knowledge-Party-mac-arm64.dmg](https://github.com/slecorvec/modern-quizz/releases/latest/download/Knowledge-Party-mac-arm64.dmg) |
+| Mac, Intel chip | [Knowledge-Party-mac-x64.dmg](https://github.com/slecorvec/modern-quizz/releases/latest/download/Knowledge-Party-mac-x64.dmg) |
+| Ubuntu, Debian | [Knowledge-Party-linux-amd64.deb](https://github.com/slecorvec/modern-quizz/releases/latest/download/Knowledge-Party-linux-amd64.deb) |
+| Other Linux | [Knowledge-Party-linux-x86_64.AppImage](https://github.com/slecorvec/modern-quizz/releases/latest/download/Knowledge-Party-linux-x86_64.AppImage), to make executable |
+
+No certificate signs these files, so the system warns at the first start:
+
+- Windows: *More info*, then *Run anyway*. When the firewall asks, allow **private networks**: without it, no phone
+  can join.
+- macOS: try to open it once, then *System Settings*, *Privacy & Security*, *Open Anyway*. Accept incoming
+  connections if it asks.
+
+Then create a game: the window is the main screen, and the phones scan its QR code. They must be **on the same wifi**
+as the computer. If a phone finds nothing:
+
+- the computer may have several networks: choose another address in the menu, *File* (*Knowledge Party* on a Mac),
+  *Address of the QR code*;
+- the wifi may keep its devices apart, as guest networks do: use another one, or the phone as a hotspot;
+- Windows may hold the network for a *public* one: make it *private* in its settings.
+
+Without HTTPS, the phones cannot stay awake by themselves: lengthen their screen time.
+
+*File*, *Open the data folder* shows your [data](#data): `packs` for your own questions, `music`, to create, for your
+own music, and `rules.json`. Start the application again after a change. The [settings](#settings) are the same
+environment variables, `PORT` and `TMDB_KEY` among them; `PROXIES` is `0` there. To update, install the new version
+over the older one: the games stay.
+
+## With a server
+
 The application is one container and one data volume. It needs an HTTPS address that the
 phones can reach: without HTTPS, everything works except keeping the screens awake.
 
-## With Docker Compose
+### With Docker Compose
 
 1. Copy [`compose.yaml`](../compose.yaml) to the server, with empty `my-packs` and
    `my-music` folders and a `.env` file next to it:
@@ -50,7 +89,7 @@ There is no password: anyone who reaches the address can create a game, and is t
 only. The server [limits](spec.md#10-privacy-and-safety) the games and the connections. To keep the
 site to yourself, protect it in the reverse proxy.
 
-## Behind Traefik, with no way out
+### Behind Traefik, with no way out
 
 On a server that holds other services, [`compose.traefik.yaml`](../compose.traefik.yaml) locks the
 application up: only Traefik reaches it, and it reaches only Traefik, not the Internet, nor the

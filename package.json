@@ -1,10 +1,14 @@
 {
   "name": "knowledge-party",
-  "version": "0.1.0",
+  "productName": "Knowledge Party",
+  "version": "0.0.0",
   "private": true,
   "description": "Self-hosted live quiz inspired by TV game shows",
+  "homepage": "https://github.com/slecorvec/modern-quizz",
+  "author": "slecorvec",
   "license": "0BSD",
   "type": "module",
+  "main": "desktop/main.ts",
   "engines": {
     "node": ">=26"
   },
@@ -12,6 +16,9 @@
     "dev": "vite build web --watch & node --watch server/main.ts",
     "build": "vite build web",
     "start": "node server/main.ts",
+    "desktop": "electron .",
+    "desktop:build": "electron-builder --config desktop/electron-builder.yml",
+    "changelog": "git-cliff --config .github/cliff.toml",
     "import": "node tools/import.ts",
     "journal": "node server/timeline.ts",
     "music": "node tools/music.ts",
@@ -19,7 +26,8 @@
     "demo": "node demo/build.ts",
     "check": "tsc -p . && svelte-check --tsconfig web/tsconfig.json --fail-on-warnings",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:desktop": "playwright test --config desktop/playwright.config.ts"
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.3.1",
@@ -35,6 +43,9 @@
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "git-cliff": "^2.14.2",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",

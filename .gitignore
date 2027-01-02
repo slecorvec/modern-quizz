@@ -10,3 +10,4 @@ my-music/*
 test-results/
 playwright-report/
 .env
+desktop/dist/
