@@ -25,6 +25,7 @@ No certificate signs these files, so the system warns at the first start:
 Then create a game: the window is the main screen, and the phones scan its QR code. They must be **on the same wifi**
 as the computer. If a phone finds nothing:
 
+- the computer may have joined the wifi after the page was opened: *View*, *Reload*;
 - the computer may have several networks: choose another address in the menu, *File* (*Knowledge Party* on a Mac),
   *Address of the QR code*;
 - the wifi may keep its devices apart, as guest networks do: use another one, or the phone as a hotspot;
@@ -33,7 +34,8 @@ as the computer. If a phone finds nothing:
 Without HTTPS, the phones cannot stay awake by themselves: lengthen their screen time.
 
 *File*, *Open the data folder* shows your [data](#data): `packs` for your own questions, `music`, to create, for your
-own music, and `rules.json`. Start the application again after a change. The [settings](#settings) are the same
+own music, and `rules.json`. Start the application again after a change; `problems.txt`
+then names the packs left out, and why. The [settings](#settings) are the same
 environment variables, `PORT` and `TMDB_KEY` among them; `PROXIES` is `0` there. To update, install the new version
 over the older one: the games stay.
 

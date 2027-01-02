@@ -165,10 +165,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.version.outputs.tag }}
         run: |
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "$TAG is already published: this run was started again."
-            exit 0
-          fi
+          # Only when this run was started again: published, or left as a draft by a failure.
+          case "$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null)" in
+            false) echo "$TAG is already published."; exit 0 ;;
+            true) gh release delete "$TAG" --yes ;;
+          esac
           # A draft until every file is there: then only the tag is created.
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
             --notes-file files/notes.md files/Knowledge-Party-*
@@ -176,7 +177,7 @@ jobs:
   publish:
     name: Publish the image
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [test, image, version]
+    needs: [version, release] # an image never has the number of a version that does not exist
     runs-on: ubuntu-latest
     permissions:
       contents: read

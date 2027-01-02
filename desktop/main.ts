@@ -1,4 +1,5 @@
 import { once } from 'node:events'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { connect, type AddressInfo } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
@@ -13,7 +14,7 @@ import { addressesOf, routeAddress, type Address } from './addresses.ts'
 const texts = {
   fr: {
     file: 'Fichier',
-    address: 'Adresse du QR code',
+    address: 'Adresse du QR code :',
     noAddress: 'Aucun réseau',
     data: 'Ouvrir le dossier des données',
     notes: 'Nouveautés de la version',
@@ -27,7 +28,7 @@ const texts = {
   },
   en: {
     file: 'File',
-    address: 'Address of the QR code',
+    address: 'Address of the QR code:',
     noAddress: 'No network',
     data: 'Open the data folder',
     notes: 'What is new in version',
@@ -80,6 +81,15 @@ async function taken(port: number) {
   }
 }
 
+function lastPort(file: string) {
+  try {
+    const port = Number(readFileSync(file, 'utf8'))
+    return Number.isInteger(port) && port > 0 && port < 65536 ? port : null
+  } catch {
+    return null
+  }
+}
+
 async function open() {
   const config = readConfig({
     DATA_DIR: join(app.getPath('userData'), 'data'),
@@ -87,13 +97,21 @@ async function open() {
     PROXIES: '0',
     ...process.env,
   })
-  server = await start(config)
+  // Started from an icon, nobody sees what the server prints.
+  const problems: string[] = []
+  server = await start(config, (text) => problems.push(text))
+  writeFileSync(join(config.dataFolder, 'problems.txt'), problems.map((text) => `${text}\n`).join(''))
+
   const { http } = server
   const listen = (port: number) => http.listen({ port, host: config.host })
-  if (await taken(config.port)) await listen(0)
+  // The window and the phones keep the keys of their games by address: the port stays the same.
+  const memory = join(app.getPath('userData'), 'port')
+  const wanted = (!process.env['PORT'] && lastPort(memory)) || config.port
+  if (await taken(wanted)) await listen(0)
   // Windows keeps some ports for itself.
-  else await listen(config.port).catch(() => listen(0))
+  else await listen(wanted).catch(() => listen(0))
   const { port } = http.server.address() as AddressInfo
+  writeFileSync(memory, String(port))
   // By its name: YouTube refuses some videos to a site that has only an address.
   await show(config, port, `http://localhost:${port}`)
 }
@@ -159,7 +177,7 @@ function setMenu(config: Config, found: Address[], choose: (address: Address) =>
       label: t.file,
       submenu: [
         {
-          label: `${t.address}: ${host ?? t.noAddress}`,
+          label: `${t.address} ${host ?? t.noAddress}`,
           ...(addresses.length > 0 ? { submenu: addresses } : { enabled: false }),
         },
         { label: t.data, click: () => void shell.openPath(config.dataFolder) },

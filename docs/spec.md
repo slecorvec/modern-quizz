@@ -698,11 +698,13 @@ status, are in [pack-format.md](pack-format.md).
 - **[P]** It holds the server and the questions, and its window is the main screen. The phones join it by the local
   network, without HTTPS: on the same wifi as the computer, and they may go to sleep.
 - **[P]** The QR code holds the address of the computer on that network. With several, those of VPNs and virtual
-  machines come last, and a menu chooses another one.
-- **[P]** It takes port 8080, or another one when a program already has it. Started twice, it shows the window
+  machines come last, and a menu chooses another one. It is looked up again at each page.
+- **[P]** It takes port 8080, or another one when a program already has it, and keeps it the next times: the keys of
+  the games depend on it. Started twice, it shows the window
   already open.
 - **[P]** The games are kept: closing the window stops the server, and the next start finds them as after a
   [restart](#4-joining-leaving-coming-back).
+- **[P]** The packs left out are named in a file of the data folder, since nobody sees what it prints.
 - **[P]** A link to another site opens in the browser of the computer. Other sites, those of the videos included,
   are granted nothing but full screen.
 
@@ -715,7 +717,8 @@ status, are in [pack-format.md](pack-format.md).
 - **[P]** `feat` raises the second number, everything else the third. While the first is 0, a change that breaks
   something raises the second too: leaving 0 is the owner's decision.
 - **[P]** The changelog is the page of the [releases](https://github.com/slecorvec/modern-quizz/releases). Merges made
-  less than one run of the CI apart can share a version, which names them all.
+  less than one run of the CI apart can share a version, which names them all. The automatic updates of Dependabot
+  start no run: the next merge names them.
 
 ### Journal
 

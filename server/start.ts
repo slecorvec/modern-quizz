@@ -5,13 +5,13 @@ import { loadLibrary } from './packs.ts'
 import { Store } from './store.ts'
 
 /** What the container and the desktop application share: all but the address to listen on. */
-export async function start(config: Config): Promise<App> {
+export async function start(config: Config, warn = (text: string) => console.warn(text)): Promise<App> {
   const { library, problems } = loadLibrary(
     config.packFolders,
     config.musicFolder,
     !!config.tmdbKey,
   )
-  for (const problem of problems) console.warn(`Packs: ${problem}`)
+  for (const problem of problems) warn(`Packs: ${problem}`)
   const count = library.packs.reduce(
     (sum, { questions }) => sum + Object.values(questions).reduce((n, list) => n + list.length, 0),
     0,

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { networkInterfaces, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -84,7 +84,9 @@ test('[DESK-01] [DESK-03] a phone joins at the address of the network, and the g
   await expect(first.page.getByText(shown).first()).toBeVisible()
   await joinAt(`http://${shown}`, code, 'Zoé')
   await expect(first.page.getByRole('listitem').filter({ hasText: 'Zoé' })).toBeVisible()
-  await first.app.close()
+  const stopped = once(first.app.process(), 'exit')
+  await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close()).catch(() => {})
+  expect((await stopped)[0]).toBe(0)
   expect(existsSync(join(folder, 'data', 'quiz.sqlite'))).toBe(true)
 
   const second = await launch(folder)
@@ -95,8 +97,18 @@ test('[DESK-01] [DESK-03] a phone joins at the address of the network, and the g
 test('[DESK-02] the menu changes the address of the QR code', async () => {
   const { app, page } = await launch(temporary())
   await createGame(page)
-  const { offered } = await menuOf(app)
-  const last = offered.at(-1)!
+  // One more network, whatever the computer has.
+  await app.evaluate(() => {
+    const os = process.getBuiltinModule('node:os')
+    const real = os.networkInterfaces
+    const more = { address: '10.99.0.1', family: 'IPv4', internal: false } as ReturnType<typeof real>[string]
+    os.networkInterfaces = () => ({ ...real(), docker9: [more] }) as ReturnType<typeof real>
+    process.getBuiltinModule('node:module').syncBuiltinESMExports()
+  })
+  await page.reload()
+  const last = '10.99.0.1'
+  await expect.poll(async () => (await menuOf(app)).offered.at(-1)).toBe(last)
+  expect((await menuOf(app)).shown).not.toContain(last)
   await app.evaluate(({ Menu }) => {
     Menu.getApplicationMenu()!.items[0]!.submenu!.items[0]!.submenu!.items.at(-1)!.click()
   })
@@ -108,8 +120,16 @@ test('[DESK-04] another program has the port: the application takes another one'
   const other = createServer((_request, response) => response.end('other')).listen(8080, '127.0.0.1')
   await once(other, 'listening')
   try {
-    const { page } = await launch(temporary())
-    expect(new URL(page.url()).port).not.toBe('8080')
+    const folder = temporary()
+    const first = await launch(folder)
+    const { port } = new URL(first.page.url())
+    expect(port).not.toBe('8080')
+    const code = await createGame(first.page)
+    await first.app.close()
+    const { page } = await launch(folder)
+    expect(new URL(page.url()).port).toBe(port)
+    await page.getByRole('link', { name: code }).click()
+    await expect(page.getByRole('button', { name: 'Fermer la partie' })).toBeVisible()
   } finally {
     other.close()
   }
@@ -117,10 +137,14 @@ test('[DESK-04] another program has the port: the application takes another one'
 
 test('[DESK-05] a second start leaves the place to the first', async () => {
   const folder = temporary()
-  const { page } = await launch(folder)
+  const { app, page } = await launch(folder)
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]!.focus = () => void Object.assign(globalThis, { shown: true })
+  })
   const second = spawn(executable, args(folder), { env, stdio: 'ignore' })
   const [code] = (await once(second, 'exit')) as [number]
   expect(code).toBe(0)
+  await expect.poll(() => app.evaluate(() => (globalThis as { shown?: boolean }).shown)).toBe(true)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Knowledge Party' })).toBeVisible()
 })
@@ -145,4 +169,13 @@ test('[DESK-06] another site opens in the browser, and is granted nothing', asyn
   // The same computer under another name is another site.
   await app.evaluate(({ BrowserWindow }, url) => BrowserWindow.getAllWindows()[0]!.loadURL(url), page.url().replace('localhost', '127.0.0.1'))
   expect(await permission()).toBe('denied')
+  await page.evaluate(() => document.documentElement.requestFullscreen())
+  expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true)
+})
+
+test('[DESK-09] a pack left out is named in the data folder', async () => {
+  const folder = temporary()
+  mkdirSync(join(folder, 'data', 'packs', 'untitled'), { recursive: true })
+  await launch(folder)
+  expect(readFileSync(join(folder, 'data', 'problems.txt'), 'utf8')).toContain('untitled')
 })
