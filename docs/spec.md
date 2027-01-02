@@ -702,7 +702,7 @@ status, are in [pack-format.md](pack-format.md).
 - **[P]** It takes port 8080, or another one when a program already has it, and keeps it the next times: the keys of
   the games depend on it. Started twice, it shows the window
   already open.
-- **[P]** The games are kept: closing the window stops the server, and the next start finds them as after a
+- **[P]** The games are kept: closing the window, at any time, stops the server, and the next start finds them as after a
   [restart](#4-joining-leaving-coming-back).
 - **[P]** The packs left out are named in a file of the data folder, since nobody sees what it prints.
 - **[P]** A link to another site opens in the browser of the computer. Other sites, those of the videos included,

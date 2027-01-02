@@ -158,7 +158,8 @@ async function show(config: Config, port: number, origin: string) {
     if (isMainFrame && !isSameDocument) void refresh()
   })
   await refresh()
-  await window.loadURL(origin)
+  // It fails when one quits before the end of the page, which is no error to show.
+  void window.loadURL(origin).catch(() => {})
 }
 
 function setMenu(config: Config, found: Address[], choose: (address: Address) => void) {

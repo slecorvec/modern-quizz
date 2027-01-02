@@ -1132,6 +1132,7 @@ See also ADMIN-10, 17 and 18 for the [countdowns](#admin-controls), MUSIC-16 for
 | DESK-07 | Install the published file on Windows, on a Mac and on Linux, allow it through the firewall, and play with a phone on the same wifi, *film clips* included | The installation follows [install.md](install.md); the phone joins, the clips play | S11, I | manual |
 | DESK-08 | A computer has a wifi, a cable, an interface that no network answered, a VPN, a virtual machine and containers. The way to the Internet is unknown, then by cable, then by the VPN | Wifi and cable come first, the one that leads to the Internet before the other; then the VPN and the virtual ones; never the interface without a network | S11 | unit |
 | DESK-09 | Start with a faulty pack in the data folder | `problems.txt`, in that folder, names it | S11, I | desktop |
+| DESK-10 | Quit while the first page still loads | It stops, without an error | S11 | desktop |
 
 ## Versions
 

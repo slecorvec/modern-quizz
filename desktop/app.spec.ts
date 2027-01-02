@@ -179,3 +179,19 @@ test('[DESK-09] a pack left out is named in the data folder', async () => {
   await launch(folder)
   expect(readFileSync(join(folder, 'data', 'problems.txt'), 'utf8')).toContain('untitled')
 })
+
+test('[DESK-10] quits while the page still loads', async () => {
+  const app = await _electron.launch({ executablePath: executable, args: args(temporary()), env })
+  opened.push(app)
+  const stopped = once(app.process(), 'exit')
+  await app
+    .evaluate(({ app, BrowserWindow }) => {
+      const timer = setInterval(() => {
+        if (!BrowserWindow.getAllWindows()[0]?.webContents.isLoading()) return
+        clearInterval(timer)
+        app.quit()
+      }, 1)
+    })
+    .catch(() => {})
+  expect((await stopped)[0]).toBe(0)
+})

@@ -33,11 +33,10 @@ as the computer. If a phone finds nothing:
 
 Without HTTPS, the phones cannot stay awake by themselves: lengthen their screen time.
 
-*File*, *Open the data folder* shows your [data](#data): `packs` for your own questions, `music`, to create, for your
-own music, and `rules.json`. Start the application again after a change; `problems.txt`
-then names the packs left out, and why. The [settings](#settings) are the same
-environment variables, `PORT` and `TMDB_KEY` among them; `PROXIES` is `0` there. To update, install the new version
-over the older one: the games stay.
+*File*, *Open the data folder* shows your [data](#data): `packs` for your own questions, `music`, to create, for
+your own music, and `rules.json`. Start the application again after a change; `problems.txt` then names the packs
+left out, and why. The [settings](#settings) are the same environment variables, `PORT` and `TMDB_KEY` among them;
+`PROXIES` is `0` there. To update, install the new version over the older one: the games stay.
 
 ## With a server
 
